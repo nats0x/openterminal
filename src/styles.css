@@ -635,7 +635,7 @@ header [aria-expanded="true"] {
 #menuButton {
   display: none;
 }
-@media (max-width: 940px) {
+@media (max-width: 1100px) {
   header .wide {
     display: none;
   }
@@ -1261,5 +1261,138 @@ nav button {
   nav button {
     font-size: 10px;
     letter-spacing: -0.3px;
+  }
+}
+
+#fleet {
+  width: 400px;
+  max-height: calc(100dvh - 106px);
+  z-index: 4;
+  background: #fcfdfd;
+}
+#fleet h2 {
+  margin: 0;
+}
+#fleet .row {
+  gap: 10px;
+}
+#fleet .row small {
+  flex: 1;
+}
+#fleetSource.bad {
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: #fbe3dc;
+  color: #7d2413;
+  font-weight: 600;
+}
+#fleetRows h3 {
+  margin: 14px 0 4px;
+  font-size: 12px;
+  color: #466577;
+}
+#fleetRows ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#fleetRows li {
+  border-top: 1px solid #dfe7ed;
+}
+#fleetRows button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 3px 10px;
+  width: 100%;
+  padding: 10px 8px;
+  border-radius: 0;
+  text-align: left;
+  font-weight: 400;
+  line-height: 1.35;
+}
+#fleetRows .state {
+  grid-area: 1 / 2;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+#fleetRows .name {
+  grid-area: 1 / 1;
+  font-size: 16px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+#fleetRows .times {
+  grid-area: 2 / 1;
+  font-size: 14px;
+}
+#fleetRows .late {
+  grid-area: 2 / 2;
+  text-align: right;
+  font-weight: 600;
+}
+#fleetRows .late.bad {
+  color: #a93626;
+}
+#fleetRows .where,
+#fleetRows .warn {
+  grid-column: 1 / -1;
+  color: #466577;
+}
+#fleetRows .alert {
+  background: #fdf0ec;
+  box-shadow: inset 4px 0 #c43f27;
+  padding-left: 14px;
+}
+#fleetRows .alert .warn {
+  color: #8c2a17;
+  font-weight: 700;
+}
+#fleetRows :is(.late, .warn) svg {
+  margin-right: 5px;
+  vertical-align: -3px;
+}
+#fleetRows span:empty {
+  display: none;
+}
+#fleetRows .over {
+  opacity: 0.75;
+}
+.count {
+  min-width: 20px;
+  padding: 2px 6px;
+  border-radius: 10px;
+  background: #b93a22;
+  color: #fff;
+  font-size: 12px;
+}
+.count:empty {
+  display: none;
+}
+@media (min-width: 1101px) {
+  body:has(#fleet:not([hidden])) .tools {
+    right: 432px;
+  }
+  body:has(#fleet:not([hidden])) nav {
+    left: calc(50% - 208px);
+  }
+}
+.tag.ship {
+  background: #0b5563;
+  font-size: 12px;
+}
+.real #card:not(.static),
+.real #speed,
+.real #rate {
+  display: none;
+}
+@media (max-width: 720px) {
+  #fleet {
+    left: 8px;
+    width: auto;
+    max-height: calc(100dvh - 76px);
+    padding: 12px;
   }
 }

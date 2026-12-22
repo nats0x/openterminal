@@ -24,21 +24,24 @@ import { camera } from "./scene/obstacles.js";
 import { updateLane } from "./scene/operations.js";
 import { G, layout, port, scale } from "./scene/plan.js";
 import { railway } from "./scene/rail.js";
+import { named, afloat as realAfloat, sight, unpin, updateReal } from "./scene/realships.js";
 import { updateIdle } from "./scene/rtg.js";
 import { highlight, outline, pickables, preview, stations } from "./scene/selection.js";
 import { updateShips, vessels } from "./scene/ships.js";
-import { cam, ctrl, r, scene, skyLight, software, V } from "./scene/stage.js";
+import { cam, ctrl, r, scene, skyLight, software, V, zone } from "./scene/stage.js";
 import { lanes } from "./scene/sts.js";
 import { animateHarbour } from "./scene/surroundings.js";
 import { updateTugs } from "./scene/tugs.js";
 import { animateEntrance, trucks } from "./scene/vehicles.js";
 import { updateWake, water } from "./scene/water.js";
+import { board } from "./ui/board.js";
 import { clock, tick } from "./ui/clock.js";
 import { $, all, notice, text } from "./ui/dom.js";
 import { editor } from "./ui/editor.js";
 import { dropTracks, loadTracks, serverTime, updateFeed } from "./ui/feed.js";
 import { history } from "./ui/history.js";
 import { integrate } from "./ui/integration.js";
+import { real } from "./ui/live.js";
 import { railPanel } from "./ui/railpanel.js";
 import { tag, tags } from "./ui/tags.js";
 import { checkUpdate } from "./ui/update.js";
@@ -73,9 +76,15 @@ function moveCamera(now) {
     }
   } else if (!camera.track(chosen)) glide(chosen, cam.position.clone().sub(ctrl.target));
 }
+// The list of ships stays next to the scene, when both fit.
+const beside = () => innerWidth > 1100,
+  docked = () => (beside() && !$("#fleet").hidden ? $("#fleet").offsetWidth + 16 : 0);
+// The scene keeps its centre in the part that the list leaves free.
+const dock = () =>
+  cam.setViewOffset(innerWidth, innerHeight, docked() / 2, 0, innerWidth, innerHeight);
 function resize() {
   cam.aspect = innerWidth / innerHeight;
-  cam.updateProjectionMatrix();
+  dock();
   r.setPixelRatio(Math.min(1.6, devicePixelRatio));
   r.setSize(innerWidth, innerHeight);
 }
@@ -123,6 +132,7 @@ function viewpoint(i) {
 function setView(i) {
   if (i === 4 && !stations.length) i = 5;
   view = i;
+  unpin();
   for (const button of all("#ships button")) button.setAttribute("aria-pressed", "false");
   $("#queuePanel").classList.toggle("access", i === 5);
   $("#mainGate").textContent = i === 5 ? "Ver una RTG" : "Ver acceso principal";
@@ -136,7 +146,8 @@ function setView(i) {
   const dest = V(a, b, c),
     offset = V(x, y, z)
       .sub(dest)
-      .multiplyScalar(i === 3 || i === 6 ? 1 : Math.max(1, Math.min(1.75, 1.25 / cam.aspect)));
+      .multiplyScalar(i === 3 || i === 6 ? 1 : Math.max(1, Math.min(1.75, 1.25 / cam.aspect)))
+      .multiplyScalar(i ? 1 : innerWidth / (innerWidth - docked()));
   // On a tall screen the whole plan needs more height than the usual zoom limit.
   ctrl.maxDistance = Math.max(ctrl.maxDistance, offset.length() * 1.05);
   // From the farthest point the city behind the terminal is still in sight.
@@ -209,13 +220,14 @@ for (const button of all("[data-panel]"))
     if (open && panel.id === "editor") refreshEditor();
     if (open && panel.id === "history") log.open();
   };
-function closePanels() {
-  all("aside").forEach((e) => (e.hidden = true));
+function closePanels(keep) {
+  all("aside").forEach((e) => (e.hidden ||= !(keep && e.id === "fleet" && beside())));
   toggleMenu(false);
   markMenu();
 }
 // The menu shows which panel is open. On small screens it unfolds under its button.
 function markMenu() {
+  dock();
   for (const b of all("#menu [data-panel]"))
     b.setAttribute("aria-expanded", String(!$(`#${b.dataset.panel}`).hidden));
 }
@@ -234,9 +246,7 @@ window.onkeydown = (e) => {
 };
 for (let i = 0; i < flows.length; i++) $(".strip").append(document.createElement("i"));
 const bars = all(".strip i");
-$("#closeJobs").onclick = closePanels;
-for (const b of all("[data-close]")) b.onclick = closePanels;
-$("#closeView").onclick = closePanels;
+for (const b of all("#closeJobs,[data-close],#closeView")) b.onclick = () => closePanels();
 const apron = G.blocks.find((b) => b.use === "apron");
 for (const [id, dest, offset] of [
   ["eastView", G.side && V(G.side.x - 12, 14, -G.side.length * 0.45), V(170, 99, 245)],
@@ -293,7 +303,8 @@ function selectLane(i, track = false) {
   endPlan();
   inspected = null;
   selected = i;
-  closePanels();
+  closePanels(true);
+  if (!lanes[i]) return $("#card").classList.remove("static");
   $("#card").classList.remove("fold", "static");
   if (view === 4 || view === 5 || view === 7) {
     view = 0;
@@ -385,7 +396,7 @@ function pick(e) {
 let start;
 const canvas = r.domElement;
 canvas.addEventListener("pointerdown", (e) => {
-  closePanels();
+  closePanels(true);
   start = e.isPrimary && e.button === 0 ? [e.clientX, e.clientY] : null;
   preview.visible = false;
   pendingHover = null;
@@ -449,6 +460,27 @@ $("#railCab").onclick = () => {
   const c = rail.state || railway.crane;
   glide(V(c.x, 2, c.z), V(0.1, 15, 9));
 };
+const updateBoard = board((ship) => {
+  if (!ship.hull) return notice(`No hay posición de ${ship.name}.`);
+  closePanels(true);
+  endPlan();
+  setView(0);
+  $("#card").classList.add("fold");
+  const [to, offset] = real
+    ? sight(ship.hull, ship.name)
+    : [V(ship.hull.x, 10, ship.hull.z), V(58, 90, ship.hull.length + 32)];
+  glide(to, offset.multiplyScalar(Math.max(1, 1.35 / cam.aspect)));
+});
+if (real) {
+  document.body.classList.add("real");
+  text($("#mode"), "Barcos reales · patio simulado");
+  text($("#lighting option"), `Automática · ${zone.split("/").at(-1).replaceAll("_", " ")}`);
+  $("#clock").title = `Hora de ${zone}`;
+  $("#fleetNote").append(" El patio, las grúas y los camiones son simulados.");
+  $("#fleet").hidden = !beside();
+  markMenu();
+  setView(0);
+}
 const refreshEditor = editor(layout, notice, closePanels);
 $("#speed").onchange = (e) => {
   clock.scale = Number(e.target.value);
@@ -467,7 +499,7 @@ for (const e of all(".totalRate"))
   text(e, Math.round((lanes.length * mph * batchSize) / port.every));
 text(
   $("#rate"),
-  `${lanes.length} STS · ${gantries.length} RTG${railway ? " · 1 grúa de tren" : ""}`,
+  `${(real ? G.cranes : lanes).length} STS · ${gantries.length} RTG${railway ? " · 1 grúa de tren" : ""}`,
 );
 {
   const t = Date.now() / 1000;
@@ -504,9 +536,11 @@ function animate(now) {
   rail.frame(t, dt);
   updateIdle(t);
   updateShips(t);
-  updateWake(vessels);
+  updateReal(Date.now() / 1000, dt, Boolean(clock.window));
+  updateWake(real ? realAfloat : vessels);
   updateTugs(t);
   updateButtons(t);
+  updateBoard(t);
   for (const s of stations) {
     s.update(t);
     const o = s.state;
@@ -619,7 +653,8 @@ function animate(now) {
   if (inspected) showInventory(inspected);
   const load = inspected || lanes[selected]?.load || { position: chosen };
   chosen.copy(load.position);
-  outline.visible = highlight.visible = $("#planned").hidden;
+  outline.visible = highlight.visible =
+    $("#planned").hidden && Boolean(inspected || lanes[selected]);
   outline.rotation.y = highlight.rotation.y = load.rotation?.y || 0;
   outline.position.copy(chosen);
   highlight.position.copy(chosen);
@@ -634,7 +669,7 @@ function animate(now) {
     cam.updateProjectionMatrix();
   }
   cam.updateMatrixWorld();
-  $("#ships").hidden = view !== 0 || !$("#planned").hidden;
+  $("#ships").hidden = real || view !== 0 || !$("#planned").hidden;
   animateHarbour(t, cam);
   if (pendingHover && $("#planned").hidden) {
     const hit = pick(pendingHover);
@@ -716,6 +751,7 @@ function locations() {
     })),
     { name: "GATE", point: V(G.gate.x, 4, G.gate.portal) },
     ...port.berths.flatMap((b) => b.ships.map((s) => ({ name: s.vessel, point: V(s.x, 13, 25) }))),
+    ...named(),
   ].sort((a, b) => b.name.length - a.name.length);
 }
 integrate((job) => {

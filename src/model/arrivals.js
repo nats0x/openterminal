@@ -65,7 +65,7 @@ export function status(call, hull, { half, now, ais, stay }) {
   if (call.doubt) warn.push(call.doubt);
   if (!hull) {
     if (call.next) return row("Más adelante");
-    if (!ais) return row("Sin AIS");
+    if (!ais) return row("Prevista");
     if (now > (call.etd ?? Infinity) + hour) return row("Sin posición", { over: true });
     // Until an hour before, it may well be out of reach.
     if (now < call.eta - hour) return row("Fuera de alcance");
@@ -97,10 +97,9 @@ export function status(call, hull, { half, now, ais, stay }) {
   if (moving && !closing && now > (call.etd ?? Infinity) - hour)
     return row("Zarpó", { ...seen, over: true });
   // Straight line at the present speed. Nothing is said of a ship that does not come.
-  const arrival = closing && hull.speed > 2 * knot ? hull.t + far / hull.speed : null,
+  const arrival = closing && !lost && hull.speed > 2 * knot ? hull.t + far / hull.speed : null,
     expected = Math.max(arrival ?? 0, now > call.eta ? now : 0),
     more = { ...seen, arrival, late: call.eta && expected ? expected - call.eta : null };
-  if (more.late >= late) warn.push(`${span(more.late)} tarde.`);
   if (lost) {
     warn.push(lost);
     return row("Sin señal", more);
@@ -109,12 +108,14 @@ export function status(call, hull, { half, now, ais, stay }) {
   return row(closing && far <= 3 * mile ? "Entrando" : "En camino", more);
 }
 
+// A late arrival. For a ship at the quay it is already past.
+export const tardy = (r) => r.state !== "Atracado" && !r.over && r.late >= late;
 // Warnings first, then the next ones to come and to leave, and the past ones at the end.
 export const groups = ["Atención", "Llegadas", "En el muelle", "Pasados"];
 export function sort(rows) {
   const group = (r) => {
       if (r.over) return 3;
-      return r.warn.length ? 0 : r.state === "Atracado" ? 2 : 1;
+      return r.warn.length || tardy(r) ? 0 : r.state === "Atracado" ? 2 : 1;
     },
     time = (r) => (r.state === "Atracado" ? r.etd : (r.arrival ?? r.eta)) ?? Infinity;
   return rows

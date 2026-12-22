@@ -1,7 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { match, readShips } from "../src/model/ais.js";
-import { alongside, distance, drift, pair, remember, sort, status } from "../src/model/arrivals.js";
+import {
+  alongside,
+  distance,
+  drift,
+  pair,
+  remember,
+  sort,
+  status,
+  tardy,
+} from "../src/model/arrivals.js";
 import { knot, locate, quaySite, readEnds } from "../src/model/site.js";
 
 const near = (a, b, d = 1) => assert.ok(Math.abs(a - b) <= d, `${a} no es ${b}`),
@@ -218,7 +227,7 @@ test("Estados de un barco según su posición", () => {
   assert.equal(coming.state, "En camino");
   near(coming.arrival - now, 6000, 1);
   near(coming.late, 2400, 1);
-  assert.deepEqual(coming.warn, ["40 min tarde."]);
+  assert.ok(tardy(coming) && !tardy({ ...coming, late: 600 }));
   assert.equal(row({}, sailing(2 * 1852, 6)).state, "Entrando");
   assert.equal(row({}, sailing(3000, 0, { status: 1 })).state, "Fondeado");
   assert.equal(row({}, sailing(3000, 0)).state, "Parado");
@@ -254,7 +263,7 @@ test("Lo que va tarde, sin señal o con la salida pasada sube a Atención", () =
       ["Fuera", "Sin posición", 3],
     ],
   );
-  assert.equal(row({}, null, { ais: false }).state, "Sin AIS");
+  assert.equal(row({}, null, { ais: false }).state, "Prevista");
 });
 
 test("Recuerda cuándo llegó y cuándo se fue cada barco", () => {

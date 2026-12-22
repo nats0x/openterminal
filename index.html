@@ -25,7 +25,7 @@
         <path fill="#e2531d" d="M3 36h21v12H3z"/></svg
       ><strong class="wordmark">Open<span>Terminal</span></strong>
       <div class="divider wide"></div>
-      <span class="pill">Demo</span
+      <span class="pill" id="mode">Demo</span
       ><a id="update" class="pill" rel="noreferrer" hidden></a
       ><b
         id="rate"
@@ -35,8 +35,9 @@
       <div class="fill"></div>
       <span id="clock" title="Hora de Madrid"></span>
       <div class="divider optional"></div>
-      <button id="menuButton" data-icon="menu" aria-controls="menu" aria-expanded="false">Menú</button>
+      <button id="menuButton" data-icon="menu" aria-controls="menu" aria-expanded="false">Menú<b class="count"></b></button>
       <div id="menu">
+        <button data-panel="fleet" data-icon="ship" title="Llegadas, salidas y posición de cada barco">Barcos<b class="count"></b></button>
         <button data-panel="editor" data-icon="edit" title="Cambiar las medidas y el reparto de la terminal">Diseñar</button>
         <button data-panel="tos" data-icon="plug" title="Abrir un archivo de tu TOS">Conectar TOS</button>
         <button data-panel="jobs" data-icon="list" title="Trabajos en curso y archivo importado">Órdenes</button>
@@ -159,6 +160,20 @@
       ><button id="minus" data-icon="minus" title="Alejar"></button
       ><button id="full" data-icon="full" title="Pantalla completa"></button>
     </div>
+    <aside id="fleet" hidden>
+      <div class="row">
+        <h2>Barcos</h2>
+        <small id="fleetZone"></small>
+        <button data-close aria-label="Cerrar barcos">Cerrar ×</button>
+      </div>
+      <p id="fleetSource" role="status"></p>
+      <div id="fleetRows"></div>
+      <p id="fleetEmpty" hidden>No hay barcos esperados.</p>
+      <p id="fleetNote">
+        «Por posición» es una estimación en línea recta y a la velocidad
+        actual. No sirve para navegar.
+      </p>
+    </aside>
     <aside id="tos" hidden>
       <div class="row">
         <h2>Conectar TOS</h2>
