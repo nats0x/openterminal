@@ -32,6 +32,16 @@ for (const pair of own)
         .replace("<!--pie-->", () => footer(lang)),
     ]);
   }
+// The page for broken links, whose header leads to the home page in the other language
+for (const lang of ["es", "en"]) {
+  const file = `${texts[lang].home.slice(1)}404.html`;
+  pages.push([
+    file,
+    read(file)
+      .replace("<!--cabecera-->", () => header(lang, own[0]))
+      .replace("<!--pie-->", () => footer(lang)),
+  ]);
+}
 for (const [file, content] of wiki())
   if (file.endsWith(".html")) pages.push([file, content]);
   else write(file, content);

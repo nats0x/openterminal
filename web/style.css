@@ -473,6 +473,16 @@ dt {
 .vias .boton {
   margin-top: auto;
 }
+.perdida {
+  padding: clamp(40px, 9vw, 140px) clamp(4px, 1vw, 16px);
+}
+.perdida p {
+  margin: 24px 0 36px;
+  font-size: clamp(19px, 1.6vw, 24px);
+}
+.perdida .boton {
+  margin: 0 8px 12px 0;
+}
 .preguntas div {
   grid-template-columns: 1fr;
 }
