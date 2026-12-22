@@ -20,7 +20,10 @@
         <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" d="M2.5 12.5 18 3l10 9.5"/><path fill="currentColor" d="M1 11.5h30V15H1zM16.25 3h3.5v26h-3.5zM25.5 15H29v14h-3.5zM5.75 15h1.5v4h-1.5z"/><path fill="#f05222" d="M1 18.5h11V26H1z"/></svg>
         openterminal
       </a>
-      <a class="boton" href="https://demo.openterminal.eu/">Abrir la demo</a>
+      <nav>
+        <a href="#contacto">Contacto</a>
+        <a class="boton" href="https://demo.openterminal.eu/">Abrir la demo</a>
+      </nav>
     </header>
     <main>
       <div class="portada">
@@ -74,24 +77,25 @@
           <li><img src="tos/cyberlogitec.svg" alt="CyberLogitec" style="height: 30px" />OPUS Terminal</li>
           <li><img src="tos/tsb.png" alt="Total Soft Bank" style="height: 29px" />CATOS</li>
         </ul>
-        <p class="nota">También con otros que exporten esos ficheros. Se ha probado con ficheros de ejemplo, todavía no con el TOS de una terminal real.</p>
+        <p class="nota">También con otros que exporten esos ficheros. Probado con ficheros de ejemplo; la primera conexión con cada TOS real se ajusta contigo.</p>
       </section>
-      <section class="dos">
+      <section class="dos" id="contacto">
         <div>
-          <h2>En tu terminal, con tus datos</h2>
-          <p>La demo es simulada y se abre en el navegador. La aplicación completa se instala en tu red y tus datos no salen de ella.</p>
-          <a class="boton" href="https://demo.openterminal.eu/">Abrir la demo</a>
+          <h2>Ponla en marcha en tu terminal</h2>
+          <p>Cuéntanos cómo es tu terminal y qué TOS usas, y te decimos qué hace falta para montarla.</p>
+          <a class="boton" href="mailto:hola@openterminal.eu?subject=OpenTerminal%20en%20mi%20terminal">hola@openterminal.eu</a>
         </div>
         <dl>
           <div><dt>Tu plano</dt><dd>Dibujas en 2D tus muelles, grúas, bloques, puertas y vías, y se levantan en 3D.</dd></div>
-          <div><dt>Tus barcos</dt><dd>Posición real por AIS junto a la hora prevista de cada escala.</dd></div>
-          <div><dt>Tus órdenes</dt><dd>Las localizas en el plano. El movimiento de las grúas sigue siendo simulado.</dd></div>
-          <div><dt>Lo que no hace</dt><dd>No calcula estabilidad, trincaje ni mercancías peligrosas, y no maneja máquinas.</dd></div>
+          <div><dt>Tu TOS</dt><dd>Deja sus ficheros en una carpeta y tus órdenes aparecen localizadas en el plano.</dd></div>
+          <div><dt>Tus barcos</dt><dd>Su posición real por AIS, junto a la hora prevista de cada escala.</dd></div>
+          <div><dt>Tu red</dt><dd>Se instala en un equipo de la terminal y tus datos se quedan en ella.</dd></div>
         </dl>
       </section>
     </main>
     <footer>
       <p>Sin cookies ni analítica. Los nombres y logotipos de navieras y programas TOS son de sus dueños. No participan en este proyecto ni lo avalan.</p>
+      <p>El movimiento de grúas y camiones es simulado. OpenTerminal es una herramienta de consulta: no sirve para autorizar izados ni para controlar máquinas.</p>
     </footer>
     <script type="module" src="web.js"></script>
   </body>

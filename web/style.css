@@ -99,6 +99,15 @@ header {
   justify-content: space-between;
   padding: 14px clamp(4px, 1vw, 16px);
 }
+header nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 2vw, 28px);
+}
+header nav a:first-child {
+  padding: 10px 0;
+  text-decoration: none;
+}
 header .boton {
   min-height: 44px;
   padding: 0 20px;
@@ -247,9 +256,17 @@ footer {
   padding: 24px clamp(4px, 1vw, 16px) 40px;
   border-top: 1px solid var(--line);
 }
+footer p + p {
+  margin-top: 8px;
+}
 footer p {
   max-width: 100ch;
   font-size: 15px;
+}
+@media (max-width: 420px) {
+  header nav a:first-child {
+    display: none;
+  }
 }
 @media (max-width: 760px) {
   .titulo,
