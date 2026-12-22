@@ -72,7 +72,7 @@ ${pairs
   .flatMap((pair) =>
     ["es", "en"].map(
       (lang) =>
-        `  <url><loc>${origin}${pair[lang]}</loc>${["es", "en"].map((l) => `<xhtml:link rel="alternate" hreflang="${l}" href="${origin}${pair[l]}"/>`).join("")}</url>`,
+        `  <url><loc>${origin}${pair[lang]}</loc>${["es", "en"].map((l) => `<xhtml:link rel="alternate" hreflang="${l}" href="${origin}${pair[l]}"/>`).join("")}<xhtml:link rel="alternate" hreflang="x-default" href="${origin}${pair.es}"/></url>`,
     ),
   )
   .join("\n")}

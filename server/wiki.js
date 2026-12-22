@@ -94,7 +94,7 @@ function readPage(file, lang) {
 }
 const short = (text) => (text.length < 160 ? text : `${text.slice(0, 155).replace(/\s\S*$/, "")}…`);
 
-function layout({ lang, pair, title, description, body }) {
+function layout({ lang, pair, title, description, body, json }) {
   return `<!doctype html>
 <html lang="${lang}">
   <head>
@@ -115,7 +115,7 @@ function layout({ lang, pair, title, description, body }) {
     <meta property="og:image" content="${origin}/compartir.jpg" />
     <link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/style.css" />
-    <link rel="stylesheet" href="/wiki.css" />
+    <link rel="stylesheet" href="/wiki.css" />${json ? `\n    <script type="application/ld+json">${json}</script>` : ""}
   </head>
   <body>
     ${header(lang, pair)}
@@ -132,9 +132,92 @@ const box = (lang) => {
 };
 const results = '<div id="resultados" role="status" hidden></div>';
 
-// Every page of the wiki as [path in the site, content].
+// What search engines read about a page: what it is and where it hangs from.
+function data({ url, title, text, lang }) {
+  const w = words[lang],
+    crumb = (position, name, path) => ({
+      "@type": "ListItem",
+      position,
+      name,
+      item: origin + path,
+    });
+  return JSON.stringify({
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "TechArticle",
+        headline: title,
+        description: short(text || w.about),
+        url: origin + url,
+        inLanguage: lang,
+        image: `${origin}/compartir.jpg`,
+        author: { "@type": "Person", name: "Alejandro Natera", url: origin + texts[lang].about },
+        isPartOf: { "@id": `${origin}/#web` },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          crumb(1, "OpenTerminal", texts[lang].home),
+          crumb(2, "Wiki", texts[lang].wiki),
+          crumb(3, title, url),
+        ],
+      },
+    ],
+  }).replaceAll("<", "\\u003c");
+}
+// llms.txt is the index for assistants. llms-full.txt and llms-full-es.txt have the whole wiki
+// in one file, with full addresses and without pictures.
+function assistants() {
+  const list = (lang) =>
+      groups
+        .map((g) => {
+          const lines = g.pages.map(([file]) => {
+            const { url, title, text } = readPage(file, lang);
+            return `- [${title}](${origin}${url}): ${text.split(/(?<=\.) /)[0]}`;
+          });
+          return `## ${g[lang]}\n\n${lines.join("\n")}\n`;
+        })
+        .join("\n"),
+    whole = (lang) =>
+      files
+        .map(([file]) =>
+          readFileSync(new URL(`docs/wiki/${lang}/${file}.md`, root), "utf8")
+            .replace(/^!\[.*\n\n?/gm, "")
+            .replace(/\]\(([\w-]+)\.md/g, (_, name) => `](${origin}${address(name, lang)}`)
+            .trim(),
+        )
+        .join("\n\n---\n\n");
+  return [
+    [
+      "llms.txt",
+      `# OpenTerminal
+
+> 3D simulator of container terminals that runs in the browser: ships, STS and yard cranes, trucks and trains. You can draw your own terminal, look for a container and load the exports of a TOS.
+
+It is in beta. The demo runs on sample data and shows no real terminal, and the connection has not been tested with a real TOS yet. The pages are in English and in Spanish.
+
+- [Website](${origin}/en/)
+- [Demo](${texts.en.demo})
+- [Source code](https://github.com/nats0x/openterminal)
+- [About the author](${origin}${texts.en.about})
+- [Contact](${origin}${texts.en.contactUrl})
+- [The whole wiki in one file](${origin}/llms-full.txt)
+- [The whole wiki in one file, in Spanish](${origin}/llms-full-es.txt)
+
+${list("en")}
+## Optional
+
+- [Wiki in Spanish](${origin}${texts.es.wiki})
+`,
+    ],
+    ["llms-full.txt", `${whole("en")}\n`],
+    ["llms-full-es.txt", `${whole("es")}\n`],
+  ];
+}
+
+// Every page of the wiki as [path in the site, content], with the files for assistants.
 export function wiki() {
-  const out = [];
+  const out = assistants();
   for (const lang of ["es", "en"]) {
     const w = words[lang],
       base = texts[lang].wiki,
@@ -165,6 +248,7 @@ export function wiki() {
           pair: pairOf(page.file),
           title: `${page.title} · ${w.title}`,
           description: short(page.text || w.about),
+          json: data(page),
           body: `<div class="wiki">
       <aside>
         ${box(lang)}

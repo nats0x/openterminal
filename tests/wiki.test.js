@@ -75,3 +75,31 @@ test("la cabecera marca el idioma y enlaza la misma página en el otro", () => {
   assert.match(html, /href="\/en\/about\/" hreflang="en"/);
   assert.match(html, /href="\/sobre-mi\/" aria-current="page"/);
 });
+
+test("los ficheros para asistentes llevan toda la wiki, con direcciones que existen", () => {
+  const files = new Map(wiki()),
+    own = ["", "en/", "en/about/", "en/contact/"];
+  for (const [file, lang] of [
+    ["llms.txt", "en/wiki/"],
+    ["llms-full.txt", "en/wiki/"],
+    ["llms-full-es.txt", "wiki/"],
+  ]) {
+    const text = files.get(file);
+    assert.doesNotMatch(text, /\]\((?!https:|mailto:)|!\[/, file);
+    for (const [, path] of text.matchAll(/\]\(https:\/\/openterminal\.eu\/([^)#]*)/g))
+      assert.ok(own.includes(path) || files.has(path) || files.has(`${path}index.html`), path);
+    for (const [page, html] of files) {
+      if (!page.startsWith(lang) || !page.endsWith(".html") || page === `${lang}index.html`)
+        continue;
+      const [, title] = /<h1>(.*?)<\/h1>/.exec(html);
+      assert.ok(text.includes(title.replaceAll("&amp;", "&")), `${file}: ${title}`);
+    }
+  }
+});
+
+test("los datos para buscadores de la wiki son JSON válido", () => {
+  for (const [file, html] of wiki()) {
+    const [, json] = /<script type="application\/ld\+json">(.*?)<\/script>/.exec(html) ?? [];
+    if (json) assert.equal(JSON.parse(json)["@graph"].length, 2, file);
+  }
+});
