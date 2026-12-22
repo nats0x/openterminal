@@ -7,14 +7,25 @@
 
 # OpenTerminal
 
-**Tu terminal de contenedores, en 3D y con tus medidas.**<br>
-Dibujas el muelle, los bloques y la puerta, y la ves trabajar en el navegador.
+**Simulador 3D de terminales de contenedores, en el navegador y con tus medidas.**<br>
+Barcos, grúas STS y RTG, camiones, puerta y tren trabajando a la vez.
 
-[Web](https://openterminal.eu) · [Demo](https://openterminal.eu/demo/) · [Manual](docs/MANUAL.md) · [Conectar un TOS](docs/MANUAL.md#conectar-un-tos)
+[Web](https://openterminal.eu) · [Abrir la demo](https://demo.openterminal.eu/) · [Manual](docs/MANUAL.md) · [Conectar un TOS](docs/MANUAL.md#conectar-un-tos)
 
 <img src="docs/img/llegada.webp" width="800" alt="Un portacontenedores entra en el puerto con dos remolcadores y atraca bajo las grúas de muelle">
 
 </div>
+
+## Para qué sirve
+
+- **Ver la operación entera.** Muelle, patio, puerta y tren en la misma pantalla.
+- **Repasar un movimiento.** Buscas el contenedor y vuelves a ver la maniobra en 3D.
+- **Localizar las órdenes de tu TOS.** Lee sus ficheros EDIFACT, CSV o JSON y las enseña en el plano. Solo lee.
+- **Probar un reparto.** Cambias muelles, bloques, grúas o vías y ves cómo queda.
+
+Es una herramienta de consulta para gente de operaciones y planificación. No sustituye al TOS ni controla máquinas.
+
+> **In English:** OpenTerminal is a browser-based 3D simulator of a container terminal: vessels, STS and RTG cranes, trucks, gate and rail. It draws your own yard layout and reads COPRAR, COARRI, CODECO, BAPLIE, CSV and JSON files from a terminal operating system (TOS). Built with Three.js. The interface is in Spanish.
 
 ## Dibuja tu terminal
 
@@ -43,10 +54,9 @@ En la demo, los buques, las escalas y los movimientos son inventados. Las órden
 
 ## Empezar
 
-**Para usarlo**, elige una de estas dos formas. Las dos funcionan sin conexión:
+**Para probarlo**, abre la [demo](https://demo.openterminal.eu/) en un navegador actual. No pide registro.
 
-- **Aplicación:** abre la [demo](https://openterminal.eu/demo/) en Chrome o Edge y pulsa el icono de instalar de la barra de direcciones.
-- **Archivo:** descarga `OpenTerminal.html` y ábrelo con doble clic.
+**Para montarlo en una terminal**, sigue [server/INSTALAR.md](server/INSTALAR.md) y el apartado [Conectar un TOS](docs/MANUAL.md#conectar-un-tos) del manual.
 
 **Para trabajar con el código** hace falta Node.js 24 o superior:
 
@@ -60,17 +70,10 @@ npm run dev
 | `npm run dev` | Abre el visor y lo recarga con cada cambio |
 | `npm run build` | Genera la demo en `dist/` |
 | `npm run standalone` | Genera también `OpenTerminal.html`, en un solo archivo |
-| `npm run site` | Genera la web completa en `site/`, con la demo y la descarga |
+| `npm run site` | Genera la web completa en `site/`, con la demo |
 | `npm start` | Sirve `dist/` en `http://127.0.0.1:8788` con el conector TOS |
 | `npm run check` | Revisa el estilo y los tipos |
 | `npm test` | Pasa las pruebas |
-
-## Actualizaciones
-
-- **Aplicación instalada:** se actualiza sola al abrirla con conexión.
-- **Archivo descargado:** si hay una versión nueva, muestra **Descargar versión** en la cabecera. Descárgala y sustituye el archivo.
-
-Para sacar una versión, sigue [server/INSTALAR.md](server/INSTALAR.md#avisar-de-versiones-nuevas).
 
 ## Cómo está hecho
 
@@ -80,7 +83,7 @@ Para sacar una versión, sigue [server/INSTALAR.md](server/INSTALAR.md#avisar-de
 | `src/scene` | Escena de Three.js |
 | `src/ui` | Paneles, editor e importación |
 | `server` | Conector local, servidor de posiciones y empaquetado |
-| `web`, `src/web` | Web de presentación y su plano interactivo |
+| `web`, `src/web` | Web de presentación |
 | `docs` | Manual, estado del proyecto e imágenes |
 | `tests` | Pruebas del modelo y del conector |
 
