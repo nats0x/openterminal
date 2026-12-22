@@ -77,7 +77,17 @@ export function integrate(locate) {
     try {
       rows = normalise(input, map);
       const a = rows[0];
-      msg(`${rows.length} órdenes válidas · Vista previa de la primera orden`);
+      const { format, skipped } = input;
+      msg(
+        [
+          format,
+          `${rows.length} ${rows.length === 1 ? "orden válida" : "órdenes válidas"}`,
+          skipped && `${skipped} sin matrícula de contenedor, no se cargan`,
+          "Vista previa de la primera",
+        ]
+          .filter(Boolean)
+          .join(" · "),
+      );
       $("#sample").textContent = [a.id, a.container, `${a.origin} → ${a.destination}`, berthText(a)]
         .filter(Boolean)
         .join(" · ");
@@ -113,6 +123,7 @@ export function integrate(locate) {
       msg(e.message, true);
     }
   }
+  $("#file").accept += ",.edi,.edifact";
   $("#file").onchange = async (e) => {
     const file = e.target.files[0];
     if (!file) return;

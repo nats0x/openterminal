@@ -66,7 +66,7 @@ En el móvil están los mismos mandos en pantalla. **Ver desde la cabina** acerc
 
 ## Conectar un TOS
 
-En **Conectar TOS** puedes cargar un CSV o un JSON y elegir qué columna corresponde a cada dato. El archivo se queda en la pestaña del navegador. `examples/example.csv` sirve de prueba. Las órdenes importadas se ven en la lista y en el mapa, y no mueven las grúas de la demo.
+En **Conectar TOS** puedes cargar un CSV, un JSON o un mensaje EDIFACT. Con CSV y JSON puedes elegir qué columna corresponde a cada dato. El archivo se queda en la pestaña del navegador. `examples/example.csv` sirve de prueba. Las órdenes importadas se ven en la lista y en el mapa, y no mueven las grúas de la demo.
 
 Son obligatorios `id`, `container`, `origin` y `destination`. Son opcionales `type`, `operator`, `equipment`, `status`, `stage` y los datos de atraque:
 
@@ -81,6 +81,24 @@ Son obligatorios `id`, `container`, `origin` y `destination`. Son opcionales `ty
 
 La zona se reconoce por el nombre del bloque o por su prefijo. `A03-008-03-04` se sitúa en A03.
 
+### Mensajes EDIFACT
+
+Son los mensajes estándar que las terminales intercambian con las navieras. Se leen los campos descritos en los manuales públicos de SMDG:
+
+| Mensaje | Versiones | Qué se carga |
+| --- | --- | --- |
+| COPRAR | [D.95B](https://smdg.org/wp-content/uploads/MIGs/ContainerMsgs/SMDG-COPRAR162.pdf) y [D.00B](https://smdg.org/wp-content/uploads/MIGs/ContainerMsgs/SMDG-COPRAR213.pdf) | Órdenes de carga y descarga |
+| COARRI | [D.95B](https://smdg.org/wp-content/uploads/MIGs/ContainerMsgs/SMDG-COARRI162.pdf) y [D.00B](https://smdg.org/wp-content/uploads/MIGs/ContainerMsgs/SMDG-COARRI213.pdf) | Cargas y descargas hechas |
+| CODECO | [D.95B](https://smdg.org/wp-content/uploads/MIGs/ContainerMsgs/SMDG-CODECO162.pdf) y [D.00B](https://smdg.org/wp-content/uploads/MIGs/ContainerMsgs/SMDG-CODECO213.pdf) | Entradas y salidas por la puerta |
+| BAPLIE | [D.95B](https://smdg.org/wp-content/uploads/MIGs/BAPLIE/Baplie221-03.pdf) (2.2) y [D.13B](https://smdg.org/wp-content/uploads/MIGs/BAPLIE/BAPLIE3.1.1-02.pdf) (3.1) | Contenedores a bordo y su celda |
+
+En `examples/` hay mensajes ficticios para probar. Se ha comprobado contra los manuales, no con archivos de un TOS real. Otras versiones y otros tipos de aviso se rechazan con un mensaje.
+
+- Si llega el COARRI de un contenedor que ya estaba en un COPRAR con el mismo viaje, la orden pasa a Completada en el conector.
+- La carga suelta y los contenedores sin matrícula no se cargan, y se indica cuántos son.
+- Estos mensajes no traen la posición en el patio. En el mapa se localiza el buque si se llama igual en el plano.
+- El límite es de 2.000 contenedores y 2 MB por archivo.
+
 ### Enviar órdenes al conector
 
 `npm start` muestra un token temporal. Con él se envían las órdenes desde el mismo equipo:
@@ -92,7 +110,7 @@ curl -fsS http://127.0.0.1:8788/api/jobs \
   -H 'Content-Type: text/csv' --data-binary @examples/example.csv
 ```
 
-También admite JSON. Si una orden ya existe, se sustituye entera. Un lote con errores se rechaza completo. Las órdenes activas viven en memoria, con un máximo de 2.000, y el histórico queda en disco.
+También admite JSON y EDIFACT. Si una orden ya existe, se sustituye entera. Un lote con errores se rechaza completo. Las órdenes activas viven en memoria, con un máximo de 2.000, y el histórico queda en disco.
 
 ### Leer una base SQLite
 
