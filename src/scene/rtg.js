@@ -43,9 +43,11 @@ const machines = new Map(
     );
     const boxes = b.stops.map((_, k) => container(0, 0, 0, (i * 3 + k * 5) % 8, scene)),
       lift = hoist(15.6);
+    b.craneX = b.x;
     // Draws one state of the crane, as given by the model.
     const move = ({ dx, trolley, height, locked, moved }) => {
       const x = b.x + dx;
+      b.craneX = x;
       o.position.set(x, 0, b.lane);
       // The model has its stacks on -Z. Mirrored rows turn it round.
       o.rotation.y = b.dir < 0 ? 0 : Math.PI;

@@ -31,13 +31,11 @@
       <span id="clock" title="Hora de Madrid"></span>
             <button id="menuButton" data-icon="menu" aria-controls="menu" aria-expanded="false">Menú</button>
       <div id="menu">
-        <button data-app data-panel="fleet" data-icon="ship" title="Llegadas, salidas y posición de cada barco">Barcos</button>
-        <button data-panel="berthing" data-icon="berth" title="Plan de atraques de los próximos días">Berthing</button>
-        <button data-panel="editor" data-icon="edit" title="Cambiar las medidas y el reparto de la terminal">Diseñar</button>
-        <button data-app data-panel="tos" data-icon="plug" title="Abrir un archivo de tu TOS">Conectar TOS</button>
-        <button data-panel="jobs" data-icon="list" title="Trabajos en curso y archivo importado">Órdenes</button>
-        <button data-panel="history" data-icon="clock" title="Buscar y repetir movimientos">Histórico</button>
-        <button data-panel="layers" data-icon="layers" title="Hora del día, etiquetas y capas">Vista</button>
+        <button data-panel="berthing" data-icon="berth" title="Qué barco atraca, dónde y cuándo">Berthing<small>Qué barco atraca, dónde y cuándo</small></button>
+        <button data-panel="jobs" data-icon="list" title="Trabajos en curso e histórico">Movimientos<small>Trabajos en curso e histórico</small></button>
+        <button data-panel="editor" data-icon="edit" title="Cambiar muelle, bloques, grúas y camiones">Diseñar<small>Cambiar muelle, bloques, grúas y camiones</small></button>
+        <button data-app data-panel="tos" data-icon="plug" title="Abrir un archivo de tu TOS">Conectar TOS<small>Abrir un archivo de tu TOS</small></button>
+        <button data-panel="layers" data-icon="settings" title="Luz, cámara y etiquetas">Ajustes<small>Luz, cámara y etiquetas</small></button>
       </div>
     </header>
     <div id="labels"></div>
@@ -83,31 +81,10 @@
         </button>
       </div>
     </section>
-    <nav aria-label="Vistas">
-      <button data-view="0" data-icon="cube" title="Toda la terminal">General</button>
-      <button data-view="6" data-icon="sea" title="La terminal desde el agua">Mar</button>
-      <button data-view="1" data-icon="ship" title="Grúa STS y buque">Muelle</button>
-      <button data-view="2" data-icon="grid" title="Bloques de contenedores">Patio</button>
-      <button data-view="4" id="rtgView" data-icon="rtg" title="Grúa de patio y su cola de camiones">RTG</button>
-      <button data-view="5" data-icon="gate" title="Control de acceso de camiones">Puerta</button>
-      <button data-view="7" id="railView" data-icon="train" title="Terminal ferroviaria y su grúa">Tren</button>
-      <button data-view="3" data-icon="map" title="La terminal vista desde arriba">Cenital</button>
-    </nav>
-    <section id="queuePanel" hidden>
-      <div id="entryInfo">
-        Acceso principal
-        <p>Los camiones paran en el control y siguen hasta su bloque</p>
-      </div>
-      <div class="row">
-        <select id="rtgSelect" aria-label="Elegir RTG"></select
-        ><b id="queueCount"></b>
-      </div>
-      <div class="row">
-        <span id="queueState"></span><b id="queueLoad" class="mono"></b>
-      </div>
-      <p id="queueNext"></p>
-      <button id="mainGate">Ver acceso principal</button>
-    </section>
+    <div id="focus" hidden>
+      <p><b id="focusName"></b> <span id="focusDetail"></span></p>
+      <button id="focusExit" title="Volver a ver toda la terminal">Salir ×</button>
+    </div>
     <section id="railPanel" hidden>
       <div class="tabs">
         <button id="railAuto">Automática</button><button id="railManual">Manual</button>
@@ -209,7 +186,8 @@
         <h2>Berthing</h2>
         <div class="tabs">
           <button data-days="3" aria-pressed="true">3 días</button
-          ><button data-days="7" aria-pressed="false">7 días</button>
+          ><button data-days="7" aria-pressed="false">7 días</button
+          ><button data-app data-panel="fleet">Lista de barcos</button>
         </div>
         <button data-close aria-label="Cerrar plan de atraques">Cerrar ×</button>
       </div>
@@ -233,8 +211,12 @@
     </aside>
     <aside id="history" hidden>
       <div class="row">
-        <h2>Histórico de la terminal</h2>
-        <button data-close aria-label="Cerrar histórico">Cerrar ×</button>
+        <h2>Movimientos</h2>
+        <button data-close aria-label="Cerrar movimientos">Cerrar ×</button>
+      </div>
+      <div class="tabs">
+        <button data-panel="jobs">En curso</button
+        ><button data-panel="history" class="active">Histórico</button>
       </div>
       <div class="filters">
         <label>Desde<input type="datetime-local" id="logFrom" /></label>
@@ -263,8 +245,12 @@
     </aside>
     <aside id="jobs" hidden>
       <div class="row">
-        <h2>Órdenes de trabajo</h2>
-        <button id="closeJobs" aria-label="Cerrar órdenes">Cerrar ×</button>
+        <h2>Movimientos</h2>
+        <button id="closeJobs" aria-label="Cerrar movimientos">Cerrar ×</button>
+      </div>
+      <div class="tabs">
+        <button data-panel="jobs" class="active">En curso</button
+        ><button data-panel="history">Histórico</button>
       </div>
       <div class="tabs" data-app>
         <button class="active" id="showSim">Simulación</button
@@ -301,15 +287,13 @@
     </aside>
     <aside id="layers" hidden>
       <div class="row">
-        <h2>Vista</h2
-        ><button aria-label="Cerrar vista" id="closeView">×</button>
+        <h2>Ajustes</h2
+        ><button aria-label="Cerrar ajustes" id="closeView">×</button>
       </div>
+      <small>Cámara</small>
       <div class="row">
-        <button id="eastView">Muelle 2</button>
-      </div>
-      <div class="row">
-        <button id="apronView">Explanada</button
-        ><button id="bridgeView">Puente</button>
+        <button data-view="above">Desde arriba</button
+        ><button data-view="water">Desde el agua</button>
       </div>
       <label
         >Iluminación
@@ -341,9 +325,10 @@
       >
       <p id="feed"></p>
       <p>
-        Un clic muestra la ficha de cualquier contenedor. Doble clic para
-        acercarte. Arrastra para girar. Desplaza con dos dedos o con el botón
-        derecho. Usa la rueda para acercarte.
+        Pulsa una grúa, un barco, un camión, el tren o la puerta para
+        seguirlos. Pulsa un contenedor para ver su ficha. Arrastra para girar,
+        desplaza con dos dedos o con el botón derecho y usa la rueda para
+        acercarte.
       </p>
     </aside>
     <aside id="editor" hidden>

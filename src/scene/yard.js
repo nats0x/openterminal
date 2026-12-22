@@ -87,12 +87,15 @@ export function fleet({ scene, tinted, terminal, road, steered, dolly, count }) 
   return {
     meshes,
     ownerOf: (mesh, instance) => mesh.userData.owners[instance],
+    // Where a truck is now, or null out of sight
+    poseOf: (i) => rigs[i].pose,
     // A truck of the terminal, or one that comes by road
-    add(owner, color, visitor, double) {
+    add(who, color, visitor, double) {
       const kind = visitor ? theirs : ours,
         n = kind.used++,
         { mesh, reefer } = kind.trailers[n % kind.trailers.length],
-        paint = visitor ? chassisColors[(n >> 2) % 4] : color;
+        paint = visitor ? chassisColors[(n >> 2) % 4] : color,
+        owner = who && { ...who, rig: rigs.length };
       rigs.push({
         reefer,
         // Only the body takes the colour of the fleet, not the lamps and the grille.
@@ -106,6 +109,7 @@ export function fleet({ scene, tinted, terminal, road, steered, dolly, count }) 
     reefer: (i) => rigs[i].reefer,
     set(i, p) {
       const { cab, trailer, rear, wheels } = rigs[i];
+      rigs[i].pose = p;
       if (!p) {
         for (const part of [...cab, trailer, ...(rear || []), ...wheels.map((w) => w[1])])
           put(part, hidden);

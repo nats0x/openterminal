@@ -7,6 +7,7 @@ export function chase(cam, ctrl, solids) {
     offset = new Vector3(),
     ball = new Spherical();
   let on = false,
+    rise = true,
     lift = 0,
     moved = false;
   // Lists of solids: [x0, y0, z0, x1, y1, z1], enlarged by a margin when tested.
@@ -36,9 +37,11 @@ export function chase(cam, ctrl, solids) {
     get active() {
       return on;
     },
-    set(v, target) {
+    // Around a crane or a ship the camera follows without rising over what is in between.
+    set(v, target, over = true) {
       on = v;
-      ctrl.enablePan = !v;
+      rise = over;
+      ctrl.enablePan = !(v && over);
       lift = 0;
       if (v) last.copy(target);
     },
@@ -54,7 +57,7 @@ export function chase(cam, ctrl, solids) {
     },
     avoid(dt) {
       moved = false;
-      if (!on) return;
+      if (!on || !rise) return;
       wish.copy(cam.position);
       ball.setFromVector3(offset.subVectors(wish, ctrl.target));
       const { radius, theta, phi } = ball;
