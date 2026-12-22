@@ -221,4 +221,5 @@ export function integrate(locate) {
     poll();
     setInterval(poll, 2000);
   }
+  return () => listed;
 }

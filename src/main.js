@@ -45,6 +45,7 @@ import { clock, tick } from "./ui/clock.js";
 import { $, all, notice, text } from "./ui/dom.js";
 import { editor } from "./ui/editor.js";
 import { dropTracks, loadTracks, serverTime, updateFeed } from "./ui/feed.js";
+import { finder } from "./ui/finder.js";
 import { history } from "./ui/history.js";
 import { integrate } from "./ui/integration.js";
 import { real } from "./ui/live.js";
@@ -481,6 +482,15 @@ function pick(e) {
     const truck = trucks.ownerOf(object, hit.instanceId);
     return truck && { vehicle: truck, point: hit.point };
   }
+  // From afar a click on the deck is for the ship.
+  const carrier = carrierOf(object);
+  if (carrier && hit.distance > 160 && focus?.vessel !== carrier)
+    return { target: { kind: "ship", vessel: carrier, point: hit.point } };
+  return boxOf(object, hit.instanceId, carrier);
+}
+const carrierOf = (object) => afloat().find((v) => v.cargo === object.parent);
+// The container that a mesh draws, on its own or as one of its instances
+function boxOf(object, instance, carrier) {
   if (object.userData.cycle !== undefined)
     return {
       lane: object.userData.lane,
@@ -489,12 +499,8 @@ function pick(e) {
       rotation: object.rotation,
     };
   if (object.userData.details) return object.userData.details;
-  const item = object.userData.inventory?.[hit.instanceId],
-    carrier = item && afloat().find((v) => v.cargo === object.parent);
-  // From afar a click on the deck is for the ship.
-  if (carrier && hit.distance > 160 && focus?.vessel !== carrier)
-    return { target: { kind: "ship", vessel: carrier, point: hit.point } };
-  if (carrier)
+  const item = object.userData.inventory?.[instance];
+  if (item && carrier)
     return {
       ...item,
       carrier,
@@ -533,6 +539,9 @@ canvas.addEventListener("pointerup", (e) => {
   endPlan();
   if (hit.target) return go(hit.target);
   if (hit.vehicle) return followTruck(hit.vehicle);
+  choose(hit);
+});
+function choose(hit) {
   if (hit.lane !== undefined) {
     const l = lanes[hit.lane];
     l.track = hit.cycle;
@@ -549,7 +558,39 @@ canvas.addEventListener("pointerup", (e) => {
   $("#card").classList.add("static");
   // On a truck it is on the move.
   if (hit.truck) followBox();
-});
+}
+// Every container in sight, with where it is and how to go to it
+function* containers() {
+  const open = (object, i, carrier) => () => {
+    endPlan();
+    closePanels(true);
+    choose(boxOf(object, i, carrier));
+    if (inspected) followBox();
+  };
+  // Orders of the TOS, with the numbers it sent
+  for (const job of orders()) yield [job.container, () => `TOS · ${job.id}`, () => locate(job)];
+  for (const l of lanes)
+    for (const [cycle, object] of l.cargo)
+      if (object.visible) yield [laneUnit(cycle, l.index), () => `STS-${l.id}`, open(object)];
+  for (const object of pickables)
+    if (object.visible && object.userData.details) {
+      const { n, area } = object.userData.details;
+      yield [n, () => phrase(area), open(object)];
+    }
+  const stores = storage.visible
+    ? [...storage.children, ...afloat().flatMap((v) => v.cargo.children)]
+    : [];
+  for (const object of [...stores, ...(railway?.meshes ?? [])]) {
+    const items = object.userData.inventory ?? [],
+      carrier = carrierOf(object);
+    for (let i = 0; i < Math.min(items.length, object.count); i++) {
+      const { n, area, place } = items[i],
+        where = () => (carrier ? carrier.ship.vessel : phrase(area ?? place ?? ""));
+      yield [n, where, open(object, i, carrier)];
+    }
+  }
+}
+finder(containers);
 canvas.ondblclick = (e) => {
   if (pick(e)?.position) followBox();
 };
@@ -914,7 +955,7 @@ function locations() {
     ...named(),
   ].sort((a, b) => b.name.length - a.name.length);
 }
-integrate((job) => {
+function locate(job) {
   const places = locations();
   const ends = [job.origin, job.destination].map((value) =>
     places.find((l) => {
@@ -991,6 +1032,7 @@ integrate((job) => {
   }
   const factor = Math.max(1, (distance + 20) / 72) * Math.max(1, 0.85 / cam.aspect);
   glide(center, V(28, 85, 62).multiplyScalar(factor));
-});
+}
+const orders = integrate(locate);
 checkUpdate();
 if (!real) notice(t("Pulsa una grúa, un barco, un camión o la puerta para seguirlo."));

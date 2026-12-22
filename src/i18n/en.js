@@ -454,6 +454,10 @@ export default {
   "Actualizar a": "Update to",
 
   // Signs of the scene
+  "Buscar contenedor": "Find container",
+  "Contenedores encontrados": "Containers found",
+  "Ese contenedor no está en la terminal": "That container is not in the terminal",
+  "y {n} más": "and {n} more",
   "TERMINAL DE CONTENEDORES": "CONTAINER TERMINAL",
   "ENTRADA · {n} CARRILES": "ENTRANCE · {n} LANES",
   "ENTRADA · {n} CARRIL": "ENTRANCE · {n} LANE",
