@@ -55,6 +55,7 @@ export function yard(front, { road: R, bands, lanes, tracks }) {
       deep + apronZ,
     ),
     level = (a, b) => Math.min(...land.filter((l) => l[0] < b && l[2] > a).map((l) => l[3])),
+    reach = (x) => level(x - R / 2, x + R / 2) + apronZ,
     one = blockDepth(rowsPerBlock),
     pair = 2 * one + R + 2;
   const ends = own.filter((r) => r.x !== undefined).map((r) => ({ x: r.x, to: r.from }));
@@ -62,14 +63,14 @@ export function yard(front, { road: R, bands, lanes, tracks }) {
     [front[0], 4 + R / 2 - half],
     [front.at(-1), half - 4 - R / 2],
   ])
-    if (!end.dir) ends.push({ x, to: level(x, x) + apronZ });
+    if (!end.dir) ends.push({ x, to: reach(x) });
   ends.sort((a, b) => a.x - b.x);
   const aisles = ends.flatMap((a, i) => {
     const wide = (ends[i + 1]?.x ?? a.x) - a.x,
       n = Math.max(1, Math.round(wide / column));
     return Array.from({ length: n }, (_, k) => {
       const x = Math.round(a.x + (k * wide) / n);
-      return k ? { x, to: level(x, x) + apronZ } : a;
+      return k ? { x, to: reach(x) } : a;
     });
   });
   const [first, last] = [aisles[0].x, aisles.at(-1).x],
@@ -100,12 +101,32 @@ export function yard(front, { road: R, bands, lanes, tracks }) {
     const b = aisles[i + 1],
       z = level(a.x, b.x);
     if (group?.z !== z) {
-      // Streets that end at the same one from both sides meet, or keep apart.
-      const other = group?.streets[0]?.z,
-        first = z + apronZ - R - 2 * (one + 1),
-        above = other === undefined ? 0 : (((first - other) % pair) + pair) % pair,
-        gap = above < R + 2 ? above : above > pair - R - 2 ? above + R + 2 - pair : 0;
-      group = { z, top: z + apronZ - R / 2 - 1 - gap, streets: [] };
+      // The streets of the group before go on through this one, or keep apart. They always keep
+      // apart from the roads of the quays next to them.
+      let n = i + 1;
+      while (n < aisles.length - 1 && level(aisles[n].x, aisles[n + 1].x) === z) n++;
+      const sides = [a.x, aisles[n].x],
+        before = (group?.streets ?? []).map((r) => r.z),
+        roadsBy = own
+          .filter((r) => r.x === undefined)
+          .filter((r) => sides.some((x) => Math.abs(r.from - x) < 1 || Math.abs(r.to - x) < 1))
+          .map((r) => r.z),
+        first = z + apronZ - pair,
+        apart = (a, b) => Math.abs(a - b) > R + 1.99,
+        clear = (gap) => {
+          for (let s = first - gap; s - R - 2 - one >= spine; s -= pair)
+            if (
+              !roadsBy.every((r) => apart(s, r)) ||
+              !before.every((r) => apart(s, r) || Math.abs(s - r) < 0.01)
+            )
+              return false;
+          return true;
+        },
+        gaps = [...before, ...roadsBy].flatMap((r) =>
+          [-R - 2, 0, R + 2].map((d) => (((first - r + d) % pair) + pair) % pair),
+        ),
+        gap = [0, ...gaps.sort((a, b) => a - b)].find(clear) ?? 0;
+      group = { z, top: z + apronZ - R / 2 - 1 - gap, streets: [], old: group?.streets ?? [] };
     }
     let { top } = group;
     const bottom = spine + R / 2 + 1;
@@ -115,7 +136,12 @@ export function yard(front, { road: R, bands, lanes, tracks }) {
       letters = Math.max(letters, k + 1);
       top -= pair;
       if (top - bottom < one) break;
-      group.streets[k] ??= { z: top + 1 + R / 2, from: a.x, width: R };
+      const at = top + 1 + R / 2;
+      group.streets[k] ??= group.old.find((r) => Math.abs(r.z - at) < 0.01) ?? {
+        z: at,
+        from: a.x,
+        width: R,
+      };
       group.streets[k].to = b.x;
       if (!roads.includes(group.streets[k])) roads.push(group.streets[k]);
     }

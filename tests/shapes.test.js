@@ -93,6 +93,43 @@ for (const [name, make] of Object.entries(plans)) {
   });
 }
 
+test("El patio se reparte también en escaleras y en tramos seguidos", () => {
+  const front = (list) => list.map(([dir, length]) => ({ dir, length, berth: true }));
+  for (const list of [
+    // A street of the yard falls where two stretches meet
+    [
+      [0, 120],
+      [0, 310],
+      [0, 430],
+    ],
+    // Steps, up and down
+    [
+      [0, 450],
+      [1, 330],
+      [0, 170],
+      [1, 160],
+    ],
+    [
+      [-1, 160],
+      [0, 220],
+      [-1, 180],
+      [0, 370],
+    ],
+    [
+      [0, 140],
+      [-1, 220],
+      [0, 380],
+      [-1, 260],
+      [0, 160],
+      [1, 290],
+    ],
+  ])
+    assert.deepEqual(
+      problems(terminal(compose(front(list)))).filter((p) => p.stop),
+      [],
+      JSON.stringify(list),
+    );
+});
 test("Cambiar la forma mueve el patio con el muelle y no pisa el agua", () => {
   const p = chained(draw(preset())),
     gate = p.gate.z;
