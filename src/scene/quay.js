@@ -39,7 +39,9 @@ export function quayside(start, d, length, { deck = 2, rails = 3, coping = 0.1, 
   run(deck, length - 2, 0.01, -10, 0.04, 16, 0x5a666e);
   for (const z of [-2, -17]) {
     run(rails - 2.6, length - 0.4, 0.02, z, 0.06, 1.2, 0xb6b8b2);
-    run(rails, length - 3, 0.06, z, 0.04, 0.16, steel);
+    // The rail, in its channel
+    run(rails, length - 3, 0.055, z, 0.02, 0.62, dark);
+    run(rails, length - 3, 0.09, z, 0.12, 0.18, 0xa9b4b9);
     stop(at(rails), z, -d);
     stop(at(length - 3), z, d);
   }

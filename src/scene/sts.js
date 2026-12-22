@@ -22,6 +22,7 @@ import {
   strip,
   tinted,
   white,
+  yellow,
 } from "./kit.js";
 import { addLight } from "./light.js";
 import { G, port, traffic } from "./plan.js";
@@ -87,11 +88,7 @@ function craneDetails(x, id) {
     for (let z = -30; z < -6; z += 6) beam([u, 32.1, z], [u, 34, z + 6], 0.2, orange);
     for (const z of [-2, -17]) {
       const foot = x + side * 10.8;
-      box(foot, 2.1, z, 6.1, 0.38, 2.2, orange);
-      for (const k of [-2, 0, 2])
-        box(foot + k, 0.87, z, 0.87, 2.12, 0.87, 0x829298, null, cylinder).rotation.x = Math.PI / 2;
-      for (let k = -2; k <= 2; k++)
-        box(foot + k, 1.8, z + 1, 0.48, 0.46, 0.08, k % 2 ? dark : rail).rotation.z = 0.39;
+      box(foot, 2.1, z, 5, 0.5, 1.6, orange);
     }
     for (const z of [-23, -4]) {
       box(u, 31.72, z, 0.97, 0.56, 1.76, steel);
@@ -157,14 +154,30 @@ const parts = (() => {
   ];
 })();
 const booms = [];
+// Under each leg, eight steel wheels on the rail. They go in pairs, and the balance beams
+// share the weight between the pairs.
+function bogies(x, z) {
+  box(x, 1.68, z, 3.6, 0.36, 0.7, steel);
+  for (const a of [-1.5, 1.5]) {
+    box(x + a, 1.35, z, 2, 0.34, 0.6, steel);
+    for (const b of [-0.75, 0.75]) {
+      for (const e of [-0.3, 0.3]) box(x + a + b, 0.98, z + e, 1.36, 0.44, 0.12, dark);
+      for (const c of [-0.36, 0.36])
+        box(x + a + b + c, 0.5, z, 0.7, 0.4, 0.7, 0xa9b4b9, null, cylinder).rotation.x =
+          Math.PI / 2;
+    }
+  }
+  for (const d of [-1, 1]) {
+    box(x + d * 3.08, 0.95, z, 0.2, 0.6, 0.76, yellow);
+    box(x + d * 3.3, 0.95, z, 0.36, 0.3, 0.3, dark);
+  }
+}
 function buildSTS(x, id, frame, berth) {
   for (const dx of [-8, 8]) {
     const u = x + dx,
       foot = x + Math.sign(dx) * 10.8;
     for (const z of [-17, -2]) {
-      box(foot, 1.47, z, 6, 1, 1.9, steel);
-      for (let d = -2; d <= 2; d += 2)
-        box(foot + d, 0.88, z, 1.6, 2, 1.6, dark, null, cylinder).rotation.x = Math.PI / 2;
+      bogies(foot, z);
       beam([foot, 2, z], [u, 32.8, z === -2 ? -3 : -15], 1.45, orange);
       box(foot - Math.sign(dx) * 0.39, 6, z, 1.66, 1.1, 1.68, white);
       beam([u, 16, z], [u, 32.8, -9], 0.72, orange);
