@@ -2,14 +2,9 @@
 
 A 22 de diciembre de 2026. La web pública está en https://openterminal.eu.
 
-## Ramas
+OpenTerminal está en **beta**.
 
-| Rama | Contenido |
-| --- | --- |
-| `main` | El código actual, con el movimiento nuevo de las RTG. Todavía no está publicado |
-| `proxima` | Lo anterior más los cambios de la lista siguiente. Tampoco está publicado |
-
-## Qué añade `proxima`
+## Qué hay en la 1.1.0
 
 - Farolas en los viales.
 - Buques basados en clases reales, con naviera en el casco y plano de carga propio.

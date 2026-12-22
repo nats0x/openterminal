@@ -10,6 +10,8 @@
 **Simulador 3D de terminales de contenedores, en el navegador y con tus medidas.**<br>
 Barcos, grúas STS y RTG, camiones, puerta y tren trabajando a la vez.
 
+**Beta.** Está en desarrollo: puede fallar y cambiar de una versión a otra.
+
 [Web](https://openterminal.eu) · [Abrir la demo](https://demo.openterminal.eu/) · [Manual](docs/MANUAL.md) · [Conectar un TOS](docs/MANUAL.md#conectar-un-tos)
 
 <img src="docs/img/llegada.webp" width="800" alt="Un portacontenedores entra en el puerto con dos remolcadores y atraca bajo las grúas de muelle">
@@ -25,7 +27,7 @@ Barcos, grúas STS y RTG, camiones, puerta y tren trabajando a la vez.
 
 Es una herramienta de consulta para gente de operaciones y planificación. No sustituye al TOS ni controla máquinas.
 
-> **In English:** OpenTerminal is a browser-based 3D simulator of a container terminal: vessels, STS and RTG cranes, trucks, gate and rail. It draws your own yard layout and reads COPRAR, COARRI, CODECO, BAPLIE, CSV and JSON files from a terminal operating system (TOS). Built with Three.js. The interface is in Spanish.
+> **In English (beta):** OpenTerminal is a browser-based 3D simulator of a container terminal: vessels, STS and RTG cranes, trucks, gate and rail. It draws your own yard layout and reads COPRAR, COARRI, CODECO, BAPLIE, CSV and JSON files from a terminal operating system (TOS). Built with Three.js. The interface is in Spanish.
 
 ## Dibuja tu terminal
 
@@ -89,10 +91,14 @@ npm run dev
 
 Lo que está hecho y lo que falta se apunta en [docs/ESTADO.md](docs/ESTADO.md).
 
-## Límites y créditos
+## Colabora
 
-La referencia de 24 movimientos por hora y grúa se acerca a los 23,5 del [CPPI 2023](https://documents1.worldbank.org/curated/en/099060324114539683/pdf/P17583313892300871be641a5ea7b90e0e6.pdf#page=31). Las velocidades de las STS siguen la gama [Liebherr Post Panamax](https://www.liebherr.com/en-ie/maritime-cranes/products/port-equipment/ship-to-shore-container-cranes-5336498). No se calculan estabilidad, trincaje, mercancías peligrosas ni esfuerzos. No sirve para autorizar izados.
+OpenTerminal está en beta y se agradece la ayuda: código, conocimiento de operaciones, traducciones o pruebas con ficheros de un TOS. Abre una [incidencia](https://github.com/nats0x/openterminal/issues) o escribe a [hello@openterminal.eu](mailto:hello@openterminal.eu). No adjuntes ficheros con datos reales de tu terminal.
+
+## Licencia y créditos
+
+Puedes usar, modificar y distribuir OpenTerminal, también en una empresa, siempre que nombres al autor: **[nats0x](https://github.com/nats0x)**. El texto completo está en [LICENSE](LICENSE).
 
 Los buques, las escalas y las órdenes son ficticios. Los logotipos de navieras pertenecen a sus dueños y no se incluye licencia de marca. Los trazados proceden de Wikimedia Commons: [Hapag-Lloyd](https://commons.wikimedia.org/wiki/File:Hapag-Lloyd.svg), [OOCL](https://commons.wikimedia.org/wiki/File:Logo_OOCL.svg), [Maersk](https://commons.wikimedia.org/wiki/File:Maersk_Group_Logo.svg), [COSCO SHIPPING](https://commons.wikimedia.org/wiki/File:COSCO_Shipping_Logo.svg) y [CMA CGM](https://commons.wikimedia.org/wiki/File:CMA_CGM_logo.svg), este último redibujado.
 
-Licencia Apache 2.0. Three.js y Papa Parse usan licencia MIT, incluida en `public/`.
+Three.js y Papa Parse usan licencia MIT, incluida en `public/`.
