@@ -23,8 +23,8 @@ Las horas por posición son una estimación. No sirven para navegar ni para dar 
 
 | Variable | Uso |
 | --- | --- |
-| `QUAY_AIS` | Dirección de tu AIS-catcher, `aishub` o `digitraffic` |
-| `QUAY_AIS_KEY` | Clave de AISHub. No se escribe en ningún registro ni llega al navegador |
+| `QUAY_AIS` | Dirección de tu AIS-catcher, `openwaters`, `aishub` o `digitraffic` |
+| `QUAY_AIS_KEY` | Clave de AISHub o de Open Waters. No se escribe en ningún registro ni llega al navegador |
 | `QUAY_ENDS` | Los dos extremos del muelle, separados por punto y coma |
 | `TZ` | Zona horaria de la terminal, si el equipo tiene otra |
 
@@ -37,10 +37,11 @@ Los barcos mercantes emiten su posición por radio, en abierto. Eso es el AIS.
 | Fuente | Qué cuesta | Qué hay que pedir | Consulta |
 | --- | --- | --- | --- |
 | Receptor propio con [AIS-catcher](https://github.com/jvde-github/AIS-catcher) | Unos 200 € una vez | Permiso para poner una antena VHF en alto | Cada 10 s |
+| [Open Waters AIS](https://openwaters.io/ais/) | Gratis para probar. [De pago](https://openwaters.io/ais/pricing/) para el uso diario de una empresa, o gratis si aportas tu receptor | Nada para probar | Cada minuto |
 | [AISHub](https://www.aishub.net/join-us) | Gratis si compartes tu receptor | Alta y clave | Cada minuto |
 | [Digitraffic](https://www.digitraffic.fi/en/marine-traffic/) | Gratis, sin clave | Nada. Solo cubre Finlandia y su entorno | Cada minuto |
 
-Para una terminal, lo recomendable es el receptor propio: no depende de nadie y ve justo lo que hay delante del muelle.
+Para una terminal, lo recomendable es empezar con Open Waters, que no necesita antena, y poner después un receptor propio: no depende de nadie y ve justo lo que hay delante del muelle.
 
 ### Receptor propio
 
@@ -51,6 +52,14 @@ Para una terminal, lo recomendable es el receptor propio: no depende de nadie y 
 Los precios son orientativos. El alcance típico es de 10 a 30 millas.
 
 AIS-catcher es un programa aparte y gratuito. Arráncalo con su servidor web, `AIS-catcher -N 8100`, y pon su dirección en `QUAY_AIS`. OpenTerminal lee `/ships.json`. Ese servidor no pide contraseña, así que déjalo solo en la red local.
+
+### Open Waters
+
+Pon `QUAY_AIS=openwaters`. Sin clave admite 20 consultas de zona por minuto y OpenTerminal hace una. Si tienes un plan o una clave de colaborador, ponla en `QUAY_AIS_KEY`.
+
+- **Uso comercial.** Es gratis mientras montas y pruebas. Una empresa que lo use en su trabajo diario [necesita un plan](https://openwaters.io/terms/commercial-use/) o aportar un receptor que les dé al menos 1.000 mensajes nuevos al día.
+- **De dónde salen sus datos.** De AISHub, de receptores de voluntarios y, hasta el 31 de diciembre de 2026, de aisstream.io. En enero puede haber menos barcos: compruébalo en tu puerto.
+- **Sin garantía.** El servicio no promete cobertura ni disponibilidad. El panel enseña la edad de cada posición.
 
 ### AISHub
 

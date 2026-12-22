@@ -9,7 +9,7 @@ const aliases = {
   speed: ["sog", "speed"], // knots
   course: ["cog", "course"],
   heading: ["heading"],
-  status: ["navstat", "status"],
+  status: ["navstat", "nav_status", "status"],
   // From the antenna to the bow, the stern, port and starboard
   a: ["a", "to_bow", "referencepointa"],
   b: ["b", "to_stern", "referencepointb"],
@@ -38,7 +38,7 @@ function time(r, now) {
         ? now - age
         : r.timestampexternal
           ? r.timestampexternal / 1000
-          : Date.parse(r.time) / 1000;
+          : Date.parse(r.time ?? r.seen) / 1000;
   return Number.isFinite(t) ? Math.min(t, now) : undefined;
 }
 // Only the fields that are known, so a report without the name does not erase it.
