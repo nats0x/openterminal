@@ -14,25 +14,33 @@ import {
   parseInput,
   required,
 } from "../src/model/adapter.js";
+import { alongside, pair, remember } from "../src/model/arrivals.js";
+import { callFields, callMap, isCalls, readCalls } from "../src/model/schedule.js";
+import { locate, quaySite, readEnds } from "../src/model/site.js";
+import { follow } from "./ais.js";
 import { watch } from "./folder.js";
 
 const mapping = process.env.QUAY_MAPPING,
   several = mapping && statSync(mapping).isDirectory(),
   profile = mapping && !several ? JSON.parse(readFileSync(mapping, "utf8")) : undefined;
 // A folder holds a template per TOS. It is read each time, so a new one needs no restart.
-function template(headers) {
-  if (!several) return profile;
-  const templates = readdirSync(mapping)
+function templates() {
+  if (!several) return profile ? [{ map: profile }] : [];
+  return readdirSync(mapping)
     .filter((name) => /^[^.].*\.json$/i.test(name))
     .map((name) => {
       let map;
       try {
         map = JSON.parse(readFileSync(join(mapping, name), "utf8"));
       } catch {}
-      if (!required.every((f) => map?.[f])) throw Error(`La plantilla ${name} no es válida.`);
+      if (!required.every((f) => map?.[f]) && !isCalls(map))
+        throw Error(`La plantilla ${name} no es válida.`);
       return { name, map };
     });
-  return choose(headers, templates);
+}
+function template(headers) {
+  const orders = templates().filter((t) => !isCalls(t.map));
+  return several ? choose(headers, orders) : orders[0]?.map;
 }
 const token = process.env.QUAY_TOKEN || randomBytes(24).toString("hex");
 const port = Number(process.env.PORT || 8788);
@@ -65,10 +73,23 @@ function store(rows) {
   }
   for (const row of rows) jobs.set(row.id, row);
 }
+// Expected ships. Each list replaces the previous one, and the messages of the shipping lines
+// add the ships that are not in it.
+let listed = null,
+  list = [],
+  changes = 0;
+const noted = new Map();
 function receive(text) {
   const input = parseInput(text),
-    // EDIFACT already has its fields, so the column mapping does not apply.
-    rows = normalise(input, input.format ? undefined : template(input.headers));
+    columns = input.format ? undefined : callMap(input.headers, templates());
+  if (columns) {
+    list = readCalls(input, columns);
+    listed = Date.now() / 1000;
+    return { accepted: list.length, calls: true, revision: ++changes };
+  }
+  if (snapshot) throw Object.assign(Error("Réplica de solo lectura"), { status: 405 });
+  // EDIFACT already has its fields, so the column mapping does not apply.
+  const rows = normalise(input, input.format ? undefined : template(input.headers));
   const ids = new Set(rows.map((j) => j.id)),
     kept = [...jobs.values()].filter((j) => !ids.has(j.id)),
     // Finished orders make room for new ones. They stay in the history.
@@ -83,6 +104,14 @@ function receive(text) {
     );
   store(rows);
   if (room < 0) for (const j of finished) jobs.delete(j.id);
+  for (const row of input.calls ?? [])
+    try {
+      const [call] = readCalls({ rows: [row] }, Object.fromEntries(callFields.map((f) => [f, f])));
+      noted.set(call.imo || call.callsign, { ...call, read: Date.now() / 1000 });
+      changes++;
+    } catch {
+      // The orders of a message are good even when the hours of its ship are not.
+    }
   return { accepted: rows.length, skipped: input.skipped, revision: ++revision };
 }
 const movement = ({ t, job }) => {
@@ -124,6 +153,43 @@ if (process.env.QUAY_TOS_DB) {
     previous = current;
   };
   snapshot();
+}
+// Ships: the quay on the map, the source of the positions and what the viewer gets of them.
+const { QUAY_AIS, QUAY_AIS_KEY, QUAY_ENDS } = process.env;
+if (QUAY_AIS && !QUAY_ENDS)
+  throw Error("QUAY_AIS necesita también los dos extremos del muelle en QUAY_ENDS.");
+const ends = QUAY_AIS ? readEnds(QUAY_ENDS) : null,
+  site = ends && quaySite(ends),
+  ais = site && follow({ kind: QUAY_AIS, key: QUAY_AIS_KEY, center: site.center }),
+  stays = new Map(),
+  zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+async function look() {
+  const started = ais.state.updated !== null;
+  await ais.update();
+  for (const ship of ais.ships.values())
+    if (ship.t) remember(stays, locate(ship, site), site.length / 2, started);
+  changes++;
+  setTimeout(look, ais.turn * 1000);
+}
+function fleet() {
+  const now = Date.now() / 1000,
+    recent = (c) => (c.etd ?? c.eta ?? now) > now - 2 * 86400,
+    same = (a, b) => ["imo", "callsign", "name"].some((k) => a[k] && a[k] === b[k]),
+    extra = [...noted.values()].filter((c) => !list.some((o) => same(c, o))),
+    ships = [...(ais?.ships.values() ?? [])].filter((s) => s.t),
+    calls = pair([...list, ...extra].filter(recent), ships, now),
+    used = new Set(calls.map((c) => c.ship));
+  return {
+    revision: changes,
+    zone,
+    listed,
+    ais: ais && { ...ais.state, ends },
+    calls,
+    // The other ships of the area stay here.
+    ships: ships
+      .filter((s) => used.has(s.mmsi) || alongside(locate(s, site), site.length / 2))
+      .map((s) => ({ ...s, stay: stays.get(s.mmsi) })),
+  };
 }
 const root = new URL(process.env.OPENTERMINAL_WEB || "../dist/", import.meta.url);
 const types = {
@@ -170,6 +236,10 @@ createServer(async (req, res) => {
     if (!(to > from) || to - from > 90000) return send(400, { error: "Franja no válida" });
     return send(200, { orders: between.all(from, to).reverse().map(movement) });
   }
+  if (path === "/api/ships" && req.method === "GET" && req.headers["x-quay-client"] === "viewer") {
+    if (req.url.endsWith(`?revision=${changes}`)) return send(204);
+    return send(200, fleet());
+  }
   if (path !== "/api/jobs") return send(404, { error: "Ruta no encontrada" });
   if (req.method === "GET" && req.headers["x-quay-client"] === "viewer") {
     try {
@@ -180,7 +250,6 @@ createServer(async (req, res) => {
     if (req.url.endsWith(`?revision=${revision}`)) return send(204);
     return send(200, { revision, jobs: [...jobs.values()] });
   }
-  if (snapshot) return send(405, { error: "Réplica de solo lectura" });
   if (req.method !== "POST" || req.headers.authorization !== `Bearer ${token}`)
     return send(401, { error: "Se requiere token" });
   try {
@@ -196,9 +265,11 @@ createServer(async (req, res) => {
   }
 }).listen(port, "127.0.0.1", () => {
   console.log(`Visor local http://127.0.0.1:${port}`);
+  console.log(`Hora de la terminal: ${zone}`);
   if (snapshot) console.log("TOS · réplica SQLite de solo lectura");
   else if (!process.env.QUAY_TOKEN)
     console.log("Token temporal de escritura (no compartir)", token);
+  if (ais) look();
   if (process.env.QUAY_FOLDER) {
     console.log(`Carpeta vigilada ${process.env.QUAY_FOLDER}`);
     watch(process.env.QUAY_FOLDER, receive);

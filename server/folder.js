@@ -36,16 +36,16 @@ export async function watch(folder, receive, { every = 2000, settle = 10000 } = 
     const read = await move(file, "leidos", `${stamp}-${name}`);
     try {
       if (!bytes) throw Error(`Máximo ${maxSize / 1e6} MB.`);
-      const { accepted, skipped } = receive(decode(bytes));
+      const { accepted, skipped, calls } = receive(decode(bytes));
       console.log(
-        `${name} · Órdenes cargadas: ${accepted}${skipped ? ` · Sin matrícula: ${skipped}` : ""}`,
+        `${name} · ${calls ? "Escalas" : "Órdenes"} cargadas: ${accepted}${skipped ? ` · Sin matrícula: ${skipped}` : ""}`,
       );
     } catch (e) {
       console.log(`${name} · No se ha cargado. ${e.message}`);
       const failed = await move(read, "errores", basename(read));
       await writeFile(
         `${failed}.txt`,
-        `${e.message}\nNo se ha cargado ninguna orden de este archivo. Corrígelo y vuelve a dejarlo en la carpeta.\n`,
+        `${e.message}\nNo se ha cargado nada de este archivo. Corrígelo y vuelve a dejarlo en la carpeta.\n`,
         { flag: "wx" },
       );
     }
