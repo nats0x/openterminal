@@ -1,6 +1,7 @@
 import { density, kinds, maxWindow, movements, search, toCsv } from "../model/history.ts";
 import { G, port, traffic } from "../scene/plan.js";
 import { clock } from "./clock.js";
+import { connected } from "./connector.js";
 import { $, all, notice, text } from "./dom.js";
 
 const tones = {
@@ -59,7 +60,7 @@ export function history({ onReplay, onLive }) {
   }
   // Orders recorded by the local TOS connector, when the viewer runs on it.
   async function addOrders(a, b) {
-    if (!["127.0.0.1", "localhost"].includes(location.hostname)) return;
+    if (!connected) return;
     try {
       const res = await fetch(`/api/history?from=${a}&to=${b}`, {
         headers: { "x-quay-client": "viewer" },

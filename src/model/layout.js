@@ -324,7 +324,8 @@ export function sharedPlan(hash = "") {
     return null;
   }
 }
-export function readLayout() {
+// `common` is the plan of the connector, for the computers without one of their own.
+export function readLayout(common) {
   // A page that embeds the terminal brings its own plan.
   if (globalThis.openterminalPlan) return validate(globalThis.openterminalPlan);
   const shared = sharedPlan(globalThis.location?.hash);
@@ -336,6 +337,9 @@ export function readLayout() {
     } catch {
       // A damaged or incompatible plan falls back to the template.
     }
+  try {
+    if (common) return validate(common);
+  } catch {}
   return preset();
 }
 

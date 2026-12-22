@@ -1,0 +1,25 @@
+[Unit]
+Description=OpenTerminal, visor y conector
+After=network-online.target
+Wants=network-online.target
+[Service]
+User=openterminal
+Group=openterminal
+WorkingDirectory=/opt/openterminal
+EnvironmentFile=/etc/openterminal/openterminal.env
+ExecStart=/usr/bin/node server/connector.js
+StateDirectory=openterminal
+Restart=always
+RestartSec=5
+MemoryMax=1G
+UMask=0027
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+# Carpeta donde el TOS deja sus archivos. El guion evita el fallo si no existe.
+ReadWritePaths=-/srv/openterminal/tos
+[Install]
+WantedBy=multi-user.target

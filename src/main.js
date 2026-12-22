@@ -904,7 +904,14 @@ integrate((job) => {
     places.find((l) => {
       const code = value.toUpperCase(),
         area = l.name.toUpperCase();
-      return code === area || (code.startsWith(area) && /[-. /_:]/.test(code[area.length] || ""));
+      if (code === area) return true;
+      // After the name there is a separator, or a change between letters and digits: 1A0304.
+      const last = area.at(-1),
+        next = code[area.length] ?? "",
+        digit = /\d/;
+      return (
+        code.startsWith(area) && (/[-. /_:]/.test(next) || digit.test(last) !== digit.test(next))
+      );
     }),
   );
   if (!ends.some(Boolean))

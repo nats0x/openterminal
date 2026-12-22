@@ -64,8 +64,8 @@ async function start(extra = {}) {
   });
   const base = `http://127.0.0.1:${port}`;
   return {
-    post: (job, key = token) =>
-      fetch(`${base}/api/jobs`, {
+    post: (job, key = token, query = "") =>
+      fetch(`${base}/api/jobs${query}`, {
         method: "POST",
         headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
         body: JSON.stringify(job),
@@ -303,4 +303,29 @@ test("El conector guarda cada cambio de una orden una sola vez, también tras re
     assert.deepEqual(await server.jobs(), []);
     assert.equal((await server.get("/api/ships")).status, 404);
   });
+});
+
+test("Una lista completa sustituye a la anterior, y el plano llega a todos los equipos", async (t) => {
+  const plan = join(tmpdir(), `openterminal-plan-${process.pid}.json`),
+    server = await start({
+      OPENTERMINAL_HISTORY: ":memory:",
+      OPENTERMINAL_WEB: new URL("../examples/", import.meta.url).href,
+      QUAY_PLAN: plan,
+    });
+  t.after(async () => {
+    await server.stop();
+    rmSync(plan, { force: true });
+  });
+  const ids = async () => (await server.jobs()).map((j) => j.id),
+    other = { ...order, id: "T-02" };
+  await server.post([order, other]);
+  assert.deepEqual(await ids(), ["T-01", "T-02"]);
+  assert.equal((await server.post([other], token, "?full")).status, 200);
+  assert.deepEqual(await ids(), ["T-02"]);
+  assert.equal((await server.post([{ id: "mal" }], token, "?full")).status, 400);
+  assert.deepEqual(await ids(), ["T-02"], "una lista con errores no vacía la anterior");
+
+  assert.equal((await server.get("/api/plan")).status, 500);
+  writeFileSync(plan, '{"quay":500}');
+  assert.deepEqual(await (await server.get("/api/plan")).json(), { quay: 500 });
 });

@@ -1,9 +1,9 @@
 import { portCalls } from "../model/calls.js";
 import { readLayout, terminal } from "../model/layout.js";
 import { dispatch } from "../model/traffic.js";
-import { real } from "../ui/live.js";
+import { plan, real } from "../ui/live.js";
 
-const layout = readLayout(),
+const layout = readLayout(plan),
   G = terminal(layout);
 // With real ships there are no simulated ones, and the cranes that worked them wait.
 if (real) for (const c of G.cranes) c.on = false;

@@ -1,0 +1,22 @@
+[Unit]
+Description=OpenTerminal, lectura de la base del TOS
+After=openterminal.service
+Requires=openterminal.service
+[Service]
+User=openterminal
+Group=openterminal
+WorkingDirectory=/opt/openterminal
+EnvironmentFile=/etc/openterminal/openterminal.env
+EnvironmentFile=/etc/openterminal/puente.env
+ExecStart=/usr/bin/node server/bridge.js
+Restart=always
+RestartSec=15
+MemoryMax=512M
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+[Install]
+WantedBy=multi-user.target

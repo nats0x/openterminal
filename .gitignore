@@ -3,3 +3,4 @@ dist/
 history.db*
 site
 __pycache__/
+openterminal-*.tar.gz*

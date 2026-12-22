@@ -2,6 +2,8 @@
 
 El TOS deja sus exportaciones en una carpeta y OpenTerminal las carga por su cuenta. OpenTerminal no entra en el TOS ni escribe en él. Por ahora no se ha probado con ningún TOS real, solo con archivos ficticios.
 
+Para instalarlo en un servidor Linux, dar acceso a otros puestos o leer la base de datos del TOS, sigue [LINUX.md](LINUX.md).
+
 ## Puesta en marcha
 
 1. Crea una carpeta a la que llegue el TOS. Puede ser local, compartida en red o el destino de un FTP. OpenTerminal necesita permiso para leer y mover archivos en ella.

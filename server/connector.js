@@ -45,7 +45,8 @@ function template(headers) {
 const token = process.env.QUAY_TOKEN || randomBytes(24).toString("hex");
 const port = Number(process.env.PORT || 8788);
 const jobs = new Map();
-let revision = 0;
+let revision = 0,
+  at = null; // when the last orders came
 // Every change of an order is logged, so past shifts can be consulted.
 const log = new DatabaseSync(process.env.OPENTERMINAL_HISTORY || "history.db");
 log.exec(`PRAGMA journal_mode = WAL;
@@ -79,7 +80,8 @@ let listed = null,
   list = [],
   changes = Date.now(); // it goes on growing after a restart
 const noted = new Map();
-function receive(text) {
+// A full list also takes away the orders that are not in it.
+function receive(text, full) {
   const input = parseInput(text),
     columns = input.format ? undefined : callMap(input.headers, templates());
   if (columns) {
@@ -91,7 +93,7 @@ function receive(text) {
   // EDIFACT already has its fields, so the column mapping does not apply.
   const rows = normalise(input, input.format ? undefined : template(input.headers));
   const ids = new Set(rows.map((j) => j.id)),
-    kept = [...jobs.values()].filter((j) => !ids.has(j.id)),
+    kept = full ? [] : [...jobs.values()].filter((j) => !ids.has(j.id)),
     // Finished orders make room for new ones. They stay in the history.
     finished = kept.filter((j) => /^(completada|anulada)$/i.test(j.status)),
     room = maxOrders - rows.length - kept.length;
@@ -103,6 +105,8 @@ function receive(text) {
       { status: 409 },
     );
   store(rows);
+  at = Date.now() / 1000;
+  if (full) for (const id of jobs.keys()) if (!ids.has(id)) jobs.delete(id);
   if (room < 0) for (const j of finished) jobs.delete(j.id);
   for (const row of input.calls ?? [])
     try {
@@ -150,6 +154,7 @@ if (process.env.QUAY_TOS_DB) {
     store(orders);
     for (const id of jobs.keys()) if (!present.has(id)) jobs.delete(id);
     revision++;
+    at = Date.now() / 1000;
     previous = current;
   };
   snapshot();
@@ -240,6 +245,14 @@ createServer(async (req, res) => {
     if (req.url.endsWith(`?revision=${changes}`)) return send(204);
     return send(200, fleet());
   }
+  // The plan exported from the editor. It is read each time, so a new one needs no restart.
+  if (path === "/api/plan" && req.method === "GET")
+    try {
+      if (!process.env.QUAY_PLAN) return send(204);
+      return send(200, JSON.parse(readFileSync(process.env.QUAY_PLAN, "utf8")));
+    } catch {
+      return send(500, { error: "No se pudo leer el plano" });
+    }
   if (path !== "/api/jobs") return send(404, { error: "Ruta no encontrada" });
   if (req.method === "GET" && req.headers["x-quay-client"] === "viewer") {
     try {
@@ -248,7 +261,7 @@ createServer(async (req, res) => {
       return send(503, { error: "No se pudo leer la réplica TOS" });
     }
     if (req.url.endsWith(`?revision=${revision}`)) return send(204);
-    return send(200, { revision, jobs: [...jobs.values()] });
+    return send(200, { revision, at, jobs: [...jobs.values()] });
   }
   if (req.method !== "POST" || req.headers.authorization !== `Bearer ${token}`)
     return send(401, { error: "Se requiere token" });
@@ -259,7 +272,7 @@ createServer(async (req, res) => {
       body += part;
       if (body.length > maxSize) return send(413, { error: `Máximo ${maxSize / 1e6} MB` });
     }
-    send(200, receive(body));
+    send(200, receive(body, req.url.endsWith("?full")));
   } catch (e) {
     send(e.status || 400, { error: e.message });
   }

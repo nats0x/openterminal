@@ -10,6 +10,7 @@ import {
   parseInput,
   required,
 } from "../model/adapter.js";
+import { connected } from "./connector.js";
 export function integrate(locate) {
   const $ = (q) => document.querySelector(q),
     labels = Array.from(document.querySelectorAll("#jobs th"), (n) => n.textContent);
@@ -184,7 +185,7 @@ export function integrate(locate) {
     msg("Archivo retirado.");
   };
   $("#closeTos").onclick = () => ($("#tos").hidden = true);
-  if (location.protocol === "http:" && ["127.0.0.1", "localhost"].includes(location.hostname)) {
+  if (connected) {
     async function poll() {
       if (viaFile) return;
       try {
@@ -196,8 +197,10 @@ export function integrate(locate) {
         const data = await res.json();
         if (viaFile) return;
         revision = data.revision;
-        render(data.jobs, "Conector local");
-        $("#apiStatus").textContent = `Conector local · ${data.jobs.length} órdenes recibidas`;
+        render(data.jobs, "Conector");
+        $("#apiStatus").textContent = data.at
+          ? `Conector · ${data.jobs.length} órdenes · último envío ${new Date(data.at * 1000).toLocaleTimeString("es")}`
+          : "Conector · todavía sin órdenes";
       } catch {
         if (revision >= 0) {
           revision = -1;
