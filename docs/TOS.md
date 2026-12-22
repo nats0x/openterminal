@@ -59,7 +59,7 @@ Si un archivo tiene un error, no se carga ninguna de sus órdenes. Corrígelo y 
 | No es un archivo de texto | Es un libro de Excel. Expórtalo como CSV |
 | Se esperan cuatro letras y siete cifras | Hay un número de contenedor mal escrito en el registro indicado |
 | No se lee… Versiones admitidas | Pide el mensaje en una de las versiones que aparecen |
-| El conector admite 20000 órdenes a la vez | Reinicia el conector para vaciar la lista |
+| No caben más de 20000 órdenes sin terminar | Reinicia el conector para vaciar la lista |
 
 Se ignoran las subcarpetas, los enlaces simbólicos, los archivos vacíos y los nombres temporales, como los que acaban en `.part` o `.tmp`.
 
@@ -117,7 +117,8 @@ No se ha encontrado documentación pública sobre las versiones de los mensajes,
 ## Límites
 
 - 20.000 órdenes a la vez y 10 MB por archivo.
-- Las órdenes se acumulan. Una orden que vuelve a llegar se sustituye, y una que deja de venir en los archivos sigue en la lista.
+- Una orden que vuelve a llegar se sustituye, y una que deja de venir en los archivos sigue en la lista.
+- Cuando no caben más, salen de la lista las órdenes en estado Completada o Anulada, escrito así. Los contenedores de un BAPLIE no tienen estado y se quedan hasta reiniciar el conector.
 - Al reiniciar el conector, la lista empieza vacía y el histórico se conserva. Para recuperar las órdenes, copia de nuevo en la carpeta los últimos archivos de `leidos`.
 - El histórico enseña hasta 20.000 cambios por consulta, los más recientes.
 - La carpeta no se puede usar a la vez que `QUAY_TOS_DB`.

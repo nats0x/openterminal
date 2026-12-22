@@ -1,12 +1,54 @@
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/logo-oscuro.svg">
+  <img src="docs/img/logo.svg" width="96" height="96" alt="">
+</picture>
+
 # OpenTerminal
 
-Gemelo 3D de una terminal de contenedores que se abre en el navegador. Cada persona configura su muelle, sus bloques, sus grúas, su puerta y sus vías de tren, y el visor traza las calles y los accesos. La operación que se ve en la demo es simulada.
+**Tu terminal de contenedores, en 3D y con tus medidas.**<br>
+Dibujas el muelle, los bloques y la puerta, y la ves trabajar en el navegador.
 
-## Ponerlo en marcha
+[Web](https://openterminal.eu) · [Demo](https://openterminal.eu/demo/) · [Manual](docs/MANUAL.md) · [Conectar un TOS](docs/MANUAL.md#conectar-un-tos)
 
-La forma más rápida es abrir `OpenTerminal.html` con doble clic. No necesita servidor ni conexión.
+<img src="docs/img/llegada.webp" width="800" alt="Un portacontenedores entra en el puerto con dos remolcadores y atraca bajo las grúas de muelle">
 
-Para trabajar con el código hace falta Node.js 24 o superior.
+</div>
+
+## Dibuja tu terminal
+
+Escribe el largo del muelle, las filas, los buques y las vías. Las calles, las grúas y los accesos se recolocan solos.
+
+<img src="docs/img/plano.gif" width="800" alt="El plano se estira de 620 a 1.200 metros y se le añaden buques, filas y vías de tren">
+
+## Mírala trabajar
+
+Los buques atracan con su carga y zarpan cuando terminan. Las grúas de muelle, las de patio, los camiones y el tren se coordinan sin chocar.
+
+<img src="docs/img/gruas.webp" width="800" alt="Las grúas de muelle descargan un buque sobre camiones">
+
+<table>
+<tr>
+<td width="50%"><img src="docs/img/tren.webp" alt="La locomotora se suelta, rodea los vagones y se engancha por el otro extremo"><br><b>Tren.</b> La locomotora rodea los vagones para salir en cabeza. La grúa puedes llevarla tú.</td>
+<td width="50%"><img src="docs/img/noche.webp" alt="La terminal pasa del atardecer a la noche y se encienden las farolas"><br><b>Día y noche.</b> La luz sigue la hora de Madrid o la que elijas.</td>
+</tr>
+<tr>
+<td><img src="docs/img/historico.jpg" alt="Panel del histórico con la lista de movimientos"><br><b>Histórico.</b> Busca un movimiento de las últimas 24 horas y vuelve a verlo en 3D.</td>
+<td><img src="docs/img/tos.jpg" alt="Panel para conectar un TOS"><br><b>Tu TOS.</b> Lee COPRAR, COARRI, CODECO, BAPLIE, CSV y JSON.</td>
+</tr>
+</table>
+
+En la demo, los buques, las escalas y los movimientos son inventados. Las órdenes de un TOS se ven en la lista y en el mapa, y todavía no mueven las grúas.
+
+## Empezar
+
+**Para usarlo**, elige una de estas dos formas. Las dos funcionan sin conexión:
+
+- **Aplicación:** abre la [demo](https://openterminal.eu/demo/) en Chrome o Edge y pulsa el icono de instalar de la barra de direcciones.
+- **Archivo:** descarga `OpenTerminal.html` y ábrelo con doble clic.
+
+**Para trabajar con el código** hace falta Node.js 24 o superior:
 
 ```sh
 npm ci
@@ -15,139 +57,22 @@ npm run dev
 
 | Orden | Qué hace |
 | --- | --- |
-| `npm run dev` | Abre el visor de desarrollo y recarga con cada cambio |
-| `npm run build` | Genera la web en `dist/` |
-| `npm run standalone` | Genera también `OpenTerminal.html` en un solo archivo |
-| `npm start` | Sirve `dist/` en `http://127.0.0.1:8788` con el conector TOS. Antes hay que ejecutar `npm run build` |
+| `npm run dev` | Abre el visor y lo recarga con cada cambio |
+| `npm run build` | Genera la demo en `dist/` |
+| `npm run standalone` | Genera también `OpenTerminal.html`, en un solo archivo |
+| `npm run site` | Genera la web completa en `site/`, con la demo y la descarga |
+| `npm start` | Sirve `dist/` en `http://127.0.0.1:8788` con el conector TOS |
 | `npm run check` | Revisa el estilo y los tipos |
 | `npm test` | Pasa las pruebas |
 
-## Configurar tu terminal
+## Actualizaciones
 
-Abre **Plano 2D** y escribe las medidas. Las calles, el puente, las farolas, las señales y el vallado se colocan solos según la superficie.
+- **Aplicación instalada:** se actualiza sola al abrirla con conexión.
+- **Archivo descargado:** si hay una versión nueva, muestra **Descargar versión** en la cabecera. Descárgala y sustituye el archivo.
 
-| Medida | Límites |
-| --- | --- |
-| Muelle | De 200 a 1.600 m |
-| Filas de bloques | De 2 a 12 |
-| Columnas | De 1 a 7, según el largo del muelle |
-| Ancho de calle | De 12 a 17 m |
-| Carriles de puerta | De 1 a 4 por sentido |
-| Buques | De 1 a 8, con esloras de 120 a 400 m |
-| Alturas por bloque | De 1 a 6 |
-| Cola por RTG | De 0 a 3 camiones |
-| Vías de tren | De 0 a 3 |
+Para sacar una versión, sigue [server/INSTALAR.md](server/INSTALAR.md#avisar-de-versiones-nuevas).
 
-En el plano puedes pulsar un bloque o un buque para editarlo y arrastrar buques, calles verticales y la puerta. Si una medida no cabe, el editor la ajusta. Hace falta un bloque de contenedores por cada STS y otro para la puerta.
-
-El plano se guarda en el navegador. **Exportar** crea un archivo JSON para llevarlo a otro equipo. Los planos de la versión anterior se convierten al abrirlos y conservan los nombres y el sentido de las STS.
-
-## Histórico
-
-**Histórico** muestra los movimientos de una franja de hasta 24 horas: descargas, cargas, patio, puerta y tren. Puedes buscar por contenedor, grúa, bloque o buque, descargar la lista en CSV y volver a ver ese momento en 3D. **Volver al directo** regresa a la hora actual.
-
-En la demo los movimientos se calculan a partir de la simulación, así que la misma franja da siempre el mismo resultado con el mismo plano. Los datos de fuera se guardan de verdad:
-
-- El conector local anota cada cambio de una orden en `history.db`.
-- El servidor guarda las posiciones externas durante siete días.
-
-## Tren
-
-La vista **Tren** enseña la terminal ferroviaria y su grúa pórtico sobre raíles. En **Automática** la grúa carga y descarga los trenes sola. En **Manual** la conduces tú:
-
-| Tecla | Movimiento |
-| --- | --- |
-| Flechas izquierda y derecha | Mover el pórtico por la vía |
-| Flechas arriba y abajo | Mover el carro |
-| R y F | Subir y bajar |
-| Espacio | Bloquear o soltar el contenedor |
-
-En el móvil están los mismos mandos en pantalla. **Ver desde la cabina** acerca la cámara al puesto del operador.
-
-## Conectar un TOS
-
-En **Conectar TOS** puedes cargar un CSV, un JSON o un mensaje EDIFACT. Con CSV y JSON puedes elegir qué columna corresponde a cada dato. El archivo se queda en la pestaña del navegador. `examples/example.csv` sirve de prueba. Las órdenes importadas se ven en la lista y en el mapa, y no mueven las grúas de la demo.
-
-Son obligatorios `id`, `container`, `origin` y `destination`. Son opcionales `type`, `operator`, `equipment`, `status`, `stage` y los datos de atraque:
-
-| Campo | Significado | Ejemplo |
-| --- | --- | --- |
-| `vessel` | Buque | Barcelona Express |
-| `vesselLengthM` | Eslora en metros | 228 |
-| `quay` | Muelle | Muelle 1 |
-| `quayLengthM` | Longitud del muelle en metros | 620 |
-| `bollardFrom` | Primer bolardo | B02 |
-| `bollardTo` | Último bolardo | B16 |
-
-La zona se reconoce por el nombre del bloque o por su prefijo. `A03-008-03-04` se sitúa en A03.
-
-### Mensajes EDIFACT
-
-Son los mensajes estándar que las terminales intercambian con las navieras. Se leen los campos descritos en los manuales públicos de SMDG:
-
-| Mensaje | Versiones | Qué se carga |
-| --- | --- | --- |
-| COPRAR | [D.95B](https://smdg.org/wp-content/uploads/MIGs/ContainerMsgs/SMDG-COPRAR162.pdf) y [D.00B](https://smdg.org/wp-content/uploads/MIGs/ContainerMsgs/SMDG-COPRAR213.pdf) | Órdenes de carga y descarga |
-| COARRI | [D.95B](https://smdg.org/wp-content/uploads/MIGs/ContainerMsgs/SMDG-COARRI162.pdf) y [D.00B](https://smdg.org/wp-content/uploads/MIGs/ContainerMsgs/SMDG-COARRI213.pdf) | Cargas y descargas hechas |
-| CODECO | [D.95B](https://smdg.org/wp-content/uploads/MIGs/ContainerMsgs/SMDG-CODECO162.pdf) y [D.00B](https://smdg.org/wp-content/uploads/MIGs/ContainerMsgs/SMDG-CODECO213.pdf) | Entradas y salidas por la puerta |
-| BAPLIE | [D.95B](https://smdg.org/wp-content/uploads/MIGs/BAPLIE/Baplie221-03.pdf) (2.2) y [D.13B](https://smdg.org/wp-content/uploads/MIGs/BAPLIE/BAPLIE3.1.1-02.pdf) (3.1) | Contenedores a bordo y su celda |
-
-En `examples/` hay mensajes ficticios para probar. Se ha comprobado contra los manuales, no con archivos de un TOS real. Otras versiones y otros tipos de aviso se rechazan con un mensaje.
-
-- Si llega el COARRI de un contenedor que ya estaba en un COPRAR con el mismo viaje, la orden pasa a Completada en el conector.
-- La carga suelta y los contenedores sin matrícula no se cargan, y se indica cuántos son.
-- Estos mensajes no traen la posición en el patio. En el mapa se localiza el buque si se llama igual en el plano.
-- El límite es de 2.000 contenedores y 2 MB por archivo.
-
-### Enviar órdenes al conector
-
-`npm start` muestra un token temporal. Con él se envían las órdenes desde el mismo equipo:
-
-```sh
-read -rs -p "Token " QUAY_TOKEN
-curl -fsS http://127.0.0.1:8788/api/jobs \
-  -H "Authorization: Bearer $QUAY_TOKEN" \
-  -H 'Content-Type: text/csv' --data-binary @examples/example.csv
-```
-
-También admite JSON y EDIFACT. Si una orden ya existe, se sustituye entera. Un lote con errores se rechaza completo. Las órdenes activas viven en memoria, con un máximo de 2.000, y el histórico queda en disco.
-
-### Leer una base SQLite
-
-```sh
-sqlite3 tos.sqlite < server/demo.sql
-QUAY_TOS_DB=tos.sqlite npm start
-```
-
-El conector abre la base en modo de solo lectura y usa la consulta de `server/tos.sql`. Adáptala a tus tablas y conserva los nombres de salida.
-
-| Variable | Uso |
-| --- | --- |
-| `PORT` | Puerto, 8788 si no se indica |
-| `QUAY_TOKEN` | Token fijo de escritura |
-| `QUAY_MAPPING` | Archivo de equivalencias exportado desde el asistente |
-| `QUAY_TOS_DB` | Base SQLite de solo lectura |
-| `OPENTERMINAL_HISTORY` | Ruta del histórico, `history.db` si no se indica |
-
-El conector solo escucha en el propio equipo. No lo publiques en internet.
-
-## Posiciones en vivo y servidor
-
-`server/live.py` da la hora, reparte las posiciones de equipos externos y guarda su histórico. La instalación está en [server/INSTALAR.md](server/INSTALAR.md).
-
-Las posiciones entran por un socket local, en metros desde el centro del muelle. X crece hacia la derecha del plano y Z hacia el agua.
-
-```python
-import json, socket, time
-
-s = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
-position = {"id": "RTG-01", "x": 40, "z": -60, "ts": time.time()}
-s.sendto(json.dumps(position).encode(), "/run/porttwin/feed.sock")
-```
-
-Admite 100 equipos a la vez. A los 5 segundos sin datos el equipo aparece sin señal y a los 30 desaparece. El canal solo muestra posiciones y no controla máquinas. La web pública no pide contraseña para leer, así que úsala solo con datos de prueba.
-
-## Estructura
+## Cómo está hecho
 
 | Carpeta | Contenido |
 | --- | --- |
@@ -155,9 +80,13 @@ Admite 100 equipos a la vez. A los 5 segundos sin datos el equipo aparece sin se
 | `src/scene` | Escena de Three.js |
 | `src/ui` | Paneles, editor e importación |
 | `server` | Conector local, servidor de posiciones y empaquetado |
+| `web`, `src/web` | Web de presentación y su plano interactivo |
+| `docs` | Manual, estado del proyecto e imágenes |
 | `tests` | Pruebas del modelo y del conector |
 
-## Límites de la simulación
+Lo que está hecho y lo que falta se apunta en [docs/ESTADO.md](docs/ESTADO.md).
+
+## Límites y créditos
 
 La referencia de 24 movimientos por hora y grúa se acerca a los 23,5 del [CPPI 2023](https://documents1.worldbank.org/curated/en/099060324114539683/pdf/P17583313892300871be641a5ea7b90e0e6.pdf#page=31). Las velocidades de las STS siguen la gama [Liebherr Post Panamax](https://www.liebherr.com/en-ie/maritime-cranes/products/port-equipment/ship-to-shore-container-cranes-5336498). No se calculan estabilidad, trincaje, mercancías peligrosas ni esfuerzos. No sirve para autorizar izados.
 

@@ -12,6 +12,7 @@ import {
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import { setTimeout as wait } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
@@ -182,25 +183,59 @@ test("El conector guarda cada cambio de una orden una sola vez, también tras re
     assert.match(readFileSync(join(inbox, "errores", list("errores")[1]), "utf8"), /Registro 2/);
   });
 
-  await t.test("Por encima del límite rechaza el lote entero y conserva lo que había", async () => {
+  await t.test(
+    "Al llenarse solo salen las órdenes terminadas, y un lote que no cabe no toca nada",
+    async () => {
+      await server.stop();
+      const inbox = join(folder, "llena");
+      mkdirSync(inbox);
+      server = await start({ QUAY_FOLDER: inbox });
+      const many = (n) =>
+        Array.from({ length: n }, (_, i) => ({
+          ...order,
+          id: `L-${i}`,
+          container: `MSCU${String(i).padStart(7, "0")}`,
+        }));
+      assert.equal((await server.post(many(maxOrders + 1))).status, 400);
+      assert.equal((await server.post(many(maxOrders))).status, 200);
+      assert.equal((await server.post(order)).status, 409);
+      // A known order still gets in, and the log keeps the latest changes.
+      const done = { ...order, id: "L-0", status: "Completada" };
+      assert.equal((await server.post(done)).status, 200);
+      assert.equal((await log(server)).at(-1), "Descarga · Completada");
+      const two = await server.post([
+        { ...order, id: "L-1", status: "Otra" },
+        order,
+        { ...order, id: "T-02" },
+      ]);
+      assert.equal(two.status, 409);
+      const before = await server.jobs();
+      assert.equal(before.length, maxOrders);
+      assert.equal(before.find((j) => j.id === "L-0").status, "Completada");
+      assert.equal(before.find((j) => j.id === "L-1").status, "Pendiente");
+      writeFileSync(join(inbox, "una.json"), JSON.stringify([order]));
+      for (let i = 0; i < 300 && !existsSync(join(inbox, "leidos")); i++) await wait(100);
+      await wait(500);
+      const after = await server.jobs();
+      assert.equal(after.length, maxOrders);
+      assert.ok(after.some((j) => j.id === order.id));
+      assert.ok(!after.some((j) => j.id === "L-0"));
+    },
+  );
+
+  await t.test("De una réplica SQLite demasiado grande se cargan las últimas órdenes", async () => {
     await server.stop();
-    server = await start();
-    const many = (n, status) =>
-      Array.from({ length: n }, (_, i) => ({
-        ...order,
-        id: `L-${i}`,
-        container: `MSCU${String(i).padStart(7, "0")}`,
-        status,
-      }));
-    assert.equal((await server.post(many(maxOrders + 1, "Pendiente"))).status, 400);
-    assert.equal((await server.post(many(maxOrders, "Pendiente"))).status, 200);
-    const extra = await server.post([{ ...order, id: "L-0", status: "Otra" }, order]);
-    assert.equal(extra.status, 409);
+    const path = join(folder, "tos.sqlite"),
+      db = new DatabaseSync(path);
+    db.exec(readFileSync(new URL("../server/demo.sql", import.meta.url), "utf8"));
+    db.exec(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ${maxOrders})
+      INSERT INTO job_orders SELECT printf('R-%06d', i), 'BCN-01', 'Descarga',
+        printf('MSCU%07d', i), 'A01', 'A02', NULL, 'Pendiente', 'MSC' FROM n`);
+    db.close();
+    server = await start({ QUAY_TOS_DB: path });
     const jobs = await server.jobs();
     assert.equal(jobs.length, maxOrders);
-    assert.equal(jobs[0].status, "Pendiente");
-    // A known order still gets in, and the log keeps the latest changes.
-    assert.equal((await server.post({ ...order, id: "L-0", status: "Última" })).status, 200);
-    assert.equal((await log(server)).at(-1), "Descarga · Última");
+    assert.equal(jobs.at(-1).id, `R-${String(maxOrders).padStart(6, "0")}`);
+    assert.ok(!jobs.some((j) => j.id === "DEMO-01"));
   });
 });

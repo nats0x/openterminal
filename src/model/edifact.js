@@ -78,6 +78,7 @@ function units(body, plan) {
       cell = [s];
       unit = null;
     } else if (s[0] === "EQD") {
+      if (cell.length > 200 || out.length >= 20000) throw Error("Celda o plano demasiado grande.");
       unit = [...cell, s];
       out.push(unit);
     } else if (unit) unit.push(s);

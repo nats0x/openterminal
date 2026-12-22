@@ -232,7 +232,7 @@ export function harbour({
       end = office - 3;
     }
     for (let x = gx + d * (office + 38); Math.abs(x) + 36 < G.half; x += d * 76, slot++) {
-      if (onTrack(x, rail.radius[0] + 34)) break;
+      if (rail && onTrack(x, rail.radius[0] + 34)) break;
       plot(slot, x, a, b);
       end = Math.abs(x - gx) + 35;
       for (const u of [-24, 24]) {
@@ -315,7 +315,7 @@ export function harbour({
     ])
       box((a + b) / 2, 0.015, z + rowDepth / 2 + street / 2, b - a, 0.06, street - 4, asphalt);
     for (let x = x0 + 30; x < x0 + wide - 20; x += software ? 76 : 38) {
-      if (k === 0 && onTrack(x, 3)) continue;
+      if (Math.abs(x - gx) < 12 || (k === 0 && onTrack(x, 3))) continue;
       box(x, 3.6, z + rowDepth / 2 + 3, 0.16, 7.2, 0.16, grey);
       box(x, 7.2, z + rowDepth / 2 + 3.6, 0.8, 0.3, 1.6, lamps);
       addLight(x, z + rowDepth / 2 + 7, 30, true, 0.8, 7.2);

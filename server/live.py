@@ -65,10 +65,10 @@ def router(history):
             return connection.respond(HTTPStatus.NOT_FOUND, "")
         try:
             query = parse_qs(url.query)
-            tracks = history.tracks(float(query["from"][0]), float(query["to"][0]))
+            tracks, step = history.tracks(float(query["from"][0]), float(query["to"][0]))
         except (KeyError, ValueError):
             return connection.respond(HTTPStatus.BAD_REQUEST, "")
-        response = connection.respond(HTTPStatus.OK, json.dumps({"tracks": tracks}))
+        response = connection.respond(HTTPStatus.OK, json.dumps({"tracks": tracks, "step": step}))
         del response.headers["Content-Type"]
         response.headers["Content-Type"] = "application/json"
         return response

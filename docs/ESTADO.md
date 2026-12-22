@@ -26,7 +26,7 @@ A 22 de diciembre de 2026. La web pública está en https://openterminal.eu.
 - No se ha probado con ningún TOS real. BAPLIE solo se ha probado con archivos ficticios.
 - Límites actuales: 20.000 órdenes a la vez y 10 MB por archivo.
 - El conector carga por su cuenta los archivos de una carpeta, con una plantilla de columnas por TOS. La guía está en [TOS.md](TOS.md).
-- Las órdenes terminadas no se retiran de la lista del conector. Falta decidir cuándo quitarlas.
+- Al llenarse la lista del conector salen las órdenes en estado Completada o Anulada. Los contenedores de un BAPLIE no tienen estado, así que se quedan hasta reiniciar. Falta decidir cuándo quitarlos.
 
 ## Pendiente de revisar
 

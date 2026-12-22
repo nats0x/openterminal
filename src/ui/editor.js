@@ -279,6 +279,8 @@ export function editor(layout, notice, close) {
     if (drag.type === "gate") {
       next.gate.x = Math.round(next.gate.x + d);
       repair(next);
+      // The gate stops before it takes the place of a track.
+      if (next.rail < drag.old.rail) return;
     }
     if (drag.type === "aisle") {
       // Moving an aisle takes length from one column and gives it to the next.

@@ -567,11 +567,6 @@ button:disabled {
     display: none;
   }
 }
-@media (max-width: 900px) {
-  header [data-panel="tos"] {
-    display: none;
-  }
-}
 @media (max-width: 720px) {
   #columns {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -623,26 +618,55 @@ header strong {
     display: none;
   }
 }
+#menu {
+  display: flex;
+  gap: 4px;
+}
+#menu button,
+#menuButton {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+header [aria-expanded="true"] {
+  background: #123752;
+  color: white;
+}
+#menuButton {
+  display: none;
+}
 @media (max-width: 940px) {
   header .wide {
     display: none;
   }
-}
-@media (max-width: 600px) {
   header {
-    gap: 4px;
-    padding: 5px;
+    z-index: 4; /* the open menu covers the ships and the card */
   }
-  header strong {
-    font-size: clamp(14px, 4.2vw, 19px);
+  #menuButton {
+    display: flex;
+    min-height: 40px;
+    padding-inline: 14px;
   }
-  header button {
-    padding: 7px;
-  }
-}
-@media (max-width: 390px) {
-  header .wordmark {
+  #menu {
     display: none;
+  }
+  #menu.open {
+    display: grid;
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    width: min(260px, 100%);
+    padding: 6px;
+    border-radius: 12px;
+    background: #fcfdfd;
+    box-shadow: 0 8px 28px #0623353d;
+  }
+  #menu button {
+    justify-content: flex-start;
+    gap: 12px;
+    min-height: 46px;
+    padding-inline: 14px;
+    font-size: 15px;
   }
 }
 #editor {
@@ -777,6 +801,8 @@ header {
   left: 50%;
   transform: translateX(-50%);
   display: flex;
+  max-width: calc(100vw - 16px);
+  overflow-x: auto;
   padding: 3px;
   z-index: 2;
 }
@@ -1217,8 +1243,8 @@ nav button {
     padding: 3px;
   }
   nav button {
-    flex: 1 1 0;
-    min-width: 0;
+    flex: 1 1 auto;
+    min-width: min(40px, 10vw);
     padding: 7px 0 6px;
     font-size: 11px;
   }

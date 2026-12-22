@@ -60,7 +60,6 @@ function update() {
   // Built from the requested values, so a ship that did not fit returns when the quay grows.
   const next = preset();
   for (const [name, apply] of Object.entries(fields)) apply(next, wanted[name]);
-  next.blocks = [];
   while (next.cols.length > columnRange(next)[1]) next.cols.pop();
   plan = repair(next);
   G = terminal(plan);

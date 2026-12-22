@@ -69,12 +69,20 @@ function receive(text) {
   const input = parseInput(text),
     // EDIFACT already has its fields, so the column mapping does not apply.
     rows = normalise(input, input.format ? undefined : template(input.headers));
-  if (rows.filter((j) => !jobs.has(j.id)).length + jobs.size > maxOrders)
+  const ids = new Set(rows.map((j) => j.id)),
+    kept = [...jobs.values()].filter((j) => !ids.has(j.id)),
+    // Finished orders make room for new ones. They stay in the history.
+    finished = kept.filter((j) => /^(completada|anulada)$/i.test(j.status)),
+    room = maxOrders - rows.length - kept.length;
+  if (room + finished.length < 0)
     throw Object.assign(
-      Error(`El conector admite ${maxOrders} órdenes a la vez. Reinícialo para vaciar la lista.`),
+      Error(
+        `No caben más de ${maxOrders} órdenes sin terminar. Reinicia el conector para vaciar la lista.`,
+      ),
       { status: 409 },
     );
   store(rows);
+  if (room < 0) for (const j of finished) jobs.delete(j.id);
   return { accepted: rows.length, skipped: input.skipped, revision: ++revision };
 }
 const movement = ({ t, job }) => {
@@ -101,11 +109,16 @@ if (process.env.QUAY_TOS_DB) {
   snapshot = () => {
     const current = version.get().data_version;
     if (previous === current) return;
-    const records = query.all();
-    const input = records.length && parseInput(JSON.stringify(records));
-    const rows = input ? normalise(input, template(input.headers)) : [];
-    const present = new Set(rows.map((row) => row.id));
-    store(rows);
+    const found = query.all(),
+      rows = found.slice(-maxOrders),
+      headers = Object.keys(rows[0] ?? {});
+    if (found.length > maxOrders)
+      console.warn(
+        `TOS · se cargan ${maxOrders} de ${found.length} órdenes. Filtra las terminadas en tos.sql.`,
+      );
+    const orders = rows.length ? normalise({ rows, headers }, template(headers)) : [];
+    const present = new Set(orders.map((order) => order.id));
+    store(orders);
     for (const id of jobs.keys()) if (!present.has(id)) jobs.delete(id);
     revision++;
     previous = current;

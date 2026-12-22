@@ -14,6 +14,7 @@
       content="Prueba OpenTerminal en el navegador: diseña el muelle, los bloques y la puerta de una terminal de contenedores y mira cómo trabajan grúas, camiones y tren en 3D."
     />
     <link rel="canonical" href="https://openterminal.eu/demo/" />
+    <link rel="manifest" href="./app.webmanifest" />
   </head>
   <body>
     <header>
@@ -25,6 +26,7 @@
       ><strong class="wordmark">Open<span>Terminal</span></strong>
       <div class="divider wide"></div>
       <span class="pill">Demo</span
+      ><a id="update" class="pill" rel="noreferrer" hidden></a
       ><b
         id="rate"
         class="optional"
@@ -33,24 +35,14 @@
       <div class="fill"></div>
       <span id="clock" title="Hora de Madrid"></span>
       <div class="divider optional"></div>
-      <button class="wide" data-panel="tos">Conectar TOS</button
-      ><button data-panel="editor" title="Editar plano 2D" data-icon="edit">
-        <span class="optional">Plano 2D</span></button
-      ><button
-        data-panel="layers"
-        title="Vista e iluminación"
-        data-icon="layers"
-      >
-        <span class="wide">Vista</span></button
-      ><button data-panel="history" title="Histórico" data-icon="clock"><span>Histórico</span></button
-      ><button
-        class="primary"
-        data-panel="jobs"
-        title="Órdenes"
-        data-icon="list"
-      >
-        <span class="wide">Órdenes</span>
-      </button>
+      <button id="menuButton" data-icon="menu" aria-controls="menu" aria-expanded="false">Menú</button>
+      <div id="menu">
+        <button data-panel="editor" data-icon="edit" title="Cambiar las medidas y el reparto de la terminal">Diseñar</button>
+        <button data-panel="tos" data-icon="plug" title="Abrir un archivo de tu TOS">Conectar TOS</button>
+        <button data-panel="jobs" data-icon="list" title="Trabajos en curso y archivo importado">Órdenes</button>
+        <button data-panel="history" data-icon="clock" title="Buscar y repetir movimientos">Histórico</button>
+        <button data-panel="layers" data-icon="layers" title="Hora del día, etiquetas y capas">Luz y capas</button>
+      </div>
     </header>
     <div id="labels"></div>
     <div id="ships" role="group" aria-label="Centrar cámara en el buque"></div>
@@ -105,7 +97,7 @@
       <button data-view="4" id="rtgView" data-icon="rtg" title="Grúa de patio y su cola de camiones">RTG</button>
       <button data-view="5" data-icon="gate" title="Control de acceso de camiones">Puerta</button>
       <button data-view="7" id="railView" data-icon="train" title="Terminal ferroviaria y su grúa">Tren</button>
-      <button data-view="3" data-icon="map" title="La terminal vista desde arriba">Plano</button>
+      <button data-view="3" data-icon="map" title="La terminal vista desde arriba">Cenital</button>
     </nav>
     <section id="queuePanel" hidden>
       <div id="entryInfo">
@@ -271,14 +263,14 @@
       <p id="simInfo">
         Selecciona una fila para seguir el contenedor en 3D. Ciclo STS de 150 s
         · 24 mov/h por STS con buque · <b class="totalRate"></b> mov/h de media en conjunto. Cada
-        RTG atiende un camión cada 90 s. Cada escala mueve cinco contenedores por
+        RTG atiende un camión de la calle cada 150 o 300 s. Cada escala mueve cinco contenedores por
         grúa y después cambia el buque.
       </p>
     </aside>
     <aside id="layers" hidden>
       <div class="row">
-        <small>Vista</small
-        ><button aria-label="Cerrar vista" id="closeView">×</button>
+        <small>Luz y capas</small
+        ><button aria-label="Cerrar luz y capas" id="closeView">×</button>
       </div>
       <div class="row">
         <button id="eastView">Muelle lateral</button>

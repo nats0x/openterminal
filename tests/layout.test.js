@@ -33,6 +33,7 @@ const cases = {
   plantilla: () => preset(),
   mínima: () => plan(limits.quay[0], limits.bands[0]),
   "mínima con calle ancha": () => plan(200, 2, limits.road[1]),
+  "corta con dos filas": () => plan(310, 2),
   mediana: () => plan(400, 4, limits.road[0]),
   máxima: () => plan(limits.quay[1], limits.bands[1]),
   "máxima con 20 STS": busiest,
@@ -88,6 +89,13 @@ test("Un plano disparatado se repara y queda dentro de los límites", () => {
     validate(repair(p));
     terminal(p);
   }
+});
+
+test("Un buque con nombre de bloque no impide añadir filas", () => {
+  const p = preset();
+  p.ships[0].name = "D01";
+  p.bands = 8;
+  validate(repair(p));
 });
 
 test("Se rechazan planos importados con datos imposibles", () => {

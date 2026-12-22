@@ -9,7 +9,8 @@ const markers = new Map();
 let base = Date.now() / 1000,
   stamp = performance.now(),
   online = false,
-  tracks = null;
+  tracks = null,
+  gap = 30; // seconds without a position before the equipment is hidden
 export const serverTime = (now) => base + (now - stamp) / 1000;
 
 function put(id, x, z, ts) {
@@ -59,7 +60,11 @@ export async function loadTracks([from, to]) {
   if (location.protocol !== "https:") return;
   try {
     const res = await fetch(`/history?from=${from}&to=${to}`);
-    if (res.ok && tracks) tracks = (await res.json()).tracks;
+    if (!res.ok) return;
+    const found = await res.json();
+    if (!tracks) return;
+    tracks = found.tracks;
+    gap = Math.max(30, 2 * (found.step || 0));
   } catch {
     // Without a server the replay only has the simulated operation.
   }
@@ -71,10 +76,10 @@ export function dropTracks() {
 function replayTracks(t) {
   for (const [id, points] of Object.entries(tracks)) {
     const i = points.findLastIndex((p) => p[0] <= t);
-    if (i < 0 || t - points[i][0] > 30) continue;
+    if (i < 0 || t - points[i][0] > gap) continue;
     const [ta, xa, za] = points[i],
       [tb, xb, zb] = points[i + 1] || points[i],
-      k = tb > ta && tb - ta < 30 ? (t - ta) / (tb - ta) : 0;
+      k = tb > ta && tb - ta < gap ? (t - ta) / (tb - ta) : 0;
     put(id, xa + (xb - xa) * k, za + (zb - za) * k, t);
   }
 }

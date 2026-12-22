@@ -122,7 +122,7 @@ export function repair(p) {
   // Keep the blocks that still exist, by position.
   const cols = p.cols.length,
     old = new Map(p.blocks.map((b) => [`${b.band}:${b.col}`, b])),
-    taken = new Set();
+    taken = new Set(p.ships.map((s) => s.name.toUpperCase()));
   p.blocks = [];
   for (let band = 0; band < p.bands; band++)
     for (let col = 0; col < cols; col++)

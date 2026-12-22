@@ -41,6 +41,7 @@ import { history } from "./ui/history.js";
 import { integrate } from "./ui/integration.js";
 import { railPanel } from "./ui/railpanel.js";
 import { tag, tags } from "./ui/tags.js";
+import { checkUpdate } from "./ui/update.js";
 
 let inspected = null,
   flight = null,
@@ -92,7 +93,7 @@ function viewpoint(i) {
     yard = stations[yardIndex];
   if (i === 0) return [200 * extent, 200 * extent, 437 * extent, 0, 0, -153 * extent];
   if (i === 1) {
-    const x = lanes[Math.max(0, selected)].x;
+    const x = lanes[Math.max(0, selected)]?.x ?? 0;
     return [x + 58, 34, 58, x, 18, -4];
   }
   if (i === 2) {
@@ -138,10 +139,9 @@ function setView(i) {
       .multiplyScalar(i === 3 || i === 6 ? 1 : Math.max(1, Math.min(1.75, 1.25 / cam.aspect)));
   // On a tall screen the whole plan needs more height than the usual zoom limit.
   ctrl.maxDistance = Math.max(ctrl.maxDistance, offset.length() * 1.05);
-  if (cam.far < ctrl.maxDistance * 1.2) {
-    cam.far = ctrl.maxDistance * 1.2;
-    cam.updateProjectionMatrix();
-  }
+  // From the farthest point the city behind the terminal is still in sight.
+  cam.far = G.span + ctrl.maxDistance;
+  cam.updateProjectionMatrix();
   if (!prevFrame) {
     ctrl.target.copy(dest);
     cam.position.copy(dest).add(offset);
@@ -203,14 +203,32 @@ for (const button of all("[data-panel]"))
   button.onclick = () => {
     const panel = $(`#${button.dataset.panel}`),
       open = panel.hidden;
-    all("aside").forEach((e) => (e.hidden = true));
+    closePanels();
     panel.hidden = !open;
+    markMenu();
     if (open && panel.id === "editor") refreshEditor();
     if (open && panel.id === "history") log.open();
   };
 function closePanels() {
   all("aside").forEach((e) => (e.hidden = true));
+  toggleMenu(false);
+  markMenu();
 }
+// The menu shows which panel is open. On small screens it unfolds under its button.
+function markMenu() {
+  for (const b of all("#menu [data-panel]"))
+    b.setAttribute("aria-expanded", String(!$(`#${b.dataset.panel}`).hidden));
+}
+function toggleMenu(open) {
+  $("#menu").classList.toggle("open", open);
+  $("#menuButton").setAttribute("aria-expanded", String(open));
+}
+$("#menuButton").onclick = () => {
+  const open = !$("#menu").classList.contains("open");
+  closePanels();
+  toggleMenu(open);
+};
+r.domElement.addEventListener("pointerdown", () => toggleMenu(false));
 window.onkeydown = (e) => {
   if (e.key === "Escape") closePanels();
 };
@@ -434,8 +452,10 @@ $("#railCab").onclick = () => {
 const refreshEditor = editor(layout, notice, closePanels);
 $("#speed").onchange = (e) => {
   clock.scale = Number(e.target.value);
-  clock.live = false;
+  clock.live = clock.scale === 1 && !clock.window;
 };
+// Another shared plan pasted in the address opens at once.
+addEventListener("hashchange", () => location.reload());
 const log = history({
   onReplay(range) {
     closePanels();
@@ -597,7 +617,7 @@ function animate(now) {
   for (const b of G.blocks)
     b.tag.hide = (view !== 2 && view !== 3) || (view === 3 && innerWidth < 800);
   if (inspected) showInventory(inspected);
-  const load = inspected || lanes[selected].load;
+  const load = inspected || lanes[selected]?.load || { position: chosen };
   chosen.copy(load.position);
   outline.visible = highlight.visible = $("#planned").hidden;
   outline.rotation.y = highlight.rotation.y = load.rotation?.y || 0;
@@ -709,7 +729,7 @@ integrate((job) => {
   );
   if (!ends.some(Boolean))
     return notice(
-      "No se reconoce el origen ni el destino. Ponle a un bloque del Plano 2D el nombre que usa tu TOS.",
+      "No se reconoce el origen ni el destino. Ponle a un bloque de Diseñar el nombre que usa tu TOS.",
     );
   closePanels();
   endPlan();
@@ -768,3 +788,4 @@ integrate((job) => {
   const factor = Math.max(1, (distance + 20) / 72) * Math.max(1, 0.85 / cam.aspect);
   glide(center, V(28, 85, 62).multiplyScalar(factor));
 });
+checkUpdate();

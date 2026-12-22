@@ -7,6 +7,9 @@
     "indentStyle": "space",
     "lineWidth": 100
   },
+  "javascript": {
+    "globals": ["__VERSION__"]
+  },
   "linter": {
     "rules": {
       "correctness": {

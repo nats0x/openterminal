@@ -363,6 +363,9 @@ td:last-child {
   gap: 24px 56px;
   padding: 88px var(--edge);
 }
+.download {
+  background: var(--water);
+}
 .limits p:first-child {
   margin-top: 0;
 }

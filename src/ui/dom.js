@@ -4,6 +4,8 @@ const icons = {
   edit: "M3 21l5-1L21 7l-4-4L4 16z M14 6l4 4",
   layers: "M2 8l10-5 10 5-10 5z M2 12l10 5 10-5M2 16l10 5 10-5",
   clock: "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18 M12 7v5l3 3",
+  menu: "M4 7h16M4 12h16M4 17h16",
+  plug: "M9 3v5M15 3v5M6 8h12v4a6 6 0 0 1-12 0zM12 18v4",
   list: "M9 6h12M9 12h12M9 18h12M4 6h.5M4 12h.5M4 18h.5",
   down: "M5 9l7 7 7-7",
   target: "M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6 M8 12a4 4 0 1 0 8 0a4 4 0 1 0 -8 0",
