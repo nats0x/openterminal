@@ -3,6 +3,7 @@ import { parked } from "./blocks.js";
 import { half } from "./ground.js";
 import { bake, beam, box, cylinder, flush, group, sign, strip, surface, tinted } from "./kit.js";
 import { bakeLights, glows } from "./light.js";
+import "./roadlights.js"; // before the light map is painted
 import { lanes } from "./sts.js";
 import "./rail.js";
 import { G, layout, traffic } from "./plan.js";
