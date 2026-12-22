@@ -86,10 +86,14 @@ for (const [k, z] of G.roadsZ.entries()) {
   for (const [a, b] of pieces(x0, x1, crossings)) {
     if (b - a < 12) continue;
     for (const d of [-1, 1]) {
-      const cut = k - d in G.roadsZ ? corner - 1 : 0;
-      strip((a + b) / 2, z + d * (R / 2 - 0.4), b - a - 2 * cut, 0.16);
+      const cut = k - d in G.roadsZ ? corner - 1 : 0,
+        // The far side of the rear road opens at the gate road.
+        mouth = k - d === G.roadsZ.length ? [[G.gate.x - R - corner, G.gate.x + R + corner]] : [];
+      for (const [u, v] of pieces(a + cut, b - cut, mouth))
+        strip((u + v) / 2, z + d * (R / 2 - 0.4), v - u, 0.16);
       // Stop line on the right-hand side of each approach
-      strip(d > 0 ? b - 1.2 : a + 1.2, z + d * off, 0.5, R / 2 - 1.4);
+      const halt = d > 0 ? b - 1.2 : a + 1.2;
+      if (!mouth.some(([u, v]) => halt > u && halt < v)) strip(halt, z + d * off, 0.5, R / 2 - 1.4);
       for (let x = a + 24; x < b - 12; x += 62)
         arrow(d > 0 ? x : a + b - x, z + d * off, (d * Math.PI) / 2);
     }

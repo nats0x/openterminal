@@ -59,7 +59,6 @@ export function entrance({
     for (const k of [1, 3]) arrow(gx + d * k * off, mid, d < 0 ? 0 : Math.PI);
     // The mouth is wider than the crossing painted on the rear road.
     box(gx + d * (0.75 * R + 0.5), 0.13, G.rear - R / 4, R / 2 + 3, 0.05, R / 2 - 0.4, asphalt);
-    box(gx + d * (R + 1 + corner / 2), 0.13, rearEdge + 0.4, corner - 1.8, 0.05, 0.3, asphalt);
   }
   strip(gx - 2 * off, rearEdge - 1.2, R - 1.4, 0.5);
   strip(gx + R + 2.6, G.rear - off, 0.5, R / 2 - 1.4);
