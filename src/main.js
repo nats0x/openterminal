@@ -342,10 +342,10 @@ function updateButtons(t) {
   for (const berth of port.berths) {
     const call = currentCall(port, berth, t),
       { vessel, line } = shipOf(berth, call);
-    text(
-      berth.button,
-      `${visit(berth, call)} · ${vessel}${states[shipAt(port, berth, call, t).state]}`,
-    );
+    // On a phone the code is enough: it is how planning names the ship.
+    const name = innerWidth < 720 ? "" : ` · ${vessel}`;
+    text(berth.button, visit(berth, call) + name + states[shipAt(port, berth, call, t).state]);
+    if (berth.button.title !== vessel) berth.button.title = vessel;
     berth.button.style.setProperty("--ship", hex(colors[line]));
   }
 }
