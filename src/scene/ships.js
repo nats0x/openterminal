@@ -166,7 +166,8 @@ function funnel(d, fleet, line, art) {
   for (const stack of stacks) {
     const { x, z, long, wide, to: top } = stack;
     solid(stack, fleet.funnel);
-    box(x, top - 0.9, z, long + 0.06, 1.8, wide + 0.06, fleet.cap ?? ink);
+    // Higher than the stack, so their two tops never share a plane
+    box(x, top - 0.87, z, long + 0.06, 1.86, wide + 0.06, fleet.cap ?? ink);
     for (let k = 0; k < 4; k++)
       box(x - long / 2, top - 3 - k * 0.6, z, 0.1, 0.32, wide * 0.6, dark);
     for (const [u, v, w] of [

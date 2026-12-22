@@ -18,7 +18,8 @@ const toWall = walls
   .map(([x, y, w, h]) => `length(max(abs(p-vec2(${x},${y}))-vec2(${w},${h}),0.))`)
   .reduce((a, b) => `min(${a},${b})`);
 
-// Irregular specular bands on the water
+// Irregular specular bands on the water. Those smaller than a pixel fade to their average, or
+// the water far away would be full of dots.
 const water = new T.Mesh(
   new T.PlaneGeometry(G.span * 2.3, G.span * 2.3),
   new T.ShaderMaterial({
@@ -34,7 +35,8 @@ const water = new T.Mesh(
  float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
  float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
  float wall(vec2 p){return ${toWall};}
- void main(){vec2 p=v*vec2(.34,2.);float f=n(p+vec2(t*.3,t*.7))*.58+n(p*2.-t*.45)*.26+n(p*.45+t*.19)*.16;
+ float wave(vec2 p,float w){return mix(n(p),.5,smoothstep(.5,1.6,w));}
+ void main(){vec2 p=v*vec2(.34,2.);float w=length(fwidth(p));float f=wave(p+vec2(t*.3,t*.7),w)*.58+wave(p*2.-t*.45,w*2.)*.26+wave(p*.45+t*.19,w*.45)*.16;
  vec3 c=mix(vec3(.014,.19,.28),vec3(.07,.53,.62),.34+.42*n(v*.025)+.48*(f-.5));
  c+=.25*smoothstep(.72,.93,f);c*=.68+.32*smoothstep(0.,11.,wall(v));float coast=999.;for(int i=0;i<${count};i++){vec4 h=hulls[i];vec2 d=v-h.xy,a=headings[i],q=abs(vec2(dot(d,a),dot(d,vec2(-a.y,a.x))));h.w*=1.-pow(clamp(2.5*q.x/h.z-1.5,0.,1.),1.5);coast=min(coast,length(max(q-h.zw,0.)));}c*=.6+.4*smoothstep(0.,8.,coast);c+=.23*(1.-smoothstep(.2,1.6,coast))*f;
  c=mix(c,vec3(.1,.34,.51),smoothstep(130.,535.,distance(cameraPosition,vec3(v.x,-2.6,-v.y))));float dist=distance(cameraPosition,vec3(v.x,-2.6,-v.y));c+=.16*smoothstep(.70,.93,f)*smoothstep(40.,280.,dist);

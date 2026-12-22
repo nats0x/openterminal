@@ -1,6 +1,7 @@
 import { shapes } from "./liveries.js";
 // Original canvas liveries. The curved CMA CGM symbol follows the 2017 identity.
-export function mark(g, i, _lines) {
+// `plain` is the colour of the lettering that is white on the paint of its line.
+export function mark(g, i, _lines, plain = "white") {
   g.save();
   g.translate(232, 56);
   g.textAlign = "center";
@@ -34,11 +35,11 @@ export function mark(g, i, _lines) {
       }
       break;
     case 3:
-      ink("ONE", 82, 225, "white", 0, -4);
-      ink("OCEAN NETWORK EXPRESS", 10, 169, "white", 0, 38);
+      ink("ONE", 82, 225, plain, 0, -4);
+      ink("OCEAN NETWORK EXPRESS", 10, 169, plain, 0, 38);
       break;
     case 4:
-      ink("EVERGREEN", 54, 319, "white");
+      ink("EVERGREEN", 54, 319, plain);
       break;
     case 5:
       g.scale(0.39, 0.3);
@@ -47,14 +48,14 @@ export function mark(g, i, _lines) {
         "M81 97 C130 16 243 -11 309 5 L279 35 C201 18 123 46 81 97Z M418 207 C375 281 266 316 191 300 L220 270 C289 284 378 263 418 207Z",
         "#ff493d",
       );
-      g.fillStyle = "white";
+      g.fillStyle = plain;
       g.textBaseline = "middle";
       g.font = "bold 101px Arial";
       for (const [k, ch] of [..."CMACGM"].entries())
         g.fillText(ch, [37, 116, 194, 292, 370, 451][k], 155, 78);
       break;
     case 6:
-      g.fillStyle = "white";
+      g.fillStyle = plain;
       g.font = "bold 10px sans-serif";
       [..."中远海运集团"].forEach((ch, j) => g.fillText(ch, -208, -29 + j * 11));
       for (const x of [-219, 241])
@@ -64,7 +65,7 @@ export function mark(g, i, _lines) {
         }
       g.scale(1.6, 1.58);
       g.translate(-34, -20);
-      for (const [, d] of shapes.cosco) path(d, "white");
+      for (const [, d] of shapes.cosco) path(d, plain);
       break;
     case 7:
       g.scale(1.64, 1.64);

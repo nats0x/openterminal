@@ -4,24 +4,22 @@ import { mark } from "./brands.js";
 import { box, group, hex, paint, random } from "./kit.js";
 
 // One atlas per livery: sides on top, roof, doors and front below. A reefer is white, with
-// the colour of its line behind the name and the cooling unit at the front.
+// the name in the colour of its line and the cooling unit at the front.
 function skins(i, n, reefer) {
   const base = reefer ? "#eef1f1" : hex(colors[i]);
-  return paint(512, 256, (g) => {
+  // Drawn at twice the size of its coordinates, so the names stay sharp up close
+  return paint(1024, 512, (g) => {
+    g.scale(2, 2);
     const side = (w, h) => {
       g.fillStyle = base;
       g.fillRect(0, 0, w, h);
-      if (reefer) {
-        g.fillStyle = hex(colors[i]);
-        g.fillRect(48, 12, 368, h - 24);
-      }
       for (let j = 7; j < w - 7; j += 11) {
         g.fillStyle = "#0002";
         g.fillRect(j, 6, 4, h - 12);
         g.fillStyle = "#fff3";
         g.fillRect(j + 4, 6, 2, h - 12);
       }
-      mark(g, i, lines);
+      mark(g, i, lines, reefer ? hex(colors[i]) : undefined);
       g.fillStyle = reefer || i === 0 || i === 1 || i === 7 ? "#132432" : "white";
       g.textAlign = "center";
       if (n !== undefined) {
@@ -64,7 +62,7 @@ function skins(i, n, reefer) {
         g.save();
         g.translate(-75, 5);
         g.scale(0.36, 0.36);
-        mark(g, i, lines);
+        mark(g, i, lines, reefer ? hex(colors[i]) : undefined);
         g.restore();
       }
       if (n !== undefined) {

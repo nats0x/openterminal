@@ -85,7 +85,7 @@ function paint(w, h, fn) {
   fn(canvas.getContext("2d"), w, h);
   const tx = new T.CanvasTexture(canvas);
   tx.colorSpace = T.SRGBColorSpace;
-  tx.anisotropy = software ? 1 : 4;
+  tx.anisotropy = software ? 1 : 8;
   return lit(new T.MeshStandardMaterial({ map: tx }));
 }
 const hex = (c) => `#${c.toString(16).padStart(6, "0")}`;

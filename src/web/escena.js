@@ -47,6 +47,11 @@ export async function escena(plan) {
   ]);
   for (const o of [highlight, outline, preview]) o.visible = false;
   ctrl.enabled = false;
+  // It only records clips, so quality goes before speed, also without a graphics card.
+  r.shadowMap.autoUpdate = true;
+  scene.traverse(({ material }) => {
+    for (const m of [material].flat()) if (m?.map) m.map.anisotropy = 8;
+  });
   r.domElement.remove();
 
   // A moment of the week with the three ships of the initial plan at work.
