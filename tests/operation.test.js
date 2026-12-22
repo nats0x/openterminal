@@ -4,7 +4,8 @@ import { example, guess, normalise, parseInput } from "../src/model/adapter.js";
 import { portCalls } from "../src/model/calls.js";
 import { kinds, laneUnit, movements, search, toCsv } from "../src/model/history.ts";
 import { preset, terminal } from "../src/model/layout.js";
-import { cargoAt, code, cycleSeconds, planBay, slots } from "../src/model/sim.js";
+import { place } from "../src/model/motion.js";
+import { cargoAt, code, cycleSeconds, jobs, planBay, slots } from "../src/model/sim.js";
 import { craneTrucks, dispatch } from "../src/model/traffic.js";
 
 const G = terminal(preset()),
@@ -30,6 +31,8 @@ test("El contenedor pasa de la grúa al camión y al bloque sin saltos", () => {
         const n = ((m.truck % lane.trucks) + lane.trucks) % lane.trucks;
         Object.assign(m, craneTrucks(lane, t - lane.phase)[n]);
       }
+      // The crane works in the frame of its quay.
+      if (m.where === "ship" || m.where === "sts") Object.assign(m, place(c.ship.frame, m.x, m.z));
       if (before) {
         const far = Math.hypot(m.x - before.x, m.z - before.z);
         assert.ok(far < 1, `STS ${i + 1}: ${far.toFixed(1)} m en ${t.toFixed(1)}, ${m.where}`);
@@ -40,11 +43,17 @@ test("El contenedor pasa de la grúa al camión y al bloque sin saltos", () => {
 });
 
 test("Se rechazan descargas enterradas y cargas sin apoyo, autorización o VGM", () => {
-  const top = { ...slots[0], verified: true, released: true, id: "A" };
-  assert.throws(() => planBay(true, [top]), /apoyo/);
-  assert.throws(() => planBay(false, [{ ...top, tier: 4 }]), /accesible/);
-  assert.throws(() => planBay(true, [{ ...top, verified: false }]), /VGM/);
-  assert.throws(() => planBay(true, [{ ...top, released: false }]), /autorización/);
+  const top = { ...slots[0], verified: true, released: true, id: "A" },
+    load = { ...top, load: true };
+  assert.throws(() => planBay([load], [3, 3, 3]), /apoyo/);
+  assert.throws(() => planBay([load], [5, 3, 3]), /apoyo/);
+  assert.throws(() => planBay([{ ...top, tier: 4 }], [5, 3, 3]), /accesible/);
+  assert.throws(() => planBay([{ ...load, verified: false }], [4, 3, 3]), /VGM/);
+  assert.throws(() => planBay([{ ...load, released: false }], [4, 3, 3]), /autorización/);
+  // A round of the crane leaves the bay as it was.
+  const heights = [5, 4, 3];
+  assert.equal(planBay(jobs, heights).length, 12);
+  assert.deepEqual(heights, [5, 4, 3]);
 });
 
 test("Las órdenes del TOS se leen de CSV y JSON, y los duplicados se rechazan", () => {

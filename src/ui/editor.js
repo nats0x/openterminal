@@ -12,6 +12,7 @@ import {
   validate,
 } from "../model/layout.js";
 import { lines } from "../model/sim.js";
+import { dispatch, doubleNotes } from "../model/traffic.js";
 import { drawPlan, ink } from "./drawplan.js";
 
 const clamp = (v, [min, max]) => Math.min(max, Math.max(min, v));
@@ -56,7 +57,7 @@ export function editor(layout, notice, close) {
   }
   const selection = () => plan[kind][idx];
   function draw() {
-    const side = G.side ? 60 : 12,
+    const side = G.side ? 110 : 12,
       top = G.gate.fence - 60,
       // The canvas has 1440 dots whatever its size on screen.
       shown = canvas.clientWidth || 720,
@@ -81,6 +82,18 @@ export function editor(layout, notice, close) {
       `Superficie · ${plan.quay} × ${Math.round(-G.gate.fence)} m (${G.area.toFixed(1).replace(".", ",")} ha) · ` +
       `${G.blocks.filter((b) => b.use === "stack").length} bloques con RTG · ${G.cranes.length} STS`;
   }
+  // The routes take a moment to work out, so what fits is told a little later.
+  let told = null;
+  function tellTrucks() {
+    if (told === plan) return;
+    const asked = plan;
+    told = plan;
+    $("#trucksInfo").textContent = "";
+    if (plan.double || plan.duo)
+      setTimeout(() => {
+        if (asked === plan) $("#trucksInfo").textContent = doubleNotes(G, dispatch(G)).join(" ");
+      }, 50);
+  }
   function refresh() {
     $("#quayLength").value = plan.quay;
     $("#depth").value = Math.round(-G.gate.fence);
@@ -93,6 +106,9 @@ export function editor(layout, notice, close) {
     $("#queue").value = plan.queue;
     $("#railTracks").value = plan.rail;
     $("#sideQuay").checked = plan.side;
+    $("#trailers").value = plan.double ? 2 : 1;
+    $("#duo").checked = !!plan.duo;
+    tellTrucks();
     const select = $("#station");
     select.replaceChildren();
     for (const [n, s] of plan.ships.entries())
@@ -128,18 +144,13 @@ export function editor(layout, notice, close) {
         name.textContent = `STS-${String(before + k + 1).padStart(2, "0")}`;
         mode.setAttribute("aria-label", `Trabajo de ${name.textContent}`);
         for (const [t, v] of [
-          ["Descarga", "discharge"],
-          ["Carga", "load"],
+          ["Trabaja", "on"],
           ["Parada", "off"],
         ])
           mode.add(new Option(t, v));
-        mode.value = !c.on ? "off" : c.loading ? "load" : "discharge";
+        mode.value = c.on ? "on" : "off";
         mode.onchange = () =>
-          change((p) => {
-            const crane = p.ships[idx].cranes[k];
-            crane.on = mode.value !== "off";
-            if (crane.on) crane.loading = mode.value === "load";
-          }, false);
+          change((p) => (p.ships[idx].cranes[k].on = mode.value === "on"), false);
         row.append(name, mode);
         box.append(row);
       });
@@ -202,6 +213,8 @@ export function editor(layout, notice, close) {
   });
   $("#road").oninput = (e) => change((p) => (p.road = +e.target.value));
   $("#sideQuay").onchange = (e) => change((p) => (p.side = e.target.checked));
+  $("#trailers").onchange = (e) => change((p) => (p.double = e.target.value === "2"));
+  $("#duo").onchange = (e) => change((p) => (p.duo = e.target.checked));
   $("#zoneName").onchange = (e) => {
     const name = e.target.value.trim();
     change((p) => (p[kind][idx].name = name), false);
@@ -244,7 +257,7 @@ export function editor(layout, notice, close) {
       drag = { type, x, old: plan, ...extra };
     };
     if (z > 4) {
-      const s = G.berths.find((s) => x >= s.stern && x <= s.bow);
+      const s = G.berths.find((s) => !s.frame.angle && x >= s.stern && x <= s.bow);
       if (!s) return;
       const i = plan.ships.findIndex((v) => v.name === s.name);
       choose("ships", i);
@@ -254,7 +267,7 @@ export function editor(layout, notice, close) {
       if (Math.abs(x - G.gate.x) < G.gate.width / 2 + 6) grab("gate");
       return;
     }
-    const crane = z > -18 && G.cranes.find((c) => Math.abs(c.x - x) < 11);
+    const crane = z > -18 && G.cranes.find((c) => !c.ship.frame.angle && Math.abs(c.x - x) < 11);
     if (crane)
       return choose(
         "ships",

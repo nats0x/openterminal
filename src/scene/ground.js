@@ -1,6 +1,6 @@
 import * as T from "three";
 import { box, cylinder, dark, flush, mat, steel, strip, yellow } from "./kit.js";
-import { G } from "./plan.js";
+import { G, layout } from "./plan.js";
 import { craneLane, quayside } from "./quay.js";
 import { scene } from "./stage.js";
 import { arrow } from "./surroundings.js";
@@ -67,7 +67,16 @@ function pieces(a, b, gaps) {
   return out;
 }
 const x0 = G.aisles[0] - R / 2,
-  x1 = G.aisles.at(-1) + R / 2;
+  x1 = G.aisles.at(-1) + R / 2,
+  corner = 7; // kerb radius where two roads meet
+// Asphalt between two edges at right angles and the kerb that joins them
+const bend = new T.Shape().moveTo(0, 0).lineTo(corner, 0);
+bend.absarc(corner, corner, corner, -Math.PI / 2, -Math.PI, true).lineTo(0, 0);
+const kerb = new T.ShapeGeometry(bend, 10).rotateX(-Math.PI / 2);
+// Quarter turns anticlockwise from the corner that opens towards +X and -Z
+function rounded(x, z, turn) {
+  box(x, 0.075, z, 1, 1, 1, asphalt, null, kerb).rotation.y = (turn * Math.PI) / 2;
+}
 for (const [k, z] of G.roadsZ.entries()) {
   box(0, 0.04, z, x1 - x0, 0.08, R, asphalt);
   const gate = k === G.roadsZ.length - 1 && !G.aisles.includes(G.gate.x);
@@ -77,9 +86,14 @@ for (const [k, z] of G.roadsZ.entries()) {
   for (const [a, b] of pieces(x0, x1, crossings)) {
     if (b - a < 12) continue;
     for (const d of [-1, 1]) {
-      strip((a + b) / 2, z + d * (R / 2 - 0.4), b - a, 0.16);
+      const cut = k - d in G.roadsZ ? corner - 1 : 0,
+        // The far side of the rear road opens at the gate road.
+        mouth = k - d === G.roadsZ.length ? [[G.gate.x - R - corner, G.gate.x + R + corner]] : [];
+      for (const [u, v] of pieces(a + cut, b - cut, mouth))
+        strip((u + v) / 2, z + d * (R / 2 - 0.4), v - u, 0.16);
       // Stop line on the right-hand side of each approach
-      strip(d > 0 ? b - 1.2 : a + 1.2, z + d * off, 0.5, R / 2 - 1.4);
+      const halt = d > 0 ? b - 1.2 : a + 1.2;
+      if (!mouth.some(([u, v]) => halt > u && halt < v)) strip(halt, z + d * off, 0.5, R / 2 - 1.4);
       for (let x = a + 24; x < b - 12; x += 62)
         arrow(d > 0 ? x : a + b - x, z + d * off, (d * Math.PI) / 2);
     }
@@ -95,11 +109,20 @@ for (const [i, x] of G.aisles.entries())
       G.blocks
         .filter((q) => q.col === col && q.use === "stack")
         .map((q) => [q.lane - 9, q.lane + 9]);
+    const cut = (col) => (col in layout.cols ? corner : 1);
+    if (i < layout.cols.length) {
+      rounded(x + R / 2, b, 0);
+      rounded(x + R / 2, a, 3);
+    }
+    if (i) {
+      rounded(x - R / 2, b, 1);
+      rounded(x - R / 2, a, 2);
+    }
     for (const [d, col] of [
       [-1, i - 1],
       [1, i],
     ])
-      for (const [u, v] of pieces(a + 1, b - 1, entries(col)))
+      for (const [u, v] of pieces(a + cut(col), b - cut(col), entries(col)))
         strip(x + d * (R / 2 - 0.4), (u + v) / 2, 0.16, v - u);
     dashes(a + 5, b - 5, (z) => strip(x, z, 0.18, 4));
     // Heading +Z keeps to the left of the plan, heading -Z to the right.
@@ -110,6 +133,8 @@ for (const [i, x] of G.aisles.entries())
       arrow(x + off, a + b - z, Math.PI);
     }
   }
+rounded(G.gate.x + R, G.rear - R / 2, 0);
+rounded(G.gate.x - R, G.rear - R / 2, 1);
 flush();
 
-export { asphalt, concrete, dashes, fenceZ, half, pieces, R, x0, x1 };
+export { asphalt, concrete, corner, dashes, fenceZ, half, pieces, R, x0, x1 };

@@ -12,7 +12,7 @@
   --sink: #f1f3f4;
   --line: #dde2e5;
   --accent: #f05222;
-  --bar: 52px;
+  --bar: 60px; /* The floating bar and the gap above it */
   --gap: 16px;
 }
 /* The interface follows the light of the scene, so it does not glare in a dark room. */
@@ -87,7 +87,7 @@ button {
   min-height: 36px;
   padding: 0 12px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 9px;
   background: none;
   font-weight: 560;
   white-space: nowrap;
@@ -153,13 +153,14 @@ label {
 /* One bar on top: brand, views and panels */
 header {
   position: fixed;
-  inset: 0 0 auto;
+  inset: 8px 8px auto;
   z-index: 3;
   display: flex;
   align-items: center;
   gap: 10px;
-  height: var(--bar);
-  padding: 0 8px 0 var(--gap);
+  height: calc(var(--bar) - 8px);
+  padding: 0 8px 0 14px;
+  border-radius: 14px;
   background: var(--bg);
 }
 .logo {
@@ -192,49 +193,17 @@ header {
 }
 #menu {
   display: flex;
+  gap: 2px;
 }
-#menu button,
-nav button {
-  color: var(--soft);
-}
-#menu button {
-  padding: 0 11px;
-}
-#menu svg,
-nav svg {
+#menu small {
   display: none;
 }
-:is(#menu, nav) button:hover {
-  color: var(--ink);
-}
-#menu [aria-expanded="true"],
-nav .active {
-  color: var(--ink);
-  background: linear-gradient(var(--accent) 0 0) bottom / 100% 2px no-repeat;
+#menu [aria-expanded="true"] {
+  background: var(--ink);
+  color: var(--bg);
 }
 #menuButton {
   display: none;
-}
-nav {
-  position: fixed;
-  top: 0;
-  left: 50%;
-  z-index: 4;
-  display: flex;
-  height: var(--bar);
-  transform: translateX(-50%);
-}
-nav button {
-  min-height: 100%;
-  padding: 0 10px;
-  border-radius: 0;
-}
-nav button:not(.active):hover {
-  background: none;
-}
-#menu button {
-  min-height: var(--bar);
-  border-radius: 0;
 }
 
 /* Floating pieces */
@@ -244,7 +213,7 @@ aside,
 #toast {
   position: fixed;
   z-index: 2;
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--bg);
 }
 section {
@@ -313,29 +282,40 @@ summary {
 #plannedId {
   font-size: 17px;
 }
-#queuePanel,
 #railPanel {
   top: calc(var(--bar) + var(--gap));
   bottom: auto;
 }
-#queueState {
-  color: var(--soft);
+/* What the camera follows */
+#focus {
+  position: fixed;
+  top: calc(var(--bar) + var(--gap));
+  left: 50%;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--gap));
+  padding: 6px 6px 6px 16px;
+  border-radius: 14px;
+  background: var(--bg);
+  transform: translateX(-50%);
 }
-#queuePanel.access :is(.row, #queueNext),
-#queuePanel:not(.access) #entryInfo {
-  display: none;
+#focusName {
+  margin-right: 6px;
+  color: var(--ink);
 }
-#entryInfo {
-  font-weight: 600;
-}
-#entryInfo p {
-  font-weight: 400;
+#focusExit {
+  flex: none;
+  background: var(--sink);
 }
 .tools {
   right: var(--gap);
   bottom: var(--gap);
   display: flex;
-  padding: 2px;
+  padding: 4px;
+  border-radius: 14px;
 }
 .tools button {
   width: 40px;
@@ -355,8 +335,8 @@ summary {
   display: flex;
   max-width: calc(100vw - 2 * var(--gap));
   overflow-x: auto;
-  padding: 2px;
-  border-radius: 12px;
+  padding: 4px;
+  border-radius: 14px;
   background: var(--bg);
   transform: translateX(-50%);
 }
@@ -365,6 +345,7 @@ summary {
 }
 #ships button::before {
   content: "";
+  flex: none;
   width: 8px;
   height: 8px;
   border-radius: 2px;
@@ -385,6 +366,12 @@ summary {
   transform: translateX(-50%);
 }
 
+@media (min-width: 1001px) {
+  /* Between the card and the tools */
+  #ships {
+    max-width: calc(100vw - 640px);
+  }
+}
 /* Names over the machines */
 #labels {
   position: fixed;
@@ -637,7 +624,7 @@ td button {
 .real :is(#card:not(.static), #speed) {
   display: none;
 }
-@media (min-width: 1181px) {
+@media (min-width: 1280px) {
   body:has(#fleet:not([hidden])) .tools {
     right: calc(416px + var(--gap));
   }
@@ -648,6 +635,188 @@ td button {
   body:not(.real):has(#fleet:not([hidden])) #ships {
     display: none;
   }
+}
+
+/* Berth plan */
+#berthing {
+  width: min(880px, calc(100vw - 16px));
+}
+#berthing .row .tabs {
+  flex: 1;
+  flex-wrap: nowrap;
+  margin: 0;
+}
+#berthScroll {
+  max-height: min(56dvh, 620px);
+  margin-top: 10px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+#berthGrid {
+  min-width: 620px;
+}
+#berthGrid :is(.quays, .body) {
+  display: flex;
+  gap: 8px;
+}
+#berthGrid .quays {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+#berthGrid .quays p {
+  padding: 7px 0 22px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+#berthGrid .quays small {
+  font-weight: 400;
+}
+#berthGrid i {
+  position: absolute;
+  bottom: 3px;
+  width: 18px;
+  margin-left: -9px;
+  border-radius: 4px;
+  background: var(--sink);
+  color: var(--soft);
+  font-size: 12px;
+  font-style: normal;
+  line-height: 17px;
+  text-align: center;
+}
+#berthGrid .quay {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+}
+#berthGrid .body {
+  position: relative;
+  overflow: clip;
+}
+#berthGrid .body .quay {
+  background: color-mix(in srgb, var(--sink) 55%, transparent);
+}
+#berthGrid .hours {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  flex: 0 0 56px;
+  background: var(--bg);
+}
+#berthGrid .body .hours span {
+  position: absolute;
+  right: 6px;
+  color: var(--soft);
+  font-size: 12px;
+  line-height: 14px;
+  white-space: nowrap;
+  transform: translateY(-50%);
+}
+#berthGrid .body .hours .day {
+  color: var(--ink);
+  font-weight: 600;
+}
+#berthGrid hr {
+  position: absolute;
+  inset-inline: 56px 0;
+  z-index: 1;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  pointer-events: none;
+}
+#berthGrid hr.day {
+  border-color: var(--soft);
+}
+#berthing .call {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  align-items: start;
+  justify-content: start;
+  min-height: 0;
+  padding: 5px 7px;
+  overflow: clip;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 15px;
+  text-align: start;
+}
+#berthing .call div {
+  position: sticky;
+  top: 61px;
+  max-width: 100%;
+}
+#berthing .call b {
+  font-size: 13px;
+}
+#berthing .call :is(b, span) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#berthing .call.past {
+  opacity: 0.45;
+}
+#berthing .call.clash {
+  outline: 3px solid #d3122a;
+  outline-offset: -3px;
+}
+#berthing .call[aria-pressed="true"] {
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 4px var(--ink);
+  z-index: 2;
+}
+#berthGrid .now {
+  position: absolute;
+  inset-inline: 0;
+  z-index: 3;
+  border-top: 2px solid var(--accent);
+  pointer-events: none;
+}
+#berthGrid .now span {
+  position: sticky;
+  left: 4px;
+  display: inline-block;
+  padding: 0 6px;
+  border-radius: 0 0 5px 5px;
+  background: var(--accent);
+  color: #101b23;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 17px;
+}
+#berthCall {
+  margin-top: 12px;
+}
+#berthLoose ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+#berthCall h3 {
+  margin: 0;
+  font-size: 16px;
+}
+#berthCall dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px 16px;
+  margin: 10px 0;
+}
+#berthCall dt {
+  color: var(--soft);
+  font-size: 13px;
+}
+#berthCall dd {
+  margin: 0;
 }
 
 /* Past movements */
@@ -783,6 +952,9 @@ td button {
   display: flex;
   align-items: center;
 }
+#trucksInfo:empty {
+  display: none;
+}
 #properties {
   padding-top: 14px;
   border-top: 1px solid var(--line);
@@ -807,22 +979,7 @@ td button {
   }
 }
 
-/* The installed app has two more buttons, so the views go next to the brand. */
-@media (min-width: 1181px) and (max-width: 1620px) {
-  header:has([data-panel="fleet"]:not([hidden])) ~ nav {
-    left: 215px;
-    transform: none;
-  }
-  header:has([data-panel="fleet"]:not([hidden])):has(#update:not([hidden])) .wordmark {
-    display: none;
-  }
-}
-@media (max-width: 1320px) {
-  header:has([data-panel="fleet"]:not([hidden])) #clock {
-    display: none;
-  }
-}
-@media (max-width: 1180px) {
+@media (max-width: 900px) {
   #clock {
     display: none;
   }
@@ -838,17 +995,32 @@ td button {
     top: calc(100% + 8px);
     right: 8px;
     display: grid;
-    width: min(240px, calc(100vw - 16px));
+    width: min(320px, calc(100vw - 16px));
     padding: 6px;
-    border-radius: 12px;
+    border-radius: 14px;
     background: var(--bg);
   }
   #menu button {
+    display: grid;
+    grid-template-columns: 24px 1fr;
+    gap: 0 12px;
     justify-content: start;
-    min-height: 46px;
-    border-radius: 8px;
-    color: var(--ink);
+    padding: 9px 12px;
     font-size: 16px;
+    text-align: left;
+    white-space: normal;
+  }
+  #menu svg {
+    grid-row: 1 / 3;
+    width: 22px;
+    height: 22px;
+  }
+  #menu small {
+    display: block;
+    font-weight: 400;
+  }
+  #menu [aria-expanded="true"] small {
+    color: inherit;
   }
 }
 @media (max-width: 1000px) {
@@ -861,23 +1033,17 @@ td button {
   :root {
     --gap: 8px;
   }
-  nav {
-    inset: auto 0 0;
-    justify-content: safe center;
-    height: calc(var(--bar) + env(safe-area-inset-bottom));
-    padding-bottom: env(safe-area-inset-bottom);
-    overflow-x: auto;
-    background: var(--bg);
-    transform: none;
+  /* Three ships fit side by side, with the state in a second line */
+  #ships {
+    width: 100%;
   }
-  nav button {
-    flex: 1 0 auto;
-    padding: 0 9px;
-  }
-  section,
-  .tools,
-  #planned {
-    bottom: calc(var(--bar) + var(--gap));
+  #ships button {
+    flex: 1 0 104px;
+    padding: 4px 6px;
+    font-size: 13px;
+    line-height: 1.25;
+    text-align: left;
+    white-space: normal;
   }
   section {
     width: 214px;
@@ -890,17 +1056,22 @@ td button {
     width: 52px;
     padding: 0 4px;
   }
-  #queuePanel,
+  #focus {
+    width: calc(100vw - 2 * var(--gap));
+    justify-content: space-between;
+  }
+  #focus p {
+    line-height: 1.3;
+  }
   #railPanel {
-    top: calc(var(--bar) + var(--gap));
-    bottom: auto;
+    top: calc(var(--bar) + 70px);
     width: 244px;
   }
   .replaying .tools {
-    bottom: 215px;
+    bottom: 165px;
   }
   #replay {
-    bottom: calc(var(--bar) + var(--gap));
+    bottom: var(--gap);
   }
   #replay .row {
     flex-wrap: wrap;

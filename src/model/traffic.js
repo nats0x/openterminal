@@ -1,10 +1,15 @@
 // Truck routes over the road grid. Every pose is a function of time, so the viewer
 // can jump to any instant. Start times are chosen so that no two trucks meet.
 import { apronZ, quayLane } from "./layout.js";
+import { place as inFrame } from "./motion.js";
+import { jobAt, turnsOf } from "./sim.js";
 export const spacing = 23;
-const axle = 9.25, // kingpin to trailer axle
-  kingpin = 5, // trailer centre to kingpin
-  step = 0.5;
+export const kingpin = 5, // trailer centre to kingpin
+  wheelbase = 3.4, // of the tractor, whose rear axle carries the kingpin
+  axles = { terminal: 8.6, road: 7.6 }, // kingpin to trailer axle
+  coupled = 14.8, // between the centres of two trailers in a row
+  hook = 6.4; // trailer centre to the eye of the dolly that carries the second one
+const step = 1;
 const right = ([x, z]) => [-z, x];
 
 // Shortest route between two crossings. Trucks keep right and never turn back.
@@ -36,6 +41,7 @@ function route(G, zs, from, hIn, to, hOut) {
       if (at < 0 || at >= list.length) continue;
       const x = h[0] ? list[at] : n.x,
         z = h[0] ? n.z : list[at];
+      if (x === G.side?.road && -z > G.side.links.at(-1)) continue;
       const turn = h[0] === n.h[0] && h[1] === n.h[1] ? 0 : 30;
       open.push({
         x,
@@ -57,166 +63,248 @@ function corners(legs) {
     if (a.h[0] === b.h[0] && a.h[1] === b.h[1]) continue;
     const H = a.h[0] ? a : b,
       V = a.h[0] ? b : a;
-    pts.push([
-      V.x + right(V.h)[0] * V.off,
-      H.z + right(H.h)[1] * H.off,
-      a.h[0] * b.h[1] - a.h[1] * b.h[0] > 0 ? 11 : 15,
-    ]);
+    pts.push([V.x + right(V.h)[0] * V.off, H.z + right(H.h)[1] * H.off]);
   }
   return pts;
 }
-// Lines joined by arcs, with the curvature known at every metre.
-function curve(points) {
-  const segs = [];
-  let at = points[0].slice(0, 2);
-  const line = (to) => {
-    const len = Math.hypot(to[0] - at[0], to[1] - at[1]);
-    if (len > 1e-6)
-      segs.push({
-        len,
-        k: 0,
-        from: at,
-        d: [(to[0] - at[0]) / len, (to[1] - at[1]) / len],
-      });
-    at = to;
-  };
-  for (let i = 1; i < points.length - 1; i++) {
-    const p = points[i],
-      a = points[i - 1],
-      b = points[i + 1];
-    const la = Math.hypot(p[0] - a[0], p[1] - a[1]),
-      lb = Math.hypot(b[0] - p[0], b[1] - p[1]);
-    const u = [(p[0] - a[0]) / la, (p[1] - a[1]) / la],
-      v = [(b[0] - p[0]) / lb, (b[1] - p[1]) / lb];
-    const cross = u[0] * v[1] - u[1] * v[0],
-      phi = Math.atan2(cross, u[0] * v[0] + u[1] * v[1]);
-    if (Math.abs(phi) < 1e-4) continue;
-    const tan = Math.tan(Math.abs(phi) / 2),
-      r = Math.min(p[2] || 12, (0.499 * Math.min(la, lb)) / tan),
-      t = r * tan;
-    line([p[0] - u[0] * t, p[1] - u[1] * t]);
-    segs.push({
-      len: r * Math.abs(phi),
-      k: Math.sign(phi) / r,
-      from: at,
-      d: u,
-    });
-    at = [p[0] + v[0] * t, p[1] + v[1] * t];
+// How a driver takes a corner: open out before a right angle, build the turn up in a few
+// metres and fade it out slowly while the trailer comes into line.
+// With two trailers every turn is longer.
+const solo = { rise: 12, fade: 6, open: 2 }, // fade: metres per metre from kingpin to axle
+  pair = { rise: 14, fade: 8.4, open: 2.5 },
+  lead = 30, // metres before the corner where the truck starts to open out
+  lateral = 1.7, // m/s²
+  wheel = 0.4; // rad/s at the front wheels
+// Straight legs for the trailer axle. The third number of a point, if any, is how many
+// metres before that corner the trailer may start to turn.
+function straights(points, stops, { open }) {
+  const pts = [points[0]];
+  for (let i = 1; i < points.length; i++) {
+    const p = pts.at(-1),
+      q = points[i],
+      r = points[i + 1];
+    const l = Math.hypot(q[0] - p[0], q[1] - p[1]),
+      n = r && Math.hypot(r[0] - q[0], r[1] - q[1]);
+    if (r) {
+      const [ux, uz] = [(q[0] - p[0]) / l, (q[1] - p[1]) / l],
+        [vx, vz] = [(r[0] - q[0]) / n, (r[1] - q[1]) / n];
+      // It starts to open out beyond the last stop.
+      let far = Math.min(lead, l - lead / 2);
+      for (const [x, z] of stops) {
+        const to = (q[0] - x) * ux + (q[1] - z) * uz;
+        if (Math.abs((q[0] - x) * uz - (q[1] - z) * ux) < 0.1 && to > 0 && to < l)
+          far = Math.min(far, to - 5);
+      }
+      if (far > lead / 2 && Math.abs(ux * vz - uz * vx) > 0.9) {
+        pts.push([q[0] - far * ux, q[1] - far * uz]);
+        pts.push([q[0] - open * vx, q[1] - open * vz, q[2]]);
+        continue;
+      }
+    }
+    pts.push(q);
   }
-  line(points.at(-1).slice(0, 2));
+  const legs = [];
   let s = 0;
-  for (const g of segs) {
-    g.s = s;
-    s += g.len;
+  for (let i = 1; i < pts.length; i++) {
+    const [x, z, early = Infinity] = pts[i - 1],
+      len = Math.hypot(pts[i][0] - x, pts[i][1] - z);
+    if (len < 1e-6) continue;
+    legs.push({ s, len, x, z, early, dx: (pts[i][0] - x) / len, dz: (pts[i][1] - z) / len });
+    s += len;
   }
-  return { segs, length: s };
+  return legs;
 }
-function along({ segs }, s, hint = 0) {
-  let i = hint;
-  while (i < segs.length - 1 && s >= segs[i + 1].s) i++;
-  const g = segs[i],
-    u = s - g.s,
-    [dx, dz] = g.d;
-  if (!g.k) return { i, k: 0, x: g.from[0] + dx * u, z: g.from[1] + dz * u, dx, dz };
-  const a = g.k * u,
-    sin = Math.sin(a),
-    cos = Math.cos(a);
-  return {
-    i,
-    k: g.k,
-    x: g.from[0] + (dx * sin - dz * (1 - cos)) / g.k,
-    z: g.from[1] + (dz * sin + dx * (1 - cos)) / g.k,
-    dx: dx * cos - dz * sin,
-    dz: dz * cos + dx * sin,
-  };
+// Metres that a turn starts before its corner, so that it ends on the next leg.
+const ahead = (a, b) => (0.35 * a * a + 0.4 * a * b + 0.1 * b * b) / (0.5 * a + 0.4 * b);
+// One turn per corner. It ends before the next stop, where the trailer arrives straight.
+function turns(legs, stops, axle, { rise, fade }) {
+  const out = [];
+  for (let i = 1; i < legs.length; i++) {
+    const { s, early, dx, dz } = legs[i],
+      c = { s, dx: dx - legs[i - 1].dx, dz: dz - legs[i - 1].dz, a: rise, b: fade * axle };
+    if (Math.hypot(c.dx, c.dz) < 1e-4) continue;
+    const after = Math.min(...stops.filter((m) => m > s).map((m) => m - s)),
+      room = Math.min(early, ...stops.filter((m) => m <= s).map((m) => s - m));
+    if (c.a + c.b - ahead(c.a, c.b) > after) {
+      const p = 0.4 * after - 0.5 * c.a;
+      c.b = (p + Math.sqrt(p * p + 1.2 * c.a * (0.5 * after - 0.15 * c.a))) / 0.6;
+    }
+    const f = Math.min(1, room / ahead(c.a, c.b));
+    c.a *= f;
+    c.b *= f;
+    c.from = s - ahead(c.a, c.b);
+    c.to = c.from + c.a + c.b;
+    out.push(c);
+  }
+  return out;
+}
+// Share of a turn done at s: offset from the legs, change of direction and its rate. The
+// rate has no jumps, so neither the trailer nor the front wheels have them.
+function turned({ s, a, b, from }, at) {
+  const u = at - from,
+    t = at - s,
+    c = 1 / (0.5 * a + 0.4 * b);
+  let far, dir, bend;
+  if (u < a) {
+    const w = u / a;
+    far = c * a * a * w ** 4 * (0.25 - 0.1 * w);
+    dir = c * a * w ** 3 * (1 - 0.5 * w);
+    bend = c * w * w * (3 - 2 * w);
+  } else {
+    const w = 1 - (u - a) / b;
+    far = t + c * b * b * w ** 5 * (0.2 - 0.1 * w);
+    dir = 1 - c * b * w ** 4 * (1 - 0.6 * w);
+    bend = c * w ** 3 * (4 - 3 * w);
+  }
+  return t < 0 ? [far, dir, bend] : [far - t, dir - 1, bend];
 }
 const angle = (dx, dz) => Math.atan2(dz, -dx);
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-// A trip follows a curve through its stops. Each stop is the resting centre of the load.
-function trip(points, stops, loop, fast = () => false) {
-  const path = curve(points);
+// Kingpin and headings of the first trailer and the tractor, from those of the second trailer.
+// Seen backwards in time, the first axle is towed by the eye of the dolly: it does not slide.
+function front(Q, axle) {
+  const tail = hook + kingpin - axle,
+    bar = coupled - kingpin - hook,
+    eye = Q.map((q) => [q.x - bar * Math.cos(q.cab), q.z + bar * Math.sin(q.cab)]),
+    out = [];
+  let a = Q.at(-1).a;
+  for (let i = Q.length - 1; i >= 0; i--) {
+    if (i < Q.length - 1) {
+      const dx = eye[i + 1][0] - eye[i][0],
+        dz = eye[i + 1][1] - eye[i][1],
+        d = Math.hypot(dx, dz),
+        e = angle(dx, dz) - a;
+      a += 2 * Math.atan((d * Math.sin(e)) / (2 * tail + d * Math.cos(e)));
+    }
+    const far = tail + axle;
+    out[i] = { x: eye[i][0] - far * Math.cos(a), z: eye[i][1] + far * Math.sin(a), a };
+  }
+  return out.map((p, i) => {
+    const u = out[Math.max(0, i - 1)],
+      v = out[Math.min(out.length - 1, i + 1)];
+    return { ...p, cab: angle(v.x - u.x, v.z - u.z), rear: Q[i] };
+  });
+}
+// A trip follows its points through the stops. Each stop is the resting centre of the load.
+// The path is that of the last axle. The tractor goes where it has to go for the axle to
+// roll along it, so the trailer never slides.
+export function trip(
+  points,
+  stops,
+  loop,
+  fast = () => false,
+  axle = axles.terminal,
+  double = false,
+) {
+  const manner = double ? pair : solo,
+    legs = straights(points, stops, manner),
+    length = legs.at(-1).s + legs.at(-1).len;
   const locate = ([x, z]) => {
     let best = Infinity,
       where = 0;
-    for (const g of path.segs) {
-      if (g.k) continue;
-      const u = Math.max(0, Math.min(g.len, (x - g.from[0]) * g.d[0] + (z - g.from[1]) * g.d[1])),
-        e = Math.hypot(g.from[0] + g.d[0] * u - x, g.from[1] + g.d[1] * u - z);
+    for (const g of legs) {
+      const u = Math.max(0, Math.min(g.len, (x - g.x) * g.dx + (z - g.z) * g.dz)),
+        e = Math.hypot(g.x + g.dx * u - x, g.z + g.dz * u - z);
       if (e < best - 1e-6) {
         best = e;
-        where = g.s + u + kingpin;
+        where = g.s + u + kingpin - axle - (double ? coupled : 0);
       }
     }
     return where;
   };
-  const marks = stops.map(locate);
-  const list = marks.concat(loop ? [] : [0, path.length]);
-  for (let s = 0; s < path.length; s += step)
+  const marks = stops.map(locate),
+    start = loop ? marks[0] : 0,
+    bends = turns(legs, loop ? [...marks, marks[0] + length] : marks, axle, manner);
+  const list = marks.concat(loop ? [] : [0, length]);
+  for (let s = start + step; s < start + length; s += step)
     if (marks.every((m) => Math.abs(m - s) > 0.05)) list.push(s);
   list.sort((a, b) => a - b);
   const n = list.length,
-    P = list.reduce((acc, s) => {
-      acc.push(along(path, s, acc.at(-1)?.i));
-      return acc;
-    }, []);
-  // The trailer axle is towed by the kingpin.
-  const trail = new Float64Array(n);
-  let ax = P[0].x - P[0].dx * axle,
-    az = P[0].z - P[0].dz * axle;
-  for (let pass = loop ? 0 : 1; pass < 2; pass++)
-    for (let i = 0; i < n; i++) {
-      const dx = P[i].x - ax,
-        dz = P[i].z - az,
-        d = Math.hypot(dx, dz);
-      ax = P[i].x - (dx / d) * axle;
-      az = P[i].z - (dz / d) * axle;
-      trail[i] = angle(dx, dz);
+    next = (i) => (i + 1 < n ? i + 1 : loop ? 0 : i),
+    prev = (i) => (i ? i - 1 : loop ? n - 1 : 0);
+  let g = 0;
+  // Kingpin of the last trailer, its heading and that of the tractor or dolly in front
+  const Q = list.map((s) => {
+    while (g + 1 < legs.length && s >= legs[g + 1].s) g++;
+    const l = legs[g];
+    let x = l.x + l.dx * (s - l.s),
+      z = l.z + l.dz * (s - l.s),
+      { dx, dz } = l,
+      ax = 0,
+      az = 0;
+    for (const c of bends) {
+      if (s <= c.from || s >= c.to) continue;
+      const [far, dir, bend] = turned(c, s);
+      x += c.dx * far;
+      z += c.dz * far;
+      dx += c.dx * dir;
+      dz += c.dz * dir;
+      ax += c.dx * bend;
+      az += c.dz * bend;
     }
+    const d = Math.hypot(dx, dz),
+      a = angle(dx, dz);
+    return {
+      x: x + (dx / d) * axle,
+      z: z + (dz / d) * axle,
+      a,
+      cab: a - Math.atan((axle * (dx * az - dz * ax)) / d ** 3),
+    };
+  });
+  const P = double ? front(Q, axle) : Q;
+  const ds = P.map((p, i) => Math.hypot(P[next(i)].x - p.x, P[next(i)].z - p.z));
+  const steer = P.map((_, i) => {
+    const h = prev(i),
+      d = (h === i ? 0 : ds[h]) + ds[i];
+    return d ? Math.atan((wheelbase * wrap(P[next(i)].cab - P[h].cab)) / d) : 0;
+  });
   const stopAt = marks.map((m) => list.indexOf(m));
-  for (const j of stopAt)
-    for (let i = 0; i < n; i++) {
-      const u = Math.abs(list[i] - list[j]) / 15;
-      if (u >= 1) continue;
-      const w = 1 - u * u * (3 - 2 * u);
-      trail[i] += wrap(angle(P[j].dx, P[j].dz) - trail[i]) * w;
-    }
-  // Speed limits by curvature, then acceleration and braking in both directions.
-  const ds = (i) => (i + 1 < n ? list[i + 1] - list[i] : path.length - list[i]);
-  const v = P.map((p) => (p.k ? Math.sqrt(1.7 / Math.abs(p.k)) : fast(p.z) ? 13 : 8));
+  // Speed limits by curvature and by how fast the driver turns the wheel, then
+  // acceleration and braking in both directions.
+  const v = P.map((p, i) => {
+    const h = prev(i),
+      k = Math.abs(Math.tan(steer[i])) / wheelbase,
+      rate = Math.abs(steer[i] - steer[h]) / (ds[h] || 1);
+    return Math.min(fast(p.z) ? 13 : 8, Math.sqrt(lateral / (k + 1e-9)), wheel / (rate + 1e-9));
+  });
   for (const j of stopAt) v[j] = 0;
   if (loop)
     for (let pass = 0; pass < 2; pass++) {
       for (let i = 0; i < n; i++)
-        v[(i + 1) % n] = Math.min(v[(i + 1) % n], Math.sqrt(v[i] ** 2 + 1.8 * ds(i)));
+        v[(i + 1) % n] = Math.min(v[(i + 1) % n], Math.sqrt(v[i] ** 2 + 1.8 * ds[i]));
       for (let i = n - 1; i >= 0; i--)
-        v[i] = Math.min(v[i], Math.sqrt(v[(i + 1) % n] ** 2 + 2.2 * ds(i)));
+        v[i] = Math.min(v[i], Math.sqrt(v[(i + 1) % n] ** 2 + 2.2 * ds[i]));
     }
   else {
     for (let i = 0; i < n - 1; i++)
-      v[i + 1] = Math.min(v[i + 1], Math.sqrt(v[i] ** 2 + 1.8 * ds(i)));
-    for (let i = n - 2; i >= 0; i--) v[i] = Math.min(v[i], Math.sqrt(v[i + 1] ** 2 + 2.2 * ds(i)));
+      v[i + 1] = Math.min(v[i + 1], Math.sqrt(v[i] ** 2 + 1.8 * ds[i]));
+    for (let i = n - 2; i >= 0; i--) v[i] = Math.min(v[i], Math.sqrt(v[i + 1] ** 2 + 2.2 * ds[i]));
   }
-  const time = (i) => (2 * ds(i)) / (v[i] + v[(i + 1) % n]);
+  const time = (i) => (2 * ds[i]) / (v[i] + v[(i + 1) % n]);
   const travel = (a, b) => {
     let t = 0;
     for (let i = a; i !== b; i = (i + 1) % n) t += time(i);
     return t;
   };
-  function pose(i, s) {
-    const j = (i + 1) % n,
-      d = ds(i),
-      f = d ? Math.min(1, Math.max(0, (s - list[i]) / d)) : 0;
-    const a = trail[i] + wrap(trail[j] - trail[i]) * f,
-      x = P[i].x + (P[j].x - P[i].x) * f,
-      z = P[i].z + (P[j].z - P[i].z) * f;
-    const cab =
-      angle(P[i].dx, P[i].dz) + wrap(angle(P[j].dx, P[j].dz) - angle(P[i].dx, P[i].dz)) * f;
+  const between = (p, q, f) => {
+    const a = p.a + wrap(q.a - p.a) * f,
+      cab = p.cab + wrap(q.cab - p.cab) * f;
     return {
-      x: x + kingpin * Math.cos(a),
-      z: z - kingpin * Math.sin(a),
+      x: p.x + (q.x - p.x) * f + kingpin * Math.cos(a),
+      z: p.z + (q.z - p.z) * f - kingpin * Math.sin(a),
       angle: a,
       hitch: wrap(cab - a),
     };
+  };
+  // Pose u metres after sample i. steer is the angle of the front wheels and rear, the pose
+  // of the second trailer, whose hitch is that of its dolly.
+  function pose(i, u) {
+    const j = next(i),
+      f = ds[i] ? Math.min(1, Math.max(0, u / ds[i])) : 0,
+      p = between(P[i], P[j], f);
+    p.steer = steer[i] + (steer[j] - steer[i]) * f;
+    if (double) p.rear = between(P[i].rear, P[j].rear, f);
+    return p;
   }
   // Fix the departure and arrival of every sample, starting at sample `first`.
   function schedule(first, dwell) {
@@ -244,88 +332,125 @@ function trip(points, stops, loop, fast = () => false) {
         }
         const i = (first + a) % n,
           u = Math.max(0, t - out[a]);
-        if (a === count - 1 || !u) return pose(i, list[i]);
-        const acc = (v[(i + 1) % n] ** 2 - v[i] ** 2) / (2 * ds(i));
-        return pose(i, list[i] + v[i] * u + (acc * u * u) / 2);
+        if (a === count - 1 || !u) return pose(i, 0);
+        const acc = (v[(i + 1) % n] ** 2 - v[i] ** 2) / (2 * ds[i]);
+        return pose(i, v[i] * u + (acc * u * u) / 2);
       },
     };
   }
   return { stopAt, travel, schedule, last: n - 1 };
 }
 
+// Two trailers need a wide road and a long block lane, to be in line under the RTG.
+export const doubles = { road: 16, block: 122 };
+const bend = 62,
+  upstream = (b) => Math.abs(b.x - (b.heading > 0 ? b.bays[0] : b.bays.at(-1)));
+const fits = (G, b) => G.R >= doubles.road && upstream(b) >= bend,
+  narrow = (c) => c.ship.frame.angle !== 0; // the road of Muelle 2
 const cycle = 150,
   booth = 3, // plate and container are read on the move, the driver only confirms
   maxStations = 24;
 // Quay loop: crane, block, waiting place and back to the crane. Yields the same loop with
 // the spare time shared out in other ways, for when two trucks of the crane would meet.
-function* craneLoops(G, c) {
+function* craneLoops(G, c, double) {
   const b = c.block,
     zs = [...G.roadsZ, b.lane].sort((x, y) => x - y),
-    E = [1, 0];
+    { frame } = c.ship,
+    // Muelle 2 has a narrower road of its own, one more column of the grid.
+    side = frame.angle ? G.side : null,
+    grid = side ? { ...G, aisles: [...G.aisles, side.road] } : G,
+    E = side ? [0, -1] : [1, 0];
   const same = G.cranes.filter((o) => o.ship === c.ship).map((o) => o.x),
-    enter = Math.min(...same) - 22,
+    back = double ? coupled : 0, // the last trailer comes out of a turn later
+    enter = Math.min(...same) - 22 - back,
     leave = Math.max(...same) + 19;
-  const lane = apronZ + G.off;
-  const a = G.aisles.find((x) => x >= leave + 36),
-    d = G.aisles.findLast((x) => x <= enter - 36);
+  const off = G.off,
+    own = side ? 3 : off,
+    lane = (side ? side.road - side.x : apronZ) + own,
+    joints = side ? side.links : G.aisles,
+    node = (u) => (side ? [side.road, -u] : [u, apronZ]),
+    at = (u, v, r) => {
+      const p = inFrame(frame, u, v);
+      return [p.x, p.z, r];
+    };
+  const a = joints.find((x) => x >= leave + 36),
+    d = joints.findLast((x) => x <= enter + back - 36);
+  // Metres to change between the quay lane and the road
+  const glideOut = double ? Math.min(34, a - leave - 12) : 24,
+    glideIn = double ? 34 : 24;
   const [i, j] = b.heading > 0 ? [b.col, b.col + 1] : [b.col + 1, b.col];
   const h = [b.heading, 0],
-    off = G.off;
+    keep = (l) => ({ ...l, off: l.h[1] && l.x === side?.road ? own : off }),
+    end = (u) => ({ x: node(u)[0], z: node(u)[1], h: E, off: own });
   const legs = [
-    { x: leave, z: apronZ, h: E, off },
-    ...route(G, zs, [a, apronZ], E, [G.aisles[i], b.lane], h).map((l) => ({
-      ...l,
-      off,
-    })),
+    end(leave),
+    ...route(grid, zs, node(a), E, [G.aisles[i], b.lane], h).map(keep),
     { x: G.aisles[i], z: b.lane, h, off: 0 },
-    ...route(G, zs, [G.aisles[j], b.lane], h, [d, apronZ], E).map((l) => ({
-      ...l,
-      off,
-    })),
-    { x: d, z: apronZ, h: E, off },
+    ...route(grid, zs, [G.aisles[j], b.lane], h, node(d), E).map(keep),
+    end(d),
   ];
+  const bends = corners(legs),
+    last = bends.at(-1);
+  // Without room for that, a double turns from the aisle straight into the quay lane.
+  const direct = double && enter - last[0] < 90;
+  if (direct) last[1] = quayLane;
   const points = [
-    [c.x + 0.01, quayLane],
-    [leave, quayLane, 14],
-    [leave + 24, lane, 14],
-    ...corners(legs),
-    [enter - 24, lane, 14],
-    [enter, quayLane, 14],
-    [c.x, quayLane],
+    at(c.x + 0.01, quayLane),
+    at(leave, quayLane, 14),
+    at(leave + glideOut, lane, 14),
+    ...bends,
+    ...(direct ? [] : [at(enter - glideIn, lane, 14), at(enter, quayLane, 14)]),
+    at(c.x, quayLane),
   ];
+  // A double pulls forward one trailer under the crane, and again under the RTG, where it
+  // spends the spare time. It carries the containers of two moves in a row.
   const t = trip(
-    points,
-    [
-      [c.x + 0.01, quayLane],
-      [b.x, b.lane],
-      [b.x + b.heading * spacing, b.lane],
-    ],
-    true,
-  );
-  const [S, Y, W] = t.stopAt,
-    out = t.travel(S, Y),
+      points,
+      [
+        points[0],
+        ...(double ? [at(c.x + coupled, quayLane)] : []),
+        [b.x, b.lane],
+        [b.x + b.heading * (double ? coupled : spacing), b.lane],
+      ],
+      true,
+      undefined,
+      axles.terminal,
+      double,
+    ),
+    boxes = double ? 2 : 1,
+    extra = double ? cycle : 0; // from one trailer to the other
+  const [S, S2, Y, W] = double ? t.stopAt : [t.stopAt[0], ...t.stopAt],
+    pull = t.travel(S, S2),
+    out = t.travel(S2, Y),
     clear = t.travel(Y, W),
     home = t.travel(W, S);
   // Seconds of a turn without the spare time. Up to 110 s of it fit at the first stop.
-  const busy = clear + home + out + (c.loading ? 40 : 36),
-    trucks = Math.ceil(busy / cycle),
-    slack = trucks * cycle - busy,
-    least = Math.max(0, slack - 110);
-  for (const share of c.loading ? [0, 0.25, 0.5, 0.75, 1] : [1, 0.75, 0.5, 0.25, 0]) {
-    const wait = least + (slack - least) * share;
-    yield c.loading
-      ? {
-          trucks,
-          delay: clear + wait + home - 20,
-          start: 55,
-          at: t.schedule(Y, [15, 0, wait]).at,
-        }
-      : { trucks, delay: out - 20, start: 75, at: t.schedule(S, [0, 16, wait]).at };
+  // The cranes alternate discharges and loads, so the trucks of a lane carry one kind or the
+  // other: they are an even number, or doubles with one container each way.
+  const busy = home + out + 36 + (2 * extra || clear),
+    trucks = (3 - boxes) * Math.ceil(busy / (2 * cycle)),
+    slack = trucks * cycle * boxes - busy,
+    second = double ? [cycle - pull] : [],
+    leaves = double ? cycle - clear : 0;
+  // A lane that would do with an odd number has time left over, and waits under the RTG too.
+  for (const stand of slack > 210 ? [slack - 210, slack - 170, 110] : [0]) {
+    const least = Math.max(0, slack - stand - 110);
+    for (const share of [1, 0.75, 0.5, 0.25, 0]) {
+      const wait = least + (slack - stand - least) * share;
+      yield {
+        trucks,
+        boxes,
+        delay: extra + out - 20,
+        start: 75,
+        at: t.schedule(S, [0, ...second, 16 + stand, leaves + wait]).at,
+      };
+    }
   }
 }
 // Road trucks: from the city to the block and back through the gate.
-function gateTrip(G, b, lane, period) {
+function gateTrip(G, b, lane, period, double) {
   const g = G.gate,
+    back = double ? coupled : 0,
     zs = [...G.roadsZ, b.lane].sort((x, y) => x - y),
     off = G.off,
     h = [b.heading, 0];
@@ -362,29 +487,41 @@ function gateTrip(G, b, lane, period) {
     before,
     [a, g.portal - 62, 30],
     [a, g.portal + 26, 20],
-    [g.x - offIn, g.portal + 62, 20],
+    [g.x - offIn, g.portal + 58, 20],
     ...corners(legs),
-    [g.x + offOut, g.portal + 62, 20],
-    [d, g.portal + 26, 20],
+    [g.x + offOut, g.portal + 58 + back, 20],
+    [d, g.portal + 26 + back, 20],
     [d, g.portal - 62, 30],
     after,
     [g.x + 4, far],
   ];
-  const queue = Array.from({ length: b.queue }, (_, k) => [
-    b.x - b.heading * spacing * (b.queue - k),
+  const places = double
+    ? Math.max(0, Math.min(b.queue, Math.floor((upstream(b) - bend) / (spacing + coupled))))
+    : b.queue;
+  const queue = Array.from({ length: places }, (_, k) => [
+    b.x - b.heading * (spacing + back) * (places - k),
     b.lane,
   ]);
   // The cab stops short of the arm, which stands 7 m past the booth.
-  const stops = [[a, g.portal - 6], ...queue, [b.x, b.lane], [d, g.portal + 6]];
-  const t = trip(points, stops, false, (z) => z < g.portal - 130),
+  const stops = [
+    [a, g.portal - 6],
+    ...queue,
+    [b.x, b.lane],
+    ...(double ? [[b.x + b.heading * coupled, b.lane]] : []),
+    [d, g.portal + 6],
+  ];
+  const t = trip(points, stops, false, (z) => z < g.portal - 130, axles.road, double),
     n = stops.length,
     S = t.stopAt;
   const dwell = Array(n).fill(booth);
-  // Service starts at 0 and the truck leaves at 35 s. Each place empties 60 s into a turn.
-  let ready = -(b.queue + 1) * period + 90;
+  // Service starts at 0 and the truck leaves at 35 s, or pulls forward for its second
+  // container, one period later. Each place empties 60 s into a turn.
+  const boxes = double ? 2 : 1,
+    turn = boxes * period;
+  let ready = -places * turn - period + 90;
   const arrival = ready;
-  for (let k = 1; k <= b.queue + 1; k++) {
-    const go = k === b.queue + 1 ? 35 : -(b.queue + 1 - k) * period + 60;
+  for (let k = 1; k < n - 1; k++) {
+    const go = k > places ? (k - places - 1) * period + 35 : (k - places) * turn - period + 60;
     dwell[k] = go - ready;
     ready = go + t.travel(S[k], S[k + 1]);
   }
@@ -395,8 +532,9 @@ function gateTrip(G, b, lane, period) {
   return {
     start,
     total: plan.total,
-    trucks: Math.ceil(plan.total / period),
-    period,
+    trucks: Math.ceil(plan.total / turn),
+    boxes,
+    period, // of each container
     lane,
     passes: [
       [1, passIn],
@@ -416,6 +554,8 @@ export const bodyPoints = ({ x, z, angle, hitch }) => {
     kz = z + kingpin * sin;
   return [x + 5.4 * cos, z - 5.4 * sin, x, z, kx, kz, kx - 3.6 * c2, kz + 3.6 * s2];
 };
+// A second trailer counts as one more body, with its dolly in place of the tractor.
+export const bodies = (p) => (p.rear ? [p, p.rear] : [p]).map(bodyPoints);
 export const clearance = 4.5;
 export function touching(a, b) {
   const far = Math.abs(a[2] - b[2]) + Math.abs(a[3] - b[3]);
@@ -429,24 +569,41 @@ const horizon = 300,
   dt = 0.5,
   bins = horizon / dt,
   cell = 34; // beyond this distance touching() is always false
+// A truck comes from the crane, stops under the RTG and goes back to the crane. Between two
+// ships it has nothing to carry: it is null from the last stop under the RTG until the first.
 export function craneTrucks(lane, t) {
-  const span = lane.trucks * cycle,
+  const every = lane.boxes * cycle,
+    span = lane.trucks * every,
     u = t + lane.phase - lane.start;
-  return Array.from({ length: lane.trucks }, (_, k) =>
-    lane.at((((u - k * cycle) % span) + span) % span),
-  );
+  return Array.from({ length: lane.trucks }, (_, k) => {
+    const turn = Math.floor((u - k * every) / span),
+      s = u - k * every - turn * span,
+      served = (turn * lane.trucks + k) * lane.boxes,
+      // Seconds since it stopped under the RTG
+      under = s + lane.start - lane.delay - 95;
+    const busy =
+      (under < 16 && jobAt(served, lane.calls)) ||
+      (under >= 0 && jobAt(served + turnsOf(lane), lane.calls));
+    return busy ? lane.at(s) : null;
+  });
 }
-// Trucks on the road for a station, as {turn, pose}.
+// Trailer that carries the container of a crane cycle, given the trucks of its lane.
+export function trailerOf({ trucks, boxes }, poses, cycle) {
+  const pose = poses[((Math.floor(cycle / boxes) % trucks) + trucks) % trucks];
+  return cycle % boxes ? pose.rear : pose;
+}
+// Trucks on the road for a station, as {turn, pose}. The turn is that of the first container.
 export function stationTrucks(st, t) {
   const e = t + st.phase,
+    every = st.boxes * st.period,
     out = [];
-  const first = Math.ceil((e - st.start - st.total) / st.period),
-    last = Math.floor((e - st.start) / st.period);
+  const first = Math.ceil((e - st.start - st.total) / every),
+    last = Math.floor((e - st.start) / every);
   for (let m = first; m <= last; m++)
     out.push({
-      turn: m,
-      e: e - m * st.period,
-      pose: st.at(e - m * st.period - st.start),
+      turn: m * st.boxes,
+      e: e - m * every,
+      pose: st.at(e - m * every - st.start),
     });
   return out;
 }
@@ -461,9 +618,14 @@ export function dispatch(G) {
       own = [];
     let last = [];
     for (let j = 0; j < n; j++) {
-      const list = poses(j * dt).map(bodyPoints);
-      if (list.some((p, i) => list.some((q, k) => k > i && touching(p, q)))) return null;
-      last = list.map((p) => {
+      const list = poses(j * dt).map(bodies);
+      if (
+        list.some((a, i) =>
+          list.some((b, k) => k > i && a.some((p) => b.some((q) => touching(p, q)))),
+        )
+      )
+        return null;
+      last = list.flat().map((p) => {
         const same = last.find(
           (o) => p[0] === o.p[0] && p[1] === o.p[1] && p[6] === o.p[6] && p[7] === o.p[7],
         );
@@ -514,29 +676,55 @@ export function dispatch(G) {
     return null;
   }
   const active = G.cranes.filter((c) => c.on);
-  const cranes = G.cranes.map((c) => {
-    if (!c.on) return null;
-    const hint = (active.indexOf(c) * cycle) / active.length;
-    for (const loop of craneLoops(G, c)) {
-      const lane = { ...loop, phase: 0 };
-      lane.phase = place((t) => craneTrucks(lane, t), hint, cycle);
-      if (lane.phase !== null) return lane;
-    }
-    return null;
-  });
-  const stations = [];
+  let pairs = G.plan.double ? active.filter((c) => !narrow(c) && fits(G, c.block)) : [];
+  const lanes = () =>
+    G.cranes.map((c) => {
+      if (!c.on) return null;
+      const hint = (active.indexOf(c) * cycle) / active.length;
+      for (const double of pairs.includes(c) ? [true, false] : [false])
+        for (const loop of craneLoops(G, c, double)) {
+          const lane = { ...loop, phase: 0 };
+          lane.phase = place((t) => craneTrucks(lane, t), hint, cycle * lane.boxes);
+          if (lane.phase !== null) return lane;
+        }
+      return null;
+    });
+  let cranes = lanes();
+  // Doubles never stop a crane: the ships of the ones without a free slot go back to singles.
+  while (pairs.length && active.some((c) => !cranes[G.cranes.indexOf(c)])) {
+    const lost = active.filter((c) => !cranes[G.cranes.indexOf(c)]).map((c) => c.ship),
+      left = pairs.filter((c) => !lost.includes(c.ship));
+    pairs = left.length < pairs.length ? left : [];
+    busy.clear();
+    cranes = lanes();
+  }
+  const stations = [],
+    expected = Math.min(maxStations, G.service.length);
   let full = 0;
   for (const b of G.service) {
     // Several blocks in a row without a free slot mean that the roads are full.
-    if (stations.length === maxStations || full === 5) break;
+    if (stations.length === maxStations || full === 8) break;
     full++;
-    const n = stations.length;
-    // Take the next booth in turn, or any other one that has a free slot.
-    const options = Array.from({ length: G.gate.lanes }, (_, k) => [150, (n + k) % G.gate.lanes]);
-    options.push([300, n % G.gate.lanes]);
-    for (const [period, lane] of options) {
-      const st = { ...gateTrip(G, b, lane, period), phase: 0, block: b };
-      st.phase = place((t) => stationTrucks(st, t).map((v) => v.pose), (n * 37) % period, period);
+    const n = stations.length,
+      used = (lane) => stations.filter((s) => s.lane === lane).length;
+    // Take the booth with the least work, or any other one that has a free slot.
+    const options = Array.from({ length: G.gate.lanes }, (_, k) => [150, k]).sort(
+      (p, q) => used(p[1]) - used(q[1]),
+    );
+    options.push([300, options[0][1]]);
+    // One block in three takes doubles, which use the booth in line with the road. Next to the
+    // rear road there is no room for their way out.
+    if (G.plan.duo && !(n % 3) && fits(G, b) && b.lane - G.rear > 30)
+      options.unshift([150, 0, true]);
+    for (const [period, lane, double] of options) {
+      const st = { ...gateTrip(G, b, lane, period, double), phase: 0, block: b };
+      // Try first to space the arrivals evenly.
+      const hint = st.passes[0][1] + (n * cycle) / expected;
+      st.phase = place(
+        (t) => stationTrucks(st, t).map((v) => v.pose),
+        ((hint % period) + period) % period,
+        period * st.boxes,
+      );
       if (st.phase === null) continue;
       stations.push(st);
       full = 0;
@@ -544,4 +732,31 @@ export function dispatch(G) {
     }
   }
   return { cranes, stations };
+}
+// What became of the doubles that the plan asks for, and why
+export function doubleNotes(G, { cranes, stations }) {
+  const { double, duo } = G.plan,
+    notes = [];
+  if (!double && !duo) return notes;
+  if (G.R < doubles.road)
+    return [`Se queda en sencillo: dos remolques necesitan calles de ${doubles.road} m o más.`];
+  const short = `bloque de menos de ${doubles.block} m`,
+    full = "no queda hueco en las calles";
+  if (double) {
+    const active = G.cranes.filter((c) => c.on),
+      single = active.filter((c) => cranes[G.cranes.indexOf(c)]?.boxes !== 2),
+      side = single.filter(narrow).length,
+      tight = single.filter((c) => !narrow(c) && !fits(G, c.block)).length,
+      rest = single.length - side - tight;
+    notes.push(`Doble remolque en ${active.length - single.length} de ${active.length} STS.`);
+    if (side) notes.push(`En sencillo, ${side}: el vial del Muelle 2 es estrecho.`);
+    if (tight) notes.push(`En sencillo, ${tight}: ${short}.`);
+    if (rest) notes.push(`En sencillo, ${rest}: ${full}.`);
+  }
+  if (duo) {
+    const n = stations.filter((s) => s.boxes === 2).length;
+    notes.push(`Dúo tráiler en ${n} de ${stations.length} bloques con puerta.`);
+    if (!n) notes.push(`Motivo: ${G.service.some((b) => fits(G, b)) ? full : short}.`);
+  }
+  return notes;
 }

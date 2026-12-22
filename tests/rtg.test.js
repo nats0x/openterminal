@@ -7,8 +7,8 @@ const G = terminal(preset()),
   blocks = G.blocks.filter((b) => b.use === "stack"),
   stops = [26, -26];
 const cases = {
-  descarga: (t) => laneRtg(t, false, stops),
-  carga: (t) => laneRtg(t, true, stops),
+  "grúa de muelle": (t) => laneRtg(t, stops, { trucks: 2, boxes: 1 }),
+  "grúa de muelle, doble remolque": (t) => laneRtg(t, stops, { trucks: 2, boxes: 2 }),
   "puerta cada 150 s": (t) => stationRtg(t, 150, stops),
   "puerta cada 300 s": (t) => stationRtg(t, 300, stops),
   "sin órdenes": (t) => idleRtg(t, stops),
@@ -47,9 +47,10 @@ for (const [name, at] of Object.entries(cases))
 
 test("La RTG está en su sitio mientras atiende a un camión", () => {
   for (let t = 0; t < 10 * cycleSeconds; t += 0.25) {
-    const s = t % cycleSeconds;
-    if (s <= 23 || s >= 89) assert.equal(laneRtg(t, false, stops).dx, 0);
-    if (s <= 61 || s >= 127) assert.equal(laneRtg(t, true, stops).dx, 0);
+    const s = t % cycleSeconds,
+      u = t % (2 * cycleSeconds);
+    // One truck to unload and one to load, every two cycles
+    if (u >= 89 && u <= 270) assert.equal(laneRtg(t, stops, { trucks: 2, boxes: 1 }).dx, 0);
     if (s <= 87) assert.equal(stationRtg(t, 150, stops).dx, 0);
   }
 });

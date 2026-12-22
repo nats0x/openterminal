@@ -14,6 +14,7 @@ export function entrance({
   lamps,
   surface,
   strip,
+  corner,
 }) {
   const navy = 0x123752,
     glass = 0x295469,
@@ -53,7 +54,7 @@ export function entrance({
     mid = (rearEdge + start) / 2;
   strip(gx, mid, 0.3, long, 0xf0c245);
   for (const d of [-1, 1]) {
-    strip(gx + d * (R - 0.4), mid, 0.16, long);
+    strip(gx + d * (R - 0.4), mid - corner / 2, 0.16, long - corner);
     for (let z = start + 3; z < rearEdge - 3; z += 9) strip(gx + d * 2 * off, z, 0.18, 4);
     for (const k of [1, 3]) arrow(gx + d * k * off, mid, d < 0 ? 0 : Math.PI);
     // The mouth is wider than the crossing painted on the rear road.
@@ -235,10 +236,12 @@ export function entrance({
         for (const [dir, at] of st.passes) {
           if (dir !== d) continue;
           const u = t + st.phase - at,
-            v = u - Math.round(u / st.period) * st.period;
+            every = st.period * st.boxes,
+            v = u - Math.round(u / every) * every;
           open = Math.max(
             open,
-            Math.min(1, Math.max(0, (v + 2.4) / 2)) * Math.min(1, Math.max(0, (9.5 - v) / 2)),
+            Math.min(1, Math.max(0, (v + 2.4) / 2)) *
+              Math.min(1, Math.max(0, (6.5 + 3 * st.boxes - v) / 2)),
           );
         }
       }

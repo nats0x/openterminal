@@ -1,7 +1,7 @@
-import { callOf, type portCalls, shipOf, visit } from "./calls.js";
+import { callOf, callsBetween, type portCalls, shipOf } from "./calls.js";
 import type { terminal } from "./layout.js";
 import { isLoading, moveSeconds, type RailSite, railUnit, trainPeriod } from "./rail.ts";
-import { code, cycleSeconds, jobAt, lines } from "./sim.js";
+import { code, cycleSeconds, jobAt, jobs, lines, round, turnsOf } from "./sim.js";
 import type { dispatch } from "./traffic.js";
 
 // Movement log. The operation is a function of time, so the log of any window is
@@ -23,7 +23,7 @@ const margin = 1800;
 
 const mod = (n: number, k: number) => ((n % k) + k) % k;
 export const laneUnit = (cycle: number, index: number) =>
-  mod(cycle, 12000) * 160 + index * 8 + mod(cycle * 3 + index, 8);
+  mod(cycle, 12000) * 160 + index * 8 + mod(3 * jobs[mod(cycle + 6, round)].mix + index, 8);
 export const gateUnit = (turn: number, station: number) =>
   300000 + mod(turn, 12000) * 104 + station * 8 + mod(turn * 5 + station, 8);
 
@@ -67,18 +67,19 @@ export function movements(
       truck = `CAM-${id}`,
       // Lanes with port calls only work while there is a ship.
       { calls, berth } = lane as typeof lane & {
-        calls?: { first: number; every: number };
+        calls?: { weekly: number; list: [number, number][] };
         berth: number;
       };
     each(cycleSeconds, -lane.phase, (cycle, start) => {
-      const job = jobAt(cycle, c.loading, calls);
+      const job = jobAt(cycle, calls);
       if (!job) return;
       const { vessel } = port && calls ? shipOf(port.berths[berth], callOf(cycle, calls)) : c.ship;
       const n = laneUnit(cycle, i),
         bay = `${vessel} · bahía ${String(c.bay).padStart(2, "0")} · nivel ${80 + job.tier * 2}`;
-      if (c.loading) {
-        add(start + 47, "Patio", "Sale del bloque", n, [`RTG-${block}`, block, truck]);
-        add(start + lane.delay + 137, "Carga", "Estibado a bordo", n, [`STS-${id}`, truck, bay]);
+      if (job.load) {
+        const picked = start + lane.delay - turnsOf(lane) * cycleSeconds + 106;
+        add(picked, "Patio", "Sale del bloque", n, [`RTG-${block}`, block, truck]);
+        add(start + 121, "Carga", "Estibado a bordo", n, [`STS-${id}`, truck, bay]);
       } else {
         add(start + 73, "Descarga", "Descargado al camión", n, [`STS-${id}`, bay, truck]);
         add(start + lane.delay + 147, "Patio", "Apilado en bloque", n, [
@@ -93,34 +94,38 @@ export function movements(
     const block = s.block.name.trim();
     each(s.period, -s.phase, (turn, start) => {
       const n = gateUnit(turn, i),
-        gate = String(s.lane + 1);
-      for (const [dir, at] of s.passes)
-        if (dir > 0)
-          add(start + at, "Puerta", "Entra camión", n, [`Carril ${gate}`, "Ciudad", block]);
-        else add(start + at, "Puerta", "Sale camión vacío", n, [`Carril ${gate}`, block, "Ciudad"]);
+        gate = String(s.lane + 1),
+        // Both containers of a double go through the gate at once.
+        second = mod(turn, s.boxes),
+        name = s.boxes > 1 ? "dúo tráiler" : "camión";
+      for (const [dir, at] of s.passes) {
+        const pass = start - second * s.period + at;
+        if (dir > 0) add(pass, "Puerta", `Entra ${name}`, n, [`Carril ${gate}`, "Ciudad", block]);
+        else if (!second)
+          add(pass, "Puerta", `Sale ${name} vacío`, n, [`Carril ${gate}`, block, "Ciudad"]);
+      }
       add(start + 61, "Patio", "Apilado en bloque", n, [`RTG-${block}`, "Camión", block]);
     });
   });
-  for (const b of port?.berths ?? [])
-    each((port as Port).period, b.ready, (call, start) => {
-      const ship = shipOf(b, call),
-        place = `Bolardos ${b.ship.bollardFrom} – ${b.ship.bollardTo}`;
-      for (const [at, text, origin, target] of [
-        [start, "Atraca", "Mar", place],
-        [start + (port as Port).stay, "Zarpa", place, "Mar"],
-      ] as const)
-        if (at >= from && at < to)
-          log.push({
-            t: at,
-            kind: "Buque",
-            text,
-            unit: `${visit(b, call)} · ${ship.vessel}`,
-            operator: lines[ship.line],
-            equipment: "Remolcadores",
-            from: origin,
-            to: target,
-          });
-    });
+  const many = G.berths.some((s) => s.quay !== G.berths[0].quay);
+  for (const { ship, visit, etb, etd } of port ? callsBetween(port, from, to) : []) {
+    const place = `${many ? `${ship.quay} · ` : ""}Bolardos ${ship.bollardFrom} – ${ship.bollardTo}`;
+    for (const [at, text, origin, target] of [
+      [etb, "Atraca", "Mar", place],
+      [etd, "Zarpa", place, "Mar"],
+    ] as const)
+      if (at >= from && at < to)
+        log.push({
+          t: at,
+          kind: "Buque",
+          text,
+          unit: `${visit} · ${ship.vessel}`,
+          operator: lines[ship.line],
+          equipment: "Remolcadores",
+          from: origin,
+          to: target,
+        });
+  }
   if (G.rail) rail(G.rail, each, add);
   return log.sort((a, b) => a.t - b.t);
 }

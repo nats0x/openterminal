@@ -225,6 +225,7 @@ function build(r) {
     crane: railCrane(r, 0),
     cargo: [],
     meshes: boxes,
+    bodies: [...engineMeshes, wagons],
     // Pass the state of the manual crane to draw it instead of the schedule.
     update(t, manual) {
       const list = manual ? [] : trains(r, t);

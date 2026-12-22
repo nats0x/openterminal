@@ -3,6 +3,8 @@
 El detalle de cada parte. Para empezar, basta con el [README](../README.md).
 
 - [Configurar tu terminal](#configurar-tu-terminal)
+- [Moverse por la terminal](#moverse-por-la-terminal)
+- [Berthing](#berthing)
 - [Histórico](#histórico)
 - [Tren](#tren)
 - [Conectar un TOS](#conectar-un-tos)
@@ -24,14 +26,30 @@ Abre **Diseñar** y escribe las medidas. Las calles, el puente, las farolas, las
 | Alturas por bloque | De 1 a 6 |
 | Cola por RTG | De 0 a 3 camiones |
 | Vías de tren | De 0 a 3 |
+| Camiones de terminal | Un remolque o doble remolque |
+| Dúo tráiler de calle | Sí o no. Llega en parte de los bloques con puerta |
+
+Dos remolques necesitan calles de 16 m o más y bloques de al menos 122 m. Donde no caben, el camión va en sencillo y **Diseñar** dice el motivo.
 
 En el plano puedes pulsar un bloque o un buque para editarlo y arrastrar buques, calles verticales y la puerta. Si una medida no cabe, el editor la ajusta. Hace falta un bloque de contenedores por cada STS y otro para la puerta.
 
+Con **Segundo muelle lateral** la terminal hace esquina y el Muelle 2 recibe sus propios buques. El buque, las grúas y sus bloques salen de los que quedan libres, así que la puerta atiende menos bloques. Hacen falta al menos cuatro filas; con menos, sus grúas quedan paradas.
+
 El plano se guarda en el navegador. **Exportar** crea un archivo JSON para llevarlo a otro equipo. Los planos de la versión anterior se convierten al abrirlos y conservan los nombres y el sentido de las STS.
+
+## Moverse por la terminal
+
+Pulsa una STS, una RTG, un barco, un camión, el tren o la puerta: la cámara va hasta allí y lo sigue. **Salir** o la tecla Escape vuelven a la vista general. Al pulsar un contenedor sale su ficha, y si está en movimiento la cámara también lo sigue. En **Ajustes** están las vistas desde arriba y desde el agua, la luz y las etiquetas.
+
+## Berthing
+
+El plan de atraques de los próximos 3 o 7 días, con el muelle a lo ancho y el tiempo hacia abajo. Cada bloque es un barco: lo que ocupa de muelle, sus horas, movimientos y grúas. Al pulsarlo sale su ficha, con botones para ver en 3D la llegada, el trabajo o la salida.
+
+En la aplicación instalada usa el listado de escalas de tu terminal, si lo hay. Los barcos sin bolardos salen aparte, y los que se pisan llevan borde rojo. Es solo de consulta.
 
 ## Histórico
 
-**Histórico** muestra los movimientos de una franja de hasta 24 horas: descargas, cargas, patio, puerta y tren. Puedes buscar por contenedor, grúa, bloque o buque, descargar la lista en CSV y volver a ver ese momento en 3D. **Volver al directo** regresa a la hora actual.
+**Movimientos > Histórico** muestra los movimientos de una franja de hasta 24 horas: descargas, cargas, patio, puerta y tren. Puedes buscar por contenedor, grúa, bloque o buque, descargar la lista en CSV y volver a ver ese momento en 3D. **Volver al directo** regresa a la hora actual.
 
 En la demo los movimientos se calculan a partir de la simulación, así que la misma franja da siempre el mismo resultado con el mismo plano. Los datos de fuera se guardan de verdad:
 
@@ -132,7 +150,7 @@ El conector solo escucha en el propio equipo. No lo publiques en internet.
 
 ## Barcos
 
-En la aplicación instalada, **Barcos** enseña cada barco esperado, qué está haciendo, a cuánto está, su hora prevista y la que sale de su posición. Los retrasos y los barcos sin señal van arriba. Al pulsar uno, la cámara va a él.
+En la aplicación instalada, **Berthing > Lista de barcos** enseña cada barco esperado, qué está haciendo, a cuánto está, su hora prevista y la que sale de su posición. Los retrasos y los barcos sin señal van arriba. Al pulsar uno, la cámara va a él.
 
 Sin conectar nada salen los barcos simulados, marcados como tales. Para ver los reales hacen falta un listado de escalas y una fuente AIS. Cómo hacerlo y qué cuesta está en [BARCOS.md](BARCOS.md). La demo pública no tiene este panel.
 

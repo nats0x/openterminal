@@ -1,3 +1,4 @@
+import { place } from "../model/motion.js";
 import { tag } from "../ui/tags.js";
 import { asphalt, dashes, pieces } from "./ground.js";
 import { hoist } from "./hoist.js";
@@ -141,7 +142,8 @@ function buildSTS(x, id) {
   box(x, 33, 48, 17, 0.8, 1.5, orange);
   craneDetails(x, id);
 }
-// Side berth, perpendicular to Muelle 1. Its idle cranes do not issue jobs.
+const number = (i) => String(i + 1).padStart(2, "0");
+// Side berth, perpendicular to Muelle 1.
 if (G.side) {
   const east = group(),
     { length: len, x: ex, cranes } = G.side;
@@ -172,8 +174,10 @@ if (G.side) {
     if (v - u > 30)
       for (const d of [-1, 1]) arrow((u + v) / 2 + d * 8, -28 + 3 * d, (d * Math.PI) / 2);
   }
+  for (const [i, c] of G.cranes.entries()) if (c.ship.frame.angle) buildSTS(c.x, number(i));
+  // A quay too short for a ship has its cranes idle, without jobs.
   for (const [j, x] of cranes.entries()) {
-    buildSTS(x, String(G.cranes.length + j + 1).padStart(2, "0"));
+    buildSTS(x, number(G.cranes.length + j));
     hoist(31.3)(ex - 9, -x, 24, false, Math.PI / 2);
     addLight(ex - 10, -x, 36);
   }
@@ -189,13 +193,21 @@ if (G.side) {
 }
 // Cranes. The ones without a slot in the traffic plan stay idle.
 for (const [i, c] of G.cranes.entries()) {
-  const id = String(i + 1).padStart(2, "0");
-  buildSTS(c.x, id);
+  const id = number(i),
+    { frame } = c.ship,
+    lift = hoist(31.3),
+    // The trolley moves in the frame of its quay.
+    sts = (x, v, y, locked) => {
+      const p = place(frame, x, v);
+      lift(p.x, p.z, y, locked, frame.angle);
+    };
+  if (!frame.angle) buildSTS(c.x, id);
   const plan = traffic.cranes[i];
   if (!plan) {
-    hoist(31.3)(c.x, -9, 24, false);
+    sts(c.x, -9, 24, false);
     continue;
   }
+  const top = place(frame, c.x, -3);
   lanes.push({
     ...plan,
     crane: c,
@@ -204,9 +216,8 @@ for (const [i, c] of G.cranes.entries()) {
     x: c.x,
     index: i,
     id,
-    loading: c.loading,
-    sts: hoist(31.3),
-    tag: tag(`STS-${id}${c.loading ? " ↑" : " ↓"}`, c.x, 55, -3),
+    sts,
+    tag: tag(`STS-${id}`, top.x, 55, top.z),
   });
 }
 for (const b of G.blocks)

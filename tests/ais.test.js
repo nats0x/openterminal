@@ -7,12 +7,14 @@ const center = [60.2136, 25.19],
   ok = (json) => ({ ok: true, json: async () => json });
 function source(kind, answer) {
   const asked = [],
+    heads = [],
     logs = [],
-    get = async (url) => {
+    get = async (url, options) => {
       asked.push(String(url));
+      heads.push(options.headers);
       return answer(String(url), asked.length);
     };
-  return { asked, logs, ...follow({ kind, key, center, get, log: (s) => logs.push(s) }) };
+  return { asked, heads, logs, ...follow({ kind, key, center, get, log: (s) => logs.push(s) }) };
 }
 const ship = { MMSI: 7, TIME: "2026-12-22 11:00:00 GMT", LONGITUDE: 25.1, LATITUDE: 60.2, SOG: 9 },
   hub = [{ ERROR: false }, [ship]],
@@ -103,4 +105,45 @@ test("De AIS-catcher basta su dirección", async () => {
   await s.update(now);
   assert.deepEqual(s.asked, ["http://192.168.1.20:8100/ships.json"]);
   assert.throws(() => follow({ kind: "otra", center }), /QUAY_AIS puede ser/);
+});
+
+test("Open Waters se identifica, funciona sin clave y nombra a quien da los datos", async () => {
+  const answer = {
+      type: "FeatureCollection",
+      attribution: { aishub: "Open Waters. AISHub", udp: "Open Waters" },
+      features: [
+        {
+          geometry: { type: "Point", coordinates: [25.18, 60.21] },
+          properties: {
+            mmsi: 7,
+            name: "MARBURG",
+            to_bow: 148,
+            nav_status: 5,
+            seen: "2026-12-22T11:00:00Z",
+          },
+        },
+      ],
+    },
+    s = source("openwaters", () => ok(answer)),
+    free = follow({
+      kind: "openwaters",
+      center,
+      log() {},
+      get: async (_, { headers }) => {
+        assert.ok(!("Authorization" in headers));
+        return ok(answer);
+      },
+    });
+  await s.update(now);
+  await free.update(now);
+  assert.equal(free.state.error, "");
+  assert.match(s.heads[0]["User-Agent"], /^OpenTerminal\/[\d.]+ \(https:\/\/.+\)$/);
+  assert.equal(s.heads[0].Authorization, `Bearer ${key}`);
+  assert.ok(!s.asked[0].includes(key));
+  const box = new URL(s.asked[0]).searchParams.get("bbox").split(",").map(Number);
+  assert.ok(box[0] < 60.21 && box[1] < 25.18 && box[2] > 60.21 && box[3] > 25.18);
+  assert.ok((box[2] - box[0]) * (box[3] - box[1]) < 100);
+  const { name, a, status, t } = s.ships.get(7);
+  assert.deepEqual([name, a, status, t], ["MARBURG", 148, 5, now - 60]);
+  assert.equal(s.state.credit, "Open Waters. AISHub");
 });

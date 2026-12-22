@@ -1,8 +1,10 @@
 // Ship positions near the terminal. The connector asks for them, the browser never does.
+import { readFileSync } from "node:fs";
 import { readShips } from "../src/model/ais.js";
 
 const miles = 50,
-  day = 86400;
+  day = 86400,
+  { version, homepage } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url)));
 
 function origin(kind, key, [lat, lon]) {
   // A receiver of the terminal. AIS-catcher serves its ships in this file.
@@ -32,20 +34,37 @@ function origin(kind, key, [lat, lon]) {
       ],
     };
   }
-  if (kind !== "aishub")
-    throw Error("QUAY_AIS puede ser la dirección de AIS-catcher, aishub o digitraffic.");
-  if (!key) throw Error("QUAY_AIS=aishub necesita su clave en QUAY_AIS_KEY.");
   const north = miles / 60,
-    east = north / Math.cos((lat * Math.PI) / 180),
-    query = new URLSearchParams({
-      username: key,
-      format: 1,
-      output: "json",
-      latmin: (lat - north).toFixed(3),
-      latmax: (lat + north).toFixed(3),
-      lonmin: (lon - east).toFixed(3),
-      lonmax: (lon + east).toFixed(3),
-    });
+    east = north / Math.cos((lat * Math.PI) / 180);
+  if (kind === "openwaters") {
+    const box = [lat - north, lon - east, lat + north, lon + east].map((v) => v.toFixed(3));
+    return {
+      name: "Open Waters AIS",
+      turn: 61,
+      // It asks every program for its name, version and address.
+      headers: {
+        "User-Agent": `OpenTerminal/${version} (${homepage})`,
+        ...(key && { Authorization: `Bearer ${key}` }),
+      },
+      requests: [
+        { url: () => `https://ais.openwaters.io/v1/vessels?bbox=${box}&class=A`, every: 60 },
+      ],
+    };
+  }
+  if (kind !== "aishub")
+    throw Error(
+      "QUAY_AIS puede ser la dirección de AIS-catcher, openwaters, aishub o digitraffic.",
+    );
+  if (!key) throw Error("QUAY_AIS=aishub necesita su clave en QUAY_AIS_KEY.");
+  const query = new URLSearchParams({
+    username: key,
+    format: 1,
+    output: "json",
+    latmin: (lat - north).toFixed(3),
+    latmax: (lat + north).toFixed(3),
+    lonmin: (lon - east).toFixed(3),
+    lonmax: (lon + east).toFixed(3),
+  });
   return {
     name: "AISHub",
     credit: "Data: AISHub contributors",
@@ -55,12 +74,12 @@ function origin(kind, key, [lat, lon]) {
 }
 
 export function follow({ kind, key, center, get = fetch, log = console.log }) {
-  const { name, credit = "", turn, requests } = origin(kind, key, center),
+  const { name, credit = "", turn, headers, requests } = origin(kind, key, center),
     ships = new Map(),
     state = { name, credit, updated: null, error: "" };
   // The reasons are written here: those of the system may carry the address with the key.
   async function ask(url) {
-    const res = await get(url, { signal: AbortSignal.timeout(20000) }).catch((e) => {
+    const res = await get(url, { headers, signal: AbortSignal.timeout(20000) }).catch((e) => {
       throw Error(e.name === "TimeoutError" ? "Tarda demasiado en responder." : "No responde.");
     });
     if (!res.ok) throw Error(`Responde con el error ${res.status}.`);
@@ -73,7 +92,13 @@ export function follow({ kind, key, center, get = fetch, log = console.log }) {
     for (const r of requests) {
       if (r.last && now - r.last < r.every) continue;
       try {
-        for (const ship of readShips(await ask(r.url(r.last)), now))
+        const answer = await ask(r.url(r.last));
+        // Open Waters names in each answer those who gave the data.
+        if (answer.attribution)
+          state.credit = [
+            ...new Set(Object.values(answer.attribution).flatMap((c) => c.split(". "))),
+          ].join(". ");
+        for (const ship of readShips(answer, now))
           ships.set(ship.mmsi, { ...ships.get(ship.mmsi), ...ship, seen: now });
         r.last = now;
       } catch (e) {

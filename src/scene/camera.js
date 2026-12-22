@@ -7,37 +7,41 @@ export function chase(cam, ctrl, solids) {
     offset = new Vector3(),
     ball = new Spherical();
   let on = false,
+    rise = true,
     lift = 0,
     moved = false;
-  // solids: [x0, y0, z0, x1, y1, z1], enlarged by a margin when tested.
+  // Lists of solids: [x0, y0, z0, x1, y1, z1], enlarged by a margin when tested.
   function blocked(p, r, theta, phi) {
     const flat = r * Math.sin(phi),
       d = [flat * Math.sin(theta), r * Math.cos(phi), flat * Math.cos(theta)];
     const o = [p.x, p.y + 1.6, p.z];
-    for (const b of solids) {
-      if (b[3] < p.x - r - 3 || b[0] > p.x + r + 3 || b[5] < p.z - r - 3 || b[2] > p.z + r + 3)
-        continue;
-      let a = 0.04,
-        z = 1;
-      for (let i = 0; i < 3 && a <= z; i++) {
-        const m = i === 1 ? 0.8 : 1.4,
-          u = (b[i] - m - o[i]) / d[i],
-          v = (b[i + 3] + m - o[i]) / d[i];
-        a = Math.max(a, Math.min(u, v));
-        z = Math.min(z, Math.max(u, v));
+    for (const list of solids)
+      for (const b of list) {
+        if (b[3] < p.x - r - 3 || b[0] > p.x + r + 3 || b[5] < p.z - r - 3 || b[2] > p.z + r + 3)
+          continue;
+        let a = 0.04,
+          z = 1;
+        for (let i = 0; i < 3 && a <= z; i++) {
+          const m = i === 1 ? 0.8 : 1.4,
+            u = (b[i] - m - o[i]) / d[i],
+            v = (b[i + 3] + m - o[i]) / d[i];
+          a = Math.max(a, Math.min(u, v));
+          z = Math.min(z, Math.max(u, v));
+        }
+        // A box around the load itself (its own stack or crane) does not count.
+        if (a <= z && a > 0.05) return true;
       }
-      // A box around the load itself (its own stack or crane) does not count.
-      if (a <= z && a > 0.05) return true;
-    }
     return false;
   }
   return {
     get active() {
       return on;
     },
-    set(v, target) {
+    // Around a crane or a ship the camera follows without rising over what is in between.
+    set(v, target, over = true) {
       on = v;
-      ctrl.enablePan = !v;
+      rise = over;
+      ctrl.enablePan = !(v && over);
       lift = 0;
       if (v) last.copy(target);
     },
@@ -53,7 +57,7 @@ export function chase(cam, ctrl, solids) {
     },
     avoid(dt) {
       moved = false;
-      if (!on) return;
+      if (!on || !rise) return;
       wish.copy(cam.position);
       ball.setFromVector3(offset.subVectors(wish, ctrl.target));
       const { radius, theta, phi } = ball;

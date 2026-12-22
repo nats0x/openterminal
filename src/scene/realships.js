@@ -4,7 +4,7 @@ import { fleet, real } from "../ui/live.js";
 import { tag, untag } from "../ui/tags.js";
 import { group } from "./kit.js";
 import { G, scale } from "./plan.js";
-import { build } from "./ships.js";
+import { build, dismantle } from "./ships.js";
 import { V } from "./stage.js";
 
 // Ships at their AIS position. All look the same: nothing is known of their line or cargo.
@@ -33,15 +33,7 @@ function make(hull, key) {
 }
 function drop(item) {
   untag(item.label);
-  item.body?.removeFromParent();
-  item.body?.traverse((o) => {
-    if (o.isInstancedMesh) o.dispose();
-    else o.geometry?.dispose();
-    if (o.material?.map) {
-      o.material.map.dispose();
-      o.material.dispose();
-    }
-  });
+  if (item.body) dismantle(item.body);
 }
 // Where a ship is now, in metres of the plan. The ones at the quay lean on its fenders.
 function place(hull, now) {
