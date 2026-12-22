@@ -4,8 +4,10 @@ import {
   bestColumns,
   limits,
   maxCranes,
+  planLink,
   preset,
   repair,
+  sharedPlan,
   terminal,
   validate,
 } from "../src/model/layout.js";
@@ -128,4 +130,13 @@ test("Los planos de la versión anterior conservan nombres y sentido de las STS"
   assert.equal(p.road, 15);
   assert.equal(p.ships[0].cranes[0].loading, true);
   assert.deepEqual(p.blocks.filter((b) => ["Norte", "Reefers"].includes(b.name)).length, 2);
+});
+
+test("Un plano viaja en la dirección y uno dañado se ignora", () => {
+  const plan = preset();
+  plan.quay = 900;
+  repair(plan);
+  assert.deepEqual(sharedPlan(planLink(plan)), plan);
+  for (const bad of ["", "#otro", "#plano=%7B", "#plano=%", planLink({ ...plan, bands: 99 })])
+    assert.equal(sharedPlan(bad), null);
 });
