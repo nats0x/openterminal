@@ -140,8 +140,8 @@ header .idioma a {
   height: 18px;
   border-radius: 4px;
 }
-.idioma [aria-current] {
-  box-shadow: inset 0 0 0 2px var(--ink);
+.idioma a:not([aria-current], :hover) svg {
+  opacity: 0.4;
 }
 .abre {
   display: none;
@@ -188,7 +188,7 @@ header .boton {
   background: #dfe5e8;
   object-fit: cover;
 }
-/* The title goes over the night sky of the video, which is calm there. */
+/* The title and its button stand on the lower edge, over a shade that keeps them readable. */
 .portada {
   position: relative;
   height: clamp(540px, calc(100svh - 90px), 1000px);
@@ -199,26 +199,29 @@ header .boton {
 .portada video {
   height: 100%;
   object-fit: cover;
-  object-position: 50% 100%;
 }
 .portada div {
   position: absolute;
   inset: 0;
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: clamp(22px, 3.4svh, 40px);
-  padding: clamp(36px, 6.5svh, 80px) 20px;
-  background: linear-gradient(#0f1c36b8, #0f1c3600 52%);
-  text-align: center;
+  align-items: end;
+  justify-content: space-between;
+  gap: 28px 40px;
+  padding: clamp(24px, 3.6vw, 60px);
+  background: linear-gradient(#0b162600 38%, #0b1626e0);
 }
 .portada h1 {
-  max-width: 17ch;
+  max-width: 18ch;
   color: #fff;
-  font-size: clamp(38px, min(5.9vw, 10svh), 112px);
+  font-size: clamp(40px, min(5.6vw, 10svh), 104px);
   font-stretch: 112%;
   font-weight: 640;
   line-height: 0.98;
+}
+.portada h1 b {
+  color: #ff6a35;
+  font-weight: inherit;
+  white-space: nowrap;
 }
 .claro {
   background: #fff;
@@ -498,8 +501,9 @@ dt {
 /* The dark of the panel is that of the background of the photograph. */
 .ficha {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  overflow: hidden;
+  grid-template-columns: minmax(0, 1fr) clamp(130px, 15vw, 230px);
+  gap: 32px;
+  padding: clamp(28px, 4.4vw, 76px);
   border-radius: var(--round);
   background: #171717;
   color: #fff;
@@ -507,15 +511,11 @@ dt {
 .ficha > div {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
   gap: 32px;
-  padding: clamp(28px, 4.4vw, 76px);
 }
 .ficha img {
-  height: 100%;
-  max-height: 80svh;
-  object-fit: cover;
-  object-position: 50% 20%;
+  height: auto;
+  border-radius: calc(var(--round) * 0.7);
 }
 .ficha h1 {
   font-size: clamp(46px, 7.4vw, 124px);
@@ -644,8 +644,13 @@ footer p {
   .ficha {
     grid-template-columns: minmax(0, 1fr);
   }
+  .portada div {
+    flex-direction: column;
+    align-items: start;
+    justify-content: end;
+  }
   .ficha img {
-    aspect-ratio: 1;
+    width: 120px;
     order: -1;
   }
   .muestras .captura {

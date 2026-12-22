@@ -11,76 +11,87 @@ const still =
     to: mix3(look, look2, soft(u)),
     fov,
   });
-// The journey of one container: from the ship to a truck, along the road and into the yard.
-// The third crane takes it from the ship at this instant and in this cycle.
+// Shots one after another, each with the share of the clip that it takes.
+const film = (shots) => {
+  const total = shots.reduce((sum, [share]) => sum + share, 0);
+  return (e, u) => {
+    let at = u * total;
+    for (const [share, shot] of shots) {
+      if (at < share) return shot(e, at / share);
+      at -= share;
+    }
+  };
+};
+// The third crane takes this container from the ship at this instant and in this cycle.
 const lift = 262.5,
   cycle = 11775866;
+const day = [11, 11];
+// A truck with its container, along the road of the quay. Its place at that instant is known
+// once the scene is there.
+const truck = (hour, from, to) => (e, u) => {
+  const t = lift + mix(89, 107, u);
+  e.frame({ t, hour, eye: [0, 500, 1], to: [0, 0, 0], fov: 1 });
+  const { x, z } = e.lanes[2].cargo.get(cycle).position;
+  return {
+    t,
+    hour,
+    eye: mix3(from, to, u).map((v, i) => v + [x, 0, z][i]),
+    to: [x + 3, 2, z],
+    fov: 46,
+  };
+};
+// The journey of one container: from the ship to a truck, along the road and into the yard.
 const journey = [
-  // until, seconds of the terminal, camera
   [
     0.42,
-    [lift + 40, lift + 74],
-    () =>
-      still(
-        [lift + 40, lift + 74],
-        [11, 11],
-        [-46, 6.5, -12],
-        [-42, 7, -12.5],
-        [-73, 13, -4],
-        [-70, 6.5, -9],
-        56,
-      ),
+    still(
+      [lift + 40, lift + 74],
+      day,
+      [-46, 6.5, -12],
+      [-42, 7, -12.5],
+      [-73, 13, -4],
+      [-70, 6.5, -9],
+      56,
+    ),
   ],
+  [0.24, truck(11, [-28, 12, -2], [-22, 12, -2])],
   [
-    0.66,
-    [lift + 89, lift + 107],
-    (e) => (t, u) => {
-      const { x, z } = e.lanes[2].cargo.get(cycle).position;
-      return {
-        t,
-        hour: 11,
-        eye: [x - 28 + 6 * u, 12, z - 2],
-        to: [x + 3, 2, z],
-        fov: 46,
-      };
-    },
-  ],
-  [
-    1,
-    [lift + 138, lift + 182],
-    () =>
-      still(
-        [lift + 138, lift + 182],
-        [11, 11],
-        [-66, 10, -41.5],
-        [-63, 11.5, -41],
-        [-33, 6, -47],
-        [-33, 7, -52],
-        52,
-      ),
+    0.34,
+    still(
+      [lift + 138, lift + 182],
+      day,
+      [-66, 10, -41.5],
+      [-63, 11.5, -41],
+      [-33, 6, -47],
+      [-33, 7, -52],
+      52,
+    ),
   ],
 ];
 export const tomas = {
-  // The cover: the quay at nightfall, low enough to leave the sky free for the title.
-  portada: still(
-    [252, 280],
-    [20.7, 20.7],
-    [232, 34, 246],
-    [204, 36, 256],
-    [-18, 57, -40],
-    [-30, 57, -42],
-    43,
-  ),
-  viaje(e, u) {
-    const i = journey.findIndex(([end]) => u < end || end === 1),
-      from = i ? journey[i - 1][0] : 0,
-      [end, times, shot] = journey[i],
-      v = (u - from) / (end - from);
-    const t = mix(...times, v);
-    // The truck's place at that instant is known once the scene is there.
-    if (i === 1) e.frame({ t, hour: 11, eye: [0, 500, 1], to: [0, 0, 0], fov: 1 });
-    return i === 1 ? shot(e)(t, v) : shot(e)(e, v);
-  },
+  // The cover: a day at work, from the ship to the train, several times faster than real.
+  portada: film([
+    [
+      3.6,
+      still(
+        [240, 290],
+        [20.3, 20.3],
+        [226, 30, 240],
+        [186, 33, 258],
+        [-6, 16, -40],
+        [-24, 16, -42],
+        34,
+      ),
+    ],
+    [3, (e, u) => ({ ...tomas.llegada(e, u), hour: 8.6 })],
+    [3.4, (e, u) => ({ ...tomas.cabina(e, u), hour: 10.5 })],
+    [3.4, (e, u) => ({ ...journey[0][1](e, 0.25 + 0.75 * u), hour: 11.5 })],
+    [2.8, truck(13, [17, 5, 9], [13, 4, 10])],
+    [3.4, (e, u) => ({ ...journey[2][1](e, u), hour: 15 })],
+    [2.8, (e, u) => tomas.puerta(e, u)],
+    [3.2, (e, u) => tomas.tren(e, u)],
+  ]),
+  viaje: film(journey),
   // A ship comes in with its tugs.
   llegada: (e, u) => ({
     t: e.arrival(0) + mix(-125, -65, u),

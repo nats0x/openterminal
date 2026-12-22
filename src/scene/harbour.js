@@ -478,18 +478,7 @@ export function harbour({
     box(x, 23.3, tip, 5.2, 0.7, 5.2, color, null, cylinder);
     box(x, 24.5, tip, 0.22, 2.5, 0.22, navy);
   }
-  // Open approaches with two distant vessels and navigation buoys.
-  for (const [x, z] of [
-    [-355, 485],
-    [228, 659],
-  ]) {
-    box(x, 1, z, 125, 9, 20, navy);
-    box(x, -1.7, z, 125, 2.2, 20, verm);
-    box(x - 48, 11, z, 12, 16, 15, ivory);
-    box(x - 48, 18, z, 15, 2, 19, navy);
-    for (let k = 0; k < 7; k++)
-      box(x - 30 + k * 12.7, 8, z, 12, 5 + (k % 2) * 2, 16, [teal, verm, grey][k % 3]);
-  }
+  // Navigation buoys of the approach.
   for (const x of [entrance - 38, entrance + 38])
     for (const z of [164, 222, 357]) {
       box(x, -2.1, z, 2.9, 1.8, 2.9, x > entrance ? teal : verm, null, cylinder);
