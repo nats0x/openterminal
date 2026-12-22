@@ -231,7 +231,7 @@ const kinds = [
       box(x + u, 2.8, w + 6.1, 6.6, 5.4, 0.2, dark);
       box(x + u, 2.8, w - 10.1, 6.6, 5.4, 0.2, dark);
     }
-    label("LAVADO", "drop", x, 6.6, w + 6.3, 13, 1.7, { accent: teal });
+    label("LAVADO", "drop", x, 6.6, w + 6.6, 13, 1.7, { accent: teal });
     lorry(x - 5, w - 20, 1);
     lorry(x + 15, w + 13, 1, false);
   },
