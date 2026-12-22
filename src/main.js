@@ -907,6 +907,9 @@ function animate(now) {
   scene.fog.density =
     ((0.0005 + 0.00036 * skyLight.day.value) / scale) * Math.min(1, (215 * scale) / cam.position.y);
   r.render(scene, cam);
+  // Without a graphics card not every frame draws the shadows. After one that does, three.js
+  // takes the instances as uploaded, and the trucks would stay a frame behind their loads.
+  r.info.render.frame++;
   camera.restore();
 }
 const projected = V(0, 0, 0);
