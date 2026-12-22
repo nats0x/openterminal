@@ -1,56 +1,43 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
-import * as T from "three";
-import { fleet } from "../src/scene/yard.js";
+import test from "node:test";
+import { codeOf, fleets, pick, voyage } from "../src/model/fleet.js";
 
-const geometry = new T.BoxGeometry(),
-  material = new T.MeshBasicMaterial(),
-  cabs = Array.from({ length: 6 }, () => ({ body: geometry, geometry, map: material }));
-
-test("cada camión se dibuja una sola vez, con su dueño y en su sitio", () => {
-  const trucks = fleet({
-    scene: new T.Scene(),
-    tinted: material,
-    trailer: geometry,
-    cabs,
-    count: 20,
-  });
-  for (let i = 0; i < 20; i++) {
-    trucks.add({ lane: i }, 0xffffff);
-    trucks.set(i, { x: i * 10, z: 0, angle: 0 });
+test("Los números IMO son válidos y no se repite ningún buque", () => {
+  const all = fleets.flat();
+  for (const { name, imo } of all) {
+    const sum = [...String(imo)].slice(0, 6).reduce((n, d, i) => n + d * (7 - i), 0);
+    assert.equal(sum % 10, imo % 10, name);
   }
-  trucks.commit();
-  const [trailers, ...bodies] = trucks.meshes,
-    m = new T.Matrix4(),
-    seen = [];
-  assert.equal(trailers.count, 20);
-  for (const body of bodies)
-    for (let j = 0; j < body.count; j++) {
-      const { lane } = trucks.ownerOf(body, j);
-      body.getMatrixAt(j, m);
-      assert.equal(m.elements[12], lane * 10 - 5);
-      assert.deepEqual(trucks.ownerOf(trailers, lane), { lane });
-      seen.push(lane);
-    }
-  assert.deepEqual(
-    seen.sort((a, b) => a - b),
-    Array.from({ length: 20 }, (_, i) => i),
-  );
+  assert.equal(fleets.length, 8);
+  assert.equal(new Set(all.map((s) => s.imo)).size, all.length);
+  assert.equal(new Set(all.map((s) => s.name)).size, all.length);
 });
 
-test("un plano con menos camiones que marcas no deja huecos", () => {
-  const trucks = fleet({
-    scene: new T.Scene(),
-    tinted: material,
-    trailer: geometry,
-    cabs,
-    count: 2,
-  });
-  trucks.add(null, 0xffffff);
-  trucks.add(null, 0xffffff);
-  trucks.commit();
-  assert.deepEqual(
-    trucks.meshes.map((m) => m.count),
-    [2, 1, 1, 0, 0, 0, 0],
-  );
+test("Cada buque tiene un código corto y distinto", () => {
+  for (const [name, code] of [
+    ["CMA CGM Tage", "TAGE"],
+    ["Emma Maersk", "EMMA"],
+    ["Maersk Namsos", "NAMS"],
+    ["Barcelona Express", "BARC"],
+    ["ever ace", "EVAC"],
+  ])
+    assert.equal(codeOf(name), code);
+  assert.equal(codeOf("Berlin Express", new Set(["BERL"])), "EXBE");
+  const taken = new Set();
+  for (const { name } of fleets.flat()) {
+    const code = codeOf(name, taken);
+    assert.match(code, /^[A-Z0-9]{4}$/, name);
+    assert.ok(!taken.has(code), code);
+    taken.add(code);
+  }
+  for (const odd of ["", "Ñu", "A", "Barco 2", "¡!"])
+    assert.match(codeOf(odd), /^[A-Z0-9]{4}$/, odd);
+});
+
+test("El nombre va con la eslora del atraque y el viaje tiene tres cifras", () => {
+  const taken = new Set();
+  assert.equal(pick(5, 298, taken), "CMA CGM Loire");
+  taken.add("CMA CGM LOIRE");
+  assert.notEqual(pick(5, 298, taken), "CMA CGM Loire");
+  for (const n of [-1, 0, 899, 900, 5e6]) assert.match(voyage(n), /^\d{3}E$/);
 });

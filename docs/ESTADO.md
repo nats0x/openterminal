@@ -8,6 +8,7 @@ A 22 de diciembre de 2026. La web pública está en https://openterminal.eu.
 | --- | --- |
 | `main` | La versión 1.1.0, publicada el 22 de diciembre de 2026 (etiqueta `v1.1.0`) |
 | `proxima` | Lo anterior más la carpeta vigilada del TOS, las plantillas por TOS y el límite de 20.000 órdenes. Sin publicar |
+| `barcos-reales` | `proxima` más los barcos reales por AIS. Sin publicar |
 
 ## Qué trajo la 1.1.0
 
@@ -19,7 +20,7 @@ A 22 de diciembre de 2026. La web pública está en https://openterminal.eu.
 - Seis cabinas de camión, locomotoras 333.3 y 335, y maniobra de la locomotora para salir en cabeza.
 - Entorno nuevo: montaña, cabo con faro, explanadas con uso, Autoridad Portuaria y letreros con icono.
 - Buques que zarpan y atracan con remolcadores y con toda su carga.
-- Barra con ocho vistas, encuadres nuevos, logo de la grúa de muelle y favicon.
+- Barra con ocho vistas, encuadres nuevos, logo OT (la T es la grúa y la O, el contenedor) y favicon.
 
 ## Integración con un TOS
 
@@ -27,6 +28,13 @@ A 22 de diciembre de 2026. La web pública está en https://openterminal.eu.
 - Límites actuales: 20.000 órdenes a la vez y 10 MB por archivo.
 - El conector carga por su cuenta los archivos de una carpeta, con una plantilla de columnas por TOS. La guía está en [TOS.md](TOS.md).
 - Al llenarse la lista del conector salen las órdenes en estado Completada o Anulada. Los contenedores de un BAPLIE no tienen estado, así que se quedan hasta reiniciar. Falta decidir cuándo quitarlos.
+
+## Barcos reales
+
+- La aplicación instalada cuadra el listado de escalas con las posiciones AIS y las enseña en **Barcos** y en el 3D. La guía está en [BARCOS.md](BARCOS.md). La demo pública no lo lleva.
+- Probado con datos reales de Vuosaari, en Helsinki. Falta probarlo con un receptor AIS-catcher de verdad y con una clave de AISHub.
+- Con AIS, el patio, la puerta y el tren siguen simulados y las STS están paradas. Falta moverlas con los datos del TOS.
+- Las escalas y las horas de atraque se pierden al reiniciar el conector.
 
 ## Pendiente de revisar
 

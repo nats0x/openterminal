@@ -9,6 +9,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
+import { createServer as web } from "node:http";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -80,6 +81,7 @@ async function start(extra = {}) {
         .jobs,
     history: (from, to, headers = { "x-quay-client": "viewer" }) =>
       fetch(`${base}/api/history?from=${from}&to=${to}`, { headers }),
+    ships: () => fetch(`${base}/api/ships`, { headers: { "x-quay-client": "viewer" } }),
     get: (path) => fetch(base + path),
     stop: () =>
       new Promise((done) => {
@@ -237,5 +239,68 @@ test("El conector guarda cada cambio de una orden una sola vez, también tras re
     assert.equal(jobs.length, maxOrders);
     assert.equal(jobs.at(-1).id, `R-${String(maxOrders).padStart(6, "0")}`);
     assert.ok(!jobs.some((j) => j.id === "DEMO-01"));
+    assert.equal((await server.post(order)).status, 405);
+  });
+
+  await t.test("Une el listado de escalas con las posiciones de un AIS-catcher", async () => {
+    await server.stop();
+    const near = {
+        lat: 60.214512,
+        lon: 25.188508,
+        heading: 139,
+        speed: 0,
+        status: 5,
+        last_signal: 5,
+      },
+      size = { to_bow: 148, to_stern: 10, to_port: 10, to_starboard: 14 },
+      receiver = web((_, res) =>
+        res.end(
+          JSON.stringify({
+            ships: [
+              { mmsi: 305978000, imo: 9387592, shipname: "MARBURG", ...near, ...size },
+              { mmsi: 230000001, shipname: "DE PASO", ...near, lat: 60.15 },
+            ],
+          }),
+        ),
+      ).listen(0, "127.0.0.1");
+    await new Promise((done) => receiver.once("listening", done));
+    const templates = join(folder, "escalas");
+    mkdirSync(templates);
+    writeFileSync(
+      join(templates, "puerto.json"),
+      JSON.stringify({ vessel: "Nave", imo: "Numero", eta: "Entra" }),
+    );
+    server = await start({
+      QUAY_AIS: `http://127.0.0.1:${receiver.address().port}`,
+      QUAY_ENDS: "60.2111324, 25.1941971; 60.2159992, 25.1859245",
+      QUAY_MAPPING: templates,
+      TZ: "Europe/Helsinki",
+    });
+    const sent = await server.send(
+      "Nave;Numero;Entra\nMarburg;9387592;2099-12-22 06:00\nVala;9344722;2099-12-23 10:00",
+    );
+    assert.deepEqual(await sent.json().then(({ accepted, calls }) => [accepted, calls]), [2, true]);
+    let fleet;
+    for (let i = 0; i < 50 && !fleet?.ais.updated; i++) {
+      await wait(100);
+      fleet = await (await server.ships()).json();
+    }
+    receiver.close();
+    assert.equal(fleet.zone, "Europe/Helsinki");
+    assert.deepEqual(
+      fleet.calls.map((c) => [c.name, c.ship, c.eta]),
+      [
+        ["Marburg", 305978000, Date.parse("2099-12-22T04:00Z") / 1000],
+        ["Vala", null, Date.parse("2099-12-23T08:00Z") / 1000],
+      ],
+    );
+    // The other ships of the area do not leave the connector.
+    assert.deepEqual(
+      fleet.ships.map((s) => s.name),
+      ["MARBURG"],
+    );
+    assert.deepEqual(fleet.ships[0].stay, { in: null, left: null });
+    assert.deepEqual(await server.jobs(), []);
+    assert.equal((await server.get("/api/ships")).status, 404);
   });
 });

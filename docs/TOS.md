@@ -24,6 +24,7 @@ El TOS deja sus exportaciones en una carpeta y OpenTerminal las carga por su cue
 > 2. Copia de los COPRAR que envían las navieras, en D.95B o D.00B.
 > 3. BAPLIE de cada escala, en D.95B (2.2) o D.13B (3.1).
 > 4. Un listado de órdenes de trabajo en CSV o JSON, con número de orden, contenedor, posición de origen y posición de destino. Si es posible, también tipo de movimiento, equipo, estado, naviera y buque.
+> 5. Un listado completo de escalas en CSV o JSON, cada vez que cambie, con buque, IMO, MMSI, ETA, ETD y muelle.
 >
 > Los archivos se mueven a otra carpeta después de leerlos, así que tienen que ser copias. Si la subida puede pararse más de 10 segundos, subid cada archivo con la extensión `.part` y quitádsela al terminar.
 
@@ -36,10 +37,13 @@ No hace falta todo. Cada archivo aporta una parte:
 | CODECO | Entradas y salidas por la puerta |
 | BAPLIE | Contenedores a bordo y su celda |
 | CSV o JSON de órdenes | Posición en el patio, equipo y estado |
+| CSV o JSON de escalas | Barcos esperados, con su hora y su muelle |
 
 Los mensajes EDIFACT no traen la posición en el patio. Para ver los movimientos entre bloques hace falta el CSV o el JSON.
 
 SMDG, la organización que mantiene las guías de estos mensajes, [recomienda](https://smdg.org/wp-content/uploads/Recommendations/Recommendation-06-SMDG-Recommended-Messages-v1-20200220.pdf) COARRI, CODECO y COPRAR en D.00B, y BAPLIE en D.13B o D.95B. En esa lista, COARRI, CODECO y BAPLIE los envía la terminal, y COPRAR lo envía la naviera.
+
+Las columnas del listado de escalas, sus horas y cómo ver dónde está cada barco están en [BARCOS.md](BARCOS.md).
 
 ## Qué pasa con cada archivo
 
@@ -54,7 +58,8 @@ Si un archivo tiene un error, no se carga ninguna de sus órdenes. Corrígelo y 
 
 | Motivo | Qué hacer |
 | --- | --- |
-| Asigna orden, contenedor, origen y destino | Falta la plantilla de columnas. Está en el apartado siguiente |
+| Asigna orden, contenedor, origen y destino | Falta la plantilla de columnas. Está en el apartado siguiente. Si es un listado de escalas, mira [BARCOS.md](BARCOS.md) |
+| No se entiende la hora | Una escala trae una hora con otro formato. Los admitidos están en [BARCOS.md](BARCOS.md) |
 | Encajan varias plantillas | Deja solo una de las que se nombran |
 | No es un archivo de texto | Es un libro de Excel. Expórtalo como CSV |
 | Se esperan cuatro letras y siete cifras | Hay un número de contenedor mal escrito en el registro indicado |

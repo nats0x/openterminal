@@ -85,19 +85,19 @@ const key = (s) =>
     .toLowerCase()
     .normalize("NFD")
     .replace(/[^a-z0-9]/g, "");
-export function guess(headers) {
+export function guess(headers, known = aliases) {
   return Object.fromEntries(
-    fields.map((f) => [
+    Object.keys(known).map((f) => [
       f,
       headers.find((h) => key(h) === key(f)) ||
-        headers.find((h) => aliases[f].includes(key(h))) ||
+        headers.find((h) => known[f].includes(key(h))) ||
         "",
     ]),
   );
 }
 // Among the templates whose columns are all in the file, the one that uses the most.
-export function choose(headers, templates) {
-  const columns = (map) => fields.map((f) => map[f] || ""),
+export function choose(headers, templates, names = fields) {
+  const columns = (map) => names.map((f) => map[f] || ""),
     count = ({ map }) => columns(map).filter(Boolean).length,
     fits = templates.filter(({ map }) => columns(map).every((h) => !h || headers.includes(h))),
     most = Math.max(...fits.map(count)),
@@ -123,8 +123,9 @@ export function parseInput(input) {
   if (str.length > maxSize) throw Error(`Máximo ${maxSize / 1e6} MB.`);
   let rows,
     format = "",
-    skipped = 0;
-  if (isEdifact(str)) ({ rows, format, skipped } = readEdifact(str));
+    skipped = 0,
+    calls;
+  if (isEdifact(str)) ({ rows, format, skipped, calls } = readEdifact(str));
   else if (/^[[{]/.test(str)) {
     let data;
     try {
@@ -132,7 +133,9 @@ export function parseInput(input) {
     } catch {
       throw Error("JSON incorrecto. Revisa las comillas y las comas.");
     }
-    rows = Array.isArray(data) ? data : (data.jobs ?? data.orders ?? data.data ?? [data]);
+    rows = Array.isArray(data)
+      ? data
+      : (data.jobs ?? data.orders ?? data.calls ?? data.data ?? [data]);
   } else {
     const { errors, data } = Papa.parse(str, {
       skipEmptyLines: "greedy",
@@ -158,7 +161,7 @@ export function parseInput(input) {
     throw Error(`Se esperan entre 1 y ${maxOrders} órdenes en formato tabular.`);
   const headers = [...new Set(rows.flatMap((r) => Object.keys(r)))];
   if (!headers.length || headers.length > 100) throw Error("Se esperan entre 1 y 100 columnas.");
-  return { rows, headers, format, skipped };
+  return { rows, headers, format, skipped, calls };
 }
 export function normalise({ rows, headers }, map = guess(headers)) {
   const used = fields.map((f) => map[f]).filter(Boolean);
