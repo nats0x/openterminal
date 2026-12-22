@@ -253,7 +253,9 @@ function trip(points, stops, loop, fast = () => false) {
   return { stopAt, travel, schedule, last: n - 1 };
 }
 
-const cycle = 150;
+const cycle = 150,
+  booth = 3, // plate and container are read on the move, the driver only confirms
+  maxStations = 24;
 // Quay loop: crane, block, waiting place and back to the crane.
 function craneLoop(G, c) {
   const b = c.block,
@@ -331,18 +333,24 @@ function gateTrip(G, b, lane, period) {
   const node = [g.x, G.rear],
     IN = [0, 1],
     OUT = [0, -1];
+  const inbound = route(G, zs, node, IN, [G.aisles[i], b.lane], h),
+    outbound = route(G, zs, [G.aisles[j], b.lane], h, node, OUT);
+  // Between gate and yard there are two lanes each way. Right turns use the outer one.
+  const west = (l) => (l.h[0] < 0 ? 3 * off : off),
+    offIn = west(inbound[0]),
+    offOut = west(outbound.at(-1));
   const legs = [
-    { x: g.x, z: g.portal, h: IN, off },
-    ...route(G, zs, node, IN, [G.aisles[i], b.lane], h).map((l) => ({
+    { x: g.x, z: g.portal, h: IN, off: offIn },
+    ...inbound.map((l) => ({
       ...l,
       off,
     })),
     { x: G.aisles[i], z: b.lane, h, off: 0 },
-    ...route(G, zs, [G.aisles[j], b.lane], h, node, OUT).map((l) => ({
+    ...outbound.map((l) => ({
       ...l,
       off,
     })),
-    { x: g.x, z: G.rear, h: OUT, off },
+    { x: g.x, z: G.rear, h: OUT, off: offOut },
   ];
   const a = g.lane(1, lane),
     d = g.lane(-1, lane),
@@ -354,9 +362,9 @@ function gateTrip(G, b, lane, period) {
     before,
     [a, g.portal - 62, 30],
     [a, g.portal + 26, 20],
-    [g.x - off, g.portal + 62, 20],
+    [g.x - offIn, g.portal + 62, 20],
     ...corners(legs),
-    [g.x + off, g.portal + 62, 20],
+    [g.x + offOut, g.portal + 62, 20],
     [d, g.portal + 26, 20],
     [d, g.portal - 62, 30],
     after,
@@ -371,7 +379,7 @@ function gateTrip(G, b, lane, period) {
   const t = trip(points, stops, false, (z) => z < g.portal - 130),
     n = stops.length,
     S = t.stopAt;
-  const dwell = Array(n).fill(6);
+  const dwell = Array(n).fill(booth);
   // Service starts at 0 and the truck leaves at 35 s. Each place empties 60 s into a turn.
   let ready = -(b.queue + 1) * period + 90;
   const arrival = ready;
@@ -380,10 +388,10 @@ function gateTrip(G, b, lane, period) {
     dwell[k] = go - ready;
     ready = go + t.travel(S[k], S[k + 1]);
   }
-  const start = arrival - t.travel(0, S[0]) - 6 - t.travel(S[0], S[1]);
+  const start = arrival - t.travel(0, S[0]) - booth - t.travel(S[0], S[1]);
   const plan = t.schedule(0, dwell);
-  const passIn = start + t.travel(0, S[0]) + 6,
-    passOut = ready + 6;
+  const passIn = start + t.travel(0, S[0]) + booth,
+    passOut = ready + booth;
   return {
     start,
     total: plan.total,
@@ -419,11 +427,8 @@ export function touching(a, b) {
 }
 const horizon = 300,
   dt = 0.5,
-  bins = horizon / dt;
-function occupancy(poses) {
-  return Array.from({ length: bins }, (_, i) => poses(i * dt).map(bodyPoints));
-}
-const clash = (a, b) => a.some((p) => b.some((q) => touching(p, q)));
+  bins = horizon / dt,
+  cell = 34; // beyond this distance touching() is always false
 export function craneTrucks(lane, t) {
   const span = lane.trucks * cycle,
     u = t + lane.phase - lane.start;
@@ -446,17 +451,64 @@ export function stationTrucks(st, t) {
   return out;
 }
 export function dispatch(G) {
-  const busy = Array.from({ length: bins }, () => []);
-  // Try every start time and keep the first one without conflicts.
+  // Trucks already on the road, by map square. A stopped truck is a single entry.
+  const busy = new Map();
+  const square = (x, z) => Math.floor(x / cell) * 4096 + Math.floor(z / cell);
+  // Try every start time and keep the first one without conflicts. The poses repeat
+  // every span seconds, so each pair of poses that touch rules out some start times.
   function place(poses, hint, span) {
-    const own = occupancy(poses);
-    if (own.some((l) => l.some((p, i) => l.some((q, j) => j > i && touching(p, q))))) return null;
-    for (let k = 0; k < span / dt; k += 2) {
-      const shift = (Math.round(hint / dt) + k) % bins;
-      let ok = true;
-      for (let i = 0; i < bins && ok; i++) ok = !clash(own[(i + shift) % bins], busy[i]);
-      if (!ok) continue;
-      for (let i = 0; i < bins; i++) busy[i].push(...own[(i + shift) % bins]);
+    const n = span / dt,
+      own = [];
+    let last = [];
+    for (let j = 0; j < n; j++) {
+      const list = poses(j * dt).map(bodyPoints);
+      if (list.some((p, i) => list.some((q, k) => k > i && touching(p, q)))) return null;
+      last = list.map((p) => {
+        const same = last.find(
+          (o) => p[0] === o.p[0] && p[1] === o.p[1] && p[6] === o.p[6] && p[7] === o.p[7],
+        );
+        if (same) same.count++;
+        else own.push({ p, from: j, count: 1, n });
+        return same || own.at(-1);
+      });
+    }
+    const first = Math.round(hint / dt),
+      taken = new Uint8Array(n);
+    // Every other start time is tried.
+    let left = n / 2;
+    for (let j = 0; j < n; j++) if ((j + first) % 2) taken[j] = 1;
+    // Start with poses far apart in time: a hopeless plan is discarded sooner.
+    for (let phase = 0; phase < 16; phase++)
+      for (let k = phase; k < own.length; k += 16) {
+        const a = own[k];
+        for (let u = -1; u < 2; u++)
+          for (let v = -1; v < 2; v++)
+            for (const b of busy.get(square(a.p[2] + u * cell, a.p[3] + v * cell)) || []) {
+              if (Math.abs(a.p[2] - b.p[2]) + Math.abs(a.p[3] - b.p[3]) > cell) continue;
+              const g = Math.min(n, b.n),
+                s0 = a.from - b.from - b.count + 1 + 2 * bins,
+                count = Math.min(g, a.count + b.count - 1);
+              let free = false;
+              for (let s = s0; s < s0 + count && !free; s++)
+                for (let m = s % g; m < n && !free; m += g) free = !taken[m];
+              if (!free || !touching(a.p, b.p)) continue;
+              for (let s = s0; s < s0 + count; s++)
+                for (let m = s % g; m < n; m += g)
+                  if (!taken[m]) {
+                    taken[m] = 1;
+                    left--;
+                  }
+              if (!left) return null;
+            }
+      }
+    for (let k = 0; k < n; k += 2) {
+      const shift = (first + k) % bins;
+      if (taken[shift % n]) continue;
+      for (const o of own) {
+        const id = square(o.p[2], o.p[3]);
+        if (!busy.has(id)) busy.set(id, []);
+        busy.get(id).push({ ...o, from: (o.from - shift + bins) % n });
+      }
       return shift * dt;
     }
     return null;
@@ -470,18 +522,21 @@ export function dispatch(G) {
     return lane.phase === null ? null : lane;
   });
   const stations = [];
+  let full = 0;
   for (const b of G.service) {
-    if (stations.length === 12) break;
+    // Several blocks in a row without a free slot mean that the roads are full.
+    if (stations.length === maxStations || full === 5) break;
+    full++;
     const n = stations.length;
-    for (const period of [150, 300]) {
-      const st = {
-        ...gateTrip(G, b, n % G.gate.lanes, period),
-        phase: 0,
-        block: b,
-      };
+    // Take the next booth in turn, or any other one that has a free slot.
+    const options = Array.from({ length: G.gate.lanes }, (_, k) => [150, (n + k) % G.gate.lanes]);
+    options.push([300, n % G.gate.lanes]);
+    for (const [period, lane] of options) {
+      const st = { ...gateTrip(G, b, lane, period), phase: 0, block: b };
       st.phase = place((t) => stationTrucks(st, t).map((v) => v.pose), (n * 37) % period, period);
       if (st.phase === null) continue;
       stations.push(st);
+      full = 0;
       break;
     }
   }
