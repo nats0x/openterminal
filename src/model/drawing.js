@@ -108,14 +108,14 @@ export function problems(G) {
     if (!["quay", "gate"].includes(a.kind)) {
       const [x0, z0, x1, z1] = a.box;
       if (x0 < site[0] - slack || z0 < site[1] - slack || x1 > site[2] + slack || z1 > slack)
-        say(a, t("{a} se sale de la terminal", { a: a.name }), true);
+        say(a, t("Fuera de la terminal: {a}", { a: a.name }), true);
     }
     for (const b of all.slice(i + 1)) {
       if (a.kind === b.kind && a.index === b.index) continue;
       if (a.kind === "roads" && b.kind === "roads" && a.axis !== b.axis) continue;
       // A street may reach the one of the quay, and stop there.
       if (a.kind === "quay" && b.kind === "roads" && b.axis === "v") continue;
-      if (overlap(a.box, b.box)) say(b, t("{a} pisa {b}", { a: b.name, b: a.name }), true);
+      if (overlap(a.box, b.box)) say(b, t("Se pisan: {a} y {b}", { a: b.name, b: a.name }), true);
     }
   }
   for (const [index, b] of G.blocks.entries()) {

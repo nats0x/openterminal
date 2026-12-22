@@ -6,23 +6,6 @@ import test from "node:test";
 import en from "../src/i18n/en.js";
 import plan from "../src/i18n/en-plan.js";
 
-// These are being rewritten and are not checked yet. Empty the list to check them too.
-const pending = [
-  '<aside id="editor"',
-  "ui/editor.js",
-  "ui/drawplan.js",
-  "model/layout.js",
-  "model/traffic.js",
-  "model/rail.ts",
-  "model/lighting.ts",
-  "scene/ground.js",
-  "scene/blocks.js",
-  "scene/access.js",
-  "scene/plan.js",
-  "scene/rtg.js",
-  "scene/yard.js",
-];
-
 globalThis.location = { search: "?lang=en" };
 const { t } = await import("../src/i18n/index.js"),
   { patterns, phrase } = await import("../src/i18n/phrase.js"),
@@ -46,15 +29,13 @@ const words = { ...en, ...plan },
   ),
   quoted = '"(?:[^"\\\\\\n]|\\\\.)*"';
 const found = (text, form) => [...text.matchAll(new RegExp(form, "g"))].map((m) => m[1]);
-const calls = files
-  .filter((f) => !pending.includes(f))
-  .flatMap((f) => found(read(`src/${f}`), `\\b(?:t|phrase)\\(\\s*(${quoted})`).map(JSON.parse));
+const calls = files.flatMap((f) =>
+  found(read(`src/${f}`), `\\b(?:t|phrase)\\(\\s*(${quoted})`).map(JSON.parse),
+);
 
 // Names that are the same in every language.
 const names = ["open", "terminal", "nats0x"];
-let html = read("index.html").replace(/<(script|style)\b[\s\S]*?<\/\1>|<!--[\s\S]*?-->/g, "");
-if (pending.includes('<aside id="editor"'))
-  html = html.replace(/<aside id="editor"[\s\S]*?<\/aside>/, "");
+const html = read("index.html").replace(/<(script|style)\b[\s\S]*?<\/\1>|<!--[\s\S]*?-->/g, "");
 const statics = [
   ...found(html, ">([^<>]+)(?=<)"),
   ...found(html, '\\s(?:title|aria-label|placeholder)="([^"]+)"'),
@@ -70,6 +51,11 @@ const data = [
   ...patterns,
   ...groups,
   ...kinds,
+  ...["modeNames", "zoneNames"].flatMap((name) =>
+    found(read("src/ui/editor.js").split(`${name} = {`)[1].split("}")[0], `(${quoted})`).map(
+      JSON.parse,
+    ),
+  ),
   ...Object.values(berthFields),
   ...found(read("src/model/arrivals.js"), `\\brow\\([^"\\n]*(${quoted})`).map(JSON.parse),
   ...found(read("src/model/arrivals.js"), `\\brow\\([^"\\n]*${quoted} : (${quoted})`).map(
@@ -105,7 +91,7 @@ test("No sobran traducciones", () => {
     ...patterns,
   ]);
   assert.deepEqual(
-    Object.keys(en).filter((s) => !used.has(s)),
+    Object.keys(words).filter((s) => !used.has(s)),
     [],
   );
 });

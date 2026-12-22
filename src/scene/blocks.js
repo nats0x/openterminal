@@ -70,8 +70,8 @@ for (const turn of [0, 1]) {
           m.userData.cargo.angle = p.angle;
         }
       }
+  flush(scene, storage);
 }
-flush(scene, storage);
 // High masts stand on the strip between back-to-back blocks and along the apron.
 function mast(x, z, h, radius) {
   box(x, h / 2, z, 0.36, h, 0.36, steel, null, cylinder);

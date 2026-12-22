@@ -85,7 +85,7 @@ export function drawPlan(
     rect(a, b, z.w, z.d, on ? ink.mark : zoneInk[z.use]);
     frameOf(a, b, c, d, wrong("zones", i));
     label(name, z.x, z.z, z.w - 4, z.d, on ? "#fff" : ink.text, 12);
-    const size = `${Math.round(z.w * z.d).toLocaleString(locale)} m²`;
+    const size = `${Math.round(z.w * z.d).toLocaleString(locale, { useGrouping: "always" })} m²`;
     if (z.d > 36 * px) label(size, z.x, z.z + 14 * px, z.w - 4, z.d, on ? "#fff" : ink.text, 11);
   }
   // Red outline of what has to be put right

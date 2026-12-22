@@ -1,4 +1,5 @@
 import * as T from "three";
+import { t } from "../i18n/index.js";
 import { guardRails } from "../model/guardrail.js";
 import { addLight } from "./light.js";
 // Main gate: booths, canopy, offices and fence. Trucks belong to the yard stations.
@@ -82,7 +83,7 @@ export function entrance({
     box(x, 6.35, reader - 0.2, 1.4, 0.4, 0.8, navy);
     box(x, 6.12, reader - 0.2, 1, 0.08, 0.5, lamps);
   }
-  sign("LECTURA AUTOMÁTICA", (a0 + a1) / 2, 8, reader - 0.3, 12, 1.5, navy, white, Math.PI);
+  sign(t("LECTURA AUTOMÁTICA"), (a0 + a1) / 2, 8, reader - 0.3, 12, 1.5, navy, white, Math.PI);
   for (const d of [-1, 1])
     for (let k = 0; k <= lanes; k++) {
       const x = gx - d * (5 + 10 * k);
@@ -111,7 +112,7 @@ export function entrance({
       }
       for (const face of [-1, 1])
         sign(
-          (d > 0 ? "ENTRADA " : "SALIDA ") + (k + 1),
+          t(d > 0 ? "ENTRADA {n}" : "SALIDA {n}", { n: k + 1 }),
           lx,
           8.4,
           P + face * 15.3,
@@ -172,7 +173,7 @@ export function entrance({
     // Light box that stands clear of the floor slabs, which reach P - 12.95.
     box(x, 11.4, P - 12.7, 23.5, 3.7, 1.1, white);
     sign(
-      d < 0 ? "CONTROL DE ACCESOS" : "OPERACIONES",
+      t(d < 0 ? "CONTROL DE ACCESOS" : "OPERACIONES"),
       x,
       11.4,
       P - 13.27,

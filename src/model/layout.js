@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { blockDepth, checkShape, clear, network, pieces, problems, reaches } from "./drawing.js";
 import { pick } from "./fleet.js";
 import { railSite } from "./rail.ts";
@@ -200,20 +201,20 @@ export function fits(p) {
 const range = (x, [a, b]) => Number.isInteger(x) && x >= a && x <= b;
 const object = (v) => v && typeof v === "object" && !Array.isArray(v);
 function checkShips(p, fail) {
-  if (!range(p.ships.length, limits.ships)) fail("El muelle necesita entre uno y ocho buques.");
+  if (!range(p.ships.length, limits.ships)) fail(t("El muelle necesita entre uno y ocho buques."));
   for (const s of p.ships) {
     if (!range(s.length, limits.shipLength) || !Number.isInteger(s.x) || !range(s.line, [0, 7]))
-      fail("Revisa la eslora y la posición de los buques.");
+      fail(t("Revisa la eslora y la posición de los buques."));
     if (!Array.isArray(s.cranes) || !range(s.cranes.length, [1, maxCranes(s.length)]))
-      fail("Demasiadas STS para la eslora del buque.");
+      fail(t("Demasiadas STS para la eslora del buque."));
     if (
       !s.cranes.every(
         (c) => object(c) && typeof c.on === "boolean" && typeof c.loading === "boolean",
       )
     )
-      fail("Estado de equipo no válido.");
+      fail(t("Estado de equipo no válido."));
   }
-  if (!fits(p)) fail("Los buques o sus STS no caben en el muelle con la separación mínima.");
+  if (!fits(p)) fail(t("Los buques o sus STS no caben en el muelle con la separación mínima."));
 }
 function validateDrawing(p) {
   const fail = (msg) => {
@@ -237,19 +238,20 @@ export function validate(p) {
     !object(p.gate) ||
     ![...p.ships, ...p.blocks].every(object)
   )
-    fail("Formato de plano incorrecto.");
-  if (!range(p.quay, limits.quay)) fail(`El muelle debe medir entre ${limits.quay.join(" y ")} m.`);
+    fail(t("Formato de plano incorrecto."));
+  if (!range(p.quay, limits.quay))
+    fail(t("El muelle debe medir entre {a} y {b} m.", { a: limits.quay[0], b: limits.quay[1] }));
   if (!range(p.bands, limits.bands))
-    fail(`Elige entre ${limits.bands.join(" y ")} filas de bloques.`);
-  if (!range(p.road, limits.road)) fail("Ancho de calle no válido.");
+    fail(t("Elige entre {a} y {b} filas de bloques.", { a: limits.bands[0], b: limits.bands[1] }));
+  if (!range(p.road, limits.road)) fail(t("Ancho de calle no válido."));
   if (
     typeof p.side !== "boolean" ||
     !range(p.queue, limits.queue) ||
     ![p.double, p.duo].every((v) => v === undefined || typeof v === "boolean")
   )
-    fail("Formato de plano incorrecto.");
+    fail(t("Formato de plano incorrecto."));
   if (!range(p.cols.length, columnRange(p)) || !p.cols.every((c) => Number.isFinite(c) && c > 0))
-    fail("Número de columnas no válido para este muelle.");
+    fail(t("Número de columnas no válido para este muelle."));
   const total = p.cols.reduce((a, b) => a + b, 0);
   if (
     p.cols.some((c) => {
@@ -257,18 +259,23 @@ export function validate(p) {
       return w < blockWidth[0] - 0.5 || w > blockWidth[1] + 0.5;
     })
   )
-    fail(`Cada bloque debe medir entre ${blockWidth.join(" y ")} m de largo.`);
+    fail(
+      t("Cada bloque debe medir entre {a} y {b} m de largo.", {
+        a: blockWidth[0],
+        b: blockWidth[1],
+      }),
+    );
   if (
     !range(p.gate.lanes, limits.lanes) ||
     !Number.isInteger(p.gate.x) ||
     Math.abs(p.gate.x) > gateLimit(p)
   )
-    fail("La puerta no cabe en esa posición.");
+    fail(t("La puerta no cabe en esa posición."));
   checkShips(p, fail);
   if (!p.ships.some((s) => s.cranes.some((c) => c.on)))
-    fail("Mantén al menos una STS en servicio.");
+    fail(t("Mantén al menos una STS en servicio."));
   if (p.blocks.length !== p.bands * p.cols.length)
-    fail("El número de bloques no coincide con las filas y columnas.");
+    fail(t("El número de bloques no coincide con las filas y columnas."));
   const cells = new Set(),
     names = new Set();
   for (const b of p.blocks) {
@@ -278,23 +285,23 @@ export function validate(p) {
       !Object.hasOwn(uses, b.use) ||
       !range(b.tiers, limits.tiers)
     )
-      fail("Hay un bloque no válido.");
+      fail(t("Hay un bloque no válido."));
     cells.add(`${b.band}:${b.col}`);
   }
-  if (cells.size !== p.blocks.length) fail("Los bloques no se pueden solapar.");
+  if (cells.size !== p.blocks.length) fail(t("Los bloques no se pueden solapar."));
   for (const v of [...p.ships, ...p.blocks]) {
     const name = typeof v.name === "string" ? v.name.trim().toUpperCase() : "";
     if (!name || name.length > 20 || names.has(name))
-      fail("Hay un nombre vacío, duplicado o de más de 20 letras.");
+      fail(t("Hay un nombre vacío, duplicado o de más de 20 letras."));
     names.add(name);
   }
   if (
     p.blocks.filter((b) => b.use === "stack").length <
     p.ships.flatMap((s) => s.cranes).length + 1
   )
-    fail("Hace falta un bloque de contenedores por STS y otro para la puerta.");
-  if (!range(p.rail, limits.rail)) fail("Elige entre 0 y 3 vías de tren.");
-  if (p.rail && !terminal(p).rail) fail("No queda sitio para el tren junto a la puerta.");
+    fail(t("Hace falta un bloque de contenedores por STS y otro para la puerta."));
+  if (!range(p.rail, limits.rail)) fail(t("Elige entre 0 y 3 vías de tren."));
+  if (p.rail && !terminal(p).rail) fail(t("No queda sitio para el tren junto a la puerta."));
   return p;
 }
 // Plans saved by the previous version keep their names, road width and crane settings.
@@ -382,7 +389,7 @@ function sideBerth(plan, side, spare) {
     ],
     taken = [...plan.ships, ...plan.blocks, ...plan.zones].map((s) => s.name.trim().toUpperCase()),
     line = 1,
-    name = pick(line, length, new Set(taken)) ?? "Buque del Muelle 2";
+    name = pick(line, length, new Set(taken)) ?? t("Buque del Muelle 2");
   return {
     name,
     vessel: name,

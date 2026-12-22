@@ -111,7 +111,7 @@ for (const [what, spoil, text] of [
     (p) => p.roads.push({ x: -140, from: -300, to: -26, width: 14 }),
     /pisa/,
   ],
-  ["una pieza fuera del recinto", (p) => (p.zones[0].x = -400), /se sale/],
+  ["una pieza fuera del recinto", (p) => (p.zones[0].x = -400), /fuera de la terminal/i],
   ["dos nombres iguales", (p) => (p.zones[0].name = "m1"), /repetido/],
   ["un bloque de 30 alturas", (p) => (p.blocks[0].tiers = 30), /bloque no válido/],
   ["la puerta pegada a la calle", (p) => (p.gate.z = -340), /85 m/],

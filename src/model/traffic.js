@@ -1,5 +1,6 @@
 // Truck routes over the road grid. Every pose is a function of time, so the viewer
 // can jump to any instant. Start times are chosen so that no two trucks meet.
+import { t } from "../i18n/index.js";
 import { reaches } from "./drawing.js";
 import { apronZ, quayLane } from "./layout.js";
 import { place as inFrame } from "./motion.js";
@@ -768,24 +769,37 @@ export function doubleNotes(G, { cranes, stations }) {
     notes = [];
   if (!double && !duo) return notes;
   if (G.R < doubles.road)
-    return [`Se queda en sencillo: dos remolques necesitan calles de ${doubles.road} m o más.`];
-  const short = `bloque de menos de ${doubles.block} m`,
-    full = "no queda hueco en las calles";
+    return [
+      t("Se queda en sencillo: dos remolques necesitan calles de {n} m o más.", {
+        n: doubles.road,
+      }),
+    ];
+  const short = t("bloque de menos de {n} m", { n: doubles.block }),
+    full = t("no queda hueco en las calles");
   if (double) {
     const active = G.cranes.filter((c) => c.on),
       single = active.filter((c) => cranes[G.cranes.indexOf(c)]?.boxes !== 2),
       side = single.filter(narrow).length,
       tight = single.filter((c) => !narrow(c) && !fits(G, c.block)).length,
       rest = single.length - side - tight;
-    notes.push(`Doble remolque en ${active.length - single.length} de ${active.length} STS.`);
-    if (side) notes.push(`En sencillo, ${side}: el vial del Muelle 2 es estrecho.`);
-    if (tight) notes.push(`En sencillo, ${tight}: ${short}.`);
-    if (rest) notes.push(`En sencillo, ${rest}: ${full}.`);
+    notes.push(
+      t("Doble remolque en {a} de {b} STS.", {
+        a: active.length - single.length,
+        b: active.length,
+      }),
+    );
+    if (side)
+      notes.push(
+        t("En sencillo, {n}: {why}.", { n: side, why: t("el vial del Muelle 2 es estrecho") }),
+      );
+    if (tight) notes.push(t("En sencillo, {n}: {why}.", { n: tight, why: short }));
+    if (rest) notes.push(t("En sencillo, {n}: {why}.", { n: rest, why: full }));
   }
   if (duo) {
     const n = stations.filter((s) => s.boxes === 2).length;
-    notes.push(`Dúo tráiler en ${n} de ${stations.length} bloques con puerta.`);
-    if (!n) notes.push(`Motivo: ${G.service.some((b) => fits(G, b)) ? full : short}.`);
+    notes.push(t("Dúo tráiler en {a} de {b} bloques con puerta.", { a: n, b: stations.length }));
+    if (!n)
+      notes.push(t("Motivo: {why}.", { why: G.service.some((b) => fits(G, b)) ? full : short }));
   }
   return notes;
 }

@@ -44,6 +44,7 @@ export const zoneNames = {
   building: "Edificio",
   parking: "Aparcamiento",
 };
+const grouped = { useGrouping: "always" };
 const setback = 9, // from the end of a block to the street, for the trucks to turn
   verge = 1; // from its side to the street
 
@@ -62,8 +63,8 @@ export function editor(layout, notice, close) {
     drag = null,
     undone = [],
     done = [];
-  const metres = (v) => `${round(v).toLocaleString(locale)} m`,
-    area = (v) => `${round(v).toLocaleString(locale)} m²`;
+  const metres = (v) => `${round(v).toLocaleString(locale, grouped)} m`,
+    area = (v) => `${round(v).toLocaleString(locale, grouped)} m²`;
 
   // ---- Changes. Every one works on a copy and can be undone.
   function set(next) {
@@ -264,7 +265,7 @@ export function editor(layout, notice, close) {
     },
     blocks(b) {
       const deep = blockDepth(b.rows);
-      return `${metres(b.w)} × ${metres(deep)} = ${area(b.w * deep)} · ${capacity(b).toLocaleString(locale)} TEU`;
+      return `${metres(b.w)} × ${metres(deep)} = ${area(b.w * deep)} · ${capacity(b).toLocaleString(locale, grouped)} TEU`;
     },
     zones: (z) => `${metres(z.w)} × ${metres(z.d)} = ${area(z.w * z.d)}`,
   };
@@ -732,7 +733,7 @@ export function editor(layout, notice, close) {
   // ---- Properties of what is selected
   const el = (tag, props = {}, ...kids) => {
     const node = Object.assign(document.createElement(tag), props);
-    node.append(...kids.filter((k) => k !== null && k !== undefined));
+    node.append(...kids.filter(Boolean));
     return node;
   };
   const label = (text, control, wide) =>
@@ -955,7 +956,7 @@ export function editor(layout, notice, close) {
           [t("Superficie"), area(b.w * blockDepth(b.rows))],
           [t("Fondo"), metres(blockDepth(b.rows))],
           [t("Altura de la pila"), `${(b.tiers * 2.6).toLocaleString(locale)} m`],
-          [t("Capacidad"), `${capacity(b).toLocaleString(locale)} TEU`],
+          [t("Capacidad"), `${capacity(b).toLocaleString(locale, grouped)} TEU`],
         ),
       ];
     },
@@ -1102,7 +1103,12 @@ export function editor(layout, notice, close) {
       if (!count) continue;
       used += size;
       rows.push(
-        row(modeInk[m], `${t(modeNames[m])} (${count})`, size, `${teu.toLocaleString(locale)} TEU`),
+        row(
+          modeInk[m],
+          `${t(modeNames[m])} (${count})`,
+          size,
+          `${teu.toLocaleString(locale, grouped)} TEU`,
+        ),
       );
     }
     for (const u of zoneUses) {
