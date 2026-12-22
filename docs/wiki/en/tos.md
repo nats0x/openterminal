@@ -6,7 +6,7 @@ It has been tested with sample files and not yet with a real TOS. The connection
 
 ## What you see
 
-- Orders appear in **Movements**, on the **TOS** tab, with their status.
+- Orders appear in **Moves**, on the **TOS** tab, with their status.
 - Click an order to mark its place on the layout.
 - The list of calls fills in the [berth plan](atraques.md).
 - Changes to each order are kept in the [log](movimientos.md).

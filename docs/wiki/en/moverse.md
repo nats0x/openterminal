@@ -16,7 +16,11 @@ Click an STS, an RTG, a ship, a truck, the train or the gate. The camera goes th
 
 **Exit** or the Escape key go back to the general view.
 
-![The camera follows a quay crane and the card shows the container it is moving](../../../web/img/muelle.jpg)
+![The camera follows a container on its way to the quay and the card shows its order](../../../web/img/muelle-en.jpg)
+
+## Find a container
+
+Type the number, or part of it, in the search box at the top right. Pick one from the list and the camera goes to it, whether it is in the yard, on a ship or on a truck.
 
 ## Look at a container
 

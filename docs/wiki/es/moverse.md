@@ -16,7 +16,11 @@ Pulsa una STS, una RTG, un barco, un camión, el tren o la puerta. La cámara va
 
 **Salir** o la tecla Escape vuelven a la vista general.
 
-![La cámara sigue a una grúa de muelle y la ficha enseña el contenedor que mueve](../../../web/img/muelle.jpg)
+![La cámara sigue a un contenedor camino del muelle y la ficha enseña su orden](../../../web/img/muelle.jpg)
+
+## Buscar un contenedor
+
+Escribe la matrícula, o parte de ella, en **Buscar contenedor**, arriba a la derecha. Elige uno de la lista y la cámara va a él, esté en el patio, en un barco o en un camión.
 
 ## Ver un contenedor
 

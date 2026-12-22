@@ -23,9 +23,9 @@ export default {
   "Hay un bloque no válido.": "There is an invalid block.",
   "Hay una zona no válida.": "There is an invalid area.",
   "Hay un nombre vacío o de más de 20 letras.": "There is an empty name or one over 20 letters.",
-  "El muelle necesita entre uno y ocho buques.": "The quay needs between one and eight ships.",
-  "Revisa la eslora y la posición de los buques.": "Check the length and position of the ships.",
-  "Demasiadas STS para la eslora del buque.": "Too many STS cranes for the length of the ship.",
+  "El muelle necesita entre uno y ocho buques.": "The quay needs between one and eight vessels.",
+  "Revisa la eslora y la posición de los buques.": "Check the length and position of the vessels.",
+  "Demasiadas STS para la eslora del buque.": "Too many STS cranes for the length of the vessel.",
   "Estado de equipo no válido.": "Invalid equipment status.",
   "Los buques o sus STS no caben en el muelle con la separación mínima.":
     "The ships or their STS cranes do not fit along the quay with the minimum spacing.",
@@ -51,9 +51,9 @@ export default {
   "SALIDA {n}": "EXIT {n}",
   "CONTROL DE ACCESOS": "ACCESS CONTROL",
   OPERACIONES: "OPERATIONS",
-  "Buque del Muelle 2": "Quay 2 ship",
+  "Buque del Muelle 2": "Quay 2 vessel",
   "Muelle 2, {n} m": "Quay 2, {n} m",
-  "Hace falta al menos un buque.": "You need at least one ship.",
+  "Hace falta al menos un buque.": "You need at least one vessel.",
   "No queda sitio para otro buque. Alarga el muelle o quita uno.":
     "There is no room for another ship. Make the quay longer or remove one.",
   "Las vías no caben ahí. Prueba más cerca de la puerta o en el otro lado.":
@@ -61,7 +61,7 @@ export default {
   "Arrastra de un extremo a otro de la calle": "Drag from one end of the street to the other",
   "Arrastra la superficie del bloque": "Drag the area of the block",
   "Arrastra la superficie de la zona": "Drag the area",
-  "Pulsa en el muelle, donde atraca el buque": "Click on the quay, where the ship berths",
+  "Pulsa en el muelle, donde atraca el buque": "Click on the quay, where the vessel berths",
   "Pulsa donde va la primera vía": "Click where the first track goes",
   "Valor ajustado al límite de {n}.": "Value set to the limit of {n}.",
   "Nombre en el TOS": "Name in the TOS",

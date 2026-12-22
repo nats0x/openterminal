@@ -2,7 +2,7 @@
 
 **Berthing** shows the berths of the next 3 or 7 days. The quay runs across and time runs down. The orange line is the current time.
 
-![The berth plan, with two quays and their calls](../../../web/img/berthing.jpg)
+![The berth plan, with two quays and their calls](../../../web/img/berthing-en.jpg)
 
 ## Read a block
 

@@ -13,29 +13,13 @@ El detalle de cada parte. Para empezar, basta con el [README](../README.md).
 
 ## Configurar tu terminal
 
-Abre **Diseñar** y escribe las medidas. Las calles, el puente, las farolas, las señales y el vallado se colocan solos según la superficie.
-
-| Medida | Límites |
-| --- | --- |
-| Muelle | De 200 a 1.600 m |
-| Filas de bloques | De 2 a 12 |
-| Columnas | De 1 a 7, según el largo del muelle |
-| Ancho de calle | De 12 a 17 m |
-| Carriles de puerta | De 1 a 4 por sentido |
-| Buques | De 1 a 8, con esloras de 120 a 400 m |
-| Alturas por bloque | De 1 a 6 |
-| Cola por RTG | De 0 a 3 camiones |
-| Vías de tren | De 0 a 3 |
-| Camiones de terminal | Un remolque o doble remolque |
-| Dúo tráiler de calle | Sí o no. Llega en parte de los bloques con puerta |
+En **Diseñar** se dibuja la terminal sobre un plano a escala: calles, bloques, zonas, buques, vías y puerta. Cada pieza enseña sus metros y sus m² y cada bloque puede ser manual, semiautomático o automático. Las herramientas, los avisos y los límites están en [Diseñar la terminal](wiki/es/disenar.md).
 
 Dos remolques necesitan calles de 16 m o más y bloques de al menos 122 m. Donde no caben, el camión va en sencillo y **Diseñar** dice el motivo.
 
-En el plano puedes pulsar un bloque o un buque para editarlo y arrastrar buques, calles verticales y la puerta. Si una medida no cabe, el editor la ajusta. Hace falta un bloque de contenedores por cada STS y otro para la puerta.
+Hace falta un bloque de contenedores por cada STS y otro para la puerta. Con muelle lateral, la terminal hace esquina y el Muelle 2 recibe sus propios buques con los bloques que quedan libres.
 
-Con **Segundo muelle lateral** la terminal hace esquina y el Muelle 2 recibe sus propios buques. El buque, las grúas y sus bloques salen de los que quedan libres, así que la puerta atiende menos bloques. Hacen falta al menos cuatro filas; con menos, sus grúas quedan paradas.
-
-El plano se guarda en el navegador. **Exportar** crea un archivo JSON para llevarlo a otro equipo. Los planos de la versión anterior se convierten al abrirlos y conservan los nombres y el sentido de las STS.
+El plano se guarda en el navegador. **Guardar archivo** crea un JSON para llevarlo a otro equipo. Los planos de versiones anteriores se convierten al abrirlos.
 
 ## Moverse por la terminal
 

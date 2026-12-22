@@ -82,6 +82,10 @@ test("Cada texto de la interfaz tiene su versión en inglés", () => {
   );
   assert.deepEqual(missing, []);
 });
+test("Las palabras de las órdenes salen con su propia traducción", () => {
+  for (const s of data.filter((s) => Object.hasOwn(words, s) && !patterns.includes(s)))
+    assert.equal(phrase(s), words[s]);
+});
 test("No sobran traducciones", () => {
   const used = new Set([
     ...statics,

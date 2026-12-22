@@ -28,9 +28,9 @@ No sustituye al TOS ni controla máquinas. La interfaz está en español e ingl�
 
 ## Dibuja tu terminal
 
-Escribe el largo del muelle, las filas, los buques y las vías. Las calles, las grúas y los accesos se recolocan solos.
+Dibuja calles, bloques, edificios, buques y vías sobre el plano, con los metros y los m² de cada cosa. Cada bloque puede ser manual, semiautomático o automático.
 
-<img src="docs/img/plano.gif" width="800" alt="El plano se estira de 620 a 1.200 metros y se le añaden buques, filas y vías de tren">
+<img src="docs/img/editor.jpg" width="800" alt="Plano de una terminal con bloques manuales, semiautomáticos y automáticos, y la tabla con los metros cuadrados de cada superficie">
 
 ## Mírala trabajar
 
@@ -91,5 +91,7 @@ Lo que está hecho y lo que falta se apunta en [docs/ESTADO.md](docs/ESTADO.md).
 Puedes usar, modificar y distribuir OpenTerminal, también en una empresa, siempre que nombres al autor: **[nats0x](https://github.com/nats0x)**. El texto completo está en [LICENSE](LICENSE).
 
 Los logotipos de navieras pertenecen a sus dueños y no se incluye licencia de marca. Los trazados proceden de Wikimedia Commons: [MSC](https://commons.wikimedia.org/wiki/File:Mediterranean_Shipping_Company_logo.svg), [Hapag-Lloyd](https://commons.wikimedia.org/wiki/File:Hapag-Lloyd.svg), [OOCL](https://commons.wikimedia.org/wiki/File:Logo_OOCL.svg), [Maersk](https://commons.wikimedia.org/wiki/File:Maersk_Group_Logo.svg), [COSCO SHIPPING](https://commons.wikimedia.org/wiki/File:COSCO_Shipping_Logo.svg) y [CMA CGM](https://commons.wikimedia.org/wiki/File:CMA_CGM_logo.svg), este último redibujado.
+
+Los nombres, las esloras y los números IMO de muchos buques salen de las escalas del [Port de Barcelona](https://opendata.portdebarcelona.cat), con licencia [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.es). El detalle está en [docs/BUQUES.md](docs/BUQUES.md).
 
 Three.js y Papa Parse usan licencia MIT, incluida en `public/`.

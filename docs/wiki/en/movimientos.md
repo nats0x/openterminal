@@ -1,6 +1,6 @@
-# Movements and log
+# Moves and history
 
-**Movements** has two tabs: the work in progress and the log.
+**Moves** has two tabs: the work in progress and the history.
 
 ## In progress
 
@@ -8,11 +8,11 @@ This is the list of orders being carried out, with their container, origin, dest
 
 In the installed application, the **TOS** tab shows the orders that come from your system. Click one to mark its destination or its origin on the layout.
 
-## Log
+## History
 
 Choose a period of up to 24 hours within the last week. There are buttons for the last hour, 8 hours and 24 hours.
 
-![The log, with its search box and the table of moves](../../../web/img/historico.jpg)
+![The log, with its search box and the table of moves](../../../web/img/historico-en.jpg)
 
 - Search by container, crane, block or ship.
 - Filter by discharge, load, yard, gate, rail or ship.

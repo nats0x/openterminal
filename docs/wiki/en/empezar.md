@@ -15,11 +15,11 @@ Your computer draws the 3D. If it stutters, turn on graphics acceleration in the
 | Option | What for |
 | --- | --- |
 | **Berthing** | See which ship berths, where and when. See [Berth plan](atraques.md) |
-| **Movements** | See the work in progress and search the last hours. See [Movements and log](movimientos.md) |
+| **Moves** | See the work in progress and search the last hours. See [Moves and history](movimientos.md) |
 | **Design** | Change the layout of the terminal. See [Designing the terminal](disenar.md) |
 | **Settings** | Camera, light and labels |
 
-The installed application adds **Connect TOS** and the **Ship list**. The demo does not have them.
+The installed application adds **Connect TOS** and the **Vessel list**. The demo does not have them.
 
 ## What is real and what is not
 

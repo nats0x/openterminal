@@ -27,10 +27,13 @@ const forms = patterns.map((p) => [
 ]);
 export function phrase(text) {
   if (lang === "es" || !text) return text;
+  // A whole sentence goes before the patterns: «Transporte a muelle» is not a transport.
+  const whole = t(text);
+  if (whole !== text) return whole;
   for (const [pattern, form] of forms) {
     const found = text.match(form)?.groups;
     if (found)
       return t(pattern, Object.fromEntries(Object.entries(found).map(([k, v]) => [k, t(v)])));
   }
-  return t(text);
+  return text;
 }

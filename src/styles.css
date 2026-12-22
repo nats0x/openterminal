@@ -1089,6 +1089,7 @@ aside .zoom button:not([data-icon="down"], td button) {
 }
 #inspector dd {
   margin: 0;
+  text-align: right;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
