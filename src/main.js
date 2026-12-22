@@ -544,10 +544,10 @@ function animate(now) {
   const dt = Math.min(0.2, (now - prev) / 1000);
   prev = now;
   prevFrame = true;
-  const real = serverTime(now),
-    t = tick(real, dt);
+  const time = serverTime(now),
+    t = tick(time, dt);
   updateLighting(t);
-  updateFeed(real, t);
+  updateFeed(time, t);
   log.frame();
   water.material.uniforms.t.value = t % 600;
   animateEntrance(t);
