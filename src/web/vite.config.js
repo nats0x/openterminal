@@ -3,6 +3,7 @@ import { defineConfig } from "vite";
 
 export default defineConfig({
   publicDir: false,
+  define: { __DEMO__: true },
   build: {
     target: "es2022",
     outDir: process.env.SITIO || "site",
@@ -10,9 +11,8 @@ export default defineConfig({
     chunkSizeWarningLimit: 900,
     lib: {
       entry: {
-        plano: "src/web/plano.js",
-        escena: "src/web/escena.js",
-        futuros: "src/web/futuros.js",
+        web: "src/web/web.js",
+        ...(process.env.ESCENA && { escena: "src/web/escena.js" }),
       },
       formats: ["es"],
       fileName: (_, name) => `${name}.js`,

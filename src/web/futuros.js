@@ -151,60 +151,31 @@ const hours = (m) => {
   return n < 60 ? `${n} min` : `${Math.floor(n / 60)} h ${String(n % 60).padStart(2, "0")} min`;
 };
 export function futuros(el, still = false) {
-  el.innerHTML = `<div class="cabeza"><h2>¿Y si metes 15 camiones más?</h2><p>El barco va con retraso, se avería una RTG y los camiones empiezan a hacer cola. Aquí tienes la misma avería con tres decisiones a la vez. Cambia los números y mira qué pasa antes de decidir.</p></div>
-<div class="mandos3"><div><label for="fDura">Avería <output></output></label><input id="fDura" type="range" min="0" max="360" step="30" value="240"></div><div><label for="fFlota">Camiones en marcha <output></output></label><input id="fFlota" type="range" min="16" max="48" value="30"></div><div><label for="fMas">Camiones de más <output></output></label><input id="fMas" type="range" min="1" max="30" value="15"></div></div>
-<div class="tres">${["Esperar al taller", "", "Repartir a otros bloques"].map((n) => `<figure><figcaption>${n}</figcaption><canvas role="img"></canvas><dl><div class="fin"><dt>El barco acaba</dt><dd></dd></div><div><dt>Parados en la avería</dt><dd></dd></div><div><dt>Movimientos por hora</dt><dd></dd></div></dl></figure>`).join("")}</div>
-<div class="tiempo"><button class="btn" type="button"></button><input id="fHora" type="range" step="1" aria-label="Momento de la avería"><output for="fHora"></output></div>
-<p class="supuestos">Simulación de colas simplificada, sin calibrar con una terminal real: 800 contenedores, 4 STS a 25 movimientos por hora, 8 RTG a 24 y 5 camiones de calle por hora en cada una. A partir del quinto camión, la cola ocupa el vial y frena a los demás.</p>`;
-  const $ = (s) => el.querySelector(s),
-    figures = [...el.querySelectorAll("figure")],
-    canvases = figures.map((f) => f.querySelector("canvas")),
-    clock = $("#fHora"),
-    button = $(".tiempo button");
-  let runs = [],
-    t = 0,
-    playing = !still,
+  const o = { repair: 240, trucks: 30 },
+    clean = run({ ...o, repair: 0 }).end,
+    cases = [
+      ["Esperar al taller", {}],
+      ["Meter 15 camiones más", { extra: 15 }],
+      ["Repartir a otros bloques", { spread: true }],
+    ].map(([name, choice]) => ({ name, result: run({ ...o, ...choice }) })),
+    last = 60 + o.repair;
+  el.innerHTML = cases
+    .map(({ name, result }) => {
+      const late = Math.round((result.end - clean) / 5) * 5;
+      return `<figure><canvas role="img" aria-label="Plano de la terminal durante la avería: ${name}"></canvas><figcaption><b>${name}</b><span>El barco acaba ${hours(late)} tarde</span><span class="parados"></span></figcaption></figure>`;
+    })
+    .join("");
+  const canvases = [...el.querySelectorAll("canvas")],
+    stuck = [...el.querySelectorAll(".parados")];
+  let t = still ? last - 10 : 45,
     visible = false,
     prev = 0;
   function show() {
-    clock.value = t;
-    const since = t - 60;
-    $(".tiempo output").textContent =
-      since < 0 ? `${hours(-since)} antes de la avería` : `${hours(since)} desde la avería`;
-    runs.forEach((r, i) => {
-      draw(canvases[i], r, t);
-      const s = status(r, t),
-        [, stuck, rate] = figures[i].querySelectorAll("dd");
-      stuck.textContent = `${s.stuck} ${s.stuck === 1 ? "camión" : "camiones"}`;
-      rate.textContent = s.rate;
+    cases.forEach(({ result }, i) => {
+      draw(canvases[i], result, t);
+      const n = status(result, t).stuck;
+      stuck[i].textContent = `${n} ${n === 1 ? "camión parado" : "camiones parados"} en la avería`;
     });
-  }
-  function compute() {
-    const [repair, trucks, extra] = ["#fDura", "#fFlota", "#fMas"].map((s) => Number($(s).value)),
-      o = { repair, trucks },
-      clean = run({ ...o, repair: 0 }).end;
-    runs = [run(o), run({ ...o, extra }), run({ ...o, spread: true })];
-    const [a, b, c] = el.querySelectorAll(".mandos3 output");
-    a.textContent = repair ? hours(repair) : "ninguna";
-    b.textContent = trucks;
-    c.textContent = extra;
-    figures[1].firstChild.textContent =
-      extra === 1 ? "Meter un camión más" : `Meter ${extra} camiones más`;
-    const ends = runs.map((r) => Math.round((r.end - clean) / 5) * 5),
-      best = Math.min(...ends);
-    figures.forEach((f, i) => {
-      const late = ends[i];
-      f.querySelector("dd").textContent =
-        Math.abs(late) < 5
-          ? "a su hora"
-          : `${hours(Math.abs(late))} ${late > 0 ? "tarde" : "antes"}`;
-      f.classList.toggle("mejor", repair > 0 && late === best);
-      canvases[i].setAttribute("aria-label", `Plano de la terminal: ${f.firstChild.textContent}`);
-    });
-    clock.min = 30;
-    clock.max = 60 + repair + 60;
-    t = Math.min(Math.max(t, 30), Number(clock.max));
-    show();
   }
   function size() {
     for (const c of canvases) {
@@ -213,42 +184,23 @@ export function futuros(el, still = false) {
     }
     show();
   }
-  const label = () => (button.textContent = playing ? "Pausa" : "Reproducir");
   function frame(now) {
-    if (!playing || !visible) return;
+    if (!visible) return;
     const dt = Math.min(100, now - prev);
     if (dt >= 30) {
       prev = now;
-      t += dt * 0.007;
-      if (t > Number(clock.max)) t = 30;
-      show();
+      t += dt * 0.012;
+      // Holds the end for a moment before starting again
+      if (t > last + 30) t = 45;
+      if (t <= last) show();
     }
     requestAnimationFrame(frame);
   }
-  const go = () => {
-    prev = performance.now();
-    requestAnimationFrame(frame);
-  };
-  button.onclick = () => {
-    playing = !playing;
-    label();
-    go();
-  };
-  clock.oninput = () => {
-    playing = false;
-    label();
-    t = Number(clock.value);
-    show();
-  };
-  for (const s of ["#fDura", "#fFlota", "#fMas"]) $(s).oninput = compute;
-  t = still ? 270 : 45;
-  compute();
   size();
-  label();
   addEventListener("resize", size);
+  if (still) return;
   new IntersectionObserver(([e]) => {
-    const was = visible;
+    if (e.isIntersecting && !visible) requestAnimationFrame(frame);
     visible = e.isIntersecting;
-    if (visible && !was) go();
   }).observe(el);
 }

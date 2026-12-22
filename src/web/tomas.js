@@ -11,7 +11,63 @@ const still =
     to: mix3(look, look2, soft(u)),
     fov,
   });
+// The journey of one container: from the ship to a truck, along the road and into the yard.
+const journey = [
+  // until, seconds of the terminal, camera
+  [
+    0.42,
+    [1746, 1794],
+    () =>
+      still(
+        [1746, 1794],
+        [11, 11],
+        [-46, 6.5, -12],
+        [-42, 7, -12.5],
+        [-73, 13, -4],
+        [-70, 6.5, -9],
+        56,
+      ),
+  ],
+  [
+    0.66,
+    [1802, 1827],
+    (e) => (t, u) => {
+      const { x, z } = e.lanes[2].load.position;
+      return {
+        t,
+        hour: 11,
+        eye: [x - 34 + 10 * u, 17, z - 20 + 6 * u],
+        to: [x + 4, 2, z + 1],
+        fov: 46,
+      };
+    },
+  ],
+  [
+    1,
+    [1846, 1892],
+    () =>
+      still(
+        [1846, 1892],
+        [11, 11],
+        [-66, 10, -41.5],
+        [-63, 11.5, -41],
+        [-33, 6, -47],
+        [-33, 7, -52],
+        52,
+      ),
+  ],
+];
 export const tomas = {
+  portada(e, u) {
+    const i = journey.findIndex(([end]) => u < end || end === 1),
+      from = i ? journey[i - 1][0] : 0,
+      [end, times, shot] = journey[i],
+      v = (u - from) / (end - from);
+    const t = mix(...times, v);
+    // The truck's place at that instant is known once the scene is there.
+    if (i === 1) e.frame({ t, hour: 11, eye: [0, 500, 1], to: [0, 0, 0], fov: 1 });
+    return i === 1 ? shot(e)(t, v) : shot(e)(e, v);
+  },
   llegada: still(
     [-92, -8],
     [7.1, 7.5],
