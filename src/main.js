@@ -41,6 +41,7 @@ import { history } from "./ui/history.js";
 import { integrate } from "./ui/integration.js";
 import { railPanel } from "./ui/railpanel.js";
 import { tag, tags } from "./ui/tags.js";
+import { checkUpdate } from "./ui/update.js";
 
 let inspected = null,
   flight = null,
@@ -768,3 +769,4 @@ integrate((job) => {
   const factor = Math.max(1, (distance + 20) / 72) * Math.max(1, 0.85 / cam.aspect);
   glide(center, V(28, 85, 62).multiplyScalar(factor));
 });
+checkUpdate();
