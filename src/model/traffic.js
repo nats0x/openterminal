@@ -361,7 +361,7 @@ function* craneLoops(G, c, double) {
     d = G.aisles.findLast((x) => x <= enter + back - 36);
   // Metres to change between the quay lane and the road
   const glideOut = double ? Math.min(34, a - leave - 12) : 24,
-    glideIn = double ? Math.min(34, enter - d + G.off - 4) : 24;
+    glideIn = double ? 34 : 24;
   const [i, j] = b.heading > 0 ? [b.col, b.col + 1] : [b.col + 1, b.col];
   const h = [b.heading, 0],
     off = G.off;
@@ -378,13 +378,22 @@ function* craneLoops(G, c, double) {
     })),
     { x: d, z: apronZ, h: E, off },
   ];
+  const bends = corners(legs),
+    last = bends.at(-1);
+  // Without room for that, a double turns from the aisle straight into the quay lane.
+  const direct = double && enter - last[0] < 90;
+  if (direct) last[1] = quayLane;
   const points = [
     [c.x + 0.01, quayLane],
     [leave, quayLane, 14],
     [leave + glideOut, lane, 14],
-    ...corners(legs),
-    [enter - glideIn, lane, 14],
-    [enter, quayLane, 14],
+    ...bends,
+    ...(direct
+      ? []
+      : [
+          [enter - glideIn, lane, 14],
+          [enter, quayLane, 14],
+        ]),
     [c.x, quayLane],
   ];
   // A double pulls forward one trailer under the crane, and again under the RTG, where it
