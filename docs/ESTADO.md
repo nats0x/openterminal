@@ -6,10 +6,10 @@ A 22 de diciembre de 2026. La web pública está en https://openterminal.eu.
 
 | Rama | Contenido |
 | --- | --- |
-| `main` | El código actual, con el movimiento nuevo de las RTG. Todavía no está publicado |
-| `proxima` | Lo anterior más los cambios de la lista siguiente. Tampoco está publicado |
+| `main` | La versión 1.1.0, publicada el 22 de diciembre de 2026 (etiqueta `v1.1.0`) |
+| `proxima` | Lo anterior más la carpeta vigilada del TOS, las plantillas por TOS y el límite de 20.000 órdenes. Sin publicar |
 
-## Qué añade `proxima`
+## Qué trajo la 1.1.0
 
 - Farolas en los viales.
 - Buques basados en clases reales, con naviera en el casco y plano de carga propio.
