@@ -1,9 +1,8 @@
 // The terminal without the viewer's panels, for the website. The page decides the instant,
 // the hour of the day and the camera, and asks for one frame at a time.
-import { shipAt, shipOf } from "../model/calls.js";
-import { laneUnit } from "../model/history.ts";
+import { currentCall, shipAt, timesOf } from "../model/calls.js";
 import { railCrane, trains } from "../model/rail.ts";
-import { clocks, cycleSeconds, jobAt, jobOrder, stsAt } from "../model/sim.js";
+import { clocks, stsAt } from "../model/sim.js";
 
 // Some scene modules write to elements of the viewer's page.
 function stubs() {
@@ -50,8 +49,8 @@ export async function escena(plan) {
   ctrl.enabled = false;
   r.domElement.remove();
 
-  // A whole number of rounds of ships, so every visit shows the same calls.
-  const start = port.period * 3 * 400;
+  // A moment of the week with the three ships of the initial plan at work.
+  const start = 1766379600;
   function frame({ t, hour, eye, to, fov = 39 }) {
     const at = start + t;
     hourField.value = String((((hour % 24) + 24) % 24).toFixed(3));
@@ -85,41 +84,18 @@ export async function escena(plan) {
     r.setPixelRatio(ratio);
     r.setSize(width, height);
   }
-  // What a quay crane is doing: the same figures as the card of the viewer.
+  // Hook of a quay crane.
   function crane(i, t) {
     const l = lanes[i],
-      at = start + t,
-      clock = clocks(at, l, l.loading).sts,
-      m = stsAt(clock, l.loading, l.calls),
-      cycle = Math.floor(clock / cycleSeconds),
-      job = jobAt(cycle, l.loading, l.calls),
-      before = stsAt(clock - 0.05, l.loading, l.calls);
-    const machine = {
-      crane: l.id,
-      locked: m.locked,
-      hoist: Math.round((m.hook - before.hook) * 1200),
-      trolley: Math.round((m.crane - before.crane) * 1200),
-      x: l.x,
-      y: m.hook,
-      z: m.crane,
-    };
-    if (!job) return machine;
-    const load = l.cargo.get(cycle),
-      phase = load?.userData.phase ?? 0,
-      call = Math.floor((cycle - l.calls.first) / l.calls.every),
-      ship = shipOf(port.berths[l.berth], call),
-      order = jobOrder({ n: laneUnit(cycle, l.index), phase, loading: l.loading }, l.id, {
-        ...l.crane,
-        ship,
-      });
-    return {
-      ...machine,
-      ...order,
-      bay: l.crane.bay,
-      row: ["04", "02", "00"][job.row],
-      tier: 80 + job.tier * 2,
-      tonnes: job.tonnes,
-    };
+      m = stsAt(clocks(start + t, l).sts, l.calls);
+    return { x: l.x, y: m.hook, z: m.crane };
+  }
+  // Next time that a ship makes fast at a berth.
+  function arrival(i) {
+    const berth = port.berths[i];
+    let call = currentCall(port, berth, start);
+    while (timesOf(berth, call).etb < start) call++;
+    return timesOf(berth, call).etb - start;
   }
   // Pixels of a point of the scene on the last frame, or null when it is behind the camera.
   const point = V(0, 0, 0);
@@ -132,6 +108,7 @@ export async function escena(plan) {
     frame,
     size,
     crane,
+    arrival,
     project,
     software,
     G,

@@ -12,14 +12,17 @@ const still =
     fov,
   });
 // The journey of one container: from the ship to a truck, along the road and into the yard.
+// The third crane takes it from the ship at this instant and in this cycle.
+const lift = 262.5,
+  cycle = 11775866;
 const journey = [
   // until, seconds of the terminal, camera
   [
     0.42,
-    [1746, 1794],
+    [lift + 26, lift + 74],
     () =>
       still(
-        [1746, 1794],
+        [lift + 26, lift + 74],
         [11, 11],
         [-46, 6.5, -12],
         [-42, 7, -12.5],
@@ -30,9 +33,9 @@ const journey = [
   ],
   [
     0.66,
-    [1802, 1827],
+    [lift + 82, lift + 107],
     (e) => (t, u) => {
-      const { x, z } = e.lanes[2].load.position;
+      const { x, z } = e.lanes[2].cargo.get(cycle).position;
       return {
         t,
         hour: 11,
@@ -44,10 +47,10 @@ const journey = [
   ],
   [
     1,
-    [1846, 1892],
+    [lift + 126, lift + 182],
     () =>
       still(
-        [1846, 1892],
+        [lift + 126, lift + 182],
         [11, 11],
         [-66, 10, -41.5],
         [-63, 11.5, -41],
@@ -68,27 +71,17 @@ export const tomas = {
     if (i === 1) e.frame({ t, hour: 11, eye: [0, 500, 1], to: [0, 0, 0], fov: 1 });
     return i === 1 ? shot(e)(t, v) : shot(e)(e, v);
   },
-  llegada: still(
-    [-92, -8],
-    [7.1, 7.5],
-    [40, 15, 128],
-    [26, 17, 118],
-    [-140, 16, 40],
-    [-140, 18, 22],
-    42,
-  ),
-  muelle: still(
-    [1410, 1470],
-    [10, 10.3],
-    [-122, 13, -21],
-    [-116, 15, -24],
-    [-68, 13, 2],
-    [-68, 14, 2],
-    48,
-  ),
+  // A ship comes in with its tugs.
+  llegada: (e, u) => ({
+    t: e.arrival(0) + mix(-140, -50, u),
+    hour: 9.5,
+    eye: [40, 62, 250],
+    to: [mix(-200, -175, u), 0, 40],
+    fov: 40,
+  }),
   // From the driver's cabin, which travels with the trolley and looks down at the spreader.
   cabina(e, u) {
-    const t = mix(1407, 1467, u),
+    const t = lift + mix(-13, 47, u),
       c = e.crane(2, t);
     return {
       t,
@@ -98,24 +91,13 @@ export const tomas = {
       fov: 62,
     };
   },
-  patio(e, u) {
-    const s = e.stations.find((x) => x.id === "B04") || e.stations[0],
-      { x, lane, dir } = s.block;
-    return {
-      t: mix(330, 400, u),
-      hour: 15.5,
-      eye: [x + mix(30, 25, u), 21, lane - dir * mix(24, 21, u)],
-      to: [x - 4, 5, lane + dir * 7],
-      fov: 46,
-    };
-  },
   puerta: still(
-    [300, 350],
+    [405, 455],
     [17.4, 17.9],
-    [-30, 17, -462],
-    [-24, 16, -455],
-    [4, 5, -372],
-    [4, 5, -372],
+    [-34, 13, -440],
+    [-30, 13, -437],
+    [6, 4, -372],
+    [6, 4, -372],
     44,
   ),
   tren(e, u) {
@@ -130,14 +112,4 @@ export const tomas = {
     };
   },
   noche: still([240, 320], [23, 23], [210, 74, 215], [170, 70, 228], [6, 4, -80], [0, 4, -80]),
-  dia(e, u) {
-    const a = Math.sin(u * Math.PI * 2) * 0.12;
-    return {
-      t: mix(200, 500, u),
-      hour: 5 + 24 * u,
-      eye: [300 * Math.sin(0.72 + a), 88, 300 * Math.cos(0.72 + a) - 40],
-      to: [-10, 6, -70],
-      fov: 36,
-    };
-  },
 };
