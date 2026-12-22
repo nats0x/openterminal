@@ -1,12 +1,14 @@
 # Moving around the terminal
 
-You move the camera with the mouse or your fingers, and it goes by itself to whatever you click.
+You move the camera with the mouse, the keyboard or your fingers, and it goes by itself to whatever you click.
 
 | What you want to do | With a mouse | On a touch screen |
 | --- | --- | --- |
 | Turn | Drag | Drag with one finger |
 | Pan | Drag with the right button | Drag with two fingers |
 | Zoom | Wheel | Pinch |
+
+On the keyboard, **W**, **A**, **S** and **D** take you forward, left, back and right. The farther the camera is, the faster they go. If you were following something, you stop following it.
 
 The buttons at the bottom right zoom in and out, go back to the general view and switch to full screen.
 

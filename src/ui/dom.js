@@ -48,5 +48,7 @@ function notice(s) {
 const text = (el, v) => {
   if (el.textContent !== v) el.textContent = v;
 };
+// A key pressed in a field is text.
+const typing = (e) => /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName);
 
-export { $, all, notice, text, timer };
+export { $, all, notice, text, timer, typing };

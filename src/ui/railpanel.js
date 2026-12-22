@@ -4,7 +4,7 @@ import { drive, driveStatus, startDrive, toggleLock } from "../model/drive.ts";
 import { railCrane, trains } from "../model/rail.ts";
 import { code } from "../model/sim.js";
 import { railway } from "../scene/rail.js";
-import { $, all, notice, text } from "./dom.js";
+import { $, all, notice, text, typing } from "./dom.js";
 
 const keys = {
   ArrowLeft: ["x", -1],
@@ -23,7 +23,6 @@ export function railPanel(onChange) {
   const { site } = railway,
     held = new Map(),
     panel = { state: null, frame };
-  const typing = (e) => /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName);
   function mode(manual) {
     panel.state = manual ? startDrive(site) : null;
     held.clear();

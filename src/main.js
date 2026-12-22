@@ -38,11 +38,12 @@ import { animateHarbour } from "./scene/surroundings.js";
 import { targetAt } from "./scene/targets.js";
 import { updateTugs } from "./scene/tugs.js";
 import { animateEntrance, trucks } from "./scene/vehicles.js";
+import { walk } from "./scene/walk.js";
 import { updateWake, water } from "./scene/water.js";
 import { berthing } from "./ui/berthing.js";
 import { board } from "./ui/board.js";
 import { clock, tick } from "./ui/clock.js";
-import { $, all, notice, text } from "./ui/dom.js";
+import { $, all, notice, text, typing } from "./ui/dom.js";
 import { editor } from "./ui/editor.js";
 import { dropTracks, loadTracks, serverTime, updateFeed } from "./ui/feed.js";
 import { finder } from "./ui/finder.js";
@@ -321,6 +322,13 @@ $("#full").onclick = () =>
         .catch(() => notice(t("Pantalla completa no disponible")));
 $("#expand").onclick = () => $("#card").classList.toggle("fold");
 $("#follow").onclick = () => (focus?.kind === "box" ? release() : followBox());
+const steps = walk(cam, ctrl, {
+  ignored: (e) => typing(e) || !$("#editor").hidden,
+  leave() {
+    if (focus) release();
+    flight = null;
+  },
+});
 // Turning or zooming keeps the camera on the container. It only cancels a flight.
 ctrl.addEventListener("start", () => {
   if (flight && focus) camera.set(true, spot, focus.over);
@@ -855,6 +863,7 @@ function animate(now) {
       text($("#focusDetail"), focus.detail());
     } else release();
   }
+  steps(dt);
   moveCamera(now);
   ctrl.update();
   if (!flight) camera.avoid(dt);

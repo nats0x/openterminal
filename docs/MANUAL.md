@@ -23,7 +23,7 @@ El plano se guarda en el navegador. **Guardar archivo** crea un JSON para llevar
 
 ## Moverse por la terminal
 
-Pulsa una STS, una RTG, un barco, un camión, el tren o la puerta: la cámara va hasta allí y lo sigue. **Salir** o la tecla Escape vuelven a la vista general. Al pulsar un contenedor sale su ficha, y si está en movimiento la cámara también lo sigue. En **Ajustes** están las vistas desde arriba y desde el agua, la luz y las etiquetas.
+Pulsa una STS, una RTG, un barco, un camión, el tren o la puerta: la cámara va hasta allí y lo sigue. **Salir** o la tecla Escape vuelven a la vista general. Al pulsar un contenedor sale su ficha, y si está en movimiento la cámara también lo sigue. Con **W**, **A**, **S** y **D** te desplazas por la terminal. En **Ajustes** están las vistas desde arriba y desde el agua, la luz y las etiquetas.
 
 ## Berthing
 
