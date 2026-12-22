@@ -1,3 +1,4 @@
+import { crossovers, roundPoint } from "../model/rail.ts";
 import { colors } from "../model/sim.js";
 
 // The 2D plan, drawn like a nautical chart: blue water, buff land and magenta
@@ -73,6 +74,16 @@ export function drawPlan(g, G, { px = 1, selected = {}, land = 60, dimensions = 
         g.arc(curve.x, curve.z, radius[k], Math.PI / 2, dir < 0 ? Math.PI : 0, dir > 0);
         g.lineTo(lineX[k], top);
         g.stroke();
+        // Run-around route: only its crossovers, unless it has a track of its own
+        const [near, far] = crossovers(G.rail, k);
+        for (const [from, to] of G.rail.spur ? [[near[0], far[1]]] : [near, far]) {
+          g.beginPath();
+          for (let q = from; q <= to; q += 2) {
+            const { x, z: at } = roundPoint(G.rail, k, q);
+            if (at >= top) g.lineTo(x, at);
+          }
+          g.stroke();
+        }
       }
     }
     g.setLineDash([]);

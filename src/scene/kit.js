@@ -90,13 +90,17 @@ function paint(w, h, fn) {
 }
 const hex = (c) => `#${c.toString(16).padStart(6, "0")}`;
 function sign(text, x, y, z, w, h, bg = dark, fg = white, angle = 0, p) {
-  const m = paint(512, 96, (ctx, W, H) => {
+  // The canvas keeps the proportions of the board, so the lettering is never stretched.
+  const m = paint(Math.round((96 * w) / h), 96, (ctx, W, H) => {
     ctx.fillStyle = hex(bg);
     ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = hex(fg);
     ctx.font = "bold 66px Arial";
+    const size = Math.min(66, (66 * W * 0.92) / ctx.measureText(text).width);
+    ctx.font = `bold ${size}px Arial`;
     ctx.textAlign = "center";
-    ctx.fillText(text, 256, 72, 476);
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, W / 2, H / 2 + size * 0.05);
   });
   const o = box(x, y, z, w, h, 0.04, m, p);
   o.rotation.y = angle;
