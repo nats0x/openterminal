@@ -71,79 +71,78 @@
       <section>
         <div class="titulo">
           <h2>¿Y si metes 15 camiones más?</h2>
-          <p>Una grúa de patio se avería cuatro horas y empiezan las colas. Esta es la misma avería con tres decisiones distintas, antes de tomar ninguna.</p>
+          <p>Una grúa de patio averiada cuatro horas, con tres decisiones distintas.</p>
         </div>
         <div class="tres" id="futuros"></div>
-        <p class="nota">Simulación de colas simplificada, sin calibrar con una terminal real: 800 contenedores, 30 camiones, 4 STS a 25 movimientos por hora, 8 RTG a 24 y 5 camiones de calle por hora en cada una.</p>
+        <p class="nota">Cálculo simplificado: 800 contenedores, 30 camiones, 4 STS y 8 RTG.</p>
       </section>
       <section class="muestras">
         <figure class="ancha">
           <img class="media captura" src="img/berthing.jpg" alt="El plan de atraques: cada barco en su tramo de muelle, con sus horas y sus grúas" width="1440" height="810" loading="lazy" />
-          <figcaption><b>¿Qué barco viene después?</b><span>El plan de atraques de los próximos días. Pulsas un barco y ves su maniobra en 3D.</span></figcaption>
+          <figcaption><b>Plan de atraques</b></figcaption>
         </figure>
         <figure>
           <video class="media" src="video/llegada.mp4" poster="video/llegada.jpg" aria-label="Un barco entra en el puerto con dos remolcadores" muted loop playsinline preload="none"></video>
-          <figcaption><b>La llegada</b><span>Entra cargado, con sus remolcadores, y atraca en su sitio.</span></figcaption>
+          <figcaption><b>Llegada de un barco</b></figcaption>
         </figure>
         <figure>
           <video class="media" src="video/puerta.mp4" poster="video/puerta.jpg" aria-label="Camiones entrando y saliendo por la puerta de la terminal" muted loop playsinline preload="none"></video>
-          <figcaption><b>La puerta</b><span>Los camiones de calle, desde que entran hasta que salen.</span></figcaption>
+          <figcaption><b>Puerta</b></figcaption>
         </figure>
         <figure class="ancha">
           <img class="media captura" src="img/muelle.jpg" alt="La cámara sigue a una grúa de muelle y la ficha enseña el contenedor que mueve" width="1440" height="810" loading="lazy" />
-          <figcaption><b>Pulsas una grúa y la sigues</b><span>También un barco, un camión o el tren. De cada contenedor ves bahía, fila, nivel y peso.</span></figcaption>
+          <figcaption><b>Pulsa una grúa, un barco o un camión y síguelo</b></figcaption>
         </figure>
         <figure>
           <video class="media" src="video/tren.mp4" poster="video/tren.jpg" aria-label="La grúa del tren cargando un contenedor en un vagón" muted loop playsinline preload="none"></video>
-          <figcaption><b>El tren</b><span>Cada vagón y su grúa, junto al resto de la terminal.</span></figcaption>
+          <figcaption><b>Tren</b></figcaption>
         </figure>
         <figure>
           <video class="media" src="video/noche.mp4" poster="video/noche.jpg" aria-label="La terminal de noche, con los barcos atracados" muted loop playsinline preload="none"></video>
-          <figcaption><b>El turno de noche</b><span>La pantalla se oscurece con la terminal.</span></figcaption>
+          <figcaption><b>Turno de noche</b></figcaption>
         </figure>
         <figure class="ancha">
           <img class="media captura" src="img/historico.jpg" alt="El histórico de movimientos con su buscador y la tabla de resultados" width="1440" height="810" loading="lazy" />
-          <figcaption><b>¿Qué pasó a las dos y veinte?</b><span>Buscas el contenedor en las últimas 24 horas y vuelves a ver la maniobra.</span></figcaption>
+          <figcaption><b>Histórico de 24 horas</b></figcaption>
         </figure>
       </section>
       <section>
         <div class="titulo">
           <h2>Se conecta con tu TOS</h2>
-          <p>Lee los ficheros que ya exporta: COPRAR, COARRI, CODECO, BAPLIE, CSV o JSON. Solo lee, nunca escribe en él.</p>
+          <p>Lee COPRAR, COARRI, CODECO, BAPLIE, CSV y JSON. No escribe en él.</p>
         </div>
         <ul class="logos">
           <li><img src="tos/kaleris.svg" alt="Kaleris" width="196" height="44" style="height: 44px" />Navis N4</li>
           <li><img src="tos/cyberlogitec.svg" alt="CyberLogitec" width="200" height="30" style="height: 30px" />OPUS Terminal</li>
           <li><img src="tos/tsb.png" alt="Total Soft Bank" width="200" height="29" style="height: 29px" />CATOS</li>
         </ul>
-        <p class="nota">También con otros que exporten esos ficheros. Probado con ficheros de ejemplo; la primera conexión con cada TOS real se ajusta contigo.</p>
+        <p class="nota">Probado con ficheros de ejemplo, todavía no con un TOS real.</p>
       </section>
       <section class="dos">
-        <h2>Lo que suelen preguntar</h2>
+        <h2>Preguntas</h2>
         <dl class="preguntas">
-          <div><dt>¿Qué es OpenTerminal?</dt><dd>Un simulador 3D de terminales de contenedores. Enseña el muelle, el patio, la puerta y el tren trabajando a la vez, y guarda cada movimiento para volver a verlo.</dd></div>
-          <div><dt>¿Sustituye al TOS?</dt><dd>No. El TOS sigue mandando. OpenTerminal lee sus ficheros y enseña en 3D dónde está cada orden.</dd></div>
-          <div><dt>¿Mueve las grúas de verdad?</dt><dd>No. No se conecta a ninguna máquina. El movimiento que ves es simulado, también con tu TOS conectado.</dd></div>
-          <div><dt>¿Qué necesito para probarla?</dt><dd>Un ordenador con un navegador actual. La demo se abre sin registro y con datos inventados.</dd></div>
+          <div><dt>¿Sustituye al TOS?</dt><dd>No. Lee sus ficheros y enseña en 3D dónde está cada orden.</dd></div>
+          <div><dt>¿Mueve las grúas de verdad?</dt><dd>No. El movimiento es simulado, también con tu TOS conectado.</dd></div>
+          <div><dt>¿Qué necesito para probarla?</dt><dd>Un navegador. Los datos de la demo son inventados.</dd></div>
         </dl>
       </section>
       <section class="dos" id="contacto">
         <div>
           <h2>Ponla en marcha en tu terminal</h2>
-          <p>Cuéntanos cómo es tu terminal y qué TOS usas, y te decimos qué hace falta para montarla.</p>
+          <p>Dinos qué terminal es y qué TOS usa.</p>
           <a class="boton" href="mailto:hello@openterminal.eu?subject=OpenTerminal%20en%20mi%20terminal">hello@openterminal.eu</a>
         </div>
         <dl>
-          <div><dt>Tu plano</dt><dd>Pones en un plano 2D las medidas del muelle, los bloques, la puerta y las vías, y se levanta en 3D.</dd></div>
-          <div><dt>Tu TOS</dt><dd>Deja sus ficheros en una carpeta y tus órdenes aparecen localizadas en el plano.</dd></div>
-          <div><dt>Tus barcos</dt><dd>Su posición real por AIS, junto a la hora prevista de cada escala.</dd></div>
-          <div><dt>Tu red</dt><dd>Se instala en un equipo de la terminal y tus datos se quedan en ella.</dd></div>
+          <div><dt>Tu plano</dt><dd>Dibujas muelle, calles, bloques, puerta y vías, y sale en 3D.</dd></div>
+          <div><dt>Tu TOS</dt><dd>Deja sus ficheros en una carpeta y las órdenes salen en el plano.</dd></div>
+          <div><dt>Tus barcos</dt><dd>Posición real por AIS y hora prevista.</dd></div>
+          <div><dt>Tu red</dt><dd>Se instala en la terminal. Los datos no salen de ella.</dd></div>
         </dl>
       </section>
     </main>
     <footer>
-      <p>Sin cookies ni analítica. Los nombres y logotipos de navieras y programas TOS son de sus dueños. No participan en este proyecto ni lo avalan.</p>
-      <p>El movimiento de grúas y camiones es simulado. OpenTerminal es una herramienta de consulta: no sirve para autorizar izados ni para controlar máquinas.</p>
+      <p>OpenTerminal, de <a href="https://github.com/nats0x">nats0x</a>. Herramienta de consulta: no controla máquinas ni autoriza izados.</p>
+      <p>Los logotipos son de sus dueños, que no participan en este proyecto. Sin cookies.</p>
     </footer>
     <script type="module" src="web.js"></script>
   </body>

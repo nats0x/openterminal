@@ -7,8 +7,7 @@
 
 # OpenTerminal
 
-**Simulador 3D de terminales de contenedores, en el navegador y con tus medidas.**<br>
-Barcos, grúas STS y RTG, camiones, puerta y tren trabajando a la vez.
+**Simulador 3D de terminales de contenedores en el navegador**
 
 [Web](https://openterminal.eu) · [Abrir la demo](https://demo.openterminal.eu/) · [Manual](docs/MANUAL.md) · [Conectar un TOS](docs/MANUAL.md#conectar-un-tos)
 
@@ -18,14 +17,14 @@ Barcos, grúas STS y RTG, camiones, puerta y tren trabajando a la vez.
 
 ## Para qué sirve
 
-- **Ver la operación entera.** Muelle, patio, puerta y tren en la misma pantalla.
-- **Repasar un movimiento.** Buscas el contenedor y vuelves a ver la maniobra en 3D.
-- **Localizar las órdenes de tu TOS.** Lee sus ficheros EDIFACT, CSV o JSON y las enseña en el plano. Solo lee.
-- **Probar un reparto.** Cambias muelles, bloques, grúas o vías y ves cómo queda.
+- Ver muelle, patio, puerta y tren en la misma pantalla.
+- Buscar un contenedor y repetir su movimiento en 3D.
+- Situar en el plano las órdenes de tu TOS, desde EDIFACT, CSV o JSON. Solo lee.
+- Dibujar otra distribución de la terminal y verla en 3D.
 
-Es una herramienta de consulta para gente de operaciones y planificación. No sustituye al TOS ni controla máquinas.
+No sustituye al TOS ni controla máquinas. La interfaz está en español e inglés.
 
-> **In English:** OpenTerminal is a browser-based 3D simulator of a container terminal: vessels, STS and RTG cranes, trucks, gate and rail. It draws your own yard layout and reads COPRAR, COARRI, CODECO, BAPLIE, CSV and JSON files from a terminal operating system (TOS). Built with Three.js. The interface is in Spanish.
+> **In English:** OpenTerminal is a browser-based 3D simulator of a container terminal: vessels, STS and yard cranes, trucks, gate and rail. You draw your own layout, and it reads COPRAR, COARRI, CODECO, BAPLIE, CSV and JSON files from a terminal operating system (TOS). The interface is available in English and Spanish.
 
 ## Dibuja tu terminal
 
@@ -35,26 +34,24 @@ Escribe el largo del muelle, las filas, los buques y las vías. Las calles, las 
 
 ## Mírala trabajar
 
-Los buques atracan con su carga y zarpan cuando terminan. Las grúas de muelle, las de patio, los camiones y el tren se coordinan sin chocar.
-
 <img src="docs/img/gruas.webp" width="800" alt="Las grúas de muelle descargan un buque sobre camiones">
 
 <table>
 <tr>
-<td width="50%"><img src="docs/img/tren.webp" alt="La locomotora se suelta, rodea los vagones y se engancha por el otro extremo"><br><b>Tren.</b> La locomotora rodea los vagones para salir en cabeza. La grúa puedes llevarla tú.</td>
-<td width="50%"><img src="docs/img/noche.webp" alt="La terminal pasa del atardecer a la noche y se encienden las farolas"><br><b>Día y noche.</b> La luz sigue la hora de Madrid o la que elijas.</td>
+<td width="50%"><img src="docs/img/tren.webp" alt="La locomotora se suelta, rodea los vagones y se engancha por el otro extremo"><br><b>Tren.</b> La grúa puede ir sola o la llevas tú.</td>
+<td width="50%"><img src="docs/img/noche.webp" alt="La terminal pasa del atardecer a la noche y se encienden las farolas"><br><b>Día y noche</b></td>
 </tr>
 <tr>
-<td><img src="docs/img/historico.jpg" alt="Panel del histórico con la lista de movimientos"><br><b>Histórico.</b> Busca un movimiento de las últimas 24 horas y vuelve a verlo en 3D.</td>
-<td><img src="docs/img/tos.jpg" alt="Panel para conectar un TOS"><br><b>Tu TOS.</b> Lee COPRAR, COARRI, CODECO, BAPLIE, CSV y JSON.</td>
+<td><img src="docs/img/historico.jpg" alt="Panel del histórico con la lista de movimientos"><br><b>Histórico</b> de 24 horas</td>
+<td><img src="docs/img/tos.jpg" alt="Panel para conectar un TOS"><br><b>Conectar un TOS</b></td>
 </tr>
 </table>
 
-En la demo, los buques, las escalas y los movimientos son inventados. Las órdenes de un TOS se ven en la lista y en el mapa, y todavía no mueven las grúas.
+En la demo todo es inventado. Las órdenes de un TOS se ven en la lista y en el mapa, y todavía no mueven las grúas.
 
 ## Empezar
 
-**Para probarlo**, abre la [demo](https://demo.openterminal.eu/) en un navegador actual. No pide registro.
+**Para probarlo**, abre la [demo](https://demo.openterminal.eu/).
 
 **Para montarlo en una terminal**, sigue [server/INSTALAR.md](server/INSTALAR.md) y el apartado [Conectar un TOS](docs/MANUAL.md#conectar-un-tos) del manual.
 
@@ -89,10 +86,10 @@ npm run dev
 
 Lo que está hecho y lo que falta se apunta en [docs/ESTADO.md](docs/ESTADO.md).
 
-## Límites y créditos
+## Licencia y créditos
 
-La referencia de 24 movimientos por hora y grúa se acerca a los 23,5 del [CPPI 2023](https://documents1.worldbank.org/curated/en/099060324114539683/pdf/P17583313892300871be641a5ea7b90e0e6.pdf#page=31). Las velocidades de las STS siguen la gama [Liebherr Post Panamax](https://www.liebherr.com/en-ie/maritime-cranes/products/port-equipment/ship-to-shore-container-cranes-5336498). No se calculan estabilidad, trincaje, mercancías peligrosas ni esfuerzos. No sirve para autorizar izados.
+Puedes usar, modificar y distribuir OpenTerminal, también en una empresa, siempre que nombres al autor: **[nats0x](https://github.com/nats0x)**. El texto completo está en [LICENSE](LICENSE).
 
-Los buques, las escalas y las órdenes son ficticios. Los logotipos de navieras pertenecen a sus dueños y no se incluye licencia de marca. Los trazados proceden de Wikimedia Commons: [Hapag-Lloyd](https://commons.wikimedia.org/wiki/File:Hapag-Lloyd.svg), [OOCL](https://commons.wikimedia.org/wiki/File:Logo_OOCL.svg), [Maersk](https://commons.wikimedia.org/wiki/File:Maersk_Group_Logo.svg), [COSCO SHIPPING](https://commons.wikimedia.org/wiki/File:COSCO_Shipping_Logo.svg) y [CMA CGM](https://commons.wikimedia.org/wiki/File:CMA_CGM_logo.svg), este último redibujado.
+Los logotipos de navieras pertenecen a sus dueños y no se incluye licencia de marca. Los trazados proceden de Wikimedia Commons: [Hapag-Lloyd](https://commons.wikimedia.org/wiki/File:Hapag-Lloyd.svg), [OOCL](https://commons.wikimedia.org/wiki/File:Logo_OOCL.svg), [Maersk](https://commons.wikimedia.org/wiki/File:Maersk_Group_Logo.svg), [COSCO SHIPPING](https://commons.wikimedia.org/wiki/File:COSCO_Shipping_Logo.svg) y [CMA CGM](https://commons.wikimedia.org/wiki/File:CMA_CGM_logo.svg), este último redibujado.
 
-Licencia Apache 2.0. Three.js y Papa Parse usan licencia MIT, incluida en `public/`.
+Three.js y Papa Parse usan licencia MIT, incluida en `public/`.

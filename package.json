@@ -22,8 +22,8 @@
     "tos",
     "edifact"
   ],
-  "author": "",
-  "license": "Apache-2.0",
+  "author": "nats0x (https://github.com/nats0x)",
+  "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "dependencies": {
     "papaparse": "^5.7.2",

@@ -8,7 +8,7 @@
       type="image/svg+xml"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23f05222'/%3E%3Cg transform='translate(9.6 9.6) scale(0.7)'%3E%3Cpath fill='%23ffffff' d='M8 6H56a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4H51V54a4 4 0 0 1-4 4H42a4 4 0 0 1-4-4V19H8a4 4 0 0 1-4-4V10A4 4 0 0 1 8 6z'/%3E%3Cpath fill='%23101b23' fill-rule='evenodd' d='M10 27H26a6 6 0 0 1 6 6V52a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6V33a6 6 0 0 1 6-6zM15 36.5a1.5 1.5 0 0 0-1.5 1.5V47a1.5 1.5 0 0 0 1.5 1.5h6A1.5 1.5 0 0 0 22.5 47V38a1.5 1.5 0 0 0-1.5-1.5z'/%3E%3C/g%3E%3C/svg%3E"
     />
-    <title>Demo de OpenTerminal, simulador 3D de una terminal de contenedores</title>
+    <title>OpenTerminal, simulador 3D de terminales de contenedores</title>
     <meta
       name="description"
       content="Prueba OpenTerminal en el navegador: diseña el muelle, los bloques y la puerta de una terminal de contenedores y mira cómo trabajan grúas, camiones y tren en 3D."
@@ -25,16 +25,15 @@
       ><b
         id="rate"
         class="optional"
-        title="Ciclo de 150 segundos · 24 movimientos por hora por STS con buque"
       ></b>
       <div class="fill"></div>
       <span id="clock" title="Hora de Madrid"></span>
             <button id="menuButton" data-icon="menu" aria-controls="menu" aria-expanded="false">Menú</button>
       <div id="menu">
-        <button data-panel="berthing" data-icon="berth" title="Qué barco atraca, dónde y cuándo">Berthing<small>Qué barco atraca, dónde y cuándo</small></button>
-        <button data-panel="jobs" data-icon="list" title="Trabajos en curso e histórico">Movimientos<small>Trabajos en curso e histórico</small></button>
-        <button data-panel="editor" data-icon="edit" title="Cambiar muelle, bloques, grúas y camiones">Diseñar<small>Cambiar muelle, bloques, grúas y camiones</small></button>
-        <button data-app data-panel="tos" data-icon="plug" title="Abrir un archivo de tu TOS">Conectar TOS<small>Abrir un archivo de tu TOS</small></button>
+        <button data-panel="berthing" data-icon="berth" title="Qué barco atraca, dónde y cuándo">Berthing<small>Plan de atraques</small></button>
+        <button data-panel="jobs" data-icon="list" title="Trabajos en curso e histórico">Movimientos<small>En curso e histórico</small></button>
+        <button data-panel="editor" data-icon="edit" title="Plano de la terminal">Diseñar<small>Plano de la terminal</small></button>
+        <button data-app data-panel="tos" data-icon="plug" title="Abrir un archivo de tu TOS">Conectar TOS<small>Abrir un archivo</small></button>
         <button data-panel="layers" data-icon="settings" title="Luz, cámara y etiquetas">Ajustes<small>Luz, cámara y etiquetas</small></button>
       </div>
     </header>
@@ -140,8 +139,7 @@
       <div id="fleetRows"></div>
       <p id="fleetEmpty" hidden>No hay barcos esperados.</p>
       <p id="fleetNote">
-        «Por posición» es una estimación en línea recta y a la velocidad
-        actual. No sirve para navegar.
+        «Por posición» es una estimación en línea recta. No sirve para navegar.
       </p>
     </aside>
     <aside id="tos" data-app hidden>
@@ -151,8 +149,7 @@
       </div>
       <p>
         Abre un mensaje EDIFACT (COPRAR, COARRI, CODECO o BAPLIE), un CSV o un
-        JSON con hasta 20.000 órdenes. El archivo se procesa en este equipo,
-        no se envía a ningún sitio y se olvida al recargar.
+        JSON. El archivo no sale de este equipo.
       </p>
       <div class="tabs">
         <button class="primary" id="demo">Probar ejemplo</button
@@ -173,11 +170,8 @@
       <details>
         <summary>Conexión automática</summary>
         <p id="apiStatus">
-          El conector local carga por su cuenta los archivos que tu TOS deje
-          en una carpeta, y también los recibe en POST /api/jobs con su token.
-          Exporta el mapeo si tus columnas son distintas. La guía está en
-          docs/TOS.md, y tos.sql trae la consulta para obtener el muelle, su
-          longitud, la eslora y los dos bolardos por escala.
+          El conector lee los archivos que tu TOS deje en una carpeta. La guía
+          está en docs/TOS.md.
         </p>
       </details>
     </aside>
@@ -241,7 +235,6 @@
           <tbody id="logRows"></tbody>
         </table>
       </div>
-      <p>Pulsa un movimiento para verlo en 3D. Los movimientos del visor son simulados.</p>
     </aside>
     <aside id="jobs" hidden>
       <div class="row">
@@ -278,12 +271,7 @@
           <tbody id="importRows" hidden></tbody>
         </table>
       </div>
-      <p id="simInfo">
-        Selecciona una fila para seguir el contenedor en 3D. Ciclo STS de 150 s
-        · 24 mov/h por STS con buque · <b class="totalRate"></b> mov/h de media en conjunto. Cada
-        RTG atiende un camión de la calle cada 150 o 300 s. Cada STS alterna una descarga y una carga
-        mientras el buque está en el muelle.
-      </p>
+      <p id="simInfo"><b class="totalRate"></b> movimientos por hora entre todas las STS.</p>
     </aside>
     <aside id="layers" hidden>
       <div class="row">
@@ -305,14 +293,7 @@
           <option value="23">Noche</option>
         </select></label
       >
-      <small>Ritmo de trabajo</small>
-      <p>
-        24 mov/h por STS con buque · <b class="totalRate"></b> mov/h de media en conjunto. Límites
-        simulados de la STS en m/min · 60 con carga, 150 en vacío y 180 para el
-        carro.
-      </p>
-      <br />
-      <small>Capas de la terminal</small
+      <small>Mostrar</small
       ><label
         ><input id="names" type="checkbox" /> Identificadores de
         equipos</label
@@ -324,12 +305,7 @@
         externas</label
       >
       <p id="feed"></p>
-      <p>
-        Pulsa una grúa, un barco, un camión, el tren o la puerta para
-        seguirlos. Pulsa un contenedor para ver su ficha. Arrastra para girar,
-        desplaza con dos dedos o con el botón derecho y usa la rueda para
-        acercarte.
-      </p>
+      <p id="credit">OpenTerminal, de <a href="https://github.com/nats0x" target="_blank" rel="noreferrer">nats0x</a></p>
     </aside>
     <aside id="editor" hidden>
       <div class="row">
