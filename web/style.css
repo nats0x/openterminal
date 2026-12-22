@@ -252,6 +252,9 @@ dt {
   gap: 32px 48px;
   padding-inline: clamp(4px, 1vw, 16px);
 }
+.preguntas div {
+  grid-template-columns: 1fr;
+}
 .dos p {
   margin: 20px 0 28px;
 }

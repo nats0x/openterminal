@@ -3,14 +3,49 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>OpenTerminal, tu terminal de contenedores en 3D</title>
-    <meta name="description" content="Barcos, grúas, camiones y tren de una terminal de contenedores en 3D. Mira cada movimiento y prueba una decisión antes de tomarla." />
+    <title>OpenTerminal: simulador 3D de terminales de contenedores</title>
+    <meta name="description" content="Mira tu terminal en 3D: barcos, grúas STS y RTG, camiones y tren. Busca un movimiento, compara decisiones y conéctala con tu TOS. Demo en el navegador." />
     <link rel="canonical" href="https://openterminal.eu/" />
     <link rel="icon" href="favicon.ico" sizes="32x32" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="es_ES" />
+    <meta property="og:site_name" content="OpenTerminal" />
+    <meta property="og:url" content="https://openterminal.eu/" />
     <meta property="og:title" content="OpenTerminal, tu terminal de contenedores en 3D" />
-    <meta property="og:image" content="https://openterminal.eu/video/portada.jpg" />
+    <meta property="og:description" content="Barcos, grúas, camiones y tren, movimiento a movimiento. Prueba una decisión antes de tomarla." />
+    <meta property="og:image" content="https://openterminal.eu/compartir.jpg" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta property="og:image:alt" content="Grúas de muelle descargando un portacontenedores, con el logotipo de OpenTerminal" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://openterminal.eu/#web",
+            "name": "OpenTerminal",
+            "url": "https://openterminal.eu/",
+            "inLanguage": "es"
+          },
+          {
+            "@type": "WebApplication",
+            "@id": "https://openterminal.eu/#app",
+            "name": "OpenTerminal",
+            "url": "https://demo.openterminal.eu/",
+            "description": "Simulador 3D de terminales de contenedores: barcos, grúas STS y RTG, camiones, tren e histórico de movimientos.",
+            "applicationCategory": "BusinessApplication",
+            "operatingSystem": "Navegador con WebGL 2",
+            "inLanguage": "es",
+            "image": "https://openterminal.eu/compartir.jpg",
+            "isPartOf": { "@id": "https://openterminal.eu/#web" }
+          }
+        ]
+      }
+    </script>
     <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="style.css" />
   </head>
@@ -29,7 +64,7 @@
       <div class="portada">
         <video class="media" src="video/portada.mp4" poster="video/portada.jpg" aria-label="Una grúa de muelle baja un contenedor a un camión, que lo lleva al patio, donde otra grúa lo apila" muted loop playsinline preload="none"></video>
         <div>
-          <h1>Tu terminal en 3D, en marcha</h1>
+          <h1>Tu terminal de contenedores en 3D</h1>
           <a class="boton" href="https://demo.openterminal.eu/">Abrir la demo</a>
         </div>
       </div>
@@ -73,11 +108,20 @@
           <p>Lee los ficheros que ya exporta: COPRAR, COARRI, CODECO, BAPLIE, CSV o JSON. Solo lee, nunca escribe en él.</p>
         </div>
         <ul class="logos">
-          <li><img src="tos/kaleris.svg" alt="Kaleris" style="height: 44px" />Navis N4</li>
-          <li><img src="tos/cyberlogitec.svg" alt="CyberLogitec" style="height: 30px" />OPUS Terminal</li>
-          <li><img src="tos/tsb.png" alt="Total Soft Bank" style="height: 29px" />CATOS</li>
+          <li><img src="tos/kaleris.svg" alt="Kaleris" width="196" height="44" style="height: 44px" />Navis N4</li>
+          <li><img src="tos/cyberlogitec.svg" alt="CyberLogitec" width="200" height="30" style="height: 30px" />OPUS Terminal</li>
+          <li><img src="tos/tsb.png" alt="Total Soft Bank" width="200" height="29" style="height: 29px" />CATOS</li>
         </ul>
         <p class="nota">También con otros que exporten esos ficheros. Probado con ficheros de ejemplo; la primera conexión con cada TOS real se ajusta contigo.</p>
+      </section>
+      <section class="dos">
+        <h2>Lo que suelen preguntar</h2>
+        <dl class="preguntas">
+          <div><dt>¿Qué es OpenTerminal?</dt><dd>Un simulador 3D de terminales de contenedores. Enseña el muelle, el patio, la puerta y el tren trabajando a la vez, y guarda cada movimiento para volver a verlo.</dd></div>
+          <div><dt>¿Sustituye al TOS?</dt><dd>No. El TOS sigue mandando. OpenTerminal lee sus ficheros y enseña en 3D dónde está cada orden.</dd></div>
+          <div><dt>¿Mueve las grúas de verdad?</dt><dd>No. No se conecta a ninguna máquina. El movimiento que ves es simulado, también con tu TOS conectado.</dd></div>
+          <div><dt>¿Qué necesito para probarla?</dt><dd>Un ordenador con un navegador actual. La demo se abre sin registro y con datos inventados.</dd></div>
+        </dl>
       </section>
       <section class="dos" id="contacto">
         <div>
