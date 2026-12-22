@@ -56,12 +56,8 @@ strong {
   font-weight: 500;
 }
 .logo {
-  background: #123752;
-  color: white;
-  border-radius: 10px;
-  padding: 5px;
-  width: 37px;
-  height: 37px;
+  width: 38px;
+  height: 38px;
   margin-right: -7px;
 }
 b {
