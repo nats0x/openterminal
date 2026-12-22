@@ -1,0 +1,139 @@
+// Every text of the interface has its English version. This file runs in English: the
+// language is chosen when the module loads, from the address of the page.
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import test from "node:test";
+import en from "../src/i18n/en.js";
+import plan from "../src/i18n/en-plan.js";
+
+// These are being rewritten and are not checked yet. Empty the list to check them too.
+const pending = [
+  '<aside id="editor"',
+  "ui/editor.js",
+  "ui/drawplan.js",
+  "model/layout.js",
+  "model/traffic.js",
+  "model/rail.ts",
+  "model/lighting.ts",
+  "scene/ground.js",
+  "scene/blocks.js",
+  "scene/access.js",
+  "scene/plan.js",
+  "scene/rtg.js",
+  "scene/yard.js",
+];
+
+globalThis.location = { search: "?lang=en" };
+const { t } = await import("../src/i18n/index.js"),
+  { patterns, phrase } = await import("../src/i18n/phrase.js"),
+  { berthFields } = await import("../src/model/adapter.js"),
+  { match } = await import("../src/model/ais.js"),
+  { groups } = await import("../src/model/arrivals.js"),
+  { portCalls } = await import("../src/model/calls.js"),
+  { readEdifact } = await import("../src/model/edifact.js"),
+  { kinds, movements, toCsv } = await import("../src/model/history.ts"),
+  { preset, terminal } = await import("../src/model/layout.js"),
+  { railCrane, trainPeriod } = await import("../src/model/rail.ts"),
+  { readCalls } = await import("../src/model/schedule.js"),
+  { jobOrder, yardAt } = await import("../src/model/sim.js"),
+  { dispatch } = await import("../src/model/traffic.js");
+
+const words = { ...en, ...plan },
+  root = new URL("../", import.meta.url),
+  read = (path) => readFileSync(new URL(path, root), "utf8"),
+  files = readdirSync(new URL("src/", root), { recursive: true }).filter(
+    (f) => /\.[jt]s$/.test(f) && !/^(i18n|web)\//.test(f),
+  ),
+  quoted = '"(?:[^"\\\\\\n]|\\\\.)*"';
+const found = (text, form) => [...text.matchAll(new RegExp(form, "g"))].map((m) => m[1]);
+const calls = files
+  .filter((f) => !pending.includes(f))
+  .flatMap((f) => found(read(`src/${f}`), `\\b(?:t|phrase)\\(\\s*(${quoted})`).map(JSON.parse));
+
+// Names that are the same in every language.
+const names = ["open", "terminal", "nats0x"];
+let html = read("index.html").replace(/<(script|style)\b[\s\S]*?<\/\1>|<!--[\s\S]*?-->/g, "");
+if (pending.includes('<aside id="editor"'))
+  html = html.replace(/<aside id="editor"[\s\S]*?<\/aside>/, "");
+const statics = [
+  ...found(html, ">([^<>]+)(?=<)"),
+  ...found(html, '\\s(?:title|aria-label|placeholder)="([^"]+)"'),
+  ...found(html, '<meta\\s+name="description"\\s+content="([^"]+)"'),
+]
+  .map((s) => s.replace(/\s+/g, " ").trim())
+  .filter((s) => /\p{L}/u.test(s) && !names.includes(s));
+
+const G = terminal(preset()),
+  port = portCalls(G, dispatch(G));
+// Words that are data in Spanish and go through phrase() or t() when they are shown.
+const data = [
+  ...patterns,
+  ...groups,
+  ...kinds,
+  ...Object.values(berthFields),
+  ...found(read("src/model/arrivals.js"), `\\brow\\([^"\\n]*(${quoted})`).map(JSON.parse),
+  ...found(read("src/model/arrivals.js"), `\\brow\\([^"\\n]*${quoted} : (${quoted})`).map(
+    JSON.parse,
+  ),
+  ...[true, false].flatMap((loading) =>
+    Array.from({ length: 15 }, (_, phase) => {
+      const o = jobOrder({ n: 1, phase, loading }, "01", G.cranes[0]);
+      return [o.type, o.status, o.stage];
+    }).flat(),
+  ),
+  ...Array.from({ length: 200 }, (_, s) => yardAt(s, 200).stage),
+  ...(G.rail
+    ? Array.from({ length: trainPeriod(G.rail) }, (_, s) => railCrane(G.rail, s).stage)
+    : []),
+  ...readdirSync(new URL("examples/", root))
+    .filter((f) => f.endsWith(".edi"))
+    .flatMap((f) => readEdifact(read(`examples/${f}`)).rows.flatMap((r) => [r.type, r.status])),
+].filter(Boolean);
+
+test("Cada texto de la interfaz tiene su versión en inglés", () => {
+  const missing = [...new Set([...calls, ...statics, ...data])].filter(
+    (s) => !Object.hasOwn(words, s),
+  );
+  assert.deepEqual(missing, []);
+});
+test("No sobran traducciones", () => {
+  const used = new Set([
+    ...statics,
+    ...[...files.map((f) => `src/${f}`), "server/ais.js"].flatMap((f) =>
+      found(read(f), `(${quoted})`).map((s) => s.slice(1, -1)),
+    ),
+    ...patterns,
+  ]);
+  assert.deepEqual(
+    Object.keys(en).filter((s) => !used.has(s)),
+    [],
+  );
+});
+test("Los huecos de cada texto son los mismos en los dos idiomas", () => {
+  const holes = (s) => (s.match(/\{\w+\}/g) ?? []).sort();
+  for (const [es, english] of Object.entries(words)) assert.deepEqual(holes(english), holes(es));
+});
+test("El histórico sale en inglés y conserva sus claves", () => {
+  const from = 1_790_000_000,
+    log = movements(G, port.traffic, from, from + 6 * 3600, port);
+  assert.ok(log.length > 100);
+  assert.ok(log.every((e) => kinds.includes(e.kind)));
+  const spanish = /[áéíóúñ]|\b(Muelle|Bolardos|Carril|Mar|Ciudad|bloque|nivel|tren)\b/i;
+  for (const e of log) assert.doesNotMatch(`${e.text} ${e.from} ${e.to} ${e.equipment}`, spanish);
+  assert.match(toCsv(log), /^\ufeffDate;Type;/);
+  assert.doesNotMatch(toCsv(log), spanish);
+});
+test("Las frases del conector se traducen al mostrarlas", () => {
+  const ship = { mmsi: 1, imo: 9811000, name: "EVER GIVEN" };
+  const twins = match({ name: "Ever Given" }, [ship, { ...ship, mmsi: 2 }]).doubt;
+  assert.equal(phrase(twins), "2 vessels have the name of this call.");
+  const other = match({ imo: 9811012, name: "Ever Given" }, [ship]).doubt;
+  assert.equal(phrase(other), "EVER GIVEN matches by name, but not by IMO number.");
+  const row = { vessel: "Uno", imo: "9811001", eta: "", etd: "" };
+  const [{ note }] = readCalls({ rows: [row] }, { vessel: "vessel", imo: "imo" });
+  assert.equal(phrase(note), "IMO number 9811001 in the list is not valid.");
+  assert.equal(phrase("Muelle 1"), "Quay 1");
+  assert.equal(phrase("A03-008-03-04"), "A03-008-03-04");
+  assert.equal(phrase(""), "");
+  assert.equal(t("Muelle 1"), "Muelle 1");
+});

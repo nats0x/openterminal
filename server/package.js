@@ -12,7 +12,16 @@ execFileSync("tar", [
   "--group=0",
   "--mode=u=rwX,go=rX",
   `--transform=s,^,${name}/,`,
-  ...["dist", "server", "src/model", "examples", "docs/LINUX.md", "docs/TOS.md", "docs/BARCOS.md"],
+  ...[
+    "dist",
+    "server",
+    "src/model",
+    "src/i18n",
+    "examples",
+    "docs/LINUX.md",
+    "docs/TOS.md",
+    "docs/BARCOS.md",
+  ],
   ...["docs/MANUAL.md", "package.json", "LICENSE", "node_modules/papaparse"],
 ]);
 const sum = createHash("sha256")

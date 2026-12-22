@@ -1,6 +1,9 @@
+import { t } from "../i18n/index.js";
+
 // Reader for the EDIFACT messages that terminals exchange with shipping lines, as described
 // in the public SMDG manuals. Each container becomes a row with the fields of the adapter.
 export const isEdifact = (text) => /^(UNA|UNB\+|UNH\+)/.test(text);
+const and = ` ${t("y")} `;
 // Releases checked against their manual. Any other one is refused.
 const releases = {
   COPRAR: ["95B", "00B"],
@@ -40,7 +43,7 @@ function split(text) {
     } else add(c);
   }
   if (segment.length > 1 || segment[0].join("").trim())
-    throw Error("Archivo EDIFACT incompleto: falta el final del último segmento.");
+    throw Error(t("Archivo EDIFACT incompleto: falta el final del último segmento."));
   return segments;
 }
 function messages(segments) {
@@ -54,11 +57,17 @@ function messages(segments) {
     open?.push(s);
     if (s[0] !== "UNT" || !open) continue;
     if (Number(s[1]?.[0]) !== open.length)
-      throw Error(`El mensaje dice tener ${s[1]?.[0]} segmentos y tiene ${open.length}.`);
+      throw Error(
+        t("El mensaje dice tener {n} segmentos y tiene {found}.", {
+          n: s[1]?.[0],
+          found: open.length,
+        }),
+      );
     out.push(open);
     open = null;
   }
-  if (open || !out.length) throw Error("Archivo EDIFACT incompleto: falta un mensaje o su final.");
+  if (open || !out.length)
+    throw Error(t("Archivo EDIFACT incompleto: falta un mensaje o su final."));
   return out;
 }
 const find = (list, tag, ...codes) =>
@@ -83,7 +92,8 @@ function units(body, plan) {
       cell = [s];
       unit = null;
     } else if (s[0] === "EQD") {
-      if (cell.length > 200 || out.length >= 20000) throw Error("Celda o plano demasiado grande.");
+      if (cell.length > 200 || out.length >= 20000)
+        throw Error(t("Celda o plano demasiado grande."));
       unit = [...cell, s];
       out.push(unit);
     } else if (unit) unit.push(s);
@@ -94,13 +104,19 @@ function units(body, plan) {
 function readMessage(message) {
   const [type, version, release] = message[0][2] ?? [],
     format = `${type} ${version}.${release}`;
-  if (!Object.hasOwn(releases, type)) throw Error(`No se lee el mensaje EDIFACT ${type}.`);
+  if (!Object.hasOwn(releases, type))
+    throw Error(t("No se lee el mensaje EDIFACT {type}.", { type }));
   if (version !== "D" || !releases[type].includes(release))
-    throw Error(`No se lee ${format}. Versiones admitidas: D.${releases[type].join(" y D.")}.`);
+    throw Error(
+      t("No se lee {format}. Versiones admitidas: {list}.", {
+        format,
+        list: releases[type].map((r) => `D.${r}`).join(and),
+      }),
+    );
   const plan = type === "BAPLIE",
     bgm = find(message, "BGM"),
     move = plan ? "A bordo" : moves[type][code(bgm, 1)];
-  if (!move) throw Error(`No se lee ${type} con el código ${code(bgm, 1)}.`);
+  if (!move) throw Error(t("No se lee {type} con el código {code}.", { type, code: code(bgm, 1) }));
   const start = message.findIndex((s) =>
       plan ? s[0] === "LOC" && s[1]?.[0] === "147" : s[0] === "EQD",
     ),
@@ -170,10 +186,10 @@ export function readEdifact(text) {
       rows.delete(row.id);
       rows.set(row.id, row);
     }
-  if (!rows.size) throw Error("El archivo EDIFACT no trae ningún contenedor con su matrícula.");
+  if (!rows.size) throw Error(t("El archivo EDIFACT no trae ningún contenedor con su matrícula."));
   return {
     rows: [...rows.values()],
-    format: [...new Set(read.map((m) => m.format))].join(" y "),
+    format: [...new Set(read.map((m) => m.format))].join(and),
     skipped: read.reduce((n, m) => n + m.skipped, 0),
     calls: read.map((m) => m.call).filter((c) => c?.imo || c?.callsign),
   };
