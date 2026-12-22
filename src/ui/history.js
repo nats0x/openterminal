@@ -139,17 +139,20 @@ export function history({ onReplay, onLive }) {
       }
     }
   }
-  function replay(at) {
-    const t = Math.min(range[1] - 1, Math.max(range[0], at));
+  // With a title, the window belongs to the berth plan and has no log.
+  function replay(at, window = range, title = "") {
+    const t = Math.min(window[1] - 1, Math.max(window[0], at));
     Object.assign(clock, { time: t, live: false, scale: Number($("#speed").value) || 1 });
-    clock.window = [...range];
+    clock.window = [...window];
+    text($("#replayTitle"), title || "Histórico");
+    $("#replayChart").hidden = Boolean(title);
     $("#replay").hidden = false;
     document.body.classList.add("replaying");
-    $("#replayAt").min = range[0];
-    $("#replayAt").max = range[1];
+    $("#replayAt").min = window[0];
+    $("#replayAt").max = window[1];
     text($("#replayPlay"), "Pausa");
-    draw($("#replayChart"), 22);
-    onReplay(range);
+    if (!title) draw($("#replayChart"), 22);
+    onReplay(window, Boolean(title));
   }
   function live() {
     Object.assign(clock, { live: true, scale: 1, window: null });
@@ -188,6 +191,8 @@ export function history({ onReplay, onLive }) {
   };
   $("#replayLive").onclick = live;
   return {
+    replay,
+    live,
     open() {
       const now = Date.now() / 1000;
       if (range[1]) show();

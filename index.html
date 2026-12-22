@@ -32,6 +32,7 @@
             <button id="menuButton" data-icon="menu" aria-controls="menu" aria-expanded="false">Menú</button>
       <div id="menu">
         <button data-app data-panel="fleet" data-icon="ship" title="Llegadas, salidas y posición de cada barco">Barcos</button>
+        <button data-panel="berthing" data-icon="berth" title="Plan de atraques de los próximos días">Berthing</button>
         <button data-panel="editor" data-icon="edit" title="Cambiar las medidas y el reparto de la terminal">Diseñar</button>
         <button data-app data-panel="tos" data-icon="plug" title="Abrir un archivo de tu TOS">Conectar TOS</button>
         <button data-panel="jobs" data-icon="list" title="Trabajos en curso y archivo importado">Órdenes</button>
@@ -129,7 +130,7 @@
     </section>
     <section id="replay" hidden>
       <div class="row">
-        <b>Histórico</b><span class="mono" id="replayTime"></span>
+        <b id="replayTitle">Histórico</b><span class="mono" id="replayTime"></span>
         <button id="replayPlay">Pausa</button
         ><button id="replayLive" class="primary">Volver al directo</button>
       </div>
@@ -202,6 +203,33 @@
           longitud, la eslora y los dos bolardos por escala.
         </p>
       </details>
+    </aside>
+    <aside id="berthing" hidden>
+      <div class="row">
+        <h2>Berthing</h2>
+        <div class="tabs">
+          <button data-days="3" aria-pressed="true">3 días</button
+          ><button data-days="7" aria-pressed="false">7 días</button>
+        </div>
+        <button data-close aria-label="Cerrar plan de atraques">Cerrar ×</button>
+      </div>
+      <p id="berthNote"></p>
+      <div id="berthScroll" tabindex="0" role="region" aria-label="Plan de atraques">
+        <div id="berthGrid"></div>
+      </div>
+      <div id="berthLoose" hidden>
+        <b>Sin sitio asignado</b>
+        <ul></ul>
+      </div>
+      <div id="berthCall" hidden>
+        <div class="row"><h3 id="berthName"></h3><span id="berthState"></span></div>
+        <dl id="berthData"></dl>
+        <div class="tabs" id="berthJump">
+          <button id="berthIn" class="primary">Ver la llegada en 3D</button
+          ><button id="berthWork">Ver trabajando</button
+          ><button id="berthOut">Ver la salida</button>
+        </div>
+      </div>
     </aside>
     <aside id="history" hidden>
       <div class="row">

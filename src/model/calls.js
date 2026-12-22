@@ -231,3 +231,44 @@ export function tugsAt(port, berth, t) {
     return { x, z: tugHome + (touch - tugHome) * close, angle: 0, close };
   });
 }
+
+// PROVISIONAL: la sustituye la rama escalas-reales. No publicar así.
+export function callsBetween(port, from, to) {
+  const week = 604800,
+    H = 3600,
+    out = [];
+  port.berths.forEach((b, i) => {
+    const plan = [
+      [0, 14],
+      [20, 11.5],
+      [36.5, 19],
+      [60, 13],
+      [79, 22],
+      [106, 15.5],
+      [130, 17],
+      [152, 12],
+    ].map(([a, d]) => [a * H + i * 7.5 * H, d * H]);
+    for (let w = Math.floor(from / week) - 1; w <= Math.ceil(to / week); w++)
+      plan.forEach(([a, d], k) => {
+        const etb = w * week + a,
+          etd = etb + d,
+          call = w * plan.length + k;
+        if (etd < from || etb > to) return;
+        const cr = port.traffic.cranes.map((l, n) => (l?.berth === i ? n + 1 : 0)).filter(Boolean),
+          m = Math.round(d / 150);
+        out.push({
+          id: `${i}/${call}`,
+          berth: i,
+          call,
+          ship: shipOf(b, call),
+          visit: visit(b, call),
+          eta: etb - 200,
+          etb,
+          etd,
+          moves: { in: m * Math.ceil(cr.length / 2), out: m * Math.floor(cr.length / 2) },
+          cranes: cr,
+        });
+      });
+  });
+  return out.sort((a, b) => a.etb - b.etb);
+}

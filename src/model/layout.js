@@ -342,6 +342,8 @@ export const apronZ = -26,
 const mainQuay = { x: 0, z: 0, angle: 0 };
 // Ship and cranes of Muelle 2. They follow from the length of the quay, the links of its road
 // with the yard, where the trucks turn, and the blocks left over. A short quay has none.
+// Bollards of the side quay, every 20 m from its left end.
+export const sideBollard = (i) => ({ id: `B${String(i + 1).padStart(2, "0")}`, x: 5 + 20 * i });
 function sideBerth(plan, side, spare) {
   const { links } = side,
     from = links[0] + 58, // as craneMargin, on both sides
@@ -353,10 +355,9 @@ function sideBerth(plan, side, spare) {
   const x = (from + to) / 2,
     stern = Math.max(x - length / 2 + 1, x + last * 12.8 + 38 - length),
     bow = stern + length,
-    bollard = (i) => ({ id: `B${String(i + 1).padStart(2, "0")}`, x: 5 + 20 * i }),
     at = [
-      bollard(Math.max(0, Math.floor((stern - 15) / 20))),
-      bollard(Math.min(Math.floor((side.length - 5.6) / 20), Math.ceil((bow + 5) / 20))),
+      sideBollard(Math.max(0, Math.floor((stern - 15) / 20))),
+      sideBollard(Math.min(Math.floor((side.length - 5.6) / 20), Math.ceil((bow + 5) / 20))),
     ],
     taken = [...plan.ships, ...plan.blocks].map((s) => s.name.trim().toUpperCase()),
     line = 1,

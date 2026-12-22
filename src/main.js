@@ -35,6 +35,7 @@ import { animateHarbour } from "./scene/surroundings.js";
 import { updateTugs } from "./scene/tugs.js";
 import { animateEntrance, trucks } from "./scene/vehicles.js";
 import { updateWake, water } from "./scene/water.js";
+import { berthing } from "./ui/berthing.js";
 import { board } from "./ui/board.js";
 import { clock, tick } from "./ui/clock.js";
 import { $, all, notice, text } from "./ui/dom.js";
@@ -78,7 +79,7 @@ function moveCamera(now) {
   } else if (!camera.track(chosen)) glide(chosen, cam.position.clone().sub(ctrl.target));
 }
 // The list of ships stays next to the scene, when both fit.
-const beside = () => innerWidth > 1180,
+const beside = () => innerWidth >= 1280,
   docked = () => (beside() && !$("#fleet").hidden ? $("#fleet").offsetWidth + 16 : 0);
 // The scene keeps its centre in the part that the list leaves free.
 const dock = () =>
@@ -227,6 +228,7 @@ for (const button of all("[data-panel]"))
     markMenu();
     if (open && panel.id === "editor") refreshEditor();
     if (open && panel.id === "history") log.open();
+    if (open && panel.id === "berthing") berths.open();
   };
 function closePanels(keep) {
   all("aside").forEach((e) => (e.hidden ||= !(keep && e.id === "fleet" && beside())));
@@ -507,11 +509,32 @@ $("#speed").onchange = (e) => {
 // Another shared plan pasted in the address opens at once.
 addEventListener("hashchange", () => location.reload());
 const log = history({
-  onReplay(range) {
+  onReplay(range, planned) {
     closePanels();
-    loadTracks(range);
+    if (planned) dropTracks();
+    else loadTracks(range);
   },
   onLive: dropTracks,
+});
+// From the berth plan to the scene, at the arrival, the work or the departure of a ship.
+const berths = berthing((call, moment) => {
+  const now = Date.now() / 1000,
+    { ship, etb, etd } = call,
+    { frame } = ship;
+  endPlan();
+  setView(0);
+  if (moment === "work" && etb < now && now < etd) {
+    if (clock.window) log.live();
+    closePanels();
+  } else {
+    const at = { in: etb - 150, work: (etb + etd) / 2, out: etd - 20 }[moment];
+    log.replay(at, [at - 400, at + 900], `Previsto · ${call.visit}`);
+  }
+  $("#card").classList.add("fold");
+  const p = place(frame, (ship.stern + ship.bow) / 2, 45),
+    away = place(frame, (ship.stern + ship.bow) / 2 + 58, 45 + ship.length * 1.25 + 60),
+    offset = V(away.x - p.x, 120, away.z - p.z);
+  glide(V(p.x, 10, p.z), offset.multiplyScalar(Math.max(1, 1.35 / cam.aspect)));
 });
 for (const e of all(".totalRate"))
   text(e, Math.round((lanes.length * mph * batchSize) / port.every));
@@ -549,6 +572,7 @@ function animate(now) {
   updateLighting(t);
   updateFeed(time, t);
   log.frame();
+  berths.frame();
   water.material.uniforms.t.value = t % 600;
   animateEntrance(t);
   rail.frame(t, dt);
