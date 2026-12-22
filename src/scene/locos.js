@@ -1,9 +1,10 @@
+import { renfeMark } from "./brands.js";
 import { atlas, decal, prism, region, sidePanels, word, wrapFront } from "./cabs.js";
 import { bake, box, cylinder, dark, steel, yellow } from "./kit.js";
 
 // Two broad-gauge diesel locomotives of Renfe Mercancías, 22 m long and with a cab at
 // each end: the 333.3 series and the 335 series, a Vossloh Euro 4000.
-const purple = "#7b1a5b",
+const purple = "#830065",
   pale = "#e9ecee",
   grey = "#8d989f",
   black = "#161d22",
@@ -25,7 +26,7 @@ const models = [
       g.fillStyle = pale;
       g.fillRect(-11, floor, 22, 3);
       g.fillStyle = purple;
-      g.fillRect(-11, floor, 22, 0.85);
+      g.fillRect(-11, floor, 22, 0.5);
       for (const d of [-1, 1])
         shape(
           g,
@@ -37,10 +38,9 @@ const models = [
           ],
           purple,
         );
-      grilles(g, [-5.6, -4.2, -2.8, 2.6, 4, 5.4], 1.15, 2.55, 3.75);
-      word(g, "renfe", 0, 2.8, 0.95, 3.4, purple);
-      word(g, "Mercancías", 0, 1.68, 0.42, 3, "#ffffff");
-      word(g, "333.3", 7, 1.68, 0.36, 1.6, "#ffffff");
+      grilles(g, [-5.6, -4.2, 4.2, 5.6], 1.15, 2.45, 3.75);
+      renfeMark(g, 0, 2.89, 6.3);
+      word(g, "333.3", 7, 1.5, 0.36, 1.6, "#ffffff");
     },
     front(g, h) {
       g.fillStyle = purple;
@@ -85,8 +85,7 @@ const models = [
       g.fillStyle = grey;
       g.fillRect(-11, floor, 22, 0.28);
       grilles(g, [-7, -5.9, 5.9, 7], 0.9, 2.2, 3.8);
-      word(g, "renfe", 0, 3.05, 1.05, 3.8, purple);
-      word(g, "Mercancías", 0, 2.05, 0.45, 3.2, purple);
+      renfeMark(g, 0, 2.9, 6.8);
       word(g, "335", 7.3, 1.75, 0.36, 1.2, "#ffffff");
     },
     front(g, h) {
@@ -97,8 +96,8 @@ const models = [
         [
           [0, 0.3],
           [2.9, 0.3],
-          [2.9, 1.15],
-          [0, 1.15],
+          [2.9, 1.45],
+          [0, 1.45],
         ],
         purple,
       );
@@ -202,8 +201,8 @@ export function engines(wheels) {
           g.fillStyle = "#d8362b";
           g.fillRect(x + 0.03, 0.47, 0.17, 0.2);
         }
-        word(g, "renfe", 1.45, 0.92, 0.32, 1.2, "#ffffff");
-        word(g, number, 1.45, 0.52, 0.2, 0.8, "#ffffff");
+        renfeMark(g, 1.45, 1.07, 2.1, "#ffffff");
+        word(g, number, 1.45, 0.47, 0.24, 0.9, "#ffffff");
       });
     });
     const [near, far] = sidePanels(-10.5, 10.5, floor, roof, half + 0.02);

@@ -18,6 +18,7 @@ function updateLighting(t) {
   priorHour = hour;
   const { day, altitude, angle, warmth } = daylight(hour);
   skyLight.day.value = day;
+  document.body.classList.toggle("dark", day < 0.35);
   skyLight.warmth.value = warmth;
   sunDirection.set(-180 * Math.cos(angle), Math.max(28, altitude * 170), 78).normalize();
   skyLight.sunlight.value.set(-180 * Math.cos(angle), altitude * 170, 78).normalize();

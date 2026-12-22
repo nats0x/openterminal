@@ -45,7 +45,11 @@ export function drawPlan(g, G, { px = 1, selected = {}, land = 60, dimensions = 
   rect(-G.half, fence, plan.quay, -fence, ink.yard);
   if (G.side) {
     rect(G.half, -G.side.length, 45, G.side.length, ink.yard);
-    rect(G.half + 10, -G.side.length + 18, 13, G.side.length - 38, ink.road);
+    // Its road, from the apron to the last link with the yard
+    const near = G.roadsZ[0] + G.R / 2;
+    rect(G.half + 10.5, -G.side.length + 24, 13, G.side.length - 24 + near, ink.road);
+    for (const z of G.roadsZ)
+      if (-z < G.side.length - 12) rect(G.half - 5, z - G.R / 2, 16, G.R, ink.road);
   }
   // Roads
   const x0 = G.aisles[0] - G.R / 2,

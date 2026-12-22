@@ -17,7 +17,9 @@ function untag(o) {
   o.el.remove();
   tags.splice(tags.indexOf(o), 1);
 }
-if (!real)
-  for (const ship of berths) for (const b of [ship.from, ship.to]) tag(b.id, b.x, 3, -0.75, "rtg");
+// Bollards of each berth, named only in the quay view.
+const bollards = (real ? [] : berths).flatMap((ship) =>
+  [ship.from, ship.to].map((b) => tag(b.id, b.x, 3, -0.75)),
+);
 
-export { tag, tags, untag };
+export { bollards, tag, tags, untag };

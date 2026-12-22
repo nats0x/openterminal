@@ -76,7 +76,8 @@ function received(now) {
 const listed = () => Boolean(fleet && (real || fleet.calls.length));
 
 function source(now) {
-  if (!listed()) return ["Simulado. En esta demo los barcos no son reales.", false];
+  if (!listed())
+    return ["Simulado. Para ver barcos reales hacen falta el listado de escalas y el AIS.", false];
   if (cut) return ["Sin conexión con el conector. Son los últimos datos recibidos.", true];
   const { ais, listed: read } = fleet,
     list = read ? `Escalas leídas a las ${when(read, now)}.` : "Aún no hay listado de escalas.";
@@ -161,14 +162,15 @@ export function board(pick) {
   let order = "",
     last = 0;
   return function update(t) {
+    if (__DEMO__) return;
     if (performance.now() - last < 900) return;
     last = performance.now();
     const now = listed() ? Date.now() / 1000 : t,
       rows = sort(listed() ? received(now) : simulated(t)),
       alerts = rows.filter((r) => r.group === 0).length;
-    for (const badge of all(".count")) {
-      text(badge, alerts ? String(alerts) : "");
-      badge.title = alerts === 1 ? "1 aviso" : `${alerts} avisos`;
+    for (const b of all('#menuButton,#menu [data-panel="fleet"]')) {
+      b.classList.toggle("alerting", alerts > 0);
+      b.ariaDescription = alerts ? `Avisos: ${alerts}` : "";
     }
     if ($("#fleet").hidden) return;
     const [line, bad] = source(now);

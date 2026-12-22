@@ -23,6 +23,7 @@ import {
   cylinder,
   dark,
   flush,
+  orange,
   sign,
   steel,
   strip,
@@ -216,7 +217,7 @@ function build(r) {
   const crane = new T.InstancedMesh(portal(r.legs, true), tinted, 1);
   crane.castShadow = crane.receiveShadow = true;
   crane.frustumCulled = false;
-  crane.setColorAt(0, new T.Color(0xe08a1e));
+  crane.setColorAt(0, new T.Color(orange));
   scene.add(crane);
   const lift = hoist(15.6);
   const system = {

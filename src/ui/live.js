@@ -1,8 +1,11 @@
-// Calls and ships of the local connector. A page that does not come from one asks for nothing.
+// Calls and ships of the local connector. The public demo and a page that does not come from
+// one ask for nothing.
 import { locate, quaySite } from "../model/site.js";
 
 const local =
-  location.protocol === "http:" && ["127.0.0.1", "localhost"].includes(location.hostname);
+  !__DEMO__ &&
+  location.protocol === "http:" &&
+  ["127.0.0.1", "localhost"].includes(location.hostname);
 
 async function ask(revision) {
   const res = await fetch(`/api/ships?revision=${revision}`, {

@@ -43,7 +43,7 @@ import { history } from "./ui/history.js";
 import { integrate } from "./ui/integration.js";
 import { real } from "./ui/live.js";
 import { railPanel } from "./ui/railpanel.js";
-import { tag, tags } from "./ui/tags.js";
+import { bollards, tag, tags } from "./ui/tags.js";
 import { checkUpdate } from "./ui/update.js";
 
 let inspected = null,
@@ -77,7 +77,7 @@ function moveCamera(now) {
   } else if (!camera.track(chosen)) glide(chosen, cam.position.clone().sub(ctrl.target));
 }
 // The list of ships stays next to the scene, when both fit.
-const beside = () => innerWidth > 1100,
+const beside = () => innerWidth > 1180,
   docked = () => (beside() && !$("#fleet").hidden ? $("#fleet").offsetWidth + 16 : 0);
 // The scene keeps its centre in the part that the list leaves free.
 const dock = () =>
@@ -140,7 +140,7 @@ function setView(i) {
   $("#labels").classList.toggle("overview", i === 3);
   $("#queuePanel").hidden = i !== 4 && i !== 5;
   $("#railPanel").hidden = i !== 7;
-  $("#card").classList.toggle("fold", i === 3 || i === 4 || i === 5 || i === 7);
+  $("#card").classList.add("fold");
   follow(false);
   const [x, y, z, a, b, c] = viewpoint(i);
   const dest = V(a, b, c),
@@ -473,7 +473,7 @@ const updateBoard = board((ship) => {
 });
 if (real) {
   document.body.classList.add("real");
-  text($("#mode"), "Barcos reales · patio simulado");
+  $("#ships").textContent = "Barcos reales · patio simulado";
   text($("#lighting option"), `Automática · ${zone.split("/").at(-1).replaceAll("_", " ")}`);
   $("#clock").title = `Hora de ${zone}`;
   $("#fleetNote").append(" El patio, las grúas y los camiones son simulados.");
@@ -648,6 +648,7 @@ function animate(now) {
     bars.forEach((b, k) => b.classList.toggle("done", k <= phase));
   }
   trucks.commit();
+  for (const b of bollards) b.hide = view !== 1;
   for (const b of G.blocks)
     b.tag.hide = (view !== 2 && view !== 3) || (view === 3 && innerWidth < 800);
   if (inspected) showInventory(inspected);
@@ -669,7 +670,7 @@ function animate(now) {
     cam.updateProjectionMatrix();
   }
   cam.updateMatrixWorld();
-  $("#ships").hidden = real || view !== 0 || !$("#planned").hidden;
+  $("#ships").hidden = (!real && view !== 0) || !$("#planned").hidden;
   animateHarbour(t, cam);
   if (pendingHover && $("#planned").hidden) {
     const hit = pick(pendingHover);

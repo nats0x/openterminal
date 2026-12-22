@@ -9,7 +9,7 @@
     "start": "node server/connector.js",
     "check": "biome check src server tests && tsc",
     "test": "node --test \"tests/*.test.*\"",
-    "site": "npm run standalone && rm -rf site && cp -r web site && cp -r dist site/demo && cp OpenTerminal.html site/ && vite build -c src/web/vite.config.js && node server/site.js"
+    "site": "vite build --mode demo && rm -rf site && cp -r web site && cp -r dist site/demo && vite build -c src/web/vite.config.js && node server/site.js"
   },
   "keywords": [],
   "author": "",
