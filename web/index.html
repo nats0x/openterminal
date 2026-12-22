@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>OpenTerminal, simulador 3D de terminales de contenedores</title>
+    <meta
+      name="description"
+      content="Dibuja tu terminal de contenedores con sus medidas y mírala funcionar en 3D: grúas STS, RTG, camiones, tren e histórico de movimientos. Demo gratis en el navegador."
+    />
+    <link rel="canonical" href="https://openterminal.eu/" />
+    <link rel="icon" href="logo.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="es_ES" />
+    <meta property="og:url" content="https://openterminal.eu/" />
+    <meta property="og:title" content="OpenTerminal, simulador 3D de terminales de contenedores" />
+    <meta
+      property="og:description"
+      content="Pon las medidas de tu muelle y mira cómo trabaja la terminal en 3D, sin instalar nada."
+    />
+    <meta property="og:image" content="https://openterminal.eu/img/portada.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "OpenTerminal",
+        "url": "https://openterminal.eu/",
+        "description": "Simulador 3D configurable de una terminal de contenedores",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Navegador con WebGL 2",
+        "inLanguage": "es",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" }
+      }
+    </script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="/"
+        ><img src="logo.svg" width="36" height="36" alt="" />Open<span>Terminal</span></a
+      >
+      <nav aria-label="Secciones">
+        <a href="#plano">Plano</a><a href="#historico">Histórico</a><a href="#tren">Tren</a
+        ><a href="#datos">Tus datos</a>
+      </nav>
+      <a class="button" href="demo/">Abrir la demo</a>
+    </header>
+
+    <main>
+      <section class="hero">
+        <h1>Tu terminal de contenedores, en 3D y con tus medidas</h1>
+        <p>
+          Escribe el largo del muelle, los bloques y las grúas. OpenTerminal traza las calles, coloca
+          los equipos y pone la operación en marcha en el navegador.
+        </p>
+        <div id="stage">
+          <img
+            src="img/portada.jpg"
+            width="1600"
+            height="900"
+            alt="Vista general de la terminal simulada, con dos buques atracados, grúas STS y el patio de contenedores"
+            fetchpriority="high"
+          />
+          <button id="play" type="button">Probar la simulación aquí</button>
+        </div>
+        <p class="note">
+          La demo es gratis y no pide registro. En el móvil funciona, aunque en un ordenador se ve mejor.
+        </p>
+      </section>
+
+      <section id="plano" class="split">
+        <div>
+          <h2>Cambia una medida y se redibuja todo</h2>
+          <p>
+            En el plano 2D mueves buques, calles y la puerta. Las farolas, las señales, el vallado y el
+            acceso desde el puente se ajustan a la superficie que pongas.
+          </p>
+          <dl>
+            <div><dt>Muelle</dt><dd>200 a 1.600 m</dd></div>
+            <div><dt>Filas de bloques</dt><dd>2 a 12</dd></div>
+            <div><dt>Buques</dt><dd>1 a 8, de 120 a 400 m</dd></div>
+            <div><dt>Ancho de calle</dt><dd>12 a 17 m</dd></div>
+            <div><dt>Vías de tren</dt><dd>0 a 3</dd></div>
+          </dl>
+        </div>
+        <img
+          src="img/plano.jpg"
+          width="1200"
+          height="750"
+          loading="lazy"
+          alt="Editor del plano con el muelle, los bloques, la puerta y las vías de tren"
+        />
+      </section>
+
+      <section id="historico" class="split flip">
+        <div>
+          <h2>Vuelve a cualquier hora del día</h2>
+          <p>
+            Elige una franja de hasta 24 horas y consulta cada descarga, carga, entrada de camión y
+            vagón. Busca por contenedor, grúa, bloque o buque.
+          </p>
+          <p>
+            Al pulsar un movimiento, la escena 3D se coloca en ese instante. La lista completa se
+            descarga en CSV.
+          </p>
+        </div>
+        <img
+          src="img/historico.jpg"
+          width="1200"
+          height="750"
+          loading="lazy"
+          alt="Panel del histórico con los movimientos de la última hora"
+        />
+      </section>
+
+      <section id="tren" class="split">
+        <div>
+          <h2>Ponte a los mandos de la grúa del tren</h2>
+          <p>
+            La grúa sobre raíles carga y descarga los trenes sola. Si quieres llevarla tú, pasa a
+            manual: mueves el pórtico y el carro, bajas el spreader y bloqueas el contenedor.
+          </p>
+          <p>Se maneja con el teclado o con los botones de la pantalla, también desde la cabina.</p>
+        </div>
+        <img
+          src="img/tren.jpg"
+          width="1200"
+          height="750"
+          loading="lazy"
+          alt="Grúa pórtico sobre raíles cargando contenedores en un tren"
+        />
+      </section>
+
+      <section id="datos" class="data">
+        <h2>Prueba con las órdenes de tu TOS</h2>
+        <div class="columns">
+          <div>
+            <p>
+              Carga un CSV o un JSON y di qué columna es cada dato. El archivo se queda en tu navegador
+              y no se envía a ningún servidor.
+            </p>
+            <p>
+              Hacen falta cuatro datos por orden: identificador, contenedor, origen y destino. Las
+              órdenes aparecen en la lista y en el mapa, y no mueven las grúas de la demo.
+            </p>
+          </div>
+          <pre tabindex="0" aria-label="Ejemplo de archivo CSV"><code>id;container;origin;destination
+D-01;MSCU1234566;Barcelona Express;A03
+D-02;MSKU0004640;A04;Maersk Namsos</code></pre>
+        </div>
+      </section>
+
+      <section class="limits">
+        <h2>Qué es real y qué es simulado</h2>
+        <p>
+          Los buques, las escalas y los movimientos de la demo son inventados. Las grúas STS trabajan a
+          24 movimientos por hora, cerca de los 23,5 que recoge el
+          <a
+            href="https://documents1.worldbank.org/curated/en/099060324114539683/pdf/P17583313892300871be641a5ea7b90e0e6.pdf#page=31"
+            >CPPI 2023 del Banco Mundial</a
+          >.
+        </p>
+        <p>
+          No calcula estabilidad, trincaje ni mercancías peligrosas, así que no sirve para autorizar
+          izados ni para controlar máquinas.
+        </p>
+        <a class="button" href="demo/">Abrir la demo a pantalla completa</a>
+      </section>
+    </main>
+
+    <footer>
+      <p>OpenTerminal. Esta web no usa cookies ni analítica. La demo guarda tu plano solo en tu navegador.</p>
+      <p>
+        Los nombres y logotipos de navieras pertenecen a sus dueños, que no patrocinan ni participan en
+        este proyecto.
+      </p>
+    </footer>
+
+    <script>
+      document.querySelector("#play").onclick = () => {
+        const frame = document.createElement("iframe");
+        frame.src = "demo/";
+        frame.title = "Simulación de la terminal";
+        frame.allow = "fullscreen";
+        document.querySelector("#stage").replaceChildren(frame);
+        frame.focus();
+      };
+    </script>
+  </body>
+</html>

@@ -1,0 +1,21 @@
+[Unit]
+Description=OpenTerminal, posiciones en vivo e histórico
+After=network.target
+[Service]
+User=porttwin
+Group=porttwin
+RuntimeDirectory=porttwin
+StateDirectory=porttwin
+StateDirectoryMode=0700
+Environment=TWIN_ORIGINS=https://openterminal.eu,https://www.openterminal.eu,https://terminal.infrastructure365.com
+WorkingDirectory=/opt/porttwin
+ExecStart=/usr/bin/python3 -B live.py
+Restart=on-failure
+MemoryMax=180M
+CPUQuota=40%
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+NoNewPrivileges=yes
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Demo de OpenTerminal, simulador 3D de una terminal de contenedores</title>
+    <meta
+      name="description"
+      content="Prueba OpenTerminal en el navegador: diseña el muelle, los bloques y la puerta de una terminal de contenedores y mira cómo trabajan grúas, camiones y tren en 3D."
+    />
+    <link rel="canonical" href="https://openterminal.eu/demo/" />
+  </head>
+  <body>
+    <header>
+      <svg
+        class="logo"
+        viewBox="0 0 40 40"
+        role="img"
+        aria-label="OpenTerminal"
+      >
+        <path fill="#50ead0" d="M2 10 20 1 38 10 20 19Z" />
+        <path fill="#10354e" d="M10 10 20 5 30 10 26 12 20 9 14 12Z" />
+        <path
+          fill="#fff"
+          d="M2 13 18.5 21.3 18.5 26.4 13 23.6 13 35.5 7.5 32.8 7.5 20.9 2 18.1Z"
+        />
+        <path fill="#50ead0" d="M21.5 21.3 38 13 38 30 21.5 38.3Z" />
+        <path
+          fill="#10354e"
+          d="M25 23 27 22 27 32 25 33ZM30 20.5 32 19.5 32 29.5 30 30.5Z"
+        /></svg
+      ><strong class="wordmark">Open<span>Terminal</span></strong>
+      <div class="divider wide"></div>
+      <span class="pill">Demo</span
+      ><b
+        id="rate"
+        class="optional"
+        title="Ciclo de 150 segundos · 24 movimientos por hora por STS"
+      ></b>
+      <div class="fill"></div>
+      <span id="clock" title="Hora de Madrid"></span>
+      <div class="divider optional"></div>
+      <button class="wide" data-panel="tos">Conectar TOS</button
+      ><button data-panel="editor" title="Editar plano 2D" data-icon="edit">
+        <span class="optional">Plano 2D</span></button
+      ><button
+        data-panel="layers"
+        title="Vista e iluminación"
+        data-icon="layers"
+      >
+        <span class="wide">Vista</span></button
+      ><button data-panel="history" title="Histórico" data-icon="clock"><span>Histórico</span></button
+      ><button
+        class="primary"
+        data-panel="jobs"
+        title="Órdenes"
+        data-icon="list"
+      >
+        <span class="wide">Órdenes</span>
+      </button>
+    </header>
+    <div id="labels"></div>
+    <div id="ships" role="group" aria-label="Centrar cámara en el buque"></div>
+    <section id="planned" hidden>
+      <div class="row">
+        <small>Trayecto previsto · TOS</small
+        ><button id="exitPlan" aria-label="Salir del trayecto">×</button>
+      </div>
+      <b id="plannedId"></b>
+      <p id="plannedRoute"></p>
+      <p id="plannedBerth"></p>
+      <p id="plannedState"></p>
+    </section>
+    <section id="card">
+      <div class="row">
+        <small id="job"></small
+        ><button
+          title="Contraer o ampliar"
+          id="expand"
+          data-icon="down"
+        ></button>
+      </div>
+      <div id="detail">
+        <h2 id="number"></h2>
+        <p id="route"></p>
+        <p id="berth"></p>
+        <div class="strip"></div>
+        <div class="row">
+          <b id="stage"></b><span class="mono" id="unit"></span>
+        </div>
+        <details id="technical">
+          <summary>Estiba y velocidades</summary>
+          <p id="stow"></p>
+          <div id="speeds">
+            <div class="row">
+              <small id="stsName"></small><small id="grip"></small>
+            </div>
+            <div class="row"><span>Izado</span><span id="vHoist"></span></div>
+            <div class="row"><span>Carro</span><span id="vTrolley"></span></div>
+          </div>
+        </details>
+        <button id="follow" data-icon="target">
+          <span>Seguir contenedor</span>
+        </button>
+      </div>
+    </section>
+    <nav>
+      <button data-view="0" data-icon="cube" title="General" class="active">
+        <span>General</span></button
+      ><button
+        data-view="1"
+        data-icon="ship"
+        title="Muelle · Detalle de la STS"
+      >
+        <span>Muelle</span></button
+      ><button data-view="2" data-icon="grid" title="Patio">
+        <span>Patio</span></button
+      ><button data-view="5" title="Puerta de acceso">Puerta</button
+      ><button data-view="7" id="railView" title="Terminal ferroviaria">Tren</button>
+    </nav>
+    <section id="queuePanel" hidden>
+      <div id="entryInfo">
+        Acceso principal
+        <p>Los camiones paran en el control y siguen hasta su bloque</p>
+      </div>
+      <div class="row">
+        <select id="rtgSelect" aria-label="Elegir RTG"></select
+        ><b id="queueCount"></b>
+      </div>
+      <div class="row">
+        <span id="queueState"></span><b id="queueLoad" class="mono"></b>
+      </div>
+      <p id="queueNext"></p>
+      <button id="mainGate">Ver acceso principal</button>
+    </section>
+    <section id="railPanel" hidden>
+      <div class="tabs">
+        <button id="railAuto">Automática</button><button id="railManual">Manual</button>
+      </div>
+      <b id="railState" role="status"></b>
+      <p id="railInfo"></p>
+      <div id="railPad" hidden>
+        <div class="pad">
+          <button data-drive="z:-1" aria-label="Carro hacia las vías" style="grid-area: up">▲</button>
+          <button data-drive="x:-1" aria-label="Pórtico a la izquierda" style="grid-area: left">◀</button>
+          <button data-drive="x:1" aria-label="Pórtico a la derecha" style="grid-area: right">▶</button>
+          <button data-drive="z:1" aria-label="Carro hacia el patio" style="grid-area: down">▼</button>
+          <button data-drive="y:1" style="grid-area: hoist">Subir</button>
+          <button data-drive="y:-1" style="grid-area: lower">Bajar</button>
+          <button id="railLock" class="primary" style="grid-area: lock">Bloquear</button>
+        </div>
+        <p>Flechas para mover, R y F para izar y bajar, espacio para bloquear.</p>
+      </div>
+      <button id="railCab">Ver desde la cabina</button>
+    </section>
+    <section id="replay" hidden>
+      <div class="row">
+        <b>Histórico</b><span class="mono" id="replayTime"></span>
+        <button id="replayPlay">Pausa</button
+        ><button id="replayLive" class="primary">Volver al directo</button>
+      </div>
+      <canvas id="replayChart" height="22" aria-hidden="true"></canvas>
+      <input type="range" id="replayAt" step="1" aria-label="Momento del histórico" />
+    </section>
+    <div class="tools">
+      <select
+        id="speed"
+        title="Velocidad de la simulación"
+        aria-label="Velocidad de la simulación"
+      >
+        <option value="1">1×</option>
+        <option value="4">4×</option>
+        <option value="12">12×</option>
+        <option value="60">60×</option>
+      </select>
+      <button id="reset" data-icon="home" title="Restablecer vista"></button
+      ><button id="plus" data-icon="plus" title="Acercar"></button
+      ><button id="minus" data-icon="minus" title="Alejar"></button
+      ><button id="full" data-icon="full" title="Pantalla completa"></button>
+    </div>
+    <aside id="tos" hidden>
+      <div class="row">
+        <h2>Conectar TOS</h2>
+        <button id="closeTos">Cerrar ×</button>
+      </div>
+      <p>
+        Abre un CSV o JSON con hasta 2.000 órdenes. En esta demo usa datos
+        ficticios. El archivo se procesa en tu navegador y se elimina al
+        recargar.
+      </p>
+      <div class="tabs">
+        <button class="primary" id="demo">Probar ejemplo</button
+        ><button id="template">Plantilla CSV ↓</button>
+      </div>
+      <input type="file" id="file" accept=".csv,.tsv,.txt,.json" />
+      <p id="validation" role="status"></p>
+      <div id="fileForm" hidden>
+        <div id="columns"></div>
+        <p>* Obligatorio. Formato del contenedor · 4 letras y 7 cifras.</p>
+        <p id="sample"></p>
+        <div class="tabs">
+          <button class="primary" id="apply">Ver órdenes</button
+          ><button id="exportProfile">Exportar mapeo ↓</button>
+        </div>
+      </div>
+      <button id="clearFile" hidden>Retirar archivo</button>
+      <details>
+        <summary>Conexión automática</summary>
+        <p id="apiStatus">
+          El paquete descargable incluye un conector de red local. Inícialo con
+          npm start y envía CSV o JSON a POST /api/jobs con el token del
+          conector. Exporta el mapeo si tus columnas son distintas. Esta demo
+          pública solo admite archivos locales. El ZIP incluye la consulta
+          tos.sql para obtener el muelle, su longitud, la eslora y los dos
+          bolardos por escala.
+        </p>
+      </details>
+    </aside>
+    <aside id="history" hidden>
+      <div class="row">
+        <h2>Histórico de la terminal</h2>
+        <button data-close aria-label="Cerrar histórico">Cerrar ×</button>
+      </div>
+      <div class="filters">
+        <label>Desde<input type="datetime-local" id="logFrom" /></label>
+        <label>Hasta<input type="datetime-local" id="logTo" /></label>
+        <div class="tabs">
+          <button data-hours="1">Última hora</button><button data-hours="8">8 horas</button
+          ><button data-hours="24">24 horas</button>
+        </div>
+      </div>
+      <p id="logSummary"></p>
+      <canvas id="logChart" height="34" aria-hidden="true"></canvas>
+      <div class="filters">
+        <input type="search" id="logQuery" placeholder="Contenedor, grúa, bloque o buque" aria-label="Buscar en el histórico" />
+        <select id="logKind" aria-label="Tipo de movimiento"><option value="">Todo</option></select>
+        <button id="logReplay" class="primary">Reproducir en 3D</button
+        ><button id="logCsv">Descargar CSV</button>
+      </div>
+      <p id="logCount" role="status"></p>
+      <div class="scroll">
+        <table aria-label="Movimientos de la franja">
+          <thead><tr><th>Hora</th><th>Movimiento</th><th>Contenedor</th><th>Equipo</th><th>Recorrido</th></tr></thead>
+          <tbody id="logRows"></tbody>
+        </table>
+      </div>
+      <p>Pulsa un movimiento para verlo en 3D. En la demo los movimientos son simulados.</p>
+    </aside>
+    <aside id="jobs" hidden>
+      <div class="row">
+        <h2>Órdenes de trabajo</h2>
+        <button id="closeJobs" aria-label="Cerrar órdenes">Cerrar ×</button>
+      </div>
+      <div class="tabs">
+        <button class="active" id="showSim">Simulación</button
+        ><button disabled id="showTos">TOS (0)</button
+        ><button data-panel="tos">Importar</button>
+      </div>
+      <p id="tosInfo" hidden></p>
+      <div class="scroll">
+        <table aria-label="Órdenes de trabajo simuladas">
+          <thead>
+            <tr>
+              <th>Orden</th>
+              <th>Tipo</th>
+              <th>Contenedor</th>
+              <th>Naviera</th>
+              <th>Origen</th>
+              <th>Destino</th>
+              <th>Equipo</th>
+              <th>Estado</th>
+              <th>Fase</th>
+              <th>Atraque</th>
+            </tr>
+          </thead>
+          <tbody id="orders"></tbody>
+          <tbody id="importRows" hidden></tbody>
+        </table>
+      </div>
+      <p id="simInfo">
+        Selecciona una fila para seguir el contenedor en 3D. Ciclo STS de 150 s
+        · 24 mov/h por STS · <b class="totalRate"></b> mov/h en conjunto. Cada
+        RTG atiende un camión cada 90 s. El lote se reinicia por vía cada cinco
+        movimientos.
+      </p>
+    </aside>
+    <aside id="layers" hidden>
+      <div class="row">
+        <small>Vista</small
+        ><button aria-label="Cerrar vista" id="closeView">×</button>
+      </div>
+      <div class="row">
+        <button data-view="3">Plano</button><button data-view="4">RTG</button
+        ><button data-view="6">Mar</button>
+      </div>
+      <div class="row">
+        <button id="eastView">Muelle lateral</button>
+      </div>
+      <div class="row">
+        <button id="apronView">Explanada</button
+        ><button id="bridgeView">Puente</button>
+      </div>
+      <label
+        >Iluminación
+        <select id="lighting">
+          <option value="">Automática · Madrid</option>
+          <option value="7">Amanecer</option>
+          <option value="13">Día</option>
+          <option value="19">Atardecer</option>
+          <option value="23">Noche</option>
+        </select></label
+      >
+      <small>Ritmo de trabajo</small>
+      <p>
+        24 mov/h por STS · <b class="totalRate"></b> mov/h en conjunto. Límites
+        simulados de la STS en m/min · 60 con carga, 150 en vacío y 180 para el
+        carro.
+      </p>
+      <br />
+      <small>Capas de la terminal</small
+      ><label
+        ><input id="names" type="checkbox" checked /> Identificadores de
+        equipos</label
+      ><label
+        ><input id="boxes" type="checkbox" checked /> Contenedores en
+        reposo</label
+      ><label
+        ><input id="sensors" type="checkbox" checked /> Posiciones
+        externas</label
+      >
+      <p id="feed"></p>
+      <p>
+        Un clic muestra la ficha de cualquier contenedor. Doble clic para
+        acercarte. Arrastra para girar. Desplaza con dos dedos o con el botón
+        derecho. Usa la rueda para acercarte.
+      </p>
+    </aside>
+    <aside id="editor" hidden>
+      <div class="row">
+        <h2>Plano de la terminal</h2>
+        <button id="dismiss">Cancelar ×</button>
+      </div>
+      <p>
+        Escribe las medidas de tu terminal y los viales se trazan solos. En el
+        plano, pulsa un bloque o un buque para editarlo y arrastra buques,
+        calles verticales y puerta para moverlos.
+      </p>
+      <div class="planGrid">
+        <div>
+          <canvas id="plan" width="1440" height="1076"></canvas>
+          <p id="surface"></p>
+        </div>
+        <div>
+          <div class="measures">
+            <label>Muelle (m)<input type="number" id="quayLength" step="10" /></label>
+            <label>Fondo (m)<input type="number" id="depth" step="10" /></label>
+            <label>Filas de bloques<input type="number" id="bands" /></label>
+            <label>Columnas<input type="number" id="cols" /></label>
+            <label>Carriles de puerta<input type="number" id="gateLanes" /></label>
+            <label>Cola por RTG<input type="number" id="queue" /></label>
+            <label>Vías de tren<input type="number" id="railTracks" /></label>
+            <label class="full"
+              ><span>Ancho de calle · <b id="roadN"></b></span
+              ><input type="range" min="12" max="17" id="road"
+            /></label>
+            <label class="full check"
+              ><input type="checkbox" id="sideQuay" /> Segundo muelle
+              lateral</label
+            >
+          </div>
+          <div id="properties">
+            <div class="row options">
+              <select id="station" aria-label="Elemento seleccionado"></select>
+              <label
+                >Nombre en el TOS
+                <input id="zoneName" type="text" size="12" maxlength="20"
+              /></label>
+            </div>
+            <div id="blockOps">
+              <div class="measures">
+                <label
+                  >Uso
+                  <select id="use">
+                    <option value="stack">Contenedores con RTG</option>
+                    <option value="apron">Explanada</option>
+                  </select></label
+                ><label>Alturas <select id="tiers"></select></label>
+              </div>
+              <p id="blockInfo"></p>
+            </div>
+            <div id="shipOps" hidden>
+              <div class="measures">
+                <label>Eslora (m)<input type="number" id="shipLength" /></label>
+                <label>STS<input type="number" id="shipCranes" min="1" /></label>
+                <label class="full"
+                  >Naviera <select id="shipLine"></select
+                ></label>
+              </div>
+              <div id="craneList"></div>
+              <button id="removeShip">Quitar buque</button>
+            </div>
+            <button id="addShip">+ Añadir buque</button>
+          </div>
+        </div>
+      </div>
+      <p>
+        Aplicar recarga el visor y guarda el plano en este navegador. Los
+        archivos TOS abiertos se cerrarán.
+      </p>
+      <div class="row options">
+        <button id="resetPlan">Plantilla inicial</button
+        ><button id="exportPlan">Exportar JSON ↓</button
+        ><label class="filelabel"
+          >Abrir JSON<input
+            id="importPlan"
+            type="file"
+            accept=".json"
+            hidden /></label
+        ><button class="primary" id="save">Aplicar en 3D</button>
+      </div>
+    </aside>
+    <div hidden id="toast"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

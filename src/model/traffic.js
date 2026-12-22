@@ -1,0 +1,489 @@
+// Truck routes over the road grid. Every pose is a function of time, so the viewer
+// can jump to any instant. Start times are chosen so that no two trucks meet.
+import { apronZ, quayLane } from "./layout.js";
+export const spacing = 23;
+const axle = 9.25, // kingpin to trailer axle
+  kingpin = 5, // trailer centre to kingpin
+  step = 0.5;
+const right = ([x, z]) => [-z, x];
+
+// Shortest route between two crossings. Trucks keep right and never turn back.
+function route(G, zs, from, hIn, to, hOut) {
+  const xs = [...new Set([...G.aisles, G.gate.x])].sort((a, b) => a - b);
+  const id = (x, z, h) => `${x},${z},${h}`;
+  const dirs = [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+  ];
+  const back = (a, b) => a[0] === -b[0] && a[1] === -b[1];
+  const open = [{ x: from[0], z: from[1], h: hIn, cost: 0, path: [] }],
+    done = new Set();
+  while (open.length) {
+    open.sort((a, b) => b.cost - a.cost);
+    const n = open.pop(),
+      k = id(n.x, n.z, n.h);
+    if (done.has(k)) continue;
+    done.add(k);
+    if (n.x === to[0] && n.z === to[1] && !back(n.h, hOut)) return n.path;
+    for (const h of dirs) {
+      if (back(n.h, h)) continue;
+      if (h[0] && !G.roadsZ.includes(n.z)) continue;
+      if (h[1] && !G.aisles.includes(n.x)) continue;
+      const list = h[0] ? xs : zs,
+        at = list.indexOf(h[0] ? n.x : n.z) + (h[0] || h[1]);
+      if (at < 0 || at >= list.length) continue;
+      const x = h[0] ? list[at] : n.x,
+        z = h[0] ? n.z : list[at];
+      const turn = h[0] === n.h[0] && h[1] === n.h[1] ? 0 : 30;
+      open.push({
+        x,
+        z,
+        h,
+        cost: n.cost + Math.abs(x - n.x) + Math.abs(z - n.z) + turn,
+        path: [...n.path, { x: n.x, z: n.z, h }],
+      });
+    }
+  }
+  throw Error("No hay un recorrido entre el muelle, el bloque y la puerta.");
+}
+// Corners of the lane centre lines. Each leg is {x, z, h, off}.
+function corners(legs) {
+  const pts = [];
+  for (let i = 1; i < legs.length; i++) {
+    const a = legs[i - 1],
+      b = legs[i];
+    if (a.h[0] === b.h[0] && a.h[1] === b.h[1]) continue;
+    const H = a.h[0] ? a : b,
+      V = a.h[0] ? b : a;
+    pts.push([
+      V.x + right(V.h)[0] * V.off,
+      H.z + right(H.h)[1] * H.off,
+      a.h[0] * b.h[1] - a.h[1] * b.h[0] > 0 ? 11 : 15,
+    ]);
+  }
+  return pts;
+}
+// Lines joined by arcs, with the curvature known at every metre.
+function curve(points) {
+  const segs = [];
+  let at = points[0].slice(0, 2);
+  const line = (to) => {
+    const len = Math.hypot(to[0] - at[0], to[1] - at[1]);
+    if (len > 1e-6)
+      segs.push({
+        len,
+        k: 0,
+        from: at,
+        d: [(to[0] - at[0]) / len, (to[1] - at[1]) / len],
+      });
+    at = to;
+  };
+  for (let i = 1; i < points.length - 1; i++) {
+    const p = points[i],
+      a = points[i - 1],
+      b = points[i + 1];
+    const la = Math.hypot(p[0] - a[0], p[1] - a[1]),
+      lb = Math.hypot(b[0] - p[0], b[1] - p[1]);
+    const u = [(p[0] - a[0]) / la, (p[1] - a[1]) / la],
+      v = [(b[0] - p[0]) / lb, (b[1] - p[1]) / lb];
+    const cross = u[0] * v[1] - u[1] * v[0],
+      phi = Math.atan2(cross, u[0] * v[0] + u[1] * v[1]);
+    if (Math.abs(phi) < 1e-4) continue;
+    const tan = Math.tan(Math.abs(phi) / 2),
+      r = Math.min(p[2] || 12, (0.499 * Math.min(la, lb)) / tan),
+      t = r * tan;
+    line([p[0] - u[0] * t, p[1] - u[1] * t]);
+    segs.push({
+      len: r * Math.abs(phi),
+      k: Math.sign(phi) / r,
+      from: at,
+      d: u,
+    });
+    at = [p[0] + v[0] * t, p[1] + v[1] * t];
+  }
+  line(points.at(-1).slice(0, 2));
+  let s = 0;
+  for (const g of segs) {
+    g.s = s;
+    s += g.len;
+  }
+  return { segs, length: s };
+}
+function along({ segs }, s, hint = 0) {
+  let i = hint;
+  while (i < segs.length - 1 && s >= segs[i + 1].s) i++;
+  const g = segs[i],
+    u = s - g.s,
+    [dx, dz] = g.d;
+  if (!g.k) return { i, k: 0, x: g.from[0] + dx * u, z: g.from[1] + dz * u, dx, dz };
+  const a = g.k * u,
+    sin = Math.sin(a),
+    cos = Math.cos(a);
+  return {
+    i,
+    k: g.k,
+    x: g.from[0] + (dx * sin - dz * (1 - cos)) / g.k,
+    z: g.from[1] + (dz * sin + dx * (1 - cos)) / g.k,
+    dx: dx * cos - dz * sin,
+    dz: dz * cos + dx * sin,
+  };
+}
+const angle = (dx, dz) => Math.atan2(dz, -dx);
+const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+// A trip follows a curve through its stops. Each stop is the resting centre of the load.
+function trip(points, stops, loop, fast = () => false) {
+  const path = curve(points);
+  const locate = ([x, z]) => {
+    let best = Infinity,
+      where = 0;
+    for (const g of path.segs) {
+      if (g.k) continue;
+      const u = Math.max(0, Math.min(g.len, (x - g.from[0]) * g.d[0] + (z - g.from[1]) * g.d[1])),
+        e = Math.hypot(g.from[0] + g.d[0] * u - x, g.from[1] + g.d[1] * u - z);
+      if (e < best - 1e-6) {
+        best = e;
+        where = g.s + u + kingpin;
+      }
+    }
+    return where;
+  };
+  const marks = stops.map(locate);
+  const list = marks.concat(loop ? [] : [0, path.length]);
+  for (let s = 0; s < path.length; s += step)
+    if (marks.every((m) => Math.abs(m - s) > 0.05)) list.push(s);
+  list.sort((a, b) => a - b);
+  const n = list.length,
+    P = list.reduce((acc, s) => {
+      acc.push(along(path, s, acc.at(-1)?.i));
+      return acc;
+    }, []);
+  // The trailer axle is towed by the kingpin.
+  const trail = new Float64Array(n);
+  let ax = P[0].x - P[0].dx * axle,
+    az = P[0].z - P[0].dz * axle;
+  for (let pass = loop ? 0 : 1; pass < 2; pass++)
+    for (let i = 0; i < n; i++) {
+      const dx = P[i].x - ax,
+        dz = P[i].z - az,
+        d = Math.hypot(dx, dz);
+      ax = P[i].x - (dx / d) * axle;
+      az = P[i].z - (dz / d) * axle;
+      trail[i] = angle(dx, dz);
+    }
+  const stopAt = marks.map((m) => list.indexOf(m));
+  for (const j of stopAt)
+    for (let i = 0; i < n; i++) {
+      const u = Math.abs(list[i] - list[j]) / 15;
+      if (u >= 1) continue;
+      const w = 1 - u * u * (3 - 2 * u);
+      trail[i] += wrap(angle(P[j].dx, P[j].dz) - trail[i]) * w;
+    }
+  // Speed limits by curvature, then acceleration and braking in both directions.
+  const ds = (i) => (i + 1 < n ? list[i + 1] - list[i] : path.length - list[i]);
+  const v = P.map((p) => (p.k ? Math.sqrt(1.7 / Math.abs(p.k)) : fast(p.z) ? 13 : 8));
+  for (const j of stopAt) v[j] = 0;
+  if (loop)
+    for (let pass = 0; pass < 2; pass++) {
+      for (let i = 0; i < n; i++)
+        v[(i + 1) % n] = Math.min(v[(i + 1) % n], Math.sqrt(v[i] ** 2 + 1.8 * ds(i)));
+      for (let i = n - 1; i >= 0; i--)
+        v[i] = Math.min(v[i], Math.sqrt(v[(i + 1) % n] ** 2 + 2.2 * ds(i)));
+    }
+  else {
+    for (let i = 0; i < n - 1; i++)
+      v[i + 1] = Math.min(v[i + 1], Math.sqrt(v[i] ** 2 + 1.8 * ds(i)));
+    for (let i = n - 2; i >= 0; i--) v[i] = Math.min(v[i], Math.sqrt(v[i + 1] ** 2 + 2.2 * ds(i)));
+  }
+  const time = (i) => (2 * ds(i)) / (v[i] + v[(i + 1) % n]);
+  const travel = (a, b) => {
+    let t = 0;
+    for (let i = a; i !== b; i = (i + 1) % n) t += time(i);
+    return t;
+  };
+  function pose(i, s) {
+    const j = (i + 1) % n,
+      d = ds(i),
+      f = d ? Math.min(1, Math.max(0, (s - list[i]) / d)) : 0;
+    const a = trail[i] + wrap(trail[j] - trail[i]) * f,
+      x = P[i].x + (P[j].x - P[i].x) * f,
+      z = P[i].z + (P[j].z - P[i].z) * f;
+    const cab =
+      angle(P[i].dx, P[i].dz) + wrap(angle(P[j].dx, P[j].dz) - angle(P[i].dx, P[i].dz)) * f;
+    return {
+      x: x + kingpin * Math.cos(a),
+      z: z - kingpin * Math.sin(a),
+      angle: a,
+      hitch: wrap(cab - a),
+    };
+  }
+  // Fix the departure and arrival of every sample, starting at sample `first`.
+  function schedule(first, dwell) {
+    const count = loop ? n + 1 : n,
+      T = new Float64Array(count),
+      out = new Float64Array(count);
+    for (let q = 0, t = 0; q < count; q++) {
+      const i = (first + q) % n;
+      T[q] = t;
+      const j = stopAt.indexOf(i);
+      if (j >= 0 && q > 0) t += dwell[j] || 0;
+      out[q] = t;
+      if (q < count - 1) t += time(i);
+    }
+    const total = out[count - 1];
+    return {
+      total,
+      at(t) {
+        let a = 0,
+          b = count - 1;
+        while (a < b) {
+          const m = (a + b + 1) >> 1;
+          if (T[m] <= t) a = m;
+          else b = m - 1;
+        }
+        const i = (first + a) % n,
+          u = Math.max(0, t - out[a]);
+        if (a === count - 1 || !u) return pose(i, list[i]);
+        const acc = (v[(i + 1) % n] ** 2 - v[i] ** 2) / (2 * ds(i));
+        return pose(i, list[i] + v[i] * u + (acc * u * u) / 2);
+      },
+    };
+  }
+  return { stopAt, travel, schedule, last: n - 1 };
+}
+
+const cycle = 150;
+// Quay loop: crane, block, waiting place and back to the crane.
+function craneLoop(G, c) {
+  const b = c.block,
+    zs = [...G.roadsZ, b.lane].sort((x, y) => x - y),
+    E = [1, 0];
+  const same = G.cranes.filter((o) => o.ship === c.ship).map((o) => o.x),
+    enter = Math.min(...same) - 22,
+    leave = Math.max(...same) + 14;
+  const lane = apronZ + G.off;
+  const a = G.aisles.find((x) => x >= leave + 36),
+    d = G.aisles.findLast((x) => x <= enter - 36);
+  const [i, j] = b.heading > 0 ? [b.col, b.col + 1] : [b.col + 1, b.col];
+  const h = [b.heading, 0],
+    off = G.off;
+  const legs = [
+    { x: leave, z: apronZ, h: E, off },
+    ...route(G, zs, [a, apronZ], E, [G.aisles[i], b.lane], h).map((l) => ({
+      ...l,
+      off,
+    })),
+    { x: G.aisles[i], z: b.lane, h, off: 0 },
+    ...route(G, zs, [G.aisles[j], b.lane], h, [d, apronZ], E).map((l) => ({
+      ...l,
+      off,
+    })),
+    { x: d, z: apronZ, h: E, off },
+  ];
+  const points = [
+    [c.x + 0.01, quayLane],
+    [leave, quayLane, 14],
+    [leave + 24, lane, 14],
+    ...corners(legs),
+    [enter - 24, lane, 14],
+    [enter, quayLane, 14],
+    [c.x, quayLane],
+  ];
+  const t = trip(
+    points,
+    [
+      [c.x + 0.01, quayLane],
+      [b.x, b.lane],
+      [b.x + b.heading * spacing, b.lane],
+    ],
+    true,
+  );
+  const [S, Y, W] = t.stopAt,
+    out = t.travel(S, Y),
+    clear = t.travel(Y, W),
+    home = t.travel(W, S);
+  if (!c.loading) {
+    const trucks = Math.ceil((out + 16 + clear + home + 20) / cycle),
+      wait = trucks * cycle - 20 - out - 16 - clear - home;
+    const plan = t.schedule(S, [0, 16, wait]);
+    return { trucks, delay: out - 20, start: 75, at: plan.at };
+  }
+  const base = clear + home + 15 + out,
+    trucks = Math.ceil((base + 25) / cycle),
+    slack = trucks * cycle - 25 - base,
+    wait = Math.max(0, slack - 110);
+  const plan = t.schedule(Y, [15, 0, wait]);
+  return {
+    trucks,
+    delay: clear + wait + home - 20,
+    start: 55,
+    at: plan.at,
+  };
+}
+// Road trucks: from the city to the block and back through the gate.
+function gateTrip(G, b, lane, period) {
+  const g = G.gate,
+    zs = [...G.roadsZ, b.lane].sort((x, y) => x - y),
+    off = G.off,
+    h = [b.heading, 0];
+  const [i, j] = b.heading > 0 ? [b.col, b.col + 1] : [b.col + 1, b.col];
+  const node = [g.x, G.rear],
+    IN = [0, 1],
+    OUT = [0, -1];
+  const legs = [
+    { x: g.x, z: g.portal, h: IN, off },
+    ...route(G, zs, node, IN, [G.aisles[i], b.lane], h).map((l) => ({
+      ...l,
+      off,
+    })),
+    { x: G.aisles[i], z: b.lane, h, off: 0 },
+    ...route(G, zs, [G.aisles[j], b.lane], h, node, OUT).map((l) => ({
+      ...l,
+      off,
+    })),
+    { x: g.x, z: G.rear, h: OUT, off },
+  ];
+  const a = g.lane(1, lane),
+    d = g.lane(-1, lane),
+    far = G.city - 60,
+    before = [g.x - 4, g.portal - 120, 30],
+    after = [g.x + 4, g.portal - 120, 30];
+  const points = [
+    [g.x - 4, far],
+    before,
+    [a, g.portal - 62, 30],
+    [a, g.portal + 26, 20],
+    [g.x - off, g.portal + 62, 20],
+    ...corners(legs),
+    [g.x + off, g.portal + 62, 20],
+    [d, g.portal + 26, 20],
+    [d, g.portal - 62, 30],
+    after,
+    [g.x + 4, far],
+  ];
+  const queue = Array.from({ length: b.queue }, (_, k) => [
+    b.x - b.heading * spacing * (b.queue - k),
+    b.lane,
+  ]);
+  // The cab stops short of the arm, which stands 7 m past the booth.
+  const stops = [[a, g.portal - 6], ...queue, [b.x, b.lane], [d, g.portal + 6]];
+  const t = trip(points, stops, false, (z) => z < g.portal - 130),
+    n = stops.length,
+    S = t.stopAt;
+  const dwell = Array(n).fill(6);
+  // Service starts at 0 and the truck leaves at 35 s. Each place empties 60 s into a turn.
+  let ready = -(b.queue + 1) * period + 90;
+  const arrival = ready;
+  for (let k = 1; k <= b.queue + 1; k++) {
+    const go = k === b.queue + 1 ? 35 : -(b.queue + 1 - k) * period + 60;
+    dwell[k] = go - ready;
+    ready = go + t.travel(S[k], S[k + 1]);
+  }
+  const start = arrival - t.travel(0, S[0]) - 6 - t.travel(S[0], S[1]);
+  const plan = t.schedule(0, dwell);
+  const passIn = start + t.travel(0, S[0]) + 6,
+    passOut = ready + 6;
+  return {
+    start,
+    total: plan.total,
+    trucks: Math.ceil(plan.total / period),
+    period,
+    lane,
+    passes: [
+      [1, passIn],
+      [-1, passOut],
+    ],
+    at: plan.at,
+  };
+}
+
+// Four points along each vehicle, enough to detect any contact.
+export const bodyPoints = ({ x, z, angle, hitch }) => {
+  const cos = Math.cos(angle),
+    sin = Math.sin(angle),
+    c2 = Math.cos(angle + hitch),
+    s2 = Math.sin(angle + hitch);
+  const kx = x - kingpin * cos,
+    kz = z + kingpin * sin;
+  return [x + 5.4 * cos, z - 5.4 * sin, x, z, kx, kz, kx - 3.6 * c2, kz + 3.6 * s2];
+};
+export const clearance = 4.5;
+export function touching(a, b) {
+  const far = Math.abs(a[2] - b[2]) + Math.abs(a[3] - b[3]);
+  if (far > 34) return false;
+  for (let i = 0; i < 8; i += 2)
+    for (let j = 0; j < 8; j += 2)
+      if ((a[i] - b[j]) ** 2 + (a[i + 1] - b[j + 1]) ** 2 < clearance ** 2) return true;
+  return false;
+}
+const horizon = 300,
+  dt = 0.5,
+  bins = horizon / dt;
+function occupancy(poses) {
+  return Array.from({ length: bins }, (_, i) => poses(i * dt).map(bodyPoints));
+}
+const clash = (a, b) => a.some((p) => b.some((q) => touching(p, q)));
+export function craneTrucks(lane, t) {
+  const span = lane.trucks * cycle,
+    u = t + lane.phase - lane.start;
+  return Array.from({ length: lane.trucks }, (_, k) =>
+    lane.at((((u - k * cycle) % span) + span) % span),
+  );
+}
+// Trucks on the road for a station, as {turn, pose}.
+export function stationTrucks(st, t) {
+  const e = t + st.phase,
+    out = [];
+  const first = Math.ceil((e - st.start - st.total) / st.period),
+    last = Math.floor((e - st.start) / st.period);
+  for (let m = first; m <= last; m++)
+    out.push({
+      turn: m,
+      e: e - m * st.period,
+      pose: st.at(e - m * st.period - st.start),
+    });
+  return out;
+}
+export function dispatch(G) {
+  const busy = Array.from({ length: bins }, () => []);
+  // Try every start time and keep the first one without conflicts.
+  function place(poses, hint, span) {
+    const own = occupancy(poses);
+    if (own.some((l) => l.some((p, i) => l.some((q, j) => j > i && touching(p, q))))) return null;
+    for (let k = 0; k < span / dt; k += 2) {
+      const shift = (Math.round(hint / dt) + k) % bins;
+      let ok = true;
+      for (let i = 0; i < bins && ok; i++) ok = !clash(own[(i + shift) % bins], busy[i]);
+      if (!ok) continue;
+      for (let i = 0; i < bins; i++) busy[i].push(...own[(i + shift) % bins]);
+      return shift * dt;
+    }
+    return null;
+  }
+  const active = G.cranes.filter((c) => c.on);
+  const cranes = G.cranes.map((c) => {
+    if (!c.on) return null;
+    const lane = { ...craneLoop(G, c), phase: 0 },
+      hint = (active.indexOf(c) * cycle) / active.length;
+    lane.phase = place((t) => craneTrucks(lane, t), hint, cycle);
+    return lane.phase === null ? null : lane;
+  });
+  const stations = [];
+  for (const b of G.service) {
+    if (stations.length === 12) break;
+    const n = stations.length;
+    for (const period of [150, 300]) {
+      const st = {
+        ...gateTrip(G, b, n % G.gate.lanes, period),
+        phase: 0,
+        block: b,
+      };
+      st.phase = place((t) => stationTrucks(st, t).map((v) => v.pose), (n * 37) % period, period);
+      if (st.phase === null) continue;
+      stations.push(st);
+      break;
+    }
+  }
+  return { cranes, stations };
+}

@@ -1,0 +1,105 @@
+import { shapes } from "./liveries.js";
+// Original canvas liveries. The curved CMA CGM symbol follows the 2017 identity.
+export function mark(g, i, _lines) {
+  g.save();
+  g.translate(232, 56);
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  const ink = (str, size, w, color, x = 0, y = 2, font = "Arial") => {
+    g.fillStyle = color;
+    g.font = `900 ${size}px ${font}`;
+    g.fillText(str, x, y, w);
+  };
+  const path = (d, c) => {
+    g.fillStyle = c;
+    g.fill(new Path2D(d));
+  };
+  switch (i) {
+    case 0:
+      g.scale(2.42, 2.42);
+      g.translate(-68, -15);
+      for (const [color, d] of shapes.maersk) path(d, color);
+      break;
+    case 1:
+      ink("m", 53, 85, "#191919", 0, -27);
+      ink("sc", 58, 83, "#191919", 0, 12);
+      path("M-42 38 Q-22 31 0 38T43 38 L43 42Q22 49 0 42T-42 42Z", "#191919");
+      break;
+    case 2:
+      g.scale(2.44, 2.44);
+      g.translate(-65, -10);
+      for (const [color, d] of shapes.hl) {
+        g.fillStyle = color;
+        g.fill(new Path2D(d), "evenodd");
+      }
+      break;
+    case 3:
+      ink("ONE", 82, 225, "white", 0, -4);
+      ink("OCEAN NETWORK EXPRESS", 10, 169, "white", 0, 38);
+      break;
+    case 4:
+      ink("EVERGREEN", 54, 319, "white");
+      break;
+    case 5:
+      g.scale(0.39, 0.3);
+      g.translate(-250, -153);
+      path(
+        "M81 97 C130 16 243 -11 309 5 L279 35 C201 18 123 46 81 97Z M418 207 C375 281 266 316 191 300 L220 270 C289 284 378 263 418 207Z",
+        "#ff493d",
+      );
+      g.fillStyle = "white";
+      g.textBaseline = "middle";
+      g.font = "bold 101px Arial";
+      for (const [k, ch] of [..."CMACGM"].entries())
+        g.fillText(ch, [37, 116, 194, 292, 370, 451][k], 155, 78);
+      break;
+    case 6:
+      g.fillStyle = "white";
+      g.font = "bold 10px sans-serif";
+      [..."中远海运集团"].forEach((ch, j) => g.fillText(ch, -208, -29 + j * 11));
+      for (const x of [-219, 241])
+        for (let k = 0; k < 4; k++) {
+          g.fillStyle = "#ffc535";
+          g.fillRect(x + k * 4, -53, 2, 4);
+        }
+      g.scale(1.6, 1.58);
+      g.translate(-34, -20);
+      for (const [, d] of shapes.cosco) path(d, "white");
+      break;
+    case 7:
+      g.scale(1.64, 1.64);
+      g.translate(-92, -28.5);
+      for (const [color, d] of shapes.oocl) {
+        g.fillStyle = color;
+        g.fill(new Path2D(d), "evenodd");
+      }
+      break;
+  }
+  g.restore();
+}
+
+// Paint the carrier lettering and the funnel emblem from the same SVG as the containers.
+export function shipMark(g, brand, funnel) {
+  const hl = brand === "hl",
+    paths = shapes[brand];
+  const selected = hl
+    ? funnel
+      ? paths.slice(0, 1)
+      : paths.slice(1)
+    : funnel
+      ? paths.slice(6)
+      : paths.slice(0, 6);
+  const [x, y, w, h] = funnel
+    ? hl
+      ? [0, 0, 31, 20]
+      : [0, 0, 29, 30]
+    : hl
+      ? [32, 2, 99, 19]
+      : [41, 8, 94, 14];
+  g.scale(g.canvas.width / w, g.canvas.height / h);
+  g.translate(-x, -y);
+  for (const [color, d] of selected) {
+    g.fillStyle = funnel ? color : hl ? "#ffffff" : "#121e29";
+    g.fill(new Path2D(d), "evenodd");
+  }
+}

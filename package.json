@@ -1,0 +1,31 @@
+{
+  "name": "openterminal",
+  "version": "1.0.0",
+  "description": "Gemelo 3D configurable de una terminal de contenedores",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "standalone": "vite build && node server/standalone.js",
+    "start": "node server/connector.js",
+    "check": "biome check src server tests && tsc",
+    "test": "node --test \"tests/*.test.*\"",
+    "site": "vite build && rm -rf site && cp -r web site && cp -r dist site/demo"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "Apache-2.0",
+  "type": "module",
+  "dependencies": {
+    "papaparse": "^5.7.2",
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@types/node": "24.19.5",
+    "typescript": "7.1.2",
+    "vite": "8.4.5"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}
