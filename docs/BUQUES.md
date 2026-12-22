@@ -4,13 +4,11 @@
 
 ## Cómo se escribe en planificación
 
-`CTD 650E` es el código del buque y el viaje. El código tiene tres o cuatro letras y lo pone cada terminal, así que el mismo buque puede llamarse de otra forma en otro sitio. La letra final es el rumbo (N, S, E, W). Muchas navieras usan como viaje el año y la semana: 650 es la semana 50 de 2026. En la demo el viaje es un número correlativo.
+`TAGE 336E` es el código del buque y el viaje. El código son cuatro letras: las primeras del nombre propio, sin la naviera (CMA CGM Tage es `TAGE`). Si ya las usa otro buque, o el nombre es más corto, van dos letras de la naviera y dos del nombre (Ever Ace es `EVAC`). Lo forma `codeOf`.
 
-Los códigos escritos en la lista son los que publican la terminal de Adelaida o Evergreen. El resto los forma `codeOf` con la inicial de la naviera y dos letras del nombre: son nuestros, no oficiales.
+Cada terminal pone sus propios códigos, así que el mismo buque puede llamarse de otra forma en otro sitio. La letra final del viaje es el rumbo (N, S, E, W). Muchas navieras usan como viaje el año y la semana: 650 es la semana 50 de 2026. En la demo el viaje es un número correlativo.
 
 ## Fuentes, consultadas el 22-12-2026
 
-- Nombre, eslora e IMO: escalas del [Port de Barcelona](https://opendata.portdebarcelona.cat), datos abiertos con licencia CC BY-SA 4.0.
-- Códigos, y eslora e IMO de esos buques: [Flinders Adelaide Container Terminal](https://online.flindersact.com.au/generic-vessel-schedule).
-- `ACES`, código del Ever Ace: [Evergreen Line](https://www.evergreen-line.com/vesselparticulars/jsp/VSL_VesselProfile.jsp?shipCode=ACES).
+- Nombre, eslora e IMO: escalas del [Port de Barcelona](https://opendata.portdebarcelona.cat), datos abiertos con licencia CC BY-SA 4.0, y [Flinders Adelaide Container Terminal](https://online.flindersact.com.au/generic-vessel-schedule).
 - Buques de ONE y Evergreen de las clases Bird, Maestro, Millau Bridge, Triumph, A, B y G: Wikipedia en inglés, con la eslora de la clase.
