@@ -25,7 +25,7 @@ export function walk(cam, ctrl, { ignored, leave, page = window }) {
       wish.x += ahead * right.z + side * right.x;
       wish.z += side * right.z - ahead * right.x;
     }
-    wish.setLength(wish.lengthSq() > 0.01 ? Math.max(15, 0.7 * ctrl.getDistance()) : 0);
+    wish.setLength(wish.lengthSq() > 0.01 ? Math.max(15, 0.45 * ctrl.getDistance()) : 0);
     speed.lerp(wish, 1 - Math.exp(-9 * dt));
     if (!held.size && speed.length() < 0.05) speed.set(0, 0, 0);
     wish.copy(speed).multiplyScalar(dt);
