@@ -306,7 +306,22 @@ function migrate(old) {
   }
   return repair(p);
 }
+// A plan can travel in the address, so the website opens the viewer with the visitor's
+// measures. The plan saved in the browser stays as it was.
+const mark = "#plano=";
+export const planLink = (p) => mark + encodeURIComponent(JSON.stringify(p));
+export function sharedPlan(hash = "") {
+  if (!hash.startsWith(mark)) return null;
+  try {
+    const p = JSON.parse(decodeURIComponent(hash.slice(mark.length)));
+    return validate(p);
+  } catch {
+    return null;
+  }
+}
 export function readLayout() {
+  const shared = sharedPlan(globalThis.location?.hash);
+  if (shared) return shared;
   for (const k of [key, oldKey])
     try {
       const p = JSON.parse(localStorage.getItem(k));
