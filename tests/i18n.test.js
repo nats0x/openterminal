@@ -5,6 +5,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 import en from "../src/i18n/en.js";
 import plan from "../src/i18n/en-plan.js";
+import setup from "../src/i18n/en-setup.js";
 
 globalThis.location = { search: "?lang=en" };
 const { t } = await import("../src/i18n/index.js"),
@@ -19,9 +20,11 @@ const { t } = await import("../src/i18n/index.js"),
   { railCrane, trainPeriod } = await import("../src/model/rail.ts"),
   { readCalls } = await import("../src/model/schedule.js"),
   { jobOrder, yardAt } = await import("../src/model/sim.js"),
+  { statuses, types } = await import("../src/model/names.js"),
+  { causes, unknown } = await import("../server/tos.js"),
   { dispatch } = await import("../src/model/traffic.js");
 
-const words = { ...en, ...plan },
+const words = { ...en, ...plan, ...setup },
   root = new URL("../", import.meta.url),
   read = (path) => readFileSync(new URL(path, root), "utf8"),
   files = readdirSync(new URL("src/", root), { recursive: true }).filter(
@@ -29,8 +32,13 @@ const words = { ...en, ...plan },
   ),
   quoted = '"(?:[^"\\\\\\n]|\\\\.)*"';
 const found = (text, form) => [...text.matchAll(new RegExp(form, "g"))].map((m) => m[1]);
-const calls = files.flatMap((f) =>
-  found(read(`src/${f}`), `\\b(?:t|phrase)\\(\\s*(${quoted})`).map(JSON.parse),
+const sources = [
+  ...files.map((f) => `src/${f}`),
+  ...["ais", "setup", "tos"].map((name) => `server/${name}.js`),
+];
+// The connector answers in Spanish, and fault() keeps the text for the viewer to translate.
+const calls = sources.flatMap((f) =>
+  found(read(f), `\\b(?:t|phrase|fault)\\(\\s*(${quoted})`).map(JSON.parse),
 );
 
 // Names that are the same in every language.
@@ -57,6 +65,10 @@ const data = [
     ),
   ),
   ...Object.values(berthFields),
+  ...statuses,
+  ...types,
+  ...causes.map(([, text]) => text),
+  unknown,
   ...found(read("src/model/arrivals.js"), `\\brow\\([^"\\n]*(${quoted})`).map(JSON.parse),
   ...found(read("src/model/arrivals.js"), `\\brow\\([^"\\n]*${quoted} : (${quoted})`).map(
     JSON.parse,
@@ -89,9 +101,7 @@ test("Las palabras de las órdenes salen con su propia traducción", () => {
 test("No sobran traducciones", () => {
   const used = new Set([
     ...statics,
-    ...[...files.map((f) => `src/${f}`), "server/ais.js"].flatMap((f) =>
-      found(read(f), `(${quoted})`).map((s) => s.slice(1, -1)),
-    ),
+    ...sources.flatMap((f) => found(read(f), `(${quoted})`).map((s) => s.slice(1, -1))),
     ...patterns,
   ]);
   assert.deepEqual(

@@ -1226,6 +1226,366 @@ aside .zoom button:not([data-icon="down"], td button) {
   }
 }
 
+/* Setting up: plan, connection to the TOS and names */
+#setup {
+  inset: 8px;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: auto;
+  max-height: none;
+  padding: 10px;
+  overflow: hidden;
+}
+#setup .bar {
+  display: flex;
+  align-items: center;
+  padding-left: 6px;
+}
+#setup .steps {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 10px;
+  min-height: 0;
+}
+#setup ol {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  counter-reset: step;
+  list-style: none;
+}
+#setup ol button {
+  justify-content: start;
+  width: 100%;
+  background: none;
+  text-align: left;
+}
+#setup ol button::before {
+  content: counter(step);
+  counter-increment: step;
+  min-width: 1ch;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+#setup ol [aria-current] {
+  background: var(--sink);
+}
+#setup .steps > .sheet {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: auto;
+  border-radius: 0;
+  background: none;
+}
+/* Asking for the key, before there are steps */
+#setup ol[hidden] + .sheet {
+  grid-row: 1 / -1;
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: min(480px, 100%);
+}
+#setup form {
+  flex: 1;
+  width: min(820px, 100%);
+  padding: 4px 4px 20px;
+}
+#setup h3 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 620;
+  letter-spacing: -0.015em;
+}
+#setup h3:focus-visible {
+  outline: none;
+}
+#setup h4 {
+  margin: 12px 0 -6px;
+  font-size: 16px;
+}
+#setup form > p {
+  max-width: 62ch;
+}
+#setup .stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+#setup form > .stack {
+  margin-top: 18px;
+}
+#setup .stack p {
+  max-width: 66ch;
+  margin: 0;
+}
+#setup .stack .tabs {
+  margin: 0;
+}
+#setup .stack:empty,
+#setup p:empty {
+  display: none;
+}
+#setup .field {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  padding: 0;
+}
+#setup .field > span {
+  font-weight: 560;
+}
+#setup :is(.field, td, li) small {
+  color: var(--soft);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+#setup :is(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+  width: 100%;
+}
+#setup :is(input[type="checkbox"], input[type="radio"]) {
+  min-height: 0;
+  margin: 0;
+}
+#setup textarea {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: inherit;
+  font:
+    13px / 1.5 ui-monospace,
+    monospace;
+  resize: vertical;
+  field-sizing: content; /* as tall as the query */
+  max-height: 40vh;
+}
+#setup .check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#setup .kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 22px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+#setup legend {
+  padding: 0;
+  font-weight: 560;
+}
+#setup .pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 16px;
+}
+#setup .columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 14px 16px;
+}
+#setup details > :is(.columns, p, .code, .stack, div) {
+  margin-top: 12px;
+}
+#setup .secret {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: end;
+}
+#setup .secret .tabs {
+  flex-wrap: nowrap;
+}
+#setup canvas {
+  width: 100%;
+  border-radius: 10px;
+}
+#setup .code {
+  position: relative;
+}
+#setup pre {
+  margin: 0;
+  padding: 12px 14px;
+  overflow: auto;
+  border-radius: 8px;
+  background: var(--sink);
+  font:
+    13px / 1.6 ui-monospace,
+    monospace;
+}
+#setup .code button {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  min-height: 32px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+#setup .scroll {
+  max-height: 380px;
+  margin: 0;
+}
+#setup :is(tbody tr) {
+  cursor: default;
+}
+#setup tbody tr:hover {
+  background: none;
+}
+#setup .group th {
+  position: static;
+  padding-top: 16px;
+}
+#setup td small {
+  display: inline-block;
+  margin-left: 6px;
+}
+#setup td select {
+  max-width: 320px;
+}
+#setup details select {
+  min-height: 34px;
+}
+#setup td:last-child small {
+  display: block;
+  margin: 3px 0 0;
+}
+#setup details {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+#setup summary b {
+  color: var(--ink);
+  font-size: 16px;
+}
+#setup .rules {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#setup .rules li {
+  display: grid;
+  grid-template-columns: minmax(0, 220px) auto minmax(0, 220px) auto 1fr;
+  gap: 4px 8px;
+  align-items: center;
+}
+#setup .rules small {
+  grid-column: 1 / -1;
+}
+#setup .stack > div > button,
+#setup .stack > button {
+  justify-self: start;
+}
+#setup .sizes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+  gap: 10px;
+  max-width: 520px;
+}
+#setup .counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 18px 16px;
+  margin: 0;
+}
+#setup dt {
+  color: var(--soft);
+}
+#setup dd {
+  margin: 0;
+}
+#setup dd b {
+  display: block;
+  font-size: 26px;
+  font-weight: 620;
+  font-variant-numeric: tabular-nums;
+}
+#setup dd small {
+  color: var(--soft);
+  font-weight: 400;
+}
+#setup .stack ul:not(.rules) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 18px;
+  margin: 10px 0 14px;
+  padding: 0;
+  list-style: none;
+}
+#setup .foot {
+  position: sticky;
+  bottom: -1px; /* no line of the form shows under it */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: min(820px, 100%);
+  padding: 10px 4px 5px;
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+#setup .foot p {
+  flex: 1 0 100%;
+  margin: 0;
+}
+#setup .foot .primary {
+  margin-left: auto;
+}
+#setup .bad {
+  color: #b3301f;
+}
+.dark #setup .bad {
+  color: #ff9d8a;
+}
+#setup .good {
+  color: #106955;
+}
+.dark #setup .good {
+  color: #6fd6bb;
+}
+@media (max-width: 820px) {
+  #setup .steps {
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #setup ol {
+    flex-direction: row;
+    overflow-x: auto;
+  }
+  #setup :is(.pair, .secret) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #setup .code button {
+    position: static;
+    margin-top: 6px;
+  }
+  #setup .rules li {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
+  }
+  #setup td:not(:has(select)) {
+    white-space: nowrap;
+  }
+  #setup thead {
+    position: static;
+    clip-path: none;
+  }
+  #setup tbody tr {
+    display: table-row;
+  }
+  #setup td {
+    padding: 8px 10px 8px 0;
+    border-bottom: 1px solid var(--line);
+  }
+}
+
 @media (max-width: 900px) {
   #clock {
     display: none;

@@ -68,6 +68,7 @@ export function integrate(locate) {
             b.textContent = j.id;
             cell.append(b);
           } else cell.textContent = phrase(j[f]) || "—";
+          if (j.tos?.[f]) cell.title = t("En el TOS: {name}", { name: j.tos[f] });
         });
       const berthCell = row.insertCell();
       berthCell.dataset.field = t("Atraque");

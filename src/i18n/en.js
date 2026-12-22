@@ -15,9 +15,6 @@ export default {
   "Trabajos en curso e histórico": "Current jobs and history",
   Diseñar: "Design",
   "Plano de la terminal": "Terminal plan",
-  "Conectar TOS": "Connect TOS",
-  "Abrir un archivo": "Open a file",
-  "Abrir un archivo de tu TOS": "Open a file from your TOS",
   Ajustes: "Settings",
   "Luz, cámara y etiquetas": "Light, camera and labels",
   "Centrar cámara en el buque": "Centre the camera on the vessel",
@@ -70,8 +67,6 @@ export default {
   "Exportar mapeo ↓": "Export mapping ↓",
   "Retirar archivo": "Remove file",
   "Conexión automática": "Automatic connection",
-  "El conector lee los archivos que tu TOS deje en una carpeta. La guía está en docs/TOS.md.":
-    "The connector reads the files your TOS leaves in a folder. The guide is in docs/TOS.md.",
   "3 días": "3 days",
   "7 días": "7 days",
   "Lista de barcos": "Vessel list",

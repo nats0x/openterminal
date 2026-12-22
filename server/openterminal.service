@@ -9,6 +9,7 @@ WorkingDirectory=/opt/openterminal
 EnvironmentFile=/etc/openterminal/openterminal.env
 ExecStart=/usr/bin/node server/connector.js
 StateDirectory=openterminal
+StateDirectoryMode=0700
 Restart=always
 RestartSec=5
 MemoryMax=1G

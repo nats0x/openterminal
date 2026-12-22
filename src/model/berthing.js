@@ -31,11 +31,16 @@ export const listed = (calls, quays) =>
         (id) => id && quays[quay].bollards.find((b) => plain(b.id) === plain(id)),
       );
     const place = ends.every(Boolean) && ends.map((b) => b.x - quays[quay].start);
+    // What has already happened goes before what was expected.
+    const etb = c.ata ?? c.etb ?? c.eta,
+      etd = c.atd ?? c.etd;
     return {
       ...c,
-      etb: c.eta,
+      etb,
+      etd,
+      asked: { etb: c.etb, etd: c.etd },
       quay,
-      ...(place && c.eta && c.etd > c.eta
+      ...(place && etb && etd > etb
         ? { from: Math.min(...place), to: Math.max(...place) }
         : { loose: true }),
     };

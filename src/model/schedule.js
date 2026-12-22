@@ -47,9 +47,35 @@ export const callAliases = {
     "vessellength",
     "shiplength",
   ],
+  etb: [
+    "atraque",
+    "atraqueprevisto",
+    "horaatraque",
+    "estimatedberthing",
+    "estimatedtimeofberthing",
+  ],
+  ata: ["llegadareal", "atraquereal", "actualarrival", "actualtimeofarrival", "atb", "arrivedat"],
+  atd: ["salidareal", "actualdeparture", "actualtimeofdeparture", "departedat"],
+  voyageIn: [
+    "viajeentrada",
+    "inboundvoyage",
+    "invoyage",
+    "ibvoyage",
+    "ibvyg",
+    "voyagein",
+    "voyage",
+    "viaje",
+  ],
+  voyageOut: ["viajesalida", "outboundvoyage", "outvoyage", "obvoyage", "obvyg", "voyageout"],
+  service: ["servicio", "lineservice", "serviceid", "servicecode", "servicename"],
+  status: ["estado", "state", "callstatus", "visitstatus", "vesselstatus", "phase"],
+  cranes: ["gruas", "gruasasignadas", "assignedcranes", "cranelist", "quaycranes"],
+  discharge: ["descarga", "descargas", "movimientosdescarga", "dischargemoves", "dischargecount"],
+  load: ["carga", "cargas", "movimientoscarga", "loadmoves", "loadcount"],
 };
 export const callFields = Object.keys(callAliases);
-const names = ["imo", "mmsi", "callsign", "vessel"];
+const names = ["imo", "mmsi", "callsign", "vessel"],
+  hours = ["eta", "etd", "etb", "ata", "atd"];
 
 // Columns of a list of calls, or nothing when the file is a list of orders. The templates of
 // calls have the arrival and no container.
@@ -115,13 +141,16 @@ export function readCalls({ rows }, map) {
     }
     if (!/^\d{9}$/.test(call.mmsi)) call.mmsi = "";
     if (!names.some((f) => call[f])) fail("falta el buque.");
-    for (const f of ["eta", "etd"]) {
+    for (const f of hours) {
       const t = call[f] ? readTime(call[f], map[f]) : null;
       if (Number.isNaN(t)) fail(`no se entiende la hora «${call[f]}».`);
       call[f] = t;
     }
     const metres = Number(call.length.replace(",", "."));
     call.length = metres > 0 && metres < 500 ? metres : null;
+    call.cranes = call.cranes ? call.cranes.split(/\s*[,;/+|]\s*/).filter(Boolean) : null;
+    for (const f of ["discharge", "load"])
+      call[f] = /^\d{1,5}$/.test(call[f]) ? Number(call[f]) : null;
     const { vessel, ...rest } = call,
       number = call.imo || call.mmsi || call.callsign;
     call = { ...rest, name: vessel || number, id: `${number || vessel}@${call.eta ?? ""}` };
