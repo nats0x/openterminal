@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>OpenTerminal: 3D container terminal simulator</title>
+    <meta name="description" content="See your terminal in 3D: ships, STS and RTG cranes, trucks and rail. Find a move, compare decisions and connect it to your TOS. Demo in the browser." />
+    <!--idiomas-->
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="en_GB" />
+    <meta property="og:locale:alternate" content="es_ES" />
+    <meta property="og:site_name" content="OpenTerminal" />
+    <meta property="og:url" content="https://openterminal.eu/en/" />
+    <meta property="og:title" content="OpenTerminal, your container terminal in 3D" />
+    <meta property="og:description" content="Ships, cranes, trucks and rail, move by move. Try a decision before you make it." />
+    <meta property="og:image" content="https://openterminal.eu/compartir.jpg" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta property="og:image:alt" content="Quay cranes discharging a container ship, with the OpenTerminal logo" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://openterminal.eu/#web",
+            "name": "OpenTerminal",
+            "url": "https://openterminal.eu/",
+            "inLanguage": ["es", "en"]
+          },
+          {
+            "@type": "WebApplication",
+            "@id": "https://openterminal.eu/#app",
+            "name": "OpenTerminal",
+            "url": "https://demo.openterminal.eu/",
+            "description": "3D container terminal simulator: ships, STS and RTG cranes, trucks, rail and a log of moves.",
+            "applicationCategory": "BusinessApplication",
+            "operatingSystem": "Browser with WebGL 2",
+            "inLanguage": ["es", "en"],
+            "image": "https://openterminal.eu/compartir.jpg",
+            "isPartOf": { "@id": "https://openterminal.eu/#web" }
+          }
+        ]
+      }
+    </script>
+    <link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <!--cabecera-->
+    <main>
+      <div class="portada">
+        <video class="media" poster="/video/portada.jpg" aria-label="A quay crane lowers a container onto a truck, which takes it to the yard, where another crane stacks it" muted loop playsinline preload="none">
+          <source src="/video/portada.webm" type='video/webm; codecs="av01.0.08M.08"' />
+          <source src="/video/portada.mp4" type="video/mp4" />
+        </video>
+        <div>
+          <h1>Your container terminal in 3D</h1>
+          <a class="boton" href="https://demo.openterminal.eu/?lang=en">Open the demo</a>
+        </div>
+      </div>
+      <section>
+        <div class="titulo">
+          <h2>A yard crane down for four hours</h2>
+          <p>How late the ship finishes, depending on what you decide.</p>
+        </div>
+        <!--futuros-->
+        <p class="nota">Simplified calculation: 800 containers, 30 trucks, 4 STS and 8 RTG.</p>
+      </section>
+      <section id="que-hace">
+        <h2 class="titulo">What it does</h2>
+        <div class="muestras">
+          <figure class="ancha">
+            <img class="media captura" src="/img/berthing.jpg" alt="The berth plan: each ship on its stretch of quay, with its times and its cranes" width="1440" height="810" loading="lazy" />
+            <figcaption><b>Berth plan</b></figcaption>
+          </figure>
+          <figure>
+            <video class="media" src="/video/llegada.mp4" poster="/video/llegada.jpg" aria-label="A ship enters the port with two tugs" muted loop playsinline preload="none"></video>
+            <figcaption><b>Ship arrival</b></figcaption>
+          </figure>
+          <figure>
+            <video class="media" src="/video/puerta.mp4" poster="/video/puerta.jpg" aria-label="Trucks entering and leaving through the terminal gate" muted loop playsinline preload="none"></video>
+            <figcaption><b>Gate</b></figcaption>
+          </figure>
+          <figure class="ancha">
+            <img class="media captura" src="/img/muelle.jpg" alt="The camera follows a quay crane and the card shows the container it is moving" width="1440" height="810" loading="lazy" />
+            <figcaption><b>Click a crane, a ship or a truck to follow it</b></figcaption>
+          </figure>
+          <figure>
+            <video class="media" src="/video/tren.mp4" poster="/video/tren.jpg" aria-label="The rail crane loading a container onto a wagon" muted loop playsinline preload="none"></video>
+            <figcaption><b>Rail</b></figcaption>
+          </figure>
+          <figure>
+            <video class="media" src="/video/noche.mp4" poster="/video/noche.jpg" aria-label="The terminal at night, with the ships alongside" muted loop playsinline preload="none"></video>
+            <figcaption><b>Night shift</b></figcaption>
+          </figure>
+          <figure class="ancha">
+            <img class="media captura" src="/img/historico.jpg" alt="The log of moves with its search box and the table of results" width="1440" height="810" loading="lazy" />
+            <figcaption><b>24-hour log</b></figcaption>
+          </figure>
+        </div>
+      </section>
+      <section id="tos">
+        <div class="titulo">
+          <h2>Connects to your TOS</h2>
+          <p>Reads COPRAR, COARRI, CODECO, BAPLIE, CSV and JSON. It does not write to it.</p>
+        </div>
+        <ul class="logos">
+          <li><img src="/tos/kaleris.svg" alt="Kaleris" width="196" height="44" style="height: 44px" />Navis N4</li>
+          <li><img src="/tos/cyberlogitec.svg" alt="CyberLogitec" width="200" height="30" style="height: 30px" />OPUS Terminal</li>
+          <li><img src="/tos/tsb.png" alt="Total Soft Bank" width="200" height="29" style="height: 29px" />CATOS</li>
+        </ul>
+        <p class="nota">Tested with sample files, not yet with a real TOS. <a href="/en/wiki/tos/">How it connects</a></p>
+      </section>
+      <section class="dos">
+        <h2>Questions</h2>
+        <dl class="preguntas">
+          <div><dt>Does it replace the TOS?</dt><dd>No. It reads its files and shows in 3D where each order is.</dd></div>
+          <div><dt>Does it move the real cranes?</dt><dd>No. The movement is simulated, even with your TOS connected.</dd></div>
+          <div><dt>What do I need to try it?</dt><dd>A browser. The data in the demo is invented.</dd></div>
+        </dl>
+      </section>
+      <section id="contacto">
+        <div class="vias">
+          <div>
+            <h2>Set it up at your terminal</h2>
+            <p>Tell us which terminal it is and which TOS it uses.</p>
+            <div>
+              <a class="boton" href="mailto:hello@openterminal.eu?subject=OpenTerminal%20at%20my%20terminal">hello@openterminal.eu</a>
+            </div>
+          </div>
+          <div>
+            <h2>Would you like to contribute?</h2>
+            <p>With code, operations knowledge, translations or tests. Do not send files with real data from your terminal.</p>
+            <div>
+              <a class="boton" href="https://github.com/nats0x/openterminal/issues">Open an issue</a>
+              <a class="boton" href="mailto:hello@openterminal.eu?subject=Contributing%20to%20OpenTerminal">hello@openterminal.eu</a>
+            </div>
+          </div>
+        </div>
+        <dl>
+          <div><dt>Your layout</dt><dd>You draw quay, roads, blocks, gate and tracks, and see them in 3D.</dd></div>
+          <div><dt>Your TOS</dt><dd>It leaves its files in a folder and the orders appear on the layout.</dd></div>
+          <div><dt>Your ships</dt><dd>Real position by AIS and expected time.</dd></div>
+          <div><dt>Your network</dt><dd>It is installed at the terminal. The data does not leave it.</dd></div>
+        </dl>
+      </section>
+    </main>
+    <!--pie-->
+    <script type="module" src="/web.js"></script>
+  </body>
+</html>

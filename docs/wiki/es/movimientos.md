@@ -1,0 +1,29 @@
+# Movimientos e histórico
+
+**Movimientos** tiene dos pestañas: el trabajo en curso y el histórico.
+
+## En curso
+
+Es la lista de órdenes que se están haciendo, con su contenedor, origen, destino, equipo y fase. Pulsa una fila y la cámara va a ese contenedor o a esa grúa.
+
+En la aplicación instalada, la pestaña **TOS** enseña las órdenes que llegan de tu sistema. Al pulsar una se marca en el plano dónde está su destino o su origen.
+
+## Histórico
+
+Elige una franja de hasta 24 horas dentro de la última semana. Los botones **Última hora**, **8 horas** y **24 horas** la ponen solos.
+
+![El histórico, con el buscador y la tabla de movimientos](../../../web/img/historico.jpg)
+
+- Busca por contenedor, grúa, bloque o buque.
+- Filtra por descarga, carga, patio, puerta, tren o buque.
+- **Descargar CSV** guarda todos los resultados. En pantalla salen los 300 más recientes.
+
+## Volver a ver un movimiento
+
+Pulsa una fila y la terminal vuelve a ese momento en 3D. Con la barra de abajo te mueves por la franja. **Volver al directo** regresa a la hora actual.
+
+## De dónde salen los datos
+
+En la demo los movimientos se calculan a partir de la simulación. La misma franja con el mismo plano da siempre el mismo resultado.
+
+En la aplicación instalada se guarda además cada cambio de una orden de tu TOS, y sale en la misma tabla. Repetir una franja en 3D sigue enseñando el movimiento simulado.

@@ -5,12 +5,13 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>OpenTerminal: simulador 3D de terminales de contenedores</title>
     <meta name="description" content="Mira tu terminal en 3D: barcos, grúas STS y RTG, camiones y tren. Busca un movimiento, compara decisiones y conéctala con tu TOS. Demo en el navegador." />
-    <link rel="canonical" href="https://openterminal.eu/" />
-    <link rel="icon" href="favicon.ico" sizes="32x32" />
-    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <!--idiomas-->
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="es_ES" />
+    <meta property="og:locale:alternate" content="en_GB" />
     <meta property="og:site_name" content="OpenTerminal" />
     <meta property="og:url" content="https://openterminal.eu/" />
     <meta property="og:title" content="OpenTerminal, tu terminal de contenedores en 3D" />
@@ -29,7 +30,7 @@
             "@id": "https://openterminal.eu/#web",
             "name": "OpenTerminal",
             "url": "https://openterminal.eu/",
-            "inLanguage": "es"
+            "inLanguage": ["es", "en"]
           },
           {
             "@type": "WebApplication",
@@ -39,30 +40,24 @@
             "description": "Simulador 3D de terminales de contenedores: barcos, grúas STS y RTG, camiones, tren e histórico de movimientos.",
             "applicationCategory": "BusinessApplication",
             "operatingSystem": "Navegador con WebGL 2",
-            "inLanguage": "es",
+            "inLanguage": ["es", "en"],
             "image": "https://openterminal.eu/compartir.jpg",
             "isPartOf": { "@id": "https://openterminal.eu/#web" }
           }
         ]
       }
     </script>
-    <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="style.css" />
+    <link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
-    <header>
-      <a class="marca" href="./">
-        <svg viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" d="M8 6H56a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4H51V54a4 4 0 0 1-4 4H42a4 4 0 0 1-4-4V19H8a4 4 0 0 1-4-4V10A4 4 0 0 1 8 6z"/><path fill="#f05222" fill-rule="evenodd" d="M10 27H26a6 6 0 0 1 6 6V52a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6V33a6 6 0 0 1 6-6zM15 36.5a1.5 1.5 0 0 0-1.5 1.5V47a1.5 1.5 0 0 0 1.5 1.5h6A1.5 1.5 0 0 0 22.5 47V38a1.5 1.5 0 0 0-1.5-1.5z"/></svg>
-        <span>open<b>terminal</b></span>
-      </a>
-      <nav>
-        <a href="#contacto">Contacto</a>
-        <a class="boton" href="https://demo.openterminal.eu/">Abrir la demo</a>
-      </nav>
-    </header>
+    <!--cabecera-->
     <main>
       <div class="portada">
-        <video class="media" src="video/portada.mp4" poster="video/portada.jpg" aria-label="Una grúa de muelle baja un contenedor a un camión, que lo lleva al patio, donde otra grúa lo apila" muted loop playsinline preload="none"></video>
+        <video class="media" poster="/video/portada.jpg" aria-label="Una grúa de muelle baja un contenedor a un camión, que lo lleva al patio, donde otra grúa lo apila" muted loop playsinline preload="none">
+          <source src="/video/portada.webm" type='video/webm; codecs="av01.0.08M.08"' />
+          <source src="/video/portada.mp4" type="video/mp4" />
+        </video>
         <div>
           <h1>Tu terminal de contenedores en 3D</h1>
           <a class="boton" href="https://demo.openterminal.eu/">Abrir la demo</a>
@@ -70,53 +65,56 @@
       </div>
       <section>
         <div class="titulo">
-          <h2>¿Y si metes 15 camiones más?</h2>
-          <p>Una grúa de patio averiada cuatro horas, con tres decisiones distintas.</p>
+          <h2>Una grúa de patio parada cuatro horas</h2>
+          <p>Cuánto se retrasa el barco según lo que decidas.</p>
         </div>
-        <div class="tres" id="futuros"></div>
+        <!--futuros-->
         <p class="nota">Cálculo simplificado: 800 contenedores, 30 camiones, 4 STS y 8 RTG.</p>
       </section>
-      <section class="muestras">
-        <figure class="ancha">
-          <img class="media captura" src="img/berthing.jpg" alt="El plan de atraques: cada barco en su tramo de muelle, con sus horas y sus grúas" width="1440" height="810" loading="lazy" />
-          <figcaption><b>Plan de atraques</b></figcaption>
-        </figure>
-        <figure>
-          <video class="media" src="video/llegada.mp4" poster="video/llegada.jpg" aria-label="Un barco entra en el puerto con dos remolcadores" muted loop playsinline preload="none"></video>
-          <figcaption><b>Llegada de un barco</b></figcaption>
-        </figure>
-        <figure>
-          <video class="media" src="video/puerta.mp4" poster="video/puerta.jpg" aria-label="Camiones entrando y saliendo por la puerta de la terminal" muted loop playsinline preload="none"></video>
-          <figcaption><b>Puerta</b></figcaption>
-        </figure>
-        <figure class="ancha">
-          <img class="media captura" src="img/muelle.jpg" alt="La cámara sigue a una grúa de muelle y la ficha enseña el contenedor que mueve" width="1440" height="810" loading="lazy" />
-          <figcaption><b>Pulsa una grúa, un barco o un camión y síguelo</b></figcaption>
-        </figure>
-        <figure>
-          <video class="media" src="video/tren.mp4" poster="video/tren.jpg" aria-label="La grúa del tren cargando un contenedor en un vagón" muted loop playsinline preload="none"></video>
-          <figcaption><b>Tren</b></figcaption>
-        </figure>
-        <figure>
-          <video class="media" src="video/noche.mp4" poster="video/noche.jpg" aria-label="La terminal de noche, con los barcos atracados" muted loop playsinline preload="none"></video>
-          <figcaption><b>Turno de noche</b></figcaption>
-        </figure>
-        <figure class="ancha">
-          <img class="media captura" src="img/historico.jpg" alt="El histórico de movimientos con su buscador y la tabla de resultados" width="1440" height="810" loading="lazy" />
-          <figcaption><b>Histórico de 24 horas</b></figcaption>
-        </figure>
+      <section id="que-hace">
+        <h2 class="titulo">Qué hace</h2>
+        <div class="muestras">
+          <figure class="ancha">
+            <img class="media captura" src="/img/berthing.jpg" alt="El plan de atraques: cada barco en su tramo de muelle, con sus horas y sus grúas" width="1440" height="810" loading="lazy" />
+            <figcaption><b>Plan de atraques</b></figcaption>
+          </figure>
+          <figure>
+            <video class="media" src="/video/llegada.mp4" poster="/video/llegada.jpg" aria-label="Un barco entra en el puerto con dos remolcadores" muted loop playsinline preload="none"></video>
+            <figcaption><b>Llegada de un barco</b></figcaption>
+          </figure>
+          <figure>
+            <video class="media" src="/video/puerta.mp4" poster="/video/puerta.jpg" aria-label="Camiones entrando y saliendo por la puerta de la terminal" muted loop playsinline preload="none"></video>
+            <figcaption><b>Puerta</b></figcaption>
+          </figure>
+          <figure class="ancha">
+            <img class="media captura" src="/img/muelle.jpg" alt="La cámara sigue a una grúa de muelle y la ficha enseña el contenedor que mueve" width="1440" height="810" loading="lazy" />
+            <figcaption><b>Pulsa una grúa, un barco o un camión y síguelo</b></figcaption>
+          </figure>
+          <figure>
+            <video class="media" src="/video/tren.mp4" poster="/video/tren.jpg" aria-label="La grúa del tren cargando un contenedor en un vagón" muted loop playsinline preload="none"></video>
+            <figcaption><b>Tren</b></figcaption>
+          </figure>
+          <figure>
+            <video class="media" src="/video/noche.mp4" poster="/video/noche.jpg" aria-label="La terminal de noche, con los barcos atracados" muted loop playsinline preload="none"></video>
+            <figcaption><b>Turno de noche</b></figcaption>
+          </figure>
+          <figure class="ancha">
+            <img class="media captura" src="/img/historico.jpg" alt="El histórico de movimientos con su buscador y la tabla de resultados" width="1440" height="810" loading="lazy" />
+            <figcaption><b>Histórico de 24 horas</b></figcaption>
+          </figure>
+        </div>
       </section>
-      <section>
+      <section id="tos">
         <div class="titulo">
           <h2>Se conecta con tu TOS</h2>
           <p>Lee COPRAR, COARRI, CODECO, BAPLIE, CSV y JSON. No escribe en él.</p>
         </div>
         <ul class="logos">
-          <li><img src="tos/kaleris.svg" alt="Kaleris" width="196" height="44" style="height: 44px" />Navis N4</li>
-          <li><img src="tos/cyberlogitec.svg" alt="CyberLogitec" width="200" height="30" style="height: 30px" />OPUS Terminal</li>
-          <li><img src="tos/tsb.png" alt="Total Soft Bank" width="200" height="29" style="height: 29px" />CATOS</li>
+          <li><img src="/tos/kaleris.svg" alt="Kaleris" width="196" height="44" style="height: 44px" />Navis N4</li>
+          <li><img src="/tos/cyberlogitec.svg" alt="CyberLogitec" width="200" height="30" style="height: 30px" />OPUS Terminal</li>
+          <li><img src="/tos/tsb.png" alt="Total Soft Bank" width="200" height="29" style="height: 29px" />CATOS</li>
         </ul>
-        <p class="nota">Probado con ficheros de ejemplo, todavía no con un TOS real.</p>
+        <p class="nota">Probado con ficheros de ejemplo, todavía no con un TOS real. <a href="/wiki/tos/">Cómo se conecta</a></p>
       </section>
       <section class="dos">
         <h2>Preguntas</h2>
@@ -126,11 +124,23 @@
           <div><dt>¿Qué necesito para probarla?</dt><dd>Un navegador. Los datos de la demo son inventados.</dd></div>
         </dl>
       </section>
-      <section class="dos" id="contacto">
-        <div>
-          <h2>Ponla en marcha en tu terminal</h2>
-          <p>Dinos qué terminal es y qué TOS usa.</p>
-          <a class="boton" href="mailto:hello@openterminal.eu?subject=OpenTerminal%20en%20mi%20terminal">hello@openterminal.eu</a>
+      <section id="contacto">
+        <div class="vias">
+          <div>
+            <h2>Ponla en marcha en tu terminal</h2>
+            <p>Dinos qué terminal es y qué TOS usa.</p>
+            <div>
+              <a class="boton" href="mailto:hello@openterminal.eu?subject=OpenTerminal%20en%20mi%20terminal">hello@openterminal.eu</a>
+            </div>
+          </div>
+          <div>
+            <h2>¿Quieres colaborar?</h2>
+            <p>Con código, conocimiento de operaciones, traducciones o pruebas. No envíes ficheros con datos reales de tu terminal.</p>
+            <div>
+              <a class="boton" href="https://github.com/nats0x/openterminal/issues">Abrir un issue</a>
+              <a class="boton" href="mailto:hello@openterminal.eu?subject=Colaborar%20con%20OpenTerminal">hello@openterminal.eu</a>
+            </div>
+          </div>
         </div>
         <dl>
           <div><dt>Tu plano</dt><dd>Dibujas muelle, calles, bloques, puerta y vías, y sale en 3D.</dd></div>
@@ -140,10 +150,7 @@
         </dl>
       </section>
     </main>
-    <footer>
-      <p>OpenTerminal, de <a href="https://github.com/nats0x">nats0x</a>. Herramienta de consulta: no controla máquinas ni autoriza izados.</p>
-      <p>Los logotipos son de sus dueños, que no participan en este proyecto. Sin cookies.</p>
-    </footer>
-    <script type="module" src="web.js"></script>
+    <!--pie-->
+    <script type="module" src="/web.js"></script>
   </body>
 </html>

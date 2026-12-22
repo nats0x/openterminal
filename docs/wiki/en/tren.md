@@ -1,0 +1,24 @@
+# Rail
+
+Click the train or its gantry crane to open the rail terminal. The layout needs at least one track.
+
+![The rail crane loads a container onto a wagon](../../../web/video/tren.jpg)
+
+## Automatic
+
+The crane loads and discharges the trains by itself. The panel says which track it is working and how many wagons it has done.
+
+## Manual
+
+You drive the crane:
+
+| Key | Movement |
+| --- | --- |
+| Left and right arrows | Move the gantry along the track |
+| Up and down arrows | Move the trolley |
+| R and F | Hoist and lower |
+| Space | Lock or release the container |
+
+On a phone the same controls are on the screen. You can also bring the camera to the operator's cab.
+
+It is a simulation. It does not move any real crane.
