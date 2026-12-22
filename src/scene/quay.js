@@ -1,4 +1,34 @@
-import { box, cylinder, dark, steel, strip, yellow } from "./kit.js";
+import { beam, box, cylinder, dark, hex, paint, steel, strip, yellow } from "./kit.js";
+
+const hazard = paint(128, 128, (g) => {
+  g.fillStyle = hex(yellow);
+  g.fillRect(0, 0, 128, 128);
+  g.fillStyle = hex(dark);
+  for (let x = -128; x < 128; x += 64) {
+    g.beginPath();
+    for (const [u, v] of [
+      [0, 128],
+      [32, 128],
+      [160, 0],
+      [128, 0],
+    ])
+      g.lineTo(x + u, v);
+    g.fill();
+  }
+});
+// Crane stop at the end of a rail: anchored frame with a rubber buffer at the height of
+// the bogies. d points away from the crane.
+function stop(x, z, d) {
+  box(x + d * 1.1, 0.12, z, 2.7, 0.16, 1.7, steel);
+  for (const u of [0.75, 2.2])
+    for (const e of [-0.68, 0.68])
+      box(x + d * u, 0.25, z + e, 0.2, 0.14, 0.2, dark, null, cylinder);
+  box(x + d * 0.3, 1.2, z, 0.5, 2, 1.6, hazard);
+  for (const e of [-0.5, 0.5])
+    beam([x + d * 0.5, 1.95, z + e], [x + d * 2.1, 0.25, z + e], 0.26, yellow);
+  box(x - d * 0.02, 1.45, z, 1.05, 0.16, 1.05, steel, null, cylinder).rotation.z = Math.PI / 2;
+  box(x - d * 0.35, 1.45, z, 0.85, 0.6, 0.85, dark, null, cylinder).rotation.z = Math.PI / 2;
+}
 
 // What both berths share, in the frame of each one: X along the quay and the water on +Z.
 // Distances are measured from one end, at `start`, and grow towards d. deck, rails and
@@ -10,6 +40,8 @@ export function quayside(start, d, length, { deck = 2, rails = 3, coping = 0.1, 
   for (const z of [-2, -17]) {
     run(rails - 2.6, length - 0.4, 0.02, z, 0.06, 1.2, 0xb6b8b2);
     run(rails, length - 3, 0.06, z, 0.04, 0.16, steel);
+    stop(at(rails), z, -d);
+    stop(at(length - 3), z, d);
   }
   for (let s = 0; s < length; s += 4)
     run(
