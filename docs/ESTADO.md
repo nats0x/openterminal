@@ -17,13 +17,9 @@ A 22 de diciembre de 2026. La web pública está en https://openterminal.eu.
 - Lectura de COPRAR, COARRI, CODECO y BAPLIE, además de CSV y JSON.
 - Web nueva con el plano interactivo y Plano 2D con el mismo dibujo.
 - Seis cabinas de camión, locomotoras 333.3 y 335, y maniobra de la locomotora para salir en cabeza.
-
-## En curso, sin subir
-
-- Entorno, edificios y puente.
-- Barra de vistas y candidatas a foto principal.
-- Buques que zarpan y atracan con su carga.
-- Logo nuevo: una grúa de muelle.
+- Entorno nuevo: montaña, cabo con faro, explanadas con uso, Autoridad Portuaria y letreros con icono.
+- Buques que zarpan y atracan con remolcadores y con toda su carga.
+- Barra con ocho vistas, encuadres nuevos, logo de la grúa de muelle y favicon.
 
 ## Integración con un TOS
 
@@ -36,4 +32,5 @@ A 22 de diciembre de 2026. La web pública está en https://openterminal.eu.
 - Rendimiento con buques de 400 m en una tarjeta gráfica real.
 - Las STS no alcanzan todas las filas de los buques más anchos.
 - Los colores de cascos y locomotoras son aproximados.
-- El Plano 2D no dibuja la vía de escape ni los cambios de vía.
+- Las amarras y los contenedores del bloque se reponen de golpe entre escalas.
+- Con el relevo de buques, cada STS baja de 24 a unos 13 movimientos por hora de media.

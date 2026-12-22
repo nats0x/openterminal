@@ -58,9 +58,12 @@ export function editor(layout, notice, close) {
   function draw() {
     const side = G.side ? 60 : 12,
       top = G.gate.fence - 60,
-      bottom = 90,
-      left = 46,
+      // The canvas has 1440 dots whatever its size on screen.
+      shown = canvas.clientWidth || 720,
+      // Dimensions keep their size on screen, so a longer quay needs a wider margin in metres.
+      left = Math.max(46, ((plan.quay + side) * 40) / (shown - 40)),
       w = plan.quay + left + side,
+      bottom = Math.max(90, 56 + (34 * w) / shown),
       h = bottom - top;
     canvas.width = 1440;
     canvas.height = Math.round((1440 * h) / w);
@@ -70,8 +73,6 @@ export function editor(layout, notice, close) {
     g.fillStyle = ink.water;
     g.fillRect(0, 0, canvas.width, canvas.height);
     g.setTransform(k, 0, 0, k, (G.half + left) * k, -top * k);
-    // The canvas has 1440 dots whatever its size on screen.
-    const shown = canvas.clientWidth || 720;
     drawPlan(g, G, {
       px: w / shown,
       selected: { kind, index: idx, name: selection().name },
