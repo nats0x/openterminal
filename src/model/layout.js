@@ -334,6 +334,48 @@ export function readLayout() {
 
 export const apronZ = -26,
   quayLane = -10;
+const mainQuay = { x: 0, z: 0, angle: 0 };
+// Ship and cranes of Muelle 2. They follow from the length of the quay, the links of its road
+// with the yard, where the trucks turn, and the blocks left over. A short quay has none.
+function sideBerth(plan, side, spare) {
+  const { links } = side,
+    from = links[0] + 58, // as craneMargin, on both sides
+    to = Math.min(links.at(-1) - 55, from + 141), // up to 221 m, to turn off the fairway
+    last = Math.floor((to - from) / 25.6),
+    length = Math.floor(56 + 12.8 * (2 * last + 3)) - 1,
+    count = Math.min(maxCranes(length), Math.max(1, Math.floor(spare / 4)));
+  if (last < 2 || spare < 2) return null;
+  const x = (from + to) / 2,
+    stern = Math.max(x - length / 2 + 1, x + last * 12.8 + 38 - length),
+    bow = stern + length,
+    bollard = (i) => ({ id: `B${String(i + 1).padStart(2, "0")}`, x: 5 + 20 * i }),
+    at = [
+      bollard(Math.max(0, Math.floor((stern - 15) / 20))),
+      bollard(Math.min(Math.floor((side.length - 5.6) / 20), Math.ceil((bow + 5) / 20))),
+    ],
+    taken = plan.ships.map((s) => s.name.trim().toUpperCase()),
+    name = ["MSC Marina", "Buque del Muelle 2"].find((n) => !taken.includes(n.toUpperCase()));
+  return {
+    name,
+    vessel: name,
+    length,
+    vesselLengthM: length,
+    x,
+    line: 1,
+    frame: { x: side.x, z: 0, angle: Math.PI / 2 },
+    cranes: Array.from({ length: count }, (_, i) => crane(i)),
+    stern,
+    bow,
+    lastCol: last,
+    quay: "Muelle 2",
+    quayLengthM: side.length,
+    from: at[0],
+    to: at[1],
+    bollardFrom: at[0].id,
+    bollardTo: at[1].id,
+    columns: craneColumns(length, count),
+  };
+}
 export function terminal(plan) {
   const R = plan.road,
     half = plan.quay / 2,
@@ -433,17 +475,18 @@ export function terminal(plan) {
         bollardTo: bollards[m.to].id,
         columns: craneColumns(s.length, s.cranes.length),
         beamM: s.length > 300 ? 42 : s.length > 200 ? 37 : 32,
+        frame: mainQuay,
       };
     });
-  const cranes = berths.flatMap((ship) =>
+  const cranesOf = (ship) =>
     ship.cranes.map((c, k) => ({
       ...c,
       ship,
       col: ship.columns[k],
       x: ship.x + ship.columns[k] * 12.8,
       bay: 2 + 4 * (ship.lastCol - ship.columns[k]),
-    })),
-  );
+    }));
+  const cranes = berths.flatMap(cranesOf);
   // Each crane works with its nearest free block.
   const free = blocks.filter((b) => b.use === "stack");
   for (const c of cranes) {
@@ -455,8 +498,22 @@ export function terminal(plan) {
   const side = plan.side && {
     x: half + 45,
     length,
-    cranes: [76, 177, 278].filter((x) => x < length - 50),
+    // Centre of its road and distances from the corner to the yard roads that join it.
+    road: half + 17,
+    links: roadsZ.map((z) => -z).filter((x) => x < length - 12),
   };
+  const guest = side && sideBerth(plan, side, free.length);
+  if (guest) {
+    berths.push(guest);
+    for (const c of cranesOf(guest)) {
+      const cost = (b) => Math.abs(b.x - side.x) + Math.abs(b.lane + c.x);
+      free.sort((a, b) => cost(a) - cost(b));
+      c.block = free.shift();
+      cranes.push(c);
+    }
+  }
+  // Without a ship its cranes stand idle.
+  if (side) side.cranes = guest ? [] : [76, 177, 278].filter((x) => x < length - 50);
   const rail = railSite(plan.rail, {
     half,
     edge: rear - R / 2,
