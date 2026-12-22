@@ -82,7 +82,7 @@ export function harbour({
     box(x, h / 2, z, 0.2, h, 0.2, grey, null, cylinder);
     box(x - d * 1.4, h, z, 2.8, 0.14, 0.2, grey);
     box(x - d * 2.6, h - 0.14, z, 1.1, 0.2, 0.5, lamps);
-    addLight(x - d * 3, z, 27, true, 0.95, h);
+    addLight(x - d * 3, z, 27, true, 0.95, [x - d * 2.6, h - 0.14, z]);
   }
 
   // Green belt between the fence and the shore, with a rubble edge.
@@ -244,7 +244,7 @@ export function harbour({
       for (const u of [-24, 24]) {
         box(x + u, 7, mz, 0.3, 14, 0.3, grey, null, cylinder);
         box(x + u, 14, mz, 2.4, 0.3, 0.7, lamps);
-        addLight(x + u, mz, 52, false, 0.85, 14);
+        addLight(x + u, mz, 52, false, 0.85, [x + u, 14, mz]);
       }
     }
     // Up to the fence or the railway curve.
@@ -324,7 +324,7 @@ export function harbour({
       if (Math.abs(x - gx) < 12 || (k === 0 && onTrack(x, 3))) continue;
       box(x, 3.6, z + rowDepth / 2 + 3, 0.16, 7.2, 0.16, grey);
       box(x, 7.2, z + rowDepth / 2 + 3.6, 0.8, 0.3, 1.6, lamps);
-      addLight(x, z + rowDepth / 2 + 7, 30, true, 0.8, 7.2);
+      addLight(x, z + rowDepth / 2 + 7, 30, true, 0.8, [x, 7.2, z + rowDepth / 2 + 3.6]);
     }
   }
   for (let x = x0 + 14; x < x0 + wide - 10; x += 12)

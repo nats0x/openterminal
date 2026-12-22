@@ -12,10 +12,10 @@ const uniforms = {
 };
 const lampsOn = [];
 const heads = [];
-// height places a visible glow at the lamp head.
-export function addLight(x, z, radius, warm = false, power = 1, height = 0) {
+// x, z are the middle of the light on the ground. head is the place of the lamp, which glows.
+export function addLight(x, z, radius, warm = false, power = 1, head = null) {
   lampsOn.push([x, z, radius, warm, power]);
-  if (height) heads.push([x, height, z, warm]);
+  if (head) heads.push([...head, warm]);
 }
 export function lit(material, tint = false) {
   material.onBeforeCompile = (shader) => {

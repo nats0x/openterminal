@@ -78,7 +78,7 @@ function mast(x, z, h, radius) {
   box(x, 0.5, z, 0.9, 1, 0.9, yellow, null, cylinder);
   box(x, h, z, 4.2, 0.36, 0.95, dark);
   for (const d of [-1, 1]) box(x + d * 1.15, h - 0.39, z, 1.7, 0.58, 1.14, lamps);
-  addLight(x, z, radius, false, 1, h);
+  addLight(x, z, radius, false, 1, [x, h - 0.6, z]);
 }
 // Two blocks back to back share theirs. The blocks on the quay get another line in front.
 const masts = [];

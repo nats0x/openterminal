@@ -159,7 +159,7 @@ function apronOf(r) {
     box(x, 0.5, z, 0.8, 1, 0.8, yellow, null, cylinder);
     box(x, 24, z, 3.6, 0.34, 0.9, dark);
     for (const d of [-1, 1]) box(x + d, 23.65, z, 1.5, 0.4, 1.1, lamps);
-    addLight(x, z + 9, 48, false, 1, 24);
+    addLight(x, z + 9, 48, false, 1, [x, 23.6, z]);
   }
   sign(
     t("TERMINAL FERROVIARIA"),
