@@ -1,7 +1,3 @@
-import { futuros } from "./futuros.js";
-
-const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-futuros(document.querySelector("#futuros"), still);
 // Videos load and play only while they are in sight.
 const seen = new IntersectionObserver(
   (list) => {
@@ -11,4 +7,10 @@ const seen = new IntersectionObserver(
   },
   { rootMargin: "120px" },
 );
-if (!still) for (const v of document.querySelectorAll("video")) seen.observe(v);
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+  for (const v of document.querySelectorAll("video")) seen.observe(v);
+// The menu of small screens closes when it leads to a part of this same page.
+const menu = document.querySelector("#menu");
+menu.addEventListener("click", (e) => {
+  if (e.target.closest("a") && menu.matches(":popover-open")) menu.hidePopover();
+});

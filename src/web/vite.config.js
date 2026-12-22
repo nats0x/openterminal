@@ -12,6 +12,7 @@ export default defineConfig({
     lib: {
       entry: {
         web: "src/web/web.js",
+        search: "src/web/search.js",
         ...(process.env.ESCENA && { escena: "src/web/escena.js" }),
       },
       formats: ["es"],
