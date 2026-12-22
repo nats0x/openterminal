@@ -1,5 +1,5 @@
 import { tag } from "../ui/tags.js";
-import { asphalt, concrete, dashes, pieces } from "./ground.js";
+import { asphalt, dashes, pieces } from "./ground.js";
 import { hoist } from "./hoist.js";
 import {
   beam,
@@ -14,10 +14,10 @@ import {
   steel,
   strip,
   white,
-  yellow,
 } from "./kit.js";
 import { addLight } from "./light.js";
 import { G, traffic } from "./plan.js";
+import { craneLane, quayside } from "./quay.js";
 import { lamps } from "./stage.js";
 import { arrow } from "./surroundings.js";
 
@@ -148,33 +148,23 @@ if (G.side) {
   east.position.x = ex;
   east.rotation.y = Math.PI / 2;
   // Local X runs inland and local Z towards the water.
-  box(len / 2, -2, -22.5, len, 4, 45, concrete);
-  box(len / 2, 0.01, -10, len, 0.04, 16, 0x5a666e);
-  for (const z of [-2, -17]) {
-    box(len / 2, 0.02, z, len, 0.06, 1.2, 0xb6b8b2);
-    box(len / 2, 0.06, z, len, 0.04, 0.16, steel);
-  }
-  for (let x = 6; x < len; x += 8) {
-    box(x, -1.25, 0.25, 2, 2, 0.8, dark);
-    box(x, 0.09, -0.45, 4, 0.1, 0.7, yellow);
-    box(x + 4, 0.09, -0.45, 4, 0.1, 0.7, dark);
-  }
-  for (let x = 5; x < len; x += 20) {
-    box(x, 0.42, -0.75, 0.78, 0.85, 0.78, yellow, null, cylinder);
-    box(x, 0.9, -0.75, 1.14, 0.2, 1.14, yellow, null, cylinder);
-  }
+  quayside(0, 1, len, { deck: 18, rails: 30, coping: 0.8, bollards: 5 });
+  craneLane(29, len - 10);
   // Its road ends at the first and last links with the terminal grid.
-  const links = G.roadsZ.map((z) => -z).filter((x) => x < len - 12),
-    a = links[0] - 6,
-    b = Math.max(links.at(-1) + 6, len - 24);
+  const { R, off } = G,
+    links = G.roadsZ.map((z) => -z).filter((x) => x < len - 12),
+    a = links[0] - R / 2,
+    b = Math.max(links.at(-1) + R / 2, len - 24);
   box((a + b) / 2, 0.04, -28, b - a, 0.08, 13, asphalt);
   const inner = -45 - 4,
     outer = -34.5;
   for (const x of links) {
-    box(x, 0.04, (inner + outer) / 2, 12, 0.08, outer - inner, asphalt);
-    strip(x - 3, outer - 1.4, 5, 0.5);
+    box(x, 0.04, (inner + outer) / 2, R, 0.08, outer - inner + 1, asphalt);
+    strip(x - off, outer - 1.4, R / 2 - 1.4, 0.5);
   }
-  const gaps = links.map((x) => [x - 7, x + 7]);
+  // Edge of the apron road, on to the corner
+  strip(a + 0.4, (inner - R - 22) / 2, 0.16, R - 22 - inner);
+  const gaps = links.map((x) => [x - R / 2 - 1, x + R / 2 + 1]);
   strip((a + b) / 2, -22, b - a - 2, 0.2);
   for (const [u, v] of pieces(a + 1, b - 1, gaps)) {
     strip((u + v) / 2, -34, v - u, 0.2);
@@ -187,7 +177,10 @@ if (G.side) {
     hoist(31.3)(ex - 9, -x, 24, false, Math.PI / 2);
     addLight(ex - 10, -x, 36);
   }
-  for (let x = 30; x < len; x += 50) {
+  for (let u = 30; u < len; u += 50) {
+    // Clear of the links
+    const link = links.find((v) => Math.abs(v - u) < R / 2 + 2),
+      x = link ? link + R / 2 + 3 : u;
     box(x, 9, -37.5, 0.3, 18, 0.3, steel, null, cylinder);
     box(x, 18, -37.5, 2.6, 0.3, 0.9, lamps);
     addLight(ex - 30, -x, 46);
