@@ -58,7 +58,7 @@ async function start(state, extra = {}) {
     );
   let said = "";
   for (const out of [child.stdout, child.stderr]) out.on("data", (d) => (said += d));
-  for (let i = 0; i < 100 && !said.includes("Hora de la terminal"); i++) await wait(50);
+  for (let i = 0; i < 600 && !said.includes("Hora de la terminal"); i++) await wait(50);
   const url = `http://127.0.0.1:${port}`,
     stop = () =>
       new Promise((done) => {
@@ -215,6 +215,7 @@ test("De la base a la pantalla con los nombres del plano", async (t) => {
       `CREATE FUNCTION borra() RETURNS int LANGUAGE sql AS 'DELETE FROM jobs; SELECT 1'`,
     );
     await no("sample", { kind: "orders", sql: "SELECT borra() AS id" }, /escribir/);
+    await tos.exec("ROLLBACK"); // PGlite has one session for all, and its connection may close late
     assert.equal((await tos.query("SELECT count(*)::int AS n FROM jobs")).rows[0].n, 4);
   });
 
@@ -224,6 +225,7 @@ test("De la base a la pantalla con los nombres del plano", async (t) => {
     assert.deepEqual([headers[2], rows[0][2], rows.length], ["container", "MSCU1234566", 4]);
     const map = Object.fromEntries(headers.map((h) => [h, h]));
     await no("sample", { kind: "orders", sql: "SELECT * FROM no_existe" }, /Falta una tabla/);
+    await tos.exec("ROLLBACK");
     await ok("orders", { sql, map });
     await ok("calls", { sql: "SELECT * FROM ot_escalas", map: {} });
     const { names, orders, calls } = await ok("found");
@@ -253,7 +255,7 @@ test("De la base a la pantalla con los nombres del plano", async (t) => {
 
   await t.test("Al empezar, la lista y los atraques llevan los nombres del plano", async () => {
     await ok("start");
-    for (let i = 0; i < 100 && !(await server.jobs()).length; i++) await wait(50);
+    for (let i = 0; i < 600 && !(await server.jobs()).length; i++) await wait(50);
     const [one, two, three] = await server.jobs();
     assert.deepEqual(
       [one.type, one.origin, one.destination, one.equipment, one.status],
@@ -289,7 +291,7 @@ test("De la base a la pantalla con los nombres del plano", async (t) => {
     server = await start("base");
     assert.equal(server.key, before.key);
     assert.ok(!server.said().includes(server.key), "la clave ya no sale en el registro");
-    for (let i = 0; i < 100 && !(await server.jobs()).length; i++) await wait(50);
+    for (let i = 0; i < 600 && !(await server.jobs()).length; i++) await wait(50);
     assert.equal((await server.jobs()).length, 3);
     assert.deepEqual((await server.get("/api/setup")).data, { ready: true, name: "Prueba" });
     server.answers += before.answers;

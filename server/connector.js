@@ -177,9 +177,10 @@ async function bodyOf(req, most) {
   let body = "";
   req.setEncoding("utf8");
   for await (const part of req) {
-    body += part;
-    if (body.length > most) throw Object.assign(Error(`Máximo ${most / 1e6} MB`), { status: 413 });
+    // The rest is read and dropped: leaving halfway would cut the connection before the answer.
+    if (body.length <= most) body += part;
   }
+  if (body.length > most) throw Object.assign(Error(`Máximo ${most / 1e6} MB`), { status: 413 });
   return body;
 }
 const root = new URL(process.env.OPENTERMINAL_WEB || "../dist/", import.meta.url);
