@@ -140,7 +140,9 @@ function showFocus() {
 const facing = () => {
   const b =
     !inspected?.carrier &&
-    G.blocks.find((b) => chosen.x > b.x0 && chosen.x < b.x1 && chosen.z > b.top && chosen.z < b.bottom);
+    G.blocks.find(
+      (b) => chosen.x > b.x0 && chosen.x < b.x1 && chosen.z > b.top && chosen.z < b.bottom,
+    );
   return b && Math.abs(chosen.z - b.rowZ(0)) > 6.5 ? b.dir : b ? -b.dir : 1;
 };
 const followBox = () =>
