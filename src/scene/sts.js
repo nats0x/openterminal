@@ -1,4 +1,5 @@
 import * as T from "three";
+import { hinge, mast, onBoom, stayAt, stays, top } from "../model/boom.js";
 import { boomAt } from "../model/calls.js";
 import { place } from "../model/motion.js";
 import { tag } from "../ui/tags.js";
@@ -30,8 +31,7 @@ import { arrow } from "./surroundings.js";
 
 const lanes = [];
 // The girder reaches from the yard to the hinge, and the boom from there over the water.
-const hinge = { y: 33, z: 1 },
-  back = -32.5,
+const back = -32.5,
   reach = 48.5;
 const girder = (x, y, w, h, c) => box(x, y, (back + hinge.z) / 2, w, h, hinge.z - back - 0.2, c),
   arm = (x, y, w, h, c) => box(x, y, (reach + hinge.z) / 2, w, h, reach - hinge.z - 0.2, c);
@@ -156,9 +156,6 @@ const parts = (() => {
     [bake(), lettering],
   ];
 })();
-// Stays from the mast to the boom, each one of two links that fold when it goes up.
-const mast = { y: 50, z: -3 },
-  held = { y: 34, z: [19, 32, 47] };
 const booms = [];
 function buildSTS(x, id, frame, berth) {
   for (const dx of [-8, 8]) {
@@ -282,15 +279,14 @@ const instanced = (geometry, material, count) => {
   return m;
 };
 const arms = parts.map(([geometry, material]) => instanced(geometry, material, booms.length)),
-  links = instanced(cube, mat(steel), booms.length * 12),
+  links = instanced(cube, mat(steel), booms.length * 14),
   plates = booms.map((b) => {
     const m = new T.Mesh(cube, b.number);
     m.matrixAutoUpdate = false;
     scene.add(m);
     return m;
   });
-const top = (80 * Math.PI) / 180, // of the boom when it is up
-  up = new T.Vector3(0, 1, 0),
+const up = new T.Vector3(0, 1, 0),
   one = new T.Vector3(1, 1, 1),
   base = new T.Matrix4(),
   turn = new T.Matrix4(),
@@ -298,9 +294,9 @@ const top = (80 * Math.PI) / 180, // of the boom when it is up
   pivot = new T.Matrix4(),
   q = new T.Quaternion(),
   [p, v, size] = Array.from({ length: 3 }, () => new T.Vector3());
-function link(index, x, a, b) {
+function link(index, x, a, b, width = 0.26) {
   v.set(0, b.y - a.y, b.z - a.z);
-  size.set(0.26, v.length(), 0.26);
+  size.set(width, v.length(), width);
   p.set(x, (a.y + b.y) / 2, (a.z + b.z) / 2);
   local.compose(p, q.setFromUnitVectors(up, v.normalize()), size);
   links.setMatrixAt(index, local.premultiply(base));
@@ -312,8 +308,7 @@ export function updateBooms(t) {
     if (raised === b.up) continue;
     b.up = raised;
     moved = true;
-    const a = raised * top,
-      [sin, cos] = [Math.sin(a), Math.cos(a)];
+    const a = raised * top;
     base.compose(p.set(b.frame.x, 0, b.frame.z), q.setFromAxisAngle(up, b.frame.angle), one);
     turn
       .makeTranslation(0, hinge.y, hinge.z)
@@ -325,20 +320,15 @@ export function updateBooms(t) {
       .copy(turn)
       .multiply(local.makeTranslation(0, 33.05, 48.8))
       .multiply(local.makeScale(4.2, 2.1, 0.12));
-    for (const [k, z] of held.z.entries()) {
-      const dy = held.y - hinge.y,
-        dz = z - hinge.z,
-        end = { y: hinge.y + dy * cos + dz * sin, z: hinge.z - dy * sin + dz * cos },
-        [ey, ez] = [end.y - mast.y, end.z - mast.z],
-        gap = Math.hypot(ey, ez),
-        half = Math.hypot(held.y - mast.y, z - mast.z) / 2,
-        // The joint goes up and back, over the crane.
-        out = Math.sqrt(Math.max(0, half * half - (gap * gap) / 4)) / gap,
-        joint = { y: (mast.y + end.y) / 2 + ez * out, z: (mast.z + end.z) / 2 - ey * out };
-      for (const [s, x] of [-8, 8].entries()) {
-        link(i * 12 + k * 4 + s * 2, x, mast, joint);
-        link(i * 12 + k * 4 + s * 2 + 1, x, joint, end);
+    // Along the inner side of the chords, clear of the handrails
+    for (const [s, x] of [-7.35, 7.35].entries()) {
+      for (const [k, stay] of stays.entries()) {
+        const { joint, end } = stayAt(stay, a);
+        link(i * 14 + k * 4 + s * 2, x, mast, joint);
+        link(i * 14 + k * 4 + s * 2 + 1, x, joint, end);
       }
+      // The hoist rope is the one that holds the boom while it is up.
+      link(i * 14 + 12 + s, x * 0.93, mast, onBoom(33.2, 41, a), 0.12);
     }
   }
   if (!moved) return;
