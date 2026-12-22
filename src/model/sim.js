@@ -126,14 +126,26 @@ function stroke(t, start, end, ramp, dist) {
   return top * (u - ramp / 2);
 }
 // Crane and yard clocks. Loading runs the discharge sequence backwards.
-export function stsAt(t, loading) {
+// calls says which cycles have a ship. In the others the trolley waits over the truck lane.
+export function stsAt(t, loading, calls) {
   const cycle = Math.floor(t / cycleSeconds),
     elapsed = t - cycle * cycleSeconds;
-  const slot = jobAt(cycle, loading).id;
-  const from = source(slot),
-    level = deckAt(slot);
+  const job = jobAt(cycle, loading, calls),
+    near = jobAt(loading ? cycle - 1 : cycle + 1, loading, calls);
   const s = loading ? cycleSeconds - elapsed : elapsed;
   const travel = (a, b, r, d) => stroke(s, a, b, r, d);
+  if (!job)
+    return {
+      s,
+      cycle,
+      slot: null,
+      crane: -10 + (near ? travel(125, 145, 3.5, source(near.id) + 10) : 0),
+      hook: 23,
+      locked: false,
+    };
+  const slot = job.id,
+    from = source(slot),
+    level = deckAt(slot);
   return {
     s,
     cycle,
@@ -141,7 +153,7 @@ export function stsAt(t, loading) {
     crane:
       from +
       travel(25, 42, 3.5, -10 - from) +
-      travel(87, 104, 3.5, source((slot + 1) % batchSize) + 10),
+      (near ? travel(87, 104, 3.5, source(near.id) + 10) : 0),
     hook:
       23 +
       travel(0, 9, 3, level - 23) +
@@ -152,27 +164,30 @@ export function stsAt(t, loading) {
   };
 }
 // Trolley position is measured from the truck lane towards the stacks (negative).
-export function rtgAt(t, loading) {
+export function rtgAt(t, loading, calls) {
   const cycle = Math.floor(t / cycleSeconds),
     elapsed = t - cycle * cycleSeconds;
-  const slot = jobAt(cycle, loading).id,
-    to = target(slot);
+  const job = jobAt(cycle, loading, calls),
+    near = jobAt(loading ? cycle + 1 : cycle - 1, loading, calls);
   const s = loading ? cycleSeconds - elapsed : elapsed;
   const travel = (a, b, r, d) => stroke(s, a, b, r, d);
   // The empty RTG returns during the next cycle, independently of the STS.
-  const prev = target((slot + batchSize - 1) % batchSize);
+  const prev = near ? target(near.id) : 0,
+    low = near ? stacked : 10.5;
   return {
     s,
     cycle,
-    slot,
-    rtg: prev + travel(6, 23, 2, -prev) + travel(119, 136, 2, to),
+    slot: job ? job.id : null,
+    rtg: prev + travel(6, 23, 2, -prev) + (job ? travel(119, 136, 2, target(job.id)) : 0),
     grab:
-      stacked +
-      travel(0, 6, 1.5, 10.5 - stacked) +
-      travel(89, 99, 1.5, chassis - 10.5) +
-      travel(103, 119, 3, 10.5 - chassis) +
-      travel(136, 143, 1, stacked - 10.5),
-    locked: s >= 103 && s < 147,
+      low +
+      travel(0, 6, 1.5, 10.5 - low) +
+      (job
+        ? travel(89, 99, 1.5, chassis - 10.5) +
+          travel(103, 119, 3, 10.5 - chassis) +
+          travel(136, 143, 1, stacked - 10.5)
+        : 0),
+    locked: !!job && s >= 103 && s < 147,
   };
 }
 // Between trucks the RTG drives to another bay, moves a container to the next row and
@@ -207,8 +222,8 @@ function shuffleAt(u, turn, stops, top) {
   return { dx, trolley, height, locked, moved, away: u > 0 && u < tripSeconds };
 }
 // Full state of each kind of RTG. The trolley is measured from the lane to the stacks.
-export function laneRtg(t, loading, stops) {
-  const m = rtgAt(t, loading),
+export function laneRtg(t, loading, stops, calls) {
+  const m = rtgAt(t, loading, calls),
     trip = shuffleAt(t - m.cycle * cycleSeconds - (loading ? 61 : 23), m.cycle, stops, 10.5);
   return trip.away ? trip : { ...trip, trolley: -m.rtg, height: m.grab, locked: m.locked };
 }
@@ -223,8 +238,10 @@ export function idleRtg(t, stops) {
   const turn = Math.floor(t / cycleSeconds);
   return shuffleAt(t - turn * cycleSeconds, turn, stops, 11);
 }
-export const jobAt = (cycle, loading) =>
-  (loading ? outbound : inbound)[((cycle % batchSize) + batchSize) % batchSize];
+// One batch of every `every` cycles, starting at cycle `first`. Without a job there is no ship.
+const always = { first: 0, every: batchSize };
+export const jobAt = (cycle, loading, { first, every } = always) =>
+  (loading ? outbound : inbound)[(((cycle - first) % every) + every) % every];
 // The two clocks differ by the driving time between the quay and the block.
 export const clocks = (t, lane, loading) => {
   const u = t + lane.phase;
@@ -234,7 +251,7 @@ export const clocks = (t, lane, loading) => {
 export function cargoAt(t, lane, crane, cycle) {
   const { loading, block } = crane,
     clock = clocks(t, lane, loading),
-    slot = jobAt(cycle, loading).id;
+    slot = jobAt(cycle, loading, lane.calls).id;
   const a = clock.sts - cycle * cycleSeconds,
     b = clock.rtg - cycle * cycleSeconds;
   const s = loading ? cycleSeconds - a : a,
@@ -254,12 +271,12 @@ export function cargoAt(t, lane, crane, cycle) {
   const base = { slot, cycle, phase: loading ? 14 - phase : phase };
   if (atShip) {
     if (s < 13) return { ...base, ...ship(source(slot), deckAt(slot)), where: "ship" };
-    const m = stsAt(clock.sts, loading);
+    const m = stsAt(clock.sts, loading, lane.calls);
     return { ...base, ...ship(m.crane, m.hook), where: "sts" };
   }
   if (atYard) {
     if (r >= 147) return { ...base, ...stack(target(slot), stacked), where: "block" };
-    const m = rtgAt(clock.rtg, loading);
+    const m = rtgAt(clock.rtg, loading, lane.calls);
     return { ...base, ...stack(m.rtg, m.grab), where: "rtg" };
   }
   return { ...base, where: "truck", truck: cycle };

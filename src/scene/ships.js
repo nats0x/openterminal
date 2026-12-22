@@ -1,11 +1,25 @@
 import * as T from "three";
+import { shipsAt } from "../model/calls.js";
 import { colors, lines } from "../model/sim.js";
-import { bay, halfBreadth, shipDesign, tier } from "../model/stowage.js";
+import { bay, halfBreadth, tier, topOf } from "../model/stowage.js";
 import { mark, shipMark } from "./brands.js";
 import { container, storage } from "./containers.js";
-import { beam, box, cylinder, dark, flush, mat, orange, paint, sign, steel, white } from "./kit.js";
-import { berths } from "./plan.js";
-import { lamps, scene } from "./stage.js";
+import {
+  beam,
+  box,
+  cylinder,
+  dark,
+  flush,
+  group,
+  mat,
+  orange,
+  paint,
+  sign,
+  steel,
+  white,
+} from "./kit.js";
+import { port } from "./plan.js";
+import { lamps } from "./stage.js";
 
 const deckY = 6.3,
   ink = 0x17303f;
@@ -23,7 +37,7 @@ const fleets = [
 const hex = (c) => `#${c.toString(16).padStart(6, "0")}`;
 const globe = new T.SphereGeometry(0.5, 12, 8);
 
-function hull(d, z, color) {
+function hull(d, z, color, parent) {
   const top = [],
     n = 16,
     length = d.bow - d.stern;
@@ -45,7 +59,7 @@ function hull(d, z, color) {
     mesh.rotation.x = -Math.PI / 2;
     mesh.position.set(0, y - h, z);
     mesh.castShadow = mesh.receiveShadow = true;
-    scene.add(mesh);
+    parent.add(mesh);
   }
 }
 // Accommodation block with the bridge across the full breadth of the ship.
@@ -148,8 +162,8 @@ function lettering(d, ship, fleet) {
   if (imo)
     sign(`IMO ${imo}`, from - nameWide / 2, 2, d.centre + d.beam / 2 + 0.07, 9, 1.15, fleet.hull);
 }
-function deckGear(d, ship) {
-  const { stern, bow, centre: z } = d,
+function deckGear(d) {
+  const { bow, centre: z } = d,
     side = (x) => halfBreadth(d, x);
   // Lashing bridges in the gaps between two loaded bays
   const cols = new Map();
@@ -183,28 +197,99 @@ function deckGear(d, ship) {
   }
   box(bow - 5, 11, z, 0.4, 9.4, 0.4, white);
   box(bow - 5, 15.9, z, 0.38, 0.53, 0.38, lamps);
-  // Mooring lines leave from the quay side of the hull
+}
+// Mooring lines leave from the quay side of the hull.
+function mooring(d, ship) {
   for (const [end, b] of [
-    [stern + 3, ship.from],
-    [bow - 12, ship.to],
+    [d.stern + 3, ship.from],
+    [d.bow - 12, ship.to],
   ])
     for (const u of [-1, 1]) {
-      const at = z - side(end) + 1.4;
-      box(end + u * 1.5, 6.9, at, 1.2, 1.25, 1.2, dark, null, cylinder);
+      const at = d.centre - halfBreadth(d, end) + 1.4;
       beam([end + u * 1.5, 6.9, at], [b.x, 0.7, -0.75 + u * 0.2], 0.15, 0xc3aa82);
     }
 }
-export const designs = berths.map((ship) => shipDesign(ship));
-for (const [i, ship] of berths.entries()) {
-  const d = designs[i],
-    fleet = fleets[ship.line];
-  hull(d, d.centre, fleet.hull);
-  deckhouse(d.bridge, d.centre, d.beam, d.eye, fleet.house ?? white);
-  funnel(d, fleet, ship.line);
-  lettering(d, ship, fleet);
-  deckGear(d, ship);
-  flush();
+function bitts(d) {
+  for (const end of [d.stern + 3, d.bow - 12])
+    for (const u of [-1, 1])
+      box(
+        end + u * 1.5,
+        6.9,
+        d.centre - halfBreadth(d, end) + 1.4,
+        1.2,
+        1.25,
+        1.2,
+        dark,
+        null,
+        cylinder,
+      );
 }
-for (const [i, ship] of berths.entries())
-  for (const c of designs[i].load) container(c.x, c.y, c.z, c.line, null, ship.vessel);
-flush(storage);
+// Boxes that the follow camera must not enter, at the berth.
+function volumes(d) {
+  const tall = new Map();
+  for (const s of d.stacks) {
+    const c = tall.get(s.x) || { from: s.z, to: s.z, levels: 0 };
+    c.from = Math.min(c.from, s.z);
+    c.to = Math.max(c.to, s.z);
+    c.levels = Math.max(c.levels, s.levels);
+    tall.set(s.x, c);
+  }
+  const list = [...tall].map(([x, c]) => [
+    x - 6.1,
+    0,
+    c.from - 1.3,
+    x + 6.1,
+    topOf(c.levels),
+    c.to + 1.3,
+  ]);
+  for (const x of new Set([d.bridge, d.funnel]))
+    list.push([x - 5, 0, d.centre - d.beam / 2, x + 5, d.eye + 2, d.centre + d.beam / 2]);
+  return list;
+}
+// All the ships that take turns are built once. Only the ones in sight are drawn.
+export const vessels = port.berths.flatMap((berth) =>
+  berth.ships.map((ship, turn) => {
+    const d = ship.design,
+      fleet = fleets[ship.line],
+      body = group(),
+      cargo = group(body),
+      ropes = group(body);
+    hull(d, d.centre, fleet.hull, body);
+    deckhouse(d.bridge, d.centre, d.beam, d.eye, fleet.house ?? white);
+    funnel(d, fleet, ship.line);
+    lettering(d, ship, fleet);
+    deckGear(d);
+    bitts(d);
+    flush(body);
+    mooring(d, ship);
+    flush(ropes);
+    for (const c of d.load) container(c.x, c.y, c.z, c.line, null, ship.vessel);
+    flush(cargo);
+    const base = volumes(d);
+    return { berth, ship, turn, body, cargo, ropes, base, solids: base.map((b) => [...b]) };
+  }),
+);
+export function updateShips(t) {
+  for (const v of vessels) v.pose = null;
+  for (const berth of port.berths)
+    for (const pose of shipsAt(port, berth, t)) {
+      const n = berth.ships.length;
+      vessels[berth.index * n + (((pose.call % n) + n) % n)].pose = pose;
+    }
+  for (const v of vessels) {
+    const { pose, body } = v;
+    body.visible = !!pose;
+    v.cargo.visible = storage.visible;
+    const x = pose?.x ?? 1e5,
+      z = pose?.z ?? 0;
+    if (pose) {
+      body.position.set(x, pose.state === "moored" ? 0 : 0.06 * Math.sin(t * 0.7 + v.turn), z);
+      v.ropes.visible = pose.state === "moored";
+    }
+    if (v.at === x && v.side === z) continue;
+    v.at = x;
+    v.side = z;
+    for (const [i, b] of v.base.entries())
+      v.solids[i].splice(0, 6, b[0] + x, b[1], b[2] + z, b[3] + x, b[4], b[5] + z);
+  }
+}

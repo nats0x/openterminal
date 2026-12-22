@@ -1,20 +1,24 @@
 import * as T from "three";
-import { berths, G, scale } from "./plan.js";
+import { G, port, scale } from "./plan.js";
 import { scene, skyLight } from "./stage.js";
+
+// Outline of every ship on the water: centre and half sizes. Unused ones stay far away.
+const count = port.berths.length * 2,
+  hulls = Array.from({ length: count }, () => new T.Vector4(1e5, 1e5, 1, 1));
 
 // Irregular specular bands on the water
 const water = new T.Mesh(
   new T.PlaneGeometry(G.span * 2.3, G.span * 2.3),
   new T.ShaderMaterial({
-    uniforms: { t: { value: 0 }, ...skyLight },
+    uniforms: { t: { value: 0 }, hulls: { value: hulls }, ...skyLight },
     vertexShader:
       "varying vec2 v;void main(){v=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-    fragmentShader: `varying vec2 v;uniform float t,day,warmth;
+    fragmentShader: `varying vec2 v;uniform float t,day,warmth;uniform vec4 hulls[${count}];
  float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
  float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
  void main(){vec2 p=v*vec2(.34,2.);float f=n(p+vec2(t*.3,t*.7))*.58+n(p*2.-t*.45)*.26+n(p*.45+t*.19)*.16;
  vec3 c=mix(vec3(.014,.19,.28),vec3(.07,.53,.62),.34+.42*n(v*.025)+.48*(f-.5));
- c+=.25*smoothstep(.72,.93,f);c*=.68+.32*smoothstep(0.,11.,abs(v.y));float coast=${berths.reduce((a, b) => `min(${a},length(max(abs(v-vec2(${((b.stern + b.bow) / 2).toFixed(2)},-25.))-vec2(${(b.length / 2 - 9).toFixed(2)},13.5),0.)))`, "999.")};c*=.6+.4*smoothstep(0.,8.,coast);c+=.23*(1.-smoothstep(.2,1.6,coast))*f;
+ c+=.25*smoothstep(.72,.93,f);c*=.68+.32*smoothstep(0.,11.,abs(v.y));float coast=999.;for(int i=0;i<${count};i++)coast=min(coast,length(max(abs(v-hulls[i].xy)-hulls[i].zw,0.)));c*=.6+.4*smoothstep(0.,8.,coast);c+=.23*(1.-smoothstep(.2,1.6,coast))*f;
  c=mix(c,vec3(.1,.34,.51),smoothstep(130.,535.,distance(cameraPosition,vec3(v.x,-2.6,-v.y))));float dist=distance(cameraPosition,vec3(v.x,-2.6,-v.y));c+=.16*smoothstep(.70,.93,f)*smoothstep(40.,280.,dist);
  c*=.23+.77*day;
  c+=vec3(.39,.14,.035)*warmth*smoothstep(.35,.8,f);
@@ -27,4 +31,19 @@ water.rotation.x = -Math.PI / 2;
 water.position.y = -2.6;
 scene.add(water);
 
-export { water };
+function updateWake(vessels) {
+  let i = 0;
+  for (const { pose, ship } of vessels) {
+    if (!pose) continue;
+    const { stern, bow, beam, centre } = ship.design;
+    hulls[i++].set(
+      (stern + bow) / 2 + pose.x,
+      -centre - pose.z,
+      (bow - stern) / 2 - 9,
+      beam / 2 - 5,
+    );
+  }
+  for (; i < count; i++) hulls[i].set(1e5, 1e5, 1, 1);
+}
+
+export { updateWake, water };

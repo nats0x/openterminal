@@ -1,5 +1,5 @@
 import { density, kinds, maxWindow, movements, search, toCsv } from "../model/history.ts";
-import { G, traffic } from "../scene/plan.js";
+import { G, port, traffic } from "../scene/plan.js";
 import { clock } from "./clock.js";
 import { $, all, notice, text } from "./dom.js";
 
@@ -9,6 +9,7 @@ const tones = {
   Patio: "#0f8f80",
   Puerta: "#d79a18",
   Tren: "#7a4fc0",
+  Buque: "#17303f",
 };
 const shown = 300;
 const stamp = new Intl.DateTimeFormat("es-ES", {
@@ -46,7 +47,7 @@ export function history({ onReplay, onLive }) {
     range = [a, b];
     $("#logFrom").value = local(a);
     $("#logTo").value = local(b);
-    log = movements(G, traffic, a, b);
+    log = movements(G, traffic, a, b, port);
     addOrders(a, b);
     show();
   }

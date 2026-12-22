@@ -1,3 +1,4 @@
+import { callOf, type portCalls, shipOf } from "./calls.js";
 import type { terminal } from "./layout.js";
 import { isLoading, moveSeconds, type RailSite, railUnit, trainPeriod } from "./rail.ts";
 import { code, cycleSeconds, jobAt, lines } from "./sim.js";
@@ -5,7 +6,7 @@ import type { dispatch } from "./traffic.js";
 
 // Movement log. The operation is a function of time, so the log of any window is
 // worked out on demand instead of being recorded.
-export const kinds = ["Descarga", "Carga", "Patio", "Puerta", "Tren"] as const;
+export const kinds = ["Descarga", "Carga", "Patio", "Puerta", "Tren", "Buque"] as const;
 export type Kind = (typeof kinds)[number];
 export interface Movement {
   t: number;
@@ -28,8 +29,15 @@ export const gateUnit = (turn: number, station: number) =>
 
 type Terminal = ReturnType<typeof terminal>;
 type Traffic = ReturnType<typeof dispatch>;
+type Port = ReturnType<typeof portCalls>;
 
-export function movements(G: Terminal, traffic: Traffic, from: number, to: number): Movement[] {
+export function movements(
+  G: Terminal,
+  traffic: Traffic,
+  from: number,
+  to: number,
+  port?: Port,
+): Movement[] {
   const log: Movement[] = [];
   const add = (t: number, kind: Kind, text: string, n: number, rest: [string, string, string]) => {
     if (t < from || t >= to) return;
@@ -57,10 +65,17 @@ export function movements(G: Terminal, traffic: Traffic, from: number, to: numbe
     const id = String(i + 1).padStart(2, "0"),
       block = c.block.name.trim(),
       truck = `CAM-${id}`,
-      { vessel } = c.ship;
+      // Lanes with port calls only work while there is a ship.
+      { calls, berth } = lane as typeof lane & {
+        calls?: { first: number; every: number };
+        berth: number;
+      };
     each(cycleSeconds, -lane.phase, (cycle, start) => {
+      const job = jobAt(cycle, c.loading, calls);
+      if (!job) return;
+      const { vessel } = port && calls ? shipOf(port.berths[berth], callOf(cycle, calls)) : c.ship;
       const n = laneUnit(cycle, i),
-        bay = `${vessel} · bahía ${String(c.bay).padStart(2, "0")} · nivel ${80 + jobAt(cycle, c.loading).tier * 2}`;
+        bay = `${vessel} · bahía ${String(c.bay).padStart(2, "0")} · nivel ${80 + job.tier * 2}`;
       if (c.loading) {
         add(start + 47, "Patio", "Sale del bloque", n, [`RTG-${block}`, block, truck]);
         add(start + lane.delay + 137, "Carga", "Estibado a bordo", n, [`STS-${id}`, truck, bay]);
@@ -86,6 +101,26 @@ export function movements(G: Terminal, traffic: Traffic, from: number, to: numbe
       add(start + 61, "Patio", "Apilado en bloque", n, [`RTG-${block}`, "Camión", block]);
     });
   });
+  for (const b of port?.berths ?? [])
+    each((port as Port).period, b.ready, (call, start) => {
+      const ship = shipOf(b, call),
+        place = `Bolardos ${b.ship.bollardFrom} – ${b.ship.bollardTo}`;
+      for (const [at, text, origin, target] of [
+        [start, "Atraca", "Mar", place],
+        [start + (port as Port).stay, "Zarpa", place, "Mar"],
+      ] as const)
+        if (at >= from && at < to)
+          log.push({
+            t: at,
+            kind: "Buque",
+            text,
+            unit: ship.vessel,
+            operator: lines[ship.line],
+            equipment: "Remolcadores",
+            from: origin,
+            to: target,
+          });
+    });
   if (G.rail) rail(G.rail, each, add);
   return log.sort((a, b) => a.t - b.t);
 }
