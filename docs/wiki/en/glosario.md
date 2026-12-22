@@ -6,7 +6,7 @@ Container terminal terms, as used in OpenTerminal.
 
 ### STS
 
-Ship to shore crane. The quay crane that loads and discharges the ship.
+Ship to shore crane. The quay crane that loads and discharges the ship. It moves along the quay on rails.
 
 ![STS cranes on a container ship alongside](../../../web/img/wiki/sts.jpg)
 
@@ -41,6 +41,12 @@ The part of the crane that runs along the beam and carries the spreader.
 ### Boom
 
 Part of the beam of an STS that is over the water. It is raised for the ship to come in and leave.
+
+### Bogie
+
+Set of steel wheels under each leg of an STS or an RMG. It runs on rails, like a train.
+
+![The leg of an STS, with its bogies on the rail of the quay](../../../web/img/wiki/boje.jpg)
 
 ### Terminal truck
 

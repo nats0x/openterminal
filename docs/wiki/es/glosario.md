@@ -6,7 +6,7 @@ Términos de terminal de contenedores, tal como se usan en OpenTerminal.
 
 ### STS
 
-*Ship to shore*. Grúa de muelle que carga y descarga el barco. También se llama portainer.
+*Ship to shore*. Grúa de muelle que carga y descarga el barco. Se mueve a lo largo del muelle sobre raíles. También se llama portainer.
 
 ![Grúas STS sobre un portacontenedores atracado](../../../web/img/wiki/sts.jpg)
 
@@ -41,6 +41,12 @@ Parte de la grúa que se mueve a lo largo de la viga y de la que cuelga el sprea
 ### Pluma
 
 Parte de la viga de una STS que queda sobre el agua. Se levanta para que el barco entre y salga.
+
+### Boje
+
+Conjunto de ruedas de acero que lleva cada pata de una STS o de una RMG. Rueda sobre raíles, como un tren.
+
+![La pata de una STS, con sus bojes sobre el raíl del muelle](../../../web/img/wiki/boje.jpg)
 
 ### Camión de terminal
 
