@@ -14,17 +14,24 @@ test("Los números IMO son válidos y no se repite ningún buque", () => {
 });
 
 test("Cada buque tiene un código corto y distinto", () => {
-  assert.equal(codeOf("COSCO Thailand"), "CTD");
-  assert.equal(codeOf("ever ace"), "ACES");
+  for (const [name, code] of [
+    ["CMA CGM Tage", "TAGE"],
+    ["Emma Maersk", "EMMA"],
+    ["Maersk Namsos", "NAMS"],
+    ["Barcelona Express", "BARC"],
+    ["ever ace", "EVAC"],
+  ])
+    assert.equal(codeOf(name), code);
+  assert.equal(codeOf("Berlin Express", new Set(["BERL"])), "EXBE");
   const taken = new Set();
   for (const { name } of fleets.flat()) {
     const code = codeOf(name, taken);
-    assert.match(code, /^[A-Z0-9]{3,4}$/, name);
+    assert.match(code, /^[A-Z0-9]{4}$/, name);
     assert.ok(!taken.has(code), code);
     taken.add(code);
   }
   for (const odd of ["", "Ñu", "A", "Barco 2", "¡!"])
-    assert.match(codeOf(odd), /^[A-Z0-9]{3}$/, odd);
+    assert.match(codeOf(odd), /^[A-Z0-9]{4}$/, odd);
 });
 
 test("El nombre va con la eslora del atraque y el viaje tiene tres cifras", () => {

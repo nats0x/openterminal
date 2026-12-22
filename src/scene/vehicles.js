@@ -1,8 +1,8 @@
 import { entrance } from "./access.js";
 import { parked } from "./blocks.js";
 import { cabs } from "./cabs.js";
-import { half } from "./ground.js";
-import { bake, beam, box, cylinder, flush, group, sign, strip, surface, tinted } from "./kit.js";
+import { corner, half } from "./ground.js";
+import { beam, box, cylinder, flush, group, sign, strip, surface, tinted } from "./kit.js";
 import { bakeLights, glows } from "./light.js";
 import "./roadlights.js"; // before the light map is painted
 import { lanes } from "./sts.js";
@@ -10,17 +10,20 @@ import "./rail.js";
 import { G, layout, traffic } from "./plan.js";
 import { lamps, scene } from "./stage.js";
 import { arrow } from "./surroundings.js";
-import { fleet, trailer, truckColors } from "./yard.js";
+import { tractors } from "./tractors.js";
+import { carts, semis, steered } from "./trailers.js";
+import { fleet, roadColors, truckColors } from "./yard.js";
 
 const trucks = fleet({
   scene,
   tinted,
-  trailer: trailer({ box, cylinder, bake }),
-  cabs,
+  terminal: { cabs: tractors, trailers: carts },
+  road: { cabs, trailers: semis },
+  steered,
   count: parked.length + [...lanes, ...traffic.stations].reduce((a, l) => a + l.trucks, 0),
 });
-for (const [x, z, d] of parked)
-  trucks.set(trucks.add(null, truckColors[Math.abs(Math.round(x + z)) % 5]), {
+for (const [i, [x, z, d]] of parked.entries())
+  trucks.set(trucks.add(null, roadColors[(3 * i) % roadColors.length], true), {
     x,
     z,
     angle: d > 0 ? 0 : Math.PI,
@@ -44,6 +47,7 @@ const animateEntrance = entrance({
   lamps,
   surface,
   strip,
+  corner,
 });
 bakeLights(
   Math.min(-half - 40, G.gate.x * 0.4 - Math.max(1500, layout.quay * 1.9) / 2),
