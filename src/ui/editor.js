@@ -12,6 +12,7 @@ import {
   validate,
 } from "../model/layout.js";
 import { lines } from "../model/sim.js";
+import { dispatch, doubleNotes } from "../model/traffic.js";
 import { drawPlan, ink } from "./drawplan.js";
 
 const clamp = (v, [min, max]) => Math.min(max, Math.max(min, v));
@@ -81,6 +82,18 @@ export function editor(layout, notice, close) {
       `Superficie · ${plan.quay} × ${Math.round(-G.gate.fence)} m (${G.area.toFixed(1).replace(".", ",")} ha) · ` +
       `${G.blocks.filter((b) => b.use === "stack").length} bloques con RTG · ${G.cranes.length} STS`;
   }
+  // The routes take a moment to work out, so what fits is told a little later.
+  let told = null;
+  function tellTrucks() {
+    if (told === plan) return;
+    const asked = plan;
+    told = plan;
+    $("#trucksInfo").textContent = "";
+    if (plan.double || plan.duo)
+      setTimeout(() => {
+        if (asked === plan) $("#trucksInfo").textContent = doubleNotes(G, dispatch(G)).join(" ");
+      }, 50);
+  }
   function refresh() {
     $("#quayLength").value = plan.quay;
     $("#depth").value = Math.round(-G.gate.fence);
@@ -93,6 +106,9 @@ export function editor(layout, notice, close) {
     $("#queue").value = plan.queue;
     $("#railTracks").value = plan.rail;
     $("#sideQuay").checked = plan.side;
+    $("#trailers").value = plan.double ? 2 : 1;
+    $("#duo").checked = !!plan.duo;
+    tellTrucks();
     const select = $("#station");
     select.replaceChildren();
     for (const [n, s] of plan.ships.entries())
@@ -202,6 +218,8 @@ export function editor(layout, notice, close) {
   });
   $("#road").oninput = (e) => change((p) => (p.road = +e.target.value));
   $("#sideQuay").onchange = (e) => change((p) => (p.side = e.target.checked));
+  $("#trailers").onchange = (e) => change((p) => (p.double = e.target.value === "2"));
+  $("#duo").onchange = (e) => change((p) => (p.duo = e.target.checked));
   $("#zoneName").onchange = (e) => {
     const name = e.target.value.trim();
     change((p) => (p[kind][idx].name = name), false);

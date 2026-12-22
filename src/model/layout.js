@@ -213,7 +213,11 @@ export function validate(p) {
   if (!range(p.bands, limits.bands))
     fail(`Elige entre ${limits.bands.join(" y ")} filas de bloques.`);
   if (!range(p.road, limits.road)) fail("Ancho de calle no válido.");
-  if (typeof p.side !== "boolean" || !range(p.queue, limits.queue))
+  if (
+    typeof p.side !== "boolean" ||
+    !range(p.queue, limits.queue) ||
+    ![p.double, p.duo].every((v) => v === undefined || typeof v === "boolean")
+  )
     fail("Formato de plano incorrecto.");
   if (!range(p.cols.length, columnRange(p)) || !p.cols.every((c) => Number.isFinite(c) && c > 0))
     fail("Número de columnas no válido para este muelle.");

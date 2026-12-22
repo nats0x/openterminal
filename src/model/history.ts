@@ -93,11 +93,16 @@ export function movements(
     const block = s.block.name.trim();
     each(s.period, -s.phase, (turn, start) => {
       const n = gateUnit(turn, i),
-        gate = String(s.lane + 1);
-      for (const [dir, at] of s.passes)
-        if (dir > 0)
-          add(start + at, "Puerta", "Entra camión", n, [`Carril ${gate}`, "Ciudad", block]);
-        else add(start + at, "Puerta", "Sale camión vacío", n, [`Carril ${gate}`, block, "Ciudad"]);
+        gate = String(s.lane + 1),
+        // Both containers of a double go through the gate at once.
+        second = mod(turn, s.boxes),
+        name = s.boxes > 1 ? "dúo tráiler" : "camión";
+      for (const [dir, at] of s.passes) {
+        const pass = start - second * s.period + at;
+        if (dir > 0) add(pass, "Puerta", `Entra ${name}`, n, [`Carril ${gate}`, "Ciudad", block]);
+        else if (!second)
+          add(pass, "Puerta", `Sale ${name} vacío`, n, [`Carril ${gate}`, block, "Ciudad"]);
+      }
       add(start + 61, "Patio", "Apilado en bloque", n, [`RTG-${block}`, "Camión", block]);
     });
   });

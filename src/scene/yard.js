@@ -22,8 +22,8 @@ export const roadColors = [
 const chassisColors = [0x2b343b, 0xa8322a, 0x274a78, 0x68757d];
 // Tractors with their trailers. Those of the terminal and those of the road have their own
 // models, which take turns. One draw call for each trailer, one or two for each tractor
-// and one for all the front wheels, which steer.
-export function fleet({ scene, tinted, terminal, road, steered, count }) {
+// and one for all the front wheels, which steer. Doubles add a dolly and a second trailer.
+export function fleet({ scene, tinted, terminal, road, steered, dolly, count }) {
   const layer = (geometry, material, size = count) => {
     const m = new T.InstancedMesh(geometry, material, size);
     m.count = 0;
@@ -35,6 +35,7 @@ export function fleet({ scene, tinted, terminal, road, steered, count }) {
     return m;
   };
   const wheels = layer(steered, tinted, 2 * count),
+    dollies = layer(dolly, tinted),
     [ours, theirs] = [terminal, road].map(({ cabs, trailers }) => ({
       used: 0,
       cabs: cabs.map((c) => {
@@ -51,7 +52,12 @@ export function fleet({ scene, tinted, terminal, road, steered, count }) {
       ...k.cabs.map(([body]) => body),
       ...k.trailers.map((t) => t.mesh),
     ]),
-    all = [wheels, ...[ours, theirs].flatMap((k) => k.cabs.flatMap((c) => c.slice(1))), ...meshes];
+    all = [
+      wheels,
+      dollies,
+      ...[ours, theirs].flatMap((k) => k.cabs.flatMap((c) => c.slice(1))),
+      ...meshes,
+    ];
   const o = new T.Object3D(),
     tractor = new T.Matrix4(),
     wheel = new T.Matrix4(),
@@ -66,38 +72,47 @@ export function fleet({ scene, tinted, terminal, road, steered, count }) {
     return [mesh, mesh.count++];
   };
   const put = ([mesh, i], matrix) => mesh.setMatrixAt(i, matrix);
+  // Places a trailer and leaves in o the frame of what pulls it
+  function couple(p, trailer, front) {
+    o.position.set(p.x, 0, p.z);
+    o.rotation.y = p.angle;
+    o.updateMatrix();
+    put(trailer, o.matrix);
+    o.position.x -= kingpin * Math.cos(p.angle);
+    o.position.z += kingpin * Math.sin(p.angle);
+    o.rotation.y += p.hitch || 0;
+    o.updateMatrix();
+    if (front) put(front, o.matrix);
+  }
   return {
     meshes,
     ownerOf: (mesh, instance) => mesh.userData.owners[instance],
     // A truck of the terminal, or one that comes by road
-    add(owner, color, visitor) {
+    add(owner, color, visitor, double) {
       const kind = visitor ? theirs : ours,
         n = kind.used++,
-        { mesh, reefer } = kind.trailers[n % kind.trailers.length];
+        { mesh, reefer } = kind.trailers[n % kind.trailers.length],
+        paint = visitor ? chassisColors[(n >> 2) % 4] : color;
       rigs.push({
         reefer,
         // Only the body takes the colour of the fleet, not the lamps and the grille.
         cab: kind.cabs[n % kind.cabs.length].map((m, k) => take(m, owner, k ? undefined : color)),
-        trailer: take(mesh, owner, visitor ? chassisColors[(n >> 2) % 4] : color),
+        trailer: take(mesh, owner, paint),
+        rear: double && [take(mesh, owner, paint), take(dollies, owner, paint)],
         wheels: [1, -1].map((side) => [side, take(wheels, owner, 0xffffff)]),
       });
       return rigs.length - 1;
     },
     reefer: (i) => rigs[i].reefer,
     set(i, p) {
-      const { cab, trailer, wheels } = rigs[i];
+      const { cab, trailer, rear, wheels } = rigs[i];
       if (!p) {
-        for (const part of [...cab, trailer, ...wheels.map((w) => w[1])]) put(part, hidden);
+        for (const part of [...cab, trailer, ...(rear || []), ...wheels.map((w) => w[1])])
+          put(part, hidden);
         return;
       }
-      o.position.set(p.x, 0, p.z);
-      o.rotation.y = p.angle;
-      o.updateMatrix();
-      put(trailer, o.matrix);
-      o.position.x -= kingpin * Math.cos(p.angle);
-      o.position.z += kingpin * Math.sin(p.angle);
-      o.rotation.y += p.hitch || 0;
-      o.updateMatrix();
+      if (rear) couple(p.rear, ...rear);
+      couple(p, trailer);
       tractor.copy(o.matrix);
       for (const part of cab) put(part, tractor);
       for (const [side, part] of wheels) {
@@ -130,27 +145,26 @@ export function yardSystem({
 }) {
   const pickables = [];
   const stations = plans.map((plan, i) => {
-    const { block } = plan,
+    const { block, boxes } = plan,
       id = block.name.trim();
     const rigs = Array.from({ length: plan.trucks }, (_, k) =>
-      trucks.add({ station: i }, roadColors[(3 * i + k) % roadColors.length], true),
+      trucks.add({ station: i }, roadColors[(3 * i + k) % roadColors.length], true, boxes === 2),
     );
     const make = () => {
       const m = container(0, 0, 0, 0, scene);
       pickables.push(m);
       return m;
     };
-    const loads = rigs.map(make),
+    const loads = Array.from({ length: boxes * rigs.length }, make),
       placed = Array.from({ length: 5 }, make);
     const point = tag(`RTG-${id}`, block.x, 21, block.lane, "rtg");
     const wrap = (n, k) => ((n % k) + k) % k,
+      rigOf = (turn) => rigs[wrap(Math.floor(turn / boxes), rigs.length)],
       along = block.heading > 0 ? Math.PI : 0;
     function put(mesh, turn, x, y, z, angle, area, tier, truck) {
       const n = gateUnit(turn, i);
       // The trailers with a generator bring reefers.
-      mesh.material = trucks.reefer(rigs[wrap(turn, rigs.length)])
-        ? reefers(n % 8)
-        : palettes[n % 8];
+      mesh.material = trucks.reefer(rigOf(turn)) ? reefers(n % 8) : palettes[n % 8];
       mesh.position.set(x, y, z);
       mesh.rotation.y = angle;
       mesh.visible = true;
@@ -176,12 +190,18 @@ export function yardSystem({
       for (const r of rigs) trucks.set(r, null);
       station.waiting = 0;
       station.load = null;
-      for (const { turn, e: own, pose } of stationTrucks(plan, t)) {
-        const k = wrap(turn, rigs.length);
-        trucks.set(rigs[k], pose);
+      const onRoad = stationTrucks(plan, t);
+      for (const { turn, pose } of onRoad) trucks.set(rigOf(turn), pose);
+      // The second trailer carries the container of the next turn.
+      const full = onRoad.flatMap(({ turn, e, pose }) => [
+        { turn, own: e, pose },
+        ...(pose.rear ? [{ turn: turn + 1, own: e - plan.period, pose: pose.rear }] : []),
+      ]);
+      for (const { turn, own, pose } of full) {
         if (own >= 15) continue;
+        const k = wrap(turn, loads.length);
         const near = Math.abs(pose.z - block.lane) < 0.5;
-        if (turn > cycle && near) station.waiting++;
+        if (turn > cycle && near && !(turn % boxes)) station.waiting++;
         put(
           loads[k],
           turn,

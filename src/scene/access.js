@@ -236,10 +236,12 @@ export function entrance({
         for (const [dir, at] of st.passes) {
           if (dir !== d) continue;
           const u = t + st.phase - at,
-            v = u - Math.round(u / st.period) * st.period;
+            every = st.period * st.boxes,
+            v = u - Math.round(u / every) * every;
           open = Math.max(
             open,
-            Math.min(1, Math.max(0, (v + 2.4) / 2)) * Math.min(1, Math.max(0, (9.5 - v) / 2)),
+            Math.min(1, Math.max(0, (v + 2.4) / 2)) *
+              Math.min(1, Math.max(0, (6.5 + 3 * st.boxes - v) / 2)),
           );
         }
       }

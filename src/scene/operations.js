@@ -1,14 +1,13 @@
 import { laneCargo } from "../model/calls.js";
 import { laneUnit } from "../model/history.ts";
 import { clocks, laneRtg, stsAt } from "../model/sim.js";
-import { craneTrucks } from "../model/traffic.js";
+import { craneTrucks, trailerOf } from "../model/traffic.js";
 import { container, palettes, skins, storage } from "./containers.js";
 import { port } from "./plan.js";
 import { machines } from "./rtg.js";
 import { scene } from "./stage.js";
 import { trucks } from "./vehicles.js";
 
-const wrap = (n, k) => ((n % k) + k) % k;
 export function updateLane(l, i, t, selected) {
   const clock = clocks(t, l, l.loading),
     list = laneCargo(port, l, t),
@@ -31,7 +30,7 @@ export function updateLane(l, i, t, selected) {
       m.material = palettes[laneUnit(c, l.index) % 8];
       l.cargo.set(c, m);
     }
-    const on = p.where === "truck" && poses[wrap(c, l.trucks)];
+    const on = p.where === "truck" && trailerOf(l, poses, c);
     m.position.set((on || p).x, on ? 2.76 : p.y, (on || p).z);
     m.rotation.y = (on || p).angle;
     m.userData.phase = p.phase;

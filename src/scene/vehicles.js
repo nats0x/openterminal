@@ -11,7 +11,7 @@ import { G, layout, traffic } from "./plan.js";
 import { lamps, scene } from "./stage.js";
 import { arrow } from "./surroundings.js";
 import { tractors } from "./tractors.js";
-import { carts, semis, steered } from "./trailers.js";
+import { carts, dolly, semis, steered } from "./trailers.js";
 import { fleet, roadColors, truckColors } from "./yard.js";
 
 const trucks = fleet({
@@ -20,7 +20,9 @@ const trucks = fleet({
   terminal: { cabs: tractors, trailers: carts },
   road: { cabs, trailers: semis },
   steered,
-  count: parked.length + [...lanes, ...traffic.stations].reduce((a, l) => a + l.trucks, 0),
+  dolly,
+  count:
+    parked.length + [...lanes, ...traffic.stations].reduce((a, l) => a + l.trucks * l.boxes, 0),
 });
 for (const [i, [x, z, d]] of parked.entries())
   trucks.set(trucks.add(null, roadColors[(3 * i) % roadColors.length], true), {
@@ -31,7 +33,9 @@ for (const [i, [x, z, d]] of parked.entries())
   });
 // A lane shows at most two batches: the one on board and the one in the block.
 for (const [i, l] of lanes.entries()) {
-  l.rigs = Array.from({ length: l.trucks }, () => trucks.add({ lane: i }, truckColors[i % 5]));
+  l.rigs = Array.from({ length: l.trucks }, () =>
+    trucks.add({ lane: i }, truckColors[i % 5], false, l.boxes === 2),
+  );
   l.cargo = new Map();
 }
 const animateEntrance = entrance({

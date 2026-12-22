@@ -145,5 +145,16 @@ export const semis = [
   { geometry: make(genset), reefer: true },
   { geometry: make(twin) },
 ];
+// Dolly in the frame of a tractor: fifth wheel over its axle and drawbar to the trailer ahead
+for (const x of [-0.62, 0.62]) axle(x);
+for (const s of both) {
+  box(0, 0.98, s * 0.46, 2.3, 0.2, 0.1, tint);
+  box(-2.15, 0.86, s * 0.24, 2.05, 0.14, 0.12, tint).rotation.y = -s * 0.23;
+  box(0, 1.27, s * 1.04, 2.5, 0.03, 0.46, dark);
+}
+for (const x of [-1.1, 0, 1.1]) box(x, 0.98, 0, 0.12, 0.18, 0.86, tint);
+box(0, 1.1, 0, 0.9, 0.08, 0.9, dark);
+box(-3.25, 0.82, 0, 0.36, 0.1, 0.2, steel);
+export const dolly = bake();
 wheel(0, 0.001, 0.4, 0);
 export const steered = bake();
