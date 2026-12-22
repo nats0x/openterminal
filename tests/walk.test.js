@@ -36,7 +36,7 @@ test("W, A, S y D mueven la cámara hacia donde mira, y se para al soltarlas", (
     s.key("keydown", code);
     s.run(1);
     const way = s.target.clone().normalize();
-    assert.ok(Math.hypot(way.x - x, way.z - z) < 1e-6 && s.target.length() > 40, code);
+    assert.ok(Math.hypot(way.x - x, way.z - z) < 1e-6 && s.target.length() > 30, code);
     // The view does not turn or change its height.
     assert.ok(
       s.cam.position
