@@ -48,14 +48,14 @@ export function hull(d, color, parent) {
   const aft = [...up(6, 0, 1, 1.5).map((u) => u * f.run), 10].sort((a, b) => a - b);
   const stations = [
     ...aft.map((u) => () => d.stern + u),
-    ...up(14, 1, 0).map((u) => (y) => {
+    ...up(24, 1, 0).map((u) => (y) => {
       const s = stemAt(d, y);
       return s.x - u ** 1.5 * s.entrance;
     }),
   ];
   const levels = (x) => [
     ...up(3, Math.max(bottomAt(d, x), keel), boot),
-    ...up(8, boot, deckY, 1.2).slice(1),
+    ...up(10, boot, deckY, 1.2).slice(1),
   ];
   const point = (at, y, side) => {
     const x = at(y);
@@ -130,10 +130,10 @@ export function decals(d) {
   return {
     // On the plating of one side, centred at x and y.
     side(s, x, y, w, h, area) {
-      grid(Math.ceil(w / 5), 3, area, (u, v) => {
+      grid(Math.ceil(w / 2.5), 4, area, (u, v) => {
         const px = x + s * w * (u - 0.5),
           py = y + h * (v - 0.5);
-        return [px, py, d.centre + s * (breadthAt(d, py, px) + 0.08)];
+        return [px, py, d.centre + s * (breadthAt(d, py, px) + 0.28)];
       });
     },
     stern: (z, y, w, h, area) =>
