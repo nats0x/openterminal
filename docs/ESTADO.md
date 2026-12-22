@@ -1,0 +1,39 @@
+# Estado del proyecto
+
+A 22 de diciembre de 2026. La web pública está en https://openterminal.eu.
+
+## Ramas
+
+| Rama | Contenido |
+| --- | --- |
+| `main` | El código actual, con el movimiento nuevo de las RTG. Todavía no está publicado |
+| `proxima` | Lo anterior más los cambios de la lista siguiente. Tampoco está publicado |
+
+## Qué añade `proxima`
+
+- Farolas en los viales.
+- Buques basados en clases reales, con naviera en el casco y plano de carga propio.
+- Puerta de camiones con más caudal, dos carriles interiores y lectura automática.
+- Lectura de COPRAR, COARRI, CODECO y BAPLIE, además de CSV y JSON.
+- Web nueva con el plano interactivo y Plano 2D con el mismo dibujo.
+- Seis cabinas de camión, locomotoras 333.3 y 335, y maniobra de la locomotora para salir en cabeza.
+
+## En curso, sin subir
+
+- Entorno, edificios y puente.
+- Barra de vistas y candidatas a foto principal.
+- Buques que zarpan y atracan con su carga.
+- Logo nuevo: una grúa de muelle.
+
+## Integración con un TOS
+
+- No se ha probado con ningún TOS real. BAPLIE solo se ha probado con archivos ficticios.
+- Límites actuales: 2.000 contenedores y 2 MB por archivo.
+- Idea propuesta, sin empezar: una carpeta vigilada con una plantilla por TOS.
+
+## Pendiente de revisar
+
+- Rendimiento con buques de 400 m en una tarjeta gráfica real.
+- Las STS no alcanzan todas las filas de los buques más anchos.
+- Los colores de cascos y locomotoras son aproximados.
+- El Plano 2D no dibuja la vía de escape ni los cambios de vía.
