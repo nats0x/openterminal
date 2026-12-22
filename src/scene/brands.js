@@ -103,3 +103,17 @@ export function shipMark(g, brand, funnel) {
     g.fill(new Path2D(d), "evenodd");
   }
 }
+
+// Renfe Mercancías, w wide and centred on x, y, on a canvas in metres with Y up.
+export function renfeMark(g, x, y, w, ink) {
+  const k = w / 2904;
+  g.save();
+  g.translate(x, y);
+  g.scale(k, -k);
+  g.translate(-1527, -499);
+  for (const [color, d] of shapes.renfe) {
+    g.fillStyle = ink ?? color;
+    g.fill(new Path2D(d), "evenodd");
+  }
+  g.restore();
+}
