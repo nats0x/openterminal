@@ -1,6 +1,6 @@
 // Shapes of quay to begin with, the yard that goes with each one and the changes that keep a
 // drawn terminal attached to its quay.
-import { blockDepth, drawLimits } from "./drawing.js";
+import { blockDepth, drawLimits, problems, reached } from "./drawing.js";
 import { pick } from "./fleet.js";
 import { apronZ, conflicts, landOf, outline, quayRoads, stretches, widthOf } from "./front.js";
 import {
@@ -49,9 +49,14 @@ export function yard(front, { road: R, bands, lanes, tracks }) {
     land = landOf(points, 0),
     own = quayRoads(front, R),
     deep = Math.min(...points.map((p) => p[1])),
-    spine = deep + apronZ,
+    // Clear of the roads of the quays that are almost as far inland
+    spine = own.reduceRight(
+      (z) => (own.some((r) => r.z !== z && r.z - z < R + 2) ? z - R - 2 : z),
+      deep + apronZ,
+    ),
     level = (a, b) => Math.min(...land.filter((l) => l[0] < b && l[2] > a).map((l) => l[3])),
-    one = blockDepth(rowsPerBlock);
+    one = blockDepth(rowsPerBlock),
+    pair = 2 * one + R + 2;
   const ends = own.filter((r) => r.x !== undefined).map((r) => ({ x: r.x, to: r.from }));
   for (const [end, x] of [
     [front[0], 4 + R / 2 - half],
@@ -94,14 +99,21 @@ export function yard(front, { road: R, bands, lanes, tracks }) {
   for (const [i, a] of aisles.slice(0, -1).entries()) {
     const b = aisles[i + 1],
       z = level(a.x, b.x);
-    if (group?.z !== z) group = { z, streets: [] };
-    let top = z + apronZ - R / 2 - 1;
+    if (group?.z !== z) {
+      // Streets that end at the same one from both sides meet, or keep apart.
+      const other = group?.streets[0]?.z,
+        first = z + apronZ - R - 2 * (one + 1),
+        above = other === undefined ? 0 : (((first - other) % pair) + pair) % pair,
+        gap = above < R + 2 ? above : above > pair - R - 2 ? above + R + 2 - pair : 0;
+      group = { z, top: z + apronZ - R / 2 - 1 - gap, streets: [] };
+    }
+    let { top } = group;
     const bottom = spine + R / 2 + 1;
     for (let k = 0; top - bottom >= one; k++) {
       stack(a, b, top, -1, k);
       if (top - bottom >= 2 * one) stack(a, b, top - one, 1, k);
       letters = Math.max(letters, k + 1);
-      top -= 2 * one + R + 2;
+      top -= pair;
       if (top - bottom < one) break;
       group.streets[k] ??= { z: top + 1 + R / 2, from: a.x, width: R };
       group.streets[k].to = b.x;
@@ -148,24 +160,35 @@ export function yard(front, { road: R, bands, lanes, tracks }) {
     rail: { tracks: rail ? tracks : 0, z: edge - railInset, dir: rail?.dir ?? -1 },
   };
 }
-// One ship for every 300 m of each quay, as long as it can be.
-function fleet(plan) {
+// One ship for every 300 m of the quays in `own`, as long as it can be, besides the ones that
+// the plan already has.
+function fleet(plan, own) {
   const quays = stretches(plan.front, plan.road),
+    joints = new Map(terminal({ ...plan, ships: [] }).quays.map((q) => [q.name, q.joints])),
     land = landOf(outline(plan.front), plan.gate.z),
-    used = new Set(plan.blocks.map((b) => b.name)),
+    used = new Set([...plan.blocks, ...plan.zones, ...plan.ships].map((b) => b.name.toUpperCase())),
     lines = [2, 0, 5, 1, 3, 4, 6, 7];
   const works = (ships) => {
     const p = { ...plan, ships };
     if (!fits(p)) return false;
-    const { narrow, corner } = conflicts(moor(p, quays), land);
-    return !narrow.length && !corner.length;
+    const berths = moor(p, quays),
+      { quay, x, columns } = berths.find((b) => b.name === ships.at(-1).name),
+      { narrow, corner } = conflicts(berths, land);
+    return (
+      !narrow.length &&
+      !corner.length &&
+      reached(
+        joints.get(quay),
+        columns.map((c) => x + 12.8 * c),
+      )
+    );
   };
   function add(ships, q, x, room) {
     const line = lines[ships.length % 8],
       longest = Math.min(300, Math.floor((room - 70) / 10) * 10);
     for (let length = longest; length >= limits.shipLength[0]; length -= 10)
       for (let n = Math.min(3, maxCranes(length)); n > (length < 150 ? 0 : 1); n--)
-        for (let far = 0; far <= room / 2; far += 10)
+        for (let far = 0; far <= room; far += 10)
           for (const at of far ? [x - far, x + far] : [x]) {
             const name = pick(line, length, used) ?? `Buque ${ships.length + 1}`,
               cranes = Array.from({ length: n }, (_, i) => ({ loading: i % 2 === 1, on: true })),
@@ -176,29 +199,69 @@ function fleet(plan) {
           }
     return ships;
   }
-  let ships = [];
+  let { ships } = plan;
   // The walls first: their ships need more room to come in than the others.
-  const order = quays.filter((q) => q.berth).sort((a, b) => Math.abs(b.dir) - Math.abs(a.dir));
+  const order = quays
+    .filter((q) => q.berth && own(q.index))
+    .sort((a, b) => Math.abs(b.dir) - Math.abs(a.dir));
   for (const q of order) {
     const n = Math.min(3, Math.max(1, Math.round(q.length / 300)));
-    for (let k = 0; k < n && ships.length < limits.ships[1]; k++)
+    for (
+      let k = ships.filter((s) => s.quay === q.index).length;
+      k < n && ships.length < limits.ships[1];
+      k++
+    )
       ships = add(ships, q, ((k + 0.5) * q.length) / n, q.length / n);
   }
   // Every crane needs a block and the gate, another one.
-  while (ships.flatMap((s) => s.cranes).length >= plan.blocks.length) {
+  while (ships.length > 1 && ships.flatMap((s) => s.cranes).length >= plan.blocks.length) {
     const most = ships.reduce((a, s) => (s.cranes.length >= a.cranes.length ? s : a));
     if (most.cranes.length > 1) most.cranes.pop();
     else ships.splice(ships.indexOf(most), 1);
   }
   return ships.sort((a, b) => a.quay - b.quay || a.x - b.x);
 }
-// A whole terminal behind a quay
-export function compose(front, { road = 16, bands = 4, lanes = 3, tracks = 2, queue = 2 } = {}) {
+// The yard with as many rows as there is room for
+function fitted(front, { road = 16, bands = 4, lanes = 3, tracks = 2 }) {
   let made = yard(front, { road, bands, lanes, tracks });
   while (62 - made.gate.z > drawLimits.depth[1] && bands > 2)
     made = yard(front, { road, bands: --bands, lanes, tracks });
-  const plan = { version: 4, quay: widthOf(front), road, side: 0, front, queue, ...made };
-  return { ...plan, ships: fleet(plan) };
+  return made;
+}
+// A whole terminal behind a quay
+export function compose(front, options = {}) {
+  const { road = 16, queue = 2 } = options,
+    made = fitted(front, options),
+    plan = { version: 4, quay: widthOf(front), road, side: 0, front, queue, ...made, ships: [] };
+  return { ...plan, ships: fleet(plan, () => true) };
+}
+// After a change in the quay, the yard is laid again when a piece of the old one is in the way.
+// Returns whether it has been.
+export function settle(p) {
+  const wrong = (q) =>
+    problems(terminal(q)).some(
+      (o) => o.stop && ["roads", "blocks", "zones", "rail", "gate"].includes(o.kind),
+    );
+  if (62 - p.gate.z <= drawLimits.depth[1] && !wrong(p)) return false;
+  Object.assign(
+    p,
+    fitted(p.front, {
+      road: Math.min(limits.road[1], Math.round(p.road)),
+      lanes: p.gate.lanes,
+      tracks: p.rail.tracks,
+    }),
+  );
+  return true;
+}
+// Ships for the stretches that have just been drawn and for the ones whose ship no longer fits
+export function crew(p, fresh) {
+  const own = new Set(fresh);
+  for (let k = p.ships.length; k > 0; k--) {
+    const bad = problems(terminal(p)).find((o) => o.stop && o.kind === "ships");
+    if (!bad) break;
+    own.add(p.ships.splice(bad.index, 1)[0].quay);
+  }
+  p.ships = fleet(p, (index) => own.has(index));
 }
 
 // The same terminal with its quay as a chain, which is what the editor changes. A side quay
@@ -244,7 +307,7 @@ function slide(p, x, z) {
     else [r.x, r.from, r.to] = [x(r.x), z(r.from), z(r.to)];
 }
 // Changes the chain of a plan with `fn`, which gets a copy to change and may give another one,
-// where a stretch cut in two keeps its first and its last part.
+// where a stretch cut in two keeps its first and its last part. Returns the new stretches.
 // What is next to each end of a stretch goes with it, the yard behind the docks stays behind
 // them, and the streets that reached the road of the quay still do.
 export function reshape(p, fn) {
@@ -285,6 +348,7 @@ export function reshape(p, fn) {
   });
   p.front = after.map(({ was, ...s }) => s);
   p.quay = widthOf(after);
+  return after.flatMap((s, i) => (s.was === undefined || i > place(s) ? [i] : []));
 }
 // The plan seen in a mirror: what was on the left goes to the right.
 export function mirror(p) {

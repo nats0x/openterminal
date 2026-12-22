@@ -126,6 +126,11 @@ export function pieces(G) {
 export const clear = (G, box, except = []) =>
   !pieces(G).some((p) => !except.includes(p.kind) && overlap(p.box, box));
 
+// Whether trucks can come to some cranes from a street before them and leave by the next one
+export const reached = (joints, xs) =>
+  joints.some(({ u }) => u <= Math.min(...xs) - craneRoom) &&
+  joints.some(({ u }) => u >= Math.max(...xs) + craneRoom);
+
 // What is wrong with a drawing. The ones with `stop` have to be solved before the 3D view.
 export function problems(G) {
   const { plan, gate, half } = G,
@@ -175,13 +180,7 @@ export function problems(G) {
   for (const [index, ship] of plan.ships.entries()) {
     const { joints } = G.quays[0].index === undefined ? G.quays[0] : quayOf(G, ship),
       own = G.cranes.filter((c) => c.on && c.ship.name === ship.name).map((c) => c.x);
-    if (
-      own.length &&
-      !(
-        joints.some(({ u }) => u <= Math.min(...own) - craneRoom) &&
-        joints.some(({ u }) => u >= Math.max(...own) + craneRoom)
-      )
-    )
+    if (own.length && !reached(joints, own))
       say(
         { kind: "ships", index },
         t("{a} necesita una calle a cada lado de sus grúas", { a: ship.name }),
@@ -259,9 +258,12 @@ export function surfaces(G) {
 }
 export const capacity = (b) => 2 * Math.floor(b.w / 13) * b.rows * b.tiers;
 
+const stop = (text) => {
+  throw Error(text);
+};
 // A quay never turns back over itself: after going inland it runs along the front before
 // coming out again, and it begins and ends at the sides of the terminal.
-function checkFront({ front, quay, side }, fail) {
+export function checkFront({ front, quay, side }, fail = stop) {
   const { stretches: most, length } = frontLimits;
   if (
     side ||
@@ -295,11 +297,8 @@ function checkFront({ front, quay, side }, fail) {
   if (new Set(names).size < names.length) fail(t("Hay dos muelles con el mismo nombre."));
 }
 // Shape and limits of a plan that comes from a file, a link or the browser
-export function checkShape(p) {
+export function checkShape(p, fail = stop) {
   const L = drawLimits,
-    fail = (text) => {
-      throw Error(text);
-    },
     object = (v) => v && typeof v === "object" && !Array.isArray(v),
     real = (...v) => v.every(Number.isFinite),
     within = (v, [a, b]) => Number.isFinite(v) && v >= a - 0.01 && v <= b + 0.01,

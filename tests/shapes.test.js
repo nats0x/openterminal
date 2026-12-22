@@ -4,7 +4,7 @@ import { blockBox, boxOf, problems, roadBox } from "../src/model/drawing.js";
 import { widthOf } from "../src/model/front.js";
 import { draw, planLink, preset, sharedPlan, terminal, validate } from "../src/model/layout.js";
 import { place } from "../src/model/motion.js";
-import { chained, compose, mirror, reshape, shapes } from "../src/model/shapes.js";
+import { chained, compose, crew, mirror, reshape, settle, shapes } from "../src/model/shapes.js";
 import { bodies, craneTrucks, dispatch, stationTrucks } from "../src/model/traffic.js";
 
 // Distance between the centre lines of two trucks, which are 2.5 m wide
@@ -175,4 +175,36 @@ test("Avisa de lo que no cabe en el agua", () => {
   p.blocks[0].x = 0;
   p.blocks[0].z = -100;
   assert.ok(problems(terminal(p)).some((o) => o.stop && /Encima del agua: A01/.test(o.text)));
+});
+
+test("Al abrir una dársena el patio se rehace si estorba y los muelles nuevos tienen barco", () => {
+  for (const start of [chained(draw(preset())), compose(shapes.straight())]) {
+    const p = structuredClone(start);
+    const fresh = reshape(p, ([one, ...rest]) => [
+      { ...one, length: 250 },
+      N(300),
+      E(one.length - 500, false),
+      S(300),
+      { ...one, length: 250 },
+      ...rest,
+    ]);
+    assert.deepEqual(fresh, [1, 2, 3, 4]);
+    settle(p);
+    crew(p, fresh);
+    const G = terminal(validate(p));
+    assert.deepEqual(problems(G), []);
+    for (const q of G.quays)
+      assert.ok(
+        G.berths.some((b) => b.quay === q.name),
+        q.name,
+      );
+  }
+  // A change that leaves the yard in its place does not lay it again.
+  const p = compose(shapes.straight()),
+    { blocks } = structuredClone(p);
+  reshape(p, (front) => {
+    front[0].name = "Levante";
+  });
+  assert.equal(settle(p), false);
+  assert.deepEqual(p.blocks, blocks);
 });
