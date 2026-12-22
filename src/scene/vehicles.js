@@ -1,7 +1,7 @@
 import { entrance } from "./access.js";
 import { parked } from "./blocks.js";
 import { cabs } from "./cabs.js";
-import { half } from "./ground.js";
+import { corner, half } from "./ground.js";
 import { bake, beam, box, cylinder, flush, group, sign, strip, surface, tinted } from "./kit.js";
 import { bakeLights, glows } from "./light.js";
 import "./roadlights.js"; // before the light map is painted
@@ -44,6 +44,7 @@ const animateEntrance = entrance({
   lamps,
   surface,
   strip,
+  corner,
 });
 bakeLights(
   Math.min(-half - 40, G.gate.x * 0.4 - Math.max(1500, layout.quay * 1.9) / 2),
