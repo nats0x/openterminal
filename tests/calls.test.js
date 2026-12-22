@@ -182,7 +182,10 @@ test("El histórico cita el buque atracado y anota atraques y salidas", () => {
   }
   const ships = log.filter((e) => e.kind === "Buque");
   assert.equal(ships.length, 2 * 2 * P.berths.length);
-  for (const e of ships) assert.ok(P.berths.some((b) => b.ships.some((s) => s.vessel === e.unit)));
+  for (const e of ships) {
+    const [, code, name] = e.unit.match(/^(\w{4}) \d{3}E · (.+)$/);
+    assert.ok(P.berths.some((b) => b.ships.some((s) => s.vessel === name && s.code === code)));
+  }
 });
 
 test("El buque actual es el amarrado y siempre hay contenedores que seguir", () => {

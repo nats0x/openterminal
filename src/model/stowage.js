@@ -48,7 +48,7 @@ export const workRows = [0, 2, 4].map(source);
 export const topOf = (levels) => firstTier + (levels - 1) * tier + box.height / 2;
 // Cells below the ones that the STS handles.
 export const workLevels = Math.round((deck - firstTier) / tier);
-const taper = (beam) => Math.max(34, beam * 0.9);
+export const taper = (beam) => Math.max(34, beam * 0.9);
 // Half the breadth of the deck at a given x: full amidships, rounded towards the bow.
 export function halfBreadth({ stern, bow, beam }, x) {
   const fore = Math.min(1, Math.max(0, (bow - x) / taper(beam))),
@@ -77,14 +77,14 @@ export function shipDesign(ship) {
   const { stern, bow, x, line, columns, vessel } = ship,
     length = bow - stern,
     cls = shipClass(length, line),
-    hull = { stern, bow, beam: cls.beam };
+    hull = { stern, bow, beam: ship.beam ?? cls.beam };
   const at = (col) => x + col * bay;
   const breadth = (col) =>
     Math.min(...[-1, 1].map((d) => halfBreadth(hull, at(col) + (d * box.length) / 2)));
   // Half steps of the row grid put the ship next to the fenders with the STS cells on board.
   const outer = Math.max(...workRows) + box.width / 2 + 0.3;
   let half = -12;
-  const fits = (z) => z - cls.beam / 2 >= 3.5 && columns.every((c) => z + breadth(c) >= outer);
+  const fits = (z) => z - hull.beam / 2 >= 3.5 && columns.every((c) => z + breadth(c) >= outer);
   while (!fits(25 + (half * row) / 2)) half++;
   const centre = 25 + (half * row) / 2;
 
