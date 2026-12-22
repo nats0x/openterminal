@@ -12,7 +12,7 @@
   --sink: #f1f3f4;
   --line: #dde2e5;
   --accent: #f05222;
-  --bar: 52px;
+  --bar: 60px; /* The floating bar and the gap above it */
   --gap: 16px;
 }
 /* The interface follows the light of the scene, so it does not glare in a dark room. */
@@ -85,9 +85,9 @@ button {
   justify-content: center;
   gap: 8px;
   min-height: 36px;
-  padding: 0 12px;
+  padding: 0 14px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 99px;
   background: none;
   font-weight: 560;
   white-space: nowrap;
@@ -153,13 +153,14 @@ label {
 /* One bar on top: brand, views and panels */
 header {
   position: fixed;
-  inset: 0 0 auto;
+  inset: 8px 8px auto;
   z-index: 3;
   display: flex;
   align-items: center;
   gap: 10px;
-  height: var(--bar);
-  padding: 0 8px 0 var(--gap);
+  height: calc(var(--bar) - 8px);
+  padding: 0 8px 0 18px;
+  border-radius: 99px;
   background: var(--bg);
 }
 .logo {
@@ -204,37 +205,33 @@ nav button {
 nav svg {
   display: none;
 }
-:is(#menu, nav) button:hover {
+#menu button:not([aria-expanded="true"]):hover,
+nav button:not(.active):hover {
   color: var(--ink);
 }
-#menu [aria-expanded="true"],
-nav .active {
+#menu [aria-expanded="true"] {
+  background: var(--sink);
   color: var(--ink);
-  background: linear-gradient(var(--accent) 0 0) bottom / 100% 2px no-repeat;
+}
+nav .active {
+  color: var(--bg);
+  background: var(--ink);
 }
 #menuButton {
   display: none;
 }
 nav {
   position: fixed;
-  top: 0;
+  top: 8px;
   left: 50%;
   z-index: 4;
   display: flex;
-  height: var(--bar);
+  align-items: center;
+  height: calc(var(--bar) - 8px);
   transform: translateX(-50%);
 }
 nav button {
-  min-height: 100%;
-  padding: 0 10px;
-  border-radius: 0;
-}
-nav button:not(.active):hover {
-  background: none;
-}
-#menu button {
-  min-height: var(--bar);
-  border-radius: 0;
+  padding: 0 11px;
 }
 
 /* Floating pieces */
@@ -244,7 +241,7 @@ aside,
 #toast {
   position: fixed;
   z-index: 2;
-  border-radius: 12px;
+  border-radius: 20px;
   background: var(--bg);
 }
 section {
@@ -335,7 +332,8 @@ summary {
   right: var(--gap);
   bottom: var(--gap);
   display: flex;
-  padding: 2px;
+  padding: 4px;
+  border-radius: 99px;
 }
 .tools button {
   width: 40px;
@@ -355,8 +353,8 @@ summary {
   display: flex;
   max-width: calc(100vw - 2 * var(--gap));
   overflow-x: auto;
-  padding: 2px;
-  border-radius: 12px;
+  padding: 4px;
+  border-radius: 99px;
   background: var(--bg);
   transform: translateX(-50%);
 }
@@ -1029,15 +1027,17 @@ td button {
     display: grid;
     width: min(240px, calc(100vw - 16px));
     padding: 6px;
-    border-radius: 12px;
+    border-radius: 24px;
     background: var(--bg);
   }
   #menu button {
     justify-content: start;
     min-height: 46px;
-    border-radius: 8px;
-    color: var(--ink);
+    padding: 0 16px;
     font-size: 16px;
+  }
+  #menu button:not([aria-expanded="true"]) {
+    color: var(--ink);
   }
 }
 @media (max-width: 1000px) {
@@ -1051,17 +1051,18 @@ td button {
     --gap: 8px;
   }
   nav {
-    inset: auto 0 0;
+    inset: auto 8px calc(8px + env(safe-area-inset-bottom));
     justify-content: safe center;
-    height: calc(var(--bar) + env(safe-area-inset-bottom));
-    padding-bottom: env(safe-area-inset-bottom);
+    padding: 0 8px;
     overflow-x: auto;
+    border-radius: 99px;
     background: var(--bg);
     transform: none;
   }
   nav button {
     flex: 1 0 auto;
-    padding: 0 9px;
+    min-height: 44px;
+    padding: 0 12px;
   }
   /* Three ships fit side by side, with the state in a second line */
   #ships {
