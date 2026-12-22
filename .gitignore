@@ -2,3 +2,4 @@ node_modules/
 dist/
 history.db*
 site
+__pycache__/
