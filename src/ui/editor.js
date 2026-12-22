@@ -56,7 +56,7 @@ export function editor(layout, notice, close) {
   }
   const selection = () => plan[kind][idx];
   function draw() {
-    const side = G.side ? 60 : 12,
+    const side = G.side ? 110 : 12,
       top = G.gate.fence - 60,
       // The canvas has 1440 dots whatever its size on screen.
       shown = canvas.clientWidth || 720,
@@ -244,7 +244,7 @@ export function editor(layout, notice, close) {
       drag = { type, x, old: plan, ...extra };
     };
     if (z > 4) {
-      const s = G.berths.find((s) => x >= s.stern && x <= s.bow);
+      const s = G.berths.find((s) => !s.frame.angle && x >= s.stern && x <= s.bow);
       if (!s) return;
       const i = plan.ships.findIndex((v) => v.name === s.name);
       choose("ships", i);
@@ -254,7 +254,7 @@ export function editor(layout, notice, close) {
       if (Math.abs(x - G.gate.x) < G.gate.width / 2 + 6) grab("gate");
       return;
     }
-    const crane = z > -18 && G.cranes.find((c) => Math.abs(c.x - x) < 11);
+    const crane = z > -18 && G.cranes.find((c) => !c.ship.frame.angle && Math.abs(c.x - x) < 11);
     if (crane)
       return choose(
         "ships",

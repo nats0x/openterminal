@@ -115,7 +115,8 @@ function tug() {
   parts.deleteAttribute("uv");
   return mergeGeometries([geometry(), parts]);
 }
-const count = port.berths.length * 2,
+// Two per berth, and two more for the last one when it is on Muelle 2.
+const count = port.berths.reduce((n, b) => n + tugsAt(port, b, 0).length, 0),
   tugs = new T.InstancedMesh(tug(), tinted, count);
 tugs.castShadow = tugs.receiveShadow = true;
 tugs.frustumCulled = false;
@@ -128,7 +129,7 @@ export function updateTugs(t) {
       const i = b.index * 2 + k;
       o.position.set(p.x, -2.1 + 0.08 * Math.sin(t * 1.6 + i), p.z);
       // The bow faces the ship.
-      o.rotation.set(0.015 * Math.sin(t * 1.3 + i), Math.PI / 2, 0);
+      o.rotation.set(0.015 * Math.sin(t * 1.3 + i), Math.PI / 2 + p.angle, 0);
       o.updateMatrix();
       tugs.setMatrixAt(i, o.matrix);
     }

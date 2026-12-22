@@ -3,6 +3,7 @@ import * as T from "three";
 import { berthText } from "./model/adapter.js";
 import { callOf, currentCall, shipAt, shipOf, visit } from "./model/calls.js";
 import { laneUnit } from "./model/history.ts";
+import { place } from "./model/motion.js";
 import {
   batchSize,
   clocks,
@@ -27,7 +28,7 @@ import { railway } from "./scene/rail.js";
 import { named, afloat as realAfloat, sight, unpin, updateReal } from "./scene/realships.js";
 import { updateIdle } from "./scene/rtg.js";
 import { highlight, outline, pickables, preview, stations } from "./scene/selection.js";
-import { updateShips, vessels } from "./scene/ships.js";
+import { aboard, updateShips, vessels } from "./scene/ships.js";
 import { cam, ctrl, r, scene, skyLight, software, V, zone } from "./scene/stage.js";
 import { lanes } from "./scene/sts.js";
 import { animateHarbour } from "./scene/surroundings.js";
@@ -100,10 +101,17 @@ const extent = Math.max(layout.quay / 620, -fenceZ / 424);
 function viewpoint(i) {
   const g = G.gate,
     yard = stations[yardIndex];
-  if (i === 0) return [200 * extent, 200 * extent, 437 * extent, 0, 0, -153 * extent];
+  if (i === 0) {
+    // Room to the east for the ships that turn into Muelle 2.
+    const more = G.berths.some((b) => b.frame.angle) ? 70 : 0,
+      e = extent * (1 + (1.9 * more) / layout.quay);
+    return [200 * e + more, 200 * e, 437 * e, more, 0, -153 * e];
+  }
   if (i === 1) {
-    const x = lanes[Math.max(0, selected)]?.x ?? 0;
-    return [x + 58, 34, 58, x, 18, -4];
+    const { x = 0, ship = G.berths[0] } = lanes[Math.max(0, selected)] ?? {},
+      from = place(ship.frame, x + 58, 58),
+      to = place(ship.frame, x, -4);
+    return [from.x, 34, from.z, to.x, 18, to.z];
   }
   if (i === 2) {
     const x = Math.min(half * 0.7, 210);
@@ -330,9 +338,14 @@ for (const berth of port.berths) {
     setView(0);
     b.setAttribute("aria-pressed", "true");
     if (idx < 0) $("#card").classList.add("fold");
+    // Always from the south-east: from the bow on Muelle 1 and from the stern on Muelle 2.
+    const { x, z } = place(ship.frame, ship.x, 0),
+      far = ship.length + 32;
     glide(
-      V(ship.x, 10, 0),
-      V(58, 90, ship.length + 32).multiplyScalar(Math.max(1, 1.35 / cam.aspect)),
+      V(x, 10, z),
+      (ship.frame.angle ? V(far, 90, 58) : V(58, 90, far)).multiplyScalar(
+        Math.max(1, 1.35 / cam.aspect),
+      ),
     );
   };
   $("#ships").append(b);
@@ -342,10 +355,11 @@ function updateButtons(t) {
   for (const berth of port.berths) {
     const call = currentCall(port, berth, t),
       { vessel, line } = shipOf(berth, call);
-    // On a phone the code is enough: it is how planning names the ship.
-    const name = innerWidth < 720 ? "" : ` · ${vessel}`;
+    // Where the names do not fit the code is enough: it is how planning names the ship.
+    const name = innerWidth < 720 * Math.max(1, port.berths.length - 1) ? "" : ` · ${vessel}`;
     text(berth.button, visit(berth, call) + name + states[shipAt(port, berth, call, t).state]);
-    if (berth.button.title !== vessel) berth.button.title = vessel;
+    const title = `${vessel} · ${berth.ship.quay}`;
+    if (berth.button.title !== title) berth.button.title = title;
     berth.button.style.setProperty("--ship", hex(colors[line]));
   }
 }
@@ -390,7 +404,7 @@ function pick(e) {
       ...item,
       carrier,
       onDeck: item.position,
-      position: item.position.clone().add(carrier.body.position),
+      position: aboard(carrier, item.position),
     };
   if (item?.place)
     return { position: V(item.x, item.y, item.z), n: item.n, area: item.place, rail: true };
@@ -441,6 +455,7 @@ canvas.ondblclick = (e) => {
     focus();
   }
 };
+const turnOf = (load) => load.rotation?.y || load.carrier?.pose?.angle || 0;
 function showInventory(item) {
   const { position: p, n, area, tier, vessel } = item;
   text(
@@ -471,7 +486,7 @@ const updateBoard = board((ship) => {
   $("#card").classList.add("fold");
   const [to, offset] = real
     ? sight(ship.hull, ship.name)
-    : [V(ship.hull.x, 10, ship.hull.z), V(58, 90, ship.hull.length + 32)];
+    : [V(ship.hull.at.x, 10, ship.hull.at.z), V(58, 90, ship.hull.length + 32)];
   glide(to, offset.multiplyScalar(Math.max(1, 1.35 / cam.aspect)));
 });
 if (real) {
@@ -529,10 +544,10 @@ function animate(now) {
   const dt = Math.min(0.2, (now - prev) / 1000);
   prev = now;
   prevFrame = true;
-  const real = serverTime(now),
-    t = tick(real, dt);
+  const time = serverTime(now),
+    t = tick(time, dt);
   updateLighting(t);
-  updateFeed(real, t);
+  updateFeed(time, t);
   log.frame();
   water.material.uniforms.t.value = t % 600;
   animateEntrance(t);
@@ -588,7 +603,7 @@ function animate(now) {
   // A container on board travels with its ship, until it is out of sight.
   if (inspected?.carrier) {
     if (inspected.carrier.pose)
-      inspected.position.copy(inspected.onDeck).add(inspected.carrier.body.position);
+      inspected.position.copy(aboard(inspected.carrier, inspected.onDeck));
     else {
       inspected = null;
       selected = 0;
@@ -659,7 +674,7 @@ function animate(now) {
   chosen.copy(load.position);
   outline.visible = highlight.visible =
     $("#planned").hidden && Boolean(inspected || lanes[selected]);
-  outline.rotation.y = highlight.rotation.y = load.rotation?.y || 0;
+  outline.rotation.y = highlight.rotation.y = turnOf(load);
   outline.position.copy(chosen);
   highlight.position.copy(chosen);
   followCrane();
@@ -681,7 +696,7 @@ function animate(now) {
     preview.visible = !!hit;
     if (hit) {
       preview.position.copy(hit.position);
-      preview.rotation.y = hit.rotation?.y || 0;
+      preview.rotation.y = turnOf(hit);
     }
     canvas.style.cursor = hit ? "pointer" : "grab";
   }
@@ -754,7 +769,12 @@ function locations() {
       point: V(b.x, 5, b.rowZ(2)),
     })),
     { name: "GATE", point: V(G.gate.x, 4, G.gate.portal) },
-    ...port.berths.flatMap((b) => b.ships.map((s) => ({ name: s.vessel, point: V(s.x, 13, 25) }))),
+    ...port.berths.flatMap((b) =>
+      b.ships.map((s) => {
+        const { x, z } = place(s.frame, s.x, 25);
+        return { name: s.vessel, point: V(x, 13, z) };
+      }),
+    ),
     ...named(),
   ].sort((a, b) => b.name.length - a.name.length);
 }

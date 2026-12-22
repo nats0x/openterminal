@@ -1,6 +1,7 @@
 // Truck routes over the road grid. Every pose is a function of time, so the viewer
 // can jump to any instant. Start times are chosen so that no two trucks meet.
 import { apronZ, quayLane } from "./layout.js";
+import { place as inFrame } from "./motion.js";
 export const spacing = 23;
 export const kingpin = 5, // trailer centre to kingpin
   wheelbase = 3.4, // of the tractor, whose rear axle carries the kingpin
@@ -37,6 +38,7 @@ function route(G, zs, from, hIn, to, hOut) {
       if (at < 0 || at >= list.length) continue;
       const x = h[0] ? list[at] : n.x,
         z = h[0] ? n.z : list[at];
+      if (x === G.side?.road && -z > G.side.links.at(-1)) continue;
       const turn = h[0] === n.h[0] && h[1] === n.h[1] ? 0 : 30;
       open.push({
         x,
@@ -306,47 +308,46 @@ const cycle = 150,
 function* craneLoops(G, c) {
   const b = c.block,
     zs = [...G.roadsZ, b.lane].sort((x, y) => x - y),
-    E = [1, 0];
+    { frame } = c.ship,
+    // Muelle 2 has a narrower road of its own, one more column of the grid.
+    side = frame.angle ? G.side : null,
+    grid = side ? { ...G, aisles: [...G.aisles, side.road] } : G,
+    E = side ? [0, -1] : [1, 0];
   const same = G.cranes.filter((o) => o.ship === c.ship).map((o) => o.x),
     enter = Math.min(...same) - 22,
     leave = Math.max(...same) + 19;
-  const lane = apronZ + G.off;
-  const a = G.aisles.find((x) => x >= leave + 36),
-    d = G.aisles.findLast((x) => x <= enter - 36);
+  const off = G.off,
+    own = side ? 3 : off,
+    lane = (side ? side.road - side.x : apronZ) + own,
+    joints = side ? side.links : G.aisles,
+    node = (u) => (side ? [side.road, -u] : [u, apronZ]),
+    at = (u, v, r) => {
+      const p = inFrame(frame, u, v);
+      return [p.x, p.z, r];
+    };
+  const a = joints.find((x) => x >= leave + 36),
+    d = joints.findLast((x) => x <= enter - 36);
   const [i, j] = b.heading > 0 ? [b.col, b.col + 1] : [b.col + 1, b.col];
   const h = [b.heading, 0],
-    off = G.off;
+    keep = (l) => ({ ...l, off: l.h[1] && l.x === side?.road ? own : off }),
+    end = (u) => ({ x: node(u)[0], z: node(u)[1], h: E, off: own });
   const legs = [
-    { x: leave, z: apronZ, h: E, off },
-    ...route(G, zs, [a, apronZ], E, [G.aisles[i], b.lane], h).map((l) => ({
-      ...l,
-      off,
-    })),
+    end(leave),
+    ...route(grid, zs, node(a), E, [G.aisles[i], b.lane], h).map(keep),
     { x: G.aisles[i], z: b.lane, h, off: 0 },
-    ...route(G, zs, [G.aisles[j], b.lane], h, [d, apronZ], E).map((l) => ({
-      ...l,
-      off,
-    })),
-    { x: d, z: apronZ, h: E, off },
+    ...route(grid, zs, [G.aisles[j], b.lane], h, node(d), E).map(keep),
+    end(d),
   ];
   const points = [
-    [c.x + 0.01, quayLane],
-    [leave, quayLane, 14],
-    [leave + 24, lane, 14],
+    at(c.x + 0.01, quayLane),
+    at(leave, quayLane, 14),
+    at(leave + 24, lane, 14),
     ...corners(legs),
-    [enter - 24, lane, 14],
-    [enter, quayLane, 14],
-    [c.x, quayLane],
+    at(enter - 24, lane, 14),
+    at(enter, quayLane, 14),
+    at(c.x, quayLane),
   ];
-  const t = trip(
-    points,
-    [
-      [c.x + 0.01, quayLane],
-      [b.x, b.lane],
-      [b.x + b.heading * spacing, b.lane],
-    ],
-    true,
-  );
+  const t = trip(points, [points[0], [b.x, b.lane], [b.x + b.heading * spacing, b.lane]], true);
   const [S, Y, W] = t.stopAt,
     out = t.travel(S, Y),
     clear = t.travel(Y, W),

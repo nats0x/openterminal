@@ -2,6 +2,7 @@
 
 import { ago, alongside, distance, drift, groups, sort, status, tardy } from "../model/arrivals.js";
 import { currentCall, shipAt, shipOf } from "../model/calls.js";
+import { place, within } from "../model/motion.js";
 import { layout, port } from "../scene/plan.js";
 import { zone } from "../scene/stage.js";
 import { $, all, text } from "./dom.js";
@@ -38,22 +39,33 @@ function simulated(t) {
       const { vessel, design: d } = shipOf(berth, n),
         eta = berth.ready + n * port.period,
         etd = eta + port.stay,
-        [pose, before] = [t, t - 1].map((s) => shipAt(port, berth, n, s));
+        [pose, before] = [t, t - 1].map((s) => shipAt(port, berth, n, s)),
+        // The panel measures from the middle of the quay of each ship.
+        middle = ship.frame.angle ? ship.quayLengthM / 2 : 0,
+        [at, was] = [pose, before ?? pose].map((p) => p && place(p, ship.x, d.centre)),
+        [here, there] = [at, was].map((p) => p && within(ship.frame, p));
       const hull = pose && {
-        x: ship.x + pose.x,
-        z: d.centre + pose.z,
-        angle: 0,
+        at,
+        x: here.x - middle,
+        z: here.z,
+        angle: pose.angle - ship.frame.angle,
         length: d.bow - d.stern,
         beam: d.beam,
-        vx: pose.x - (before ?? pose).x,
-        vz: pose.z - (before ?? pose).z,
+        vx: here.x - there.x,
+        vz: here.z - there.z,
         t,
       };
       if (hull) hull.speed = Math.hypot(hull.vx, hull.vz);
       const stay = pose?.state === "leaving" ? { left: etd } : null,
         call = { id: `${berth.index}/${n}`, name: vessel, eta, etd };
       call.quay = `Bolardos ${ship.from.id} – ${ship.to.id}`;
-      return status(call, hull, { half: layout.quay / 2, now: t, stay });
+      if (port.berths.some((b) => b.ship.quay !== ship.quay))
+        call.quay = `${ship.quay} · ${call.quay}`;
+      const row = status(call, hull, { half: ship.quayLengthM / 2, now: t, stay });
+      // A simulated call is so short that a ship turning in looks like one that has left.
+      return pose?.state === "arriving" && row.over
+        ? { ...row, state: "Entrando", over: false }
+        : row;
     });
   });
 }

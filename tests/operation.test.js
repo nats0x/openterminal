@@ -4,6 +4,7 @@ import { example, guess, normalise, parseInput } from "../src/model/adapter.js";
 import { portCalls } from "../src/model/calls.js";
 import { kinds, laneUnit, movements, search, toCsv } from "../src/model/history.ts";
 import { preset, terminal } from "../src/model/layout.js";
+import { place } from "../src/model/motion.js";
 import { cargoAt, code, cycleSeconds, planBay, slots } from "../src/model/sim.js";
 import { craneTrucks, dispatch } from "../src/model/traffic.js";
 
@@ -30,6 +31,8 @@ test("El contenedor pasa de la grúa al camión y al bloque sin saltos", () => {
         const n = ((m.truck % lane.trucks) + lane.trucks) % lane.trucks;
         Object.assign(m, craneTrucks(lane, t - lane.phase)[n]);
       }
+      // The crane works in the frame of its quay.
+      if (m.where === "ship" || m.where === "sts") Object.assign(m, place(c.ship.frame, m.x, m.z));
       if (before) {
         const far = Math.hypot(m.x - before.x, m.z - before.z);
         assert.ok(far < 1, `STS ${i + 1}: ${far.toFixed(1)} m en ${t.toFixed(1)}, ${m.where}`);
