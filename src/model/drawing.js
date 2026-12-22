@@ -19,6 +19,7 @@ export const drawLimits = {
 // Truck lane, legs and the strip of the light masts, plus three metres per row
 export const blockDepth = (rows) => 18.3 + 3 * rows;
 export const rowsIn = (depth) => Math.round((depth - 18.3) / 3);
+const craneRoom = 58; // from a crane to the street where its trucks come in or go out
 export const slack = 0.5; // streets that end this close to another one meet it
 const overlap = ([a, b, c, d], [e, f, g, h], by = 0.3) =>
   Math.min(c, g) - Math.max(a, e) > by && Math.min(d, h) - Math.max(b, f) > by;
@@ -133,6 +134,23 @@ export function problems(G) {
   const idle = G.cranes.filter((c) => c.wanted && !c.block).length;
   if (idle)
     say({ kind: "ships" }, t("{n} STS sin bloque: faltan bloques con calle", { n: idle }), false);
+  // Trucks come to the cranes of a ship from the street before them and leave by the next one.
+  const joints = G.roads.h.find((r) => r.index < 0).cross.map((c) => c.at);
+  for (const [index, ship] of plan.ships.entries()) {
+    const own = G.cranes.filter((c) => c.on && c.ship.name === ship.name).map((c) => c.x);
+    if (
+      own.length &&
+      !(
+        joints.some((x) => x <= Math.min(...own) - craneRoom) &&
+        joints.some((x) => x >= Math.max(...own) + craneRoom)
+      )
+    )
+      say(
+        { kind: "ships", index },
+        t("{a} necesita una calle a cada lado de sus grúas", { a: ship.name }),
+        false,
+      );
+  }
   const names = new Set();
   for (const [kind, items] of Object.entries({
     ships: plan.ships,

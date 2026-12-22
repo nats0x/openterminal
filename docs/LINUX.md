@@ -205,11 +205,11 @@ OPUS Terminal M [ofrece](https://www.cyberlogitec.com/en/sub/insight/article_vie
 ### Poner en marcha el puente
 
 1. Pide un usuario que solo pueda leer esas tablas o vistas, a ser posible en una **réplica** y no en la base de producción.
-2. Instala el conector de tu base: `oracledb` para Oracle, `mssql` para SQL Server o `mysql2` para MySQL y MariaDB.
+2. Instala el conector de tu base: `pg` para PostgreSQL, `oracledb` para Oracle, `mssql` para SQL Server o `mysql2` para MySQL y MariaDB.
 
    ```sh
    cd /opt/openterminal
-   npm install --omit=dev --no-save mysql2
+   npm install --omit=dev --no-save pg
    ```
 
    Si el servidor no sale a internet, hazlo en otro equipo con el mismo paquete descomprimido y copia la carpeta `node_modules`.
@@ -220,14 +220,14 @@ OPUS Terminal M [ofrece](https://www.cyberlogitec.com/en/sub/insight/article_vie
    install -m 640 -g openterminal server/sql/n4-escalas.sql /etc/openterminal/escalas.sql
    ```
 
-4. Guarda los datos de acceso. `TOS_DB` es `oracle`, `sqlserver` o `mysql`, y `TOS_NAME` es el servicio de Oracle o el nombre de la base:
+4. Guarda los datos de acceso. `TOS_DB` es `postgres`, `oracle`, `sqlserver` o `mysql`, y `TOS_NAME` es el servicio de Oracle o el nombre de la base:
 
    ```sh
    umask 077
    cat > /etc/openterminal/puente.env <<'FIN'
-   TOS_DB=mysql
+   TOS_DB=postgres
    TOS_HOST=replica-tos.ejemplo.local
-   TOS_NAME=sparcsn4
+   TOS_NAME=tos
    TOS_USER=ot_lectura
    TOS_PASSWORD='cambia-esto'
    TOS_ORDERS=/etc/openterminal/ordenes.sql
@@ -237,7 +237,7 @@ OPUS Terminal M [ofrece](https://www.cyberlogitec.com/en/sub/insight/article_vie
    umask 022
    ```
 
-   `TOS_PORT` solo hace falta si el puerto no es el habitual.
+   `TOS_PORT` solo hace falta si el puerto no es el habitual. Con PostgreSQL, `TOS_TLS=1` cifra la conexión.
 5. Haz una lectura suelta:
 
    ```sh
@@ -256,7 +256,7 @@ OPUS Terminal M [ofrece](https://www.cyberlogitec.com/en/sub/insight/article_vie
    systemctl enable --now openterminal-puente
    ```
 
-El puente se ha ejecutado contra MariaDB. Las conexiones a Oracle y a SQL Server están escritas, pero **sin probar**. La de Oracle no va cifrada.
+El puente se ha ejecutado contra PostgreSQL 17 y MariaDB, con datos inventados. Las conexiones a Oracle y a SQL Server están escritas, pero **sin probar**. La de Oracle no va cifrada.
 
 ## Para que funcione bien
 

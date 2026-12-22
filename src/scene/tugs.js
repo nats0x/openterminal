@@ -1,6 +1,7 @@
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { tugLength, tugsAt } from "../model/calls.js";
+import { coastOf } from "../model/coast.js";
 import { tugBase } from "../model/tugs.js";
 import { shell } from "./hull.js";
 import { bake, beam, box, cylinder, dark, flush, steel, tinted, white, yellow } from "./kit.js";
@@ -116,12 +117,12 @@ function tug() {
   parts.deleteAttribute("uv");
   return mergeGeometries([geometry(), parts]);
 }
-// Their pontoon, on the west side of the terminal, with a gangway to the end of the fence
+// Their pontoon, off the coast to the west of the terminal, with a jetty to the land
 function pontoon({ x, wide, z0, z1, z }) {
   const deck = -1.2,
     middle = (z0 + z1) / 2,
     long = z1 - z0,
-    gangway = (z[0] + z[1]) / 2;
+    hut = (z[0] + z[1]) / 2;
   box(x, deck - 0.9, middle, wide, 1.8, long, 0x9aa5a8);
   box(x, deck + 0.02, middle, wide - 0.5, 0.06, long - 0.5, 0x6f6a5c);
   for (const s of [-1, 1]) {
@@ -142,26 +143,60 @@ function pontoon({ x, wide, z0, z1, z }) {
     box(x, 3.6, v, 1.1, 0.4, 1.1, yellow, null, cylinder);
   }
   // Hut and lamp
-  box(x, deck + 1.35, gangway - 9, 2.4, 2.6, 4.4, white);
-  box(x, deck + 2.75, gangway - 9, 2.8, 0.2, 4.8, navy);
-  box(x, deck + 1.6, gangway - 6.77, 1.1, 1, 0.08, dark);
-  for (const s of [-1, 1]) box(x + s * 1.22, deck + 1.7, gangway - 9, 0.06, 0.9, 2.6, dark);
-  box(x, deck + 3, gangway + 7, 0.16, 6, 0.16, steel, null, cylinder);
-  box(x, deck + 6, gangway + 7, 0.5, 0.2, 1.4, lamps);
-  // Gangway with its handrails, from the edge of the terminal
-  const [a, b] = [-G.half + 0.6, x + wide / 2 - 0.8],
-    rise = Math.atan2(0.15 - deck, a - b),
-    across = (y, v, w, h) => {
-      const m = box((a + b) / 2, (deck + 0.15) / 2 + y, v, Math.hypot(a - b, deck), h, w, steel);
-      m.rotation.z = rise;
-    };
-  across(0.1, gangway, 1.5, 0.14);
-  for (const s of [-0.75, 0.75]) {
-    for (const y of [0.65, 1.15]) across(y, gangway + s, 0.07, 0.07);
-    for (let k = 0; k <= 6; k++) {
-      const u = b + ((a - b) * k) / 6;
-      box(u, deck + ((0.15 - deck) * k) / 6 + 0.62, gangway + s, 0.07, 1.1, 0.07, steel);
-    }
+  box(x, deck + 1.35, hut - 9, 2.4, 2.6, 4.4, white);
+  box(x, deck + 2.75, hut - 9, 2.8, 0.2, 4.8, navy);
+  box(x, deck + 1.6, hut - 6.77, 1.1, 1, 0.08, dark);
+  for (const s of [-1, 1]) box(x + s * 1.22, deck + 1.7, hut - 9, 0.06, 0.9, 2.6, dark);
+  box(x, deck + 3, hut + 7, 0.16, 6, 0.16, steel, null, cylinder);
+  box(x, deck + 6, hut + 7, 0.5, 0.2, 1.4, lamps);
+  // Jetty on piles: north from the pontoon, clear of the water where the tugs turn, and then
+  // west to the coast, where it ends in a small yard with the office of the tug company.
+  const corner = z[1] - 52,
+    land = coastOf(G)(corner) - 16,
+    top = 1.1,
+    from = z0 + 1;
+  const ramp = box(
+    x,
+    (top + deck) / 2 + 0.1,
+    from - 7,
+    1.8,
+    0.16,
+    Math.hypot(14, top - deck),
+    steel,
+  );
+  ramp.rotation.x = Math.atan2(top - deck, 14);
+  const walk = (x0, x1, za, zb) =>
+    box((x0 + x1) / 2, top - 0.2, (za + zb) / 2, x1 - x0, 0.5, zb - za, 0x9aa5a8);
+  walk(x - 2, x + 2, corner - 2, from - 13.6);
+  walk(land, x - 2, corner - 2, corner + 2);
+  const rail = (x0, x1, za, zb) => {
+    const w = Math.max(0.08, x1 - x0),
+      d = Math.max(0.08, zb - za);
+    for (const y of [0.6, 1.1]) box((x0 + x1) / 2, top + y, (za + zb) / 2, w, 0.08, d, steel);
+    const n = Math.round(Math.max(w, d) / 4);
+    for (let k = 0; k <= n; k++)
+      box(x0 + ((x1 - x0) * k) / n, top + 0.55, za + ((zb - za) * k) / n, 0.09, 1.1, 0.09, steel);
+  };
+  rail(x + 1.9, x + 1.9, corner - 1.9, from - 13.6);
+  rail(x - 1.9, x - 1.9, corner + 1.9, from - 13.6);
+  rail(land + 14, x + 1.9, corner - 1.9, corner - 1.9);
+  rail(land + 14, x - 1.9, corner + 1.9, corner + 1.9);
+  for (let v = from - 16; v > corner; v -= 9)
+    for (const s of [-1.5, 1.5]) box(x + s, -1.2, v, 0.6, 4.6, 0.6, steel, null, cylinder);
+  for (let u = x - 8; u > land + 14; u -= 9)
+    for (const s of [-1.5, 1.5]) box(u, -1.2, corner + s, 0.6, 4.6, 0.6, steel, null, cylinder);
+  for (let u = x - 14; u > land + 10; u -= 28) {
+    box(u, top + 2.6, corner - 1.7, 0.14, 5.2, 0.14, steel, null, cylinder);
+    box(u, top + 5.2, corner - 1.1, 0.4, 0.18, 1.3, lamps);
+  }
+  // Yard on the land, with the office and two cars
+  box(land - 14, 0.1, corner, 44, 2, 34, 0x8b979c);
+  box(land - 20, 4, corner - 6, 20, 5.8, 11, white);
+  box(land - 20, 7.1, corner - 6, 21, 0.5, 12, navy);
+  box(land - 20, 4.4, corner - 0.46, 17, 1.6, 0.1, dark);
+  for (const [k, paint] of [red, 0xd7dcde].entries()) {
+    box(land - 8 + 5 * k, 1.75, corner + 9, 2, 0.9, 4.4, paint);
+    box(land - 8 + 5 * k, 2.45, corner + 9.2, 1.7, 0.7, 2.3, dark);
   }
   flush();
 }
@@ -171,7 +206,7 @@ tugs.castShadow = tugs.receiveShadow = true;
 tugs.frustumCulled = false;
 tugs.instanceMatrix.setUsage(T.DynamicDrawUsage);
 scene.add(tugs);
-if (tugs.count) pontoon(tugBase(G.half));
+if (tugs.count) pontoon(tugBase(G));
 const o = new T.Object3D();
 export function updateTugs(t) {
   if (!tugs.count) return;

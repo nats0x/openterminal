@@ -1,6 +1,22 @@
+// Drawing board of the terminal: streets, blocks, zones, ships, tracks and gate, each one
+// drawn with the mouse or the finger and measured while it grows.
+import { locale, t } from "../i18n/index.js";
+import {
+  blockBox,
+  blockDepth,
+  boxOf,
+  capacity,
+  drawLimits,
+  modes,
+  problems,
+  roadBox,
+  rowsIn,
+  surfaces,
+  zoneUses,
+} from "../model/drawing.js";
 import {
   bestColumns,
-  columnRange,
+  draw,
   fits,
   key,
   limits,
@@ -13,336 +29,1191 @@ import {
 } from "../model/layout.js";
 import { lines } from "../model/sim.js";
 import { dispatch, doubleNotes } from "../model/traffic.js";
-import { drawPlan, ink } from "./drawplan.js";
+import { drawPlan, ink, modeInk, zoneInk } from "./drawplan.js";
 
 const clamp = (v, [min, max]) => Math.min(max, Math.max(min, v));
+const round = (v, step = 1) => Math.round(v / step) * step;
+export const modeNames = {
+  manual: "Manual",
+  remote: "Semiautomático",
+  auto: "Automático",
+};
+export const zoneNames = {
+  apron: "Explanada",
+  empties: "Vacíos",
+  building: "Edificio",
+  parking: "Aparcamiento",
+};
+const setback = 9, // from the end of a block to the street, for the trucks to turn
+  verge = 1; // from its side to the street
+
 export function editor(layout, notice, close) {
   const $ = (s) => document.querySelector(s),
     canvas = $("#plan"),
-    g = canvas.getContext("2d");
-  let plan = structuredClone(layout),
-    kind = "blocks",
-    idx = 0,
-    drag = null,
+    g = canvas.getContext("2d"),
+    panel = $("#inspector");
+  let plan = structuredClone(draw(layout)),
     G = terminal(plan),
-    map = null;
-  // Every edit works on a copy. A plan that does not fit is explained and discarded.
-  function change(fn, fix = true) {
-    const next = structuredClone(plan),
-      ships = next.ships.length,
-      cranes = next.ships.flatMap((s) => s.cranes).length;
-    fn(next);
-    if (fix) repair(next);
-    try {
-      validate(next);
-    } catch (e) {
-      notice(e.message);
-      refresh();
-      return false;
-    }
-    if (next.ships.length < ships)
-      notice("No caben todos los buques. Se han retirado los últimos.");
-    else if (fix && next.ships.flatMap((s) => s.cranes).length < cranes && kind !== "ships")
-      notice("Se han retirado STS para mantener la separación mínima.");
-    if (next.rail < plan.rail && !(fix && $("#railTracks") === document.activeElement))
-      notice("El tren no cabe junto a la puerta. Alarga el muelle o mueve la puerta.");
+    faults = problems(G),
+    tool = "select",
+    picked = { kind: "site" },
+    zoneUse = "building",
+    view = null, // { x, z, k }: corner in metres and pixels per metre
+    drag = null,
+    undone = [],
+    done = [];
+  const metres = (v) => `${round(v).toLocaleString(locale)} m`,
+    area = (v) => `${round(v).toLocaleString(locale)} m²`;
+
+  // ---- Changes. Every one works on a copy and can be undone.
+  function set(next) {
     plan = next;
     G = terminal(plan);
-    if (idx >= plan[kind].length) {
-      kind = "blocks";
-      idx = 0;
+    faults = problems(G);
+  }
+  function edit(fn, log = true) {
+    const next = structuredClone(plan),
+      before = plan;
+    fn(next);
+    try {
+      set(next);
+    } catch (e) {
+      set(before);
+      notice(e.message);
+      return false;
     }
-    refresh();
+    if (log) {
+      done.push(before);
+      if (done.length > 100) done.shift();
+      undone = [];
+    }
     return true;
   }
-  const selection = () => plan[kind][idx];
-  function draw() {
-    const side = G.side ? 110 : 12,
-      top = G.gate.fence - 60,
-      // The canvas has 1440 dots whatever its size on screen.
-      shown = canvas.clientWidth || 720,
-      // Dimensions keep their size on screen, so a longer quay needs a wider margin in metres.
-      left = Math.max(46, ((plan.quay + side) * 40) / (shown - 40)),
-      w = plan.quay + left + side,
-      bottom = Math.max(90, 56 + (34 * w) / shown),
-      h = bottom - top;
-    canvas.width = 1440;
-    canvas.height = Math.round((1440 * h) / w);
-    const k = 1440 / w;
-    map = { k, x: -G.half - left, z: top };
+  function change(fn) {
+    edit(fn);
+    refresh();
+  }
+  function step(from, to) {
+    if (!from.length) return;
+    to.push(plan);
+    set(from.pop());
+    if (picked.index >= (plan[picked.kind]?.length ?? Infinity)) picked = { kind: "site" };
+    refresh();
+  }
+  const undo = () => step(done, undone),
+    redo = () => step(undone, done);
+  const item = () => plan[picked.kind]?.[picked.index];
+  function pick(kind, index) {
+    picked = { kind, index };
+    refresh();
+  }
+  const freeName = (base) => {
+    const used = new Set(
+      [...plan.ships, ...plan.blocks, ...plan.zones].map((v) => v.name.trim().toUpperCase()),
+    );
+    let n = 1;
+    while (used.has(`${base}${n}`.toUpperCase())) n++;
+    return `${base}${n}`;
+  };
+  function remove() {
+    const { kind, index } = picked;
+    if (kind === "rail") {
+      picked = { kind: "site" };
+      return change((p) => (p.rail.tracks = 0));
+    }
+    if (!item()) return;
+    if (kind === "ships" && plan.ships.length === 1)
+      return notice(t("Hace falta al menos un buque."));
+    picked = { kind: "site" };
+    change((p) => p[kind].splice(index, 1));
+  }
+  function copy() {
+    const { kind } = picked;
+    if (kind !== "blocks" && kind !== "zones") return;
+    const one = structuredClone(item()),
+      box = boxes[kind](one);
+    one.name = freeName(kind === "blocks" ? "B" : `${t(zoneNames[one.use])} `);
+    one.z -= box[3] - box[1];
+    change((p) => p[kind].push(one));
+    pick(kind, plan[kind].length - 1);
+  }
+
+  // ---- View
+  const boxes = { blocks: blockBox, zones: boxOf };
+  const size = () => [canvas.clientWidth || 720, canvas.clientHeight || 480];
+  function frame() {
+    const [w, h] = size(),
+      left = -G.half - 60,
+      right = G.half + (G.side ? 120 : 40),
+      top = G.gate.fence - 40,
+      bottom = 92,
+      k = Math.min(w / (right - left), h / (bottom - top));
+    view = {
+      k,
+      x: (left + right) / 2 - w / k / 2,
+      z: (top + bottom) / 2 - h / k / 2,
+    };
+  }
+  function zoom(factor, sx, sy) {
+    const [w, h] = size(),
+      cx = sx ?? w / 2,
+      cy = sy ?? h / 2,
+      k = clamp(view.k * factor, [0.2, 12]);
+    view.x += cx / view.k - cx / k;
+    view.z += cy / view.k - cy / k;
+    view.k = k;
+    paint();
+  }
+  const handles = () => {
+    const one = item();
+    if (!one) return [];
+    if (picked.kind === "roads")
+      return one.x === undefined
+        ? [
+            ["from", one.from, one.z],
+            ["to", one.to, one.z],
+          ]
+        : [
+            ["from", one.x, one.from],
+            ["to", one.x, one.to],
+          ];
+    if (!boxes[picked.kind]) return [];
+    const [a, b, c, d] = boxes[picked.kind](one),
+      [mx, mz] = [(a + c) / 2, (b + d) / 2];
+    return [
+      ["w", a, mz],
+      ["e", c, mz],
+      ["n", mx, b],
+      ["s", mx, d],
+      ["nw", a, b],
+      ["ne", c, b],
+      ["sw", a, d],
+      ["se", c, d],
+    ];
+  };
+  function paint() {
+    if ($("#editor").hidden) return;
+    const ratio = Math.min(2, devicePixelRatio || 1),
+      [w, h] = size();
+    if (!view) frame();
+    canvas.width = Math.round(w * ratio);
+    canvas.height = Math.round(h * ratio);
+    const k = view.k * ratio,
+      px = 1 / view.k;
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.fillStyle = ink.water;
     g.fillRect(0, 0, canvas.width, canvas.height);
-    g.setTransform(k, 0, 0, k, (G.half + left) * k, -top * k);
-    drawPlan(g, G, {
-      px: w / shown,
-      selected: { kind, index: idx, name: selection().name },
-    });
-    $("#surface").textContent =
-      `Superficie · ${plan.quay} × ${Math.round(-G.gate.fence)} m (${G.area.toFixed(1).replace(".", ",")} ha) · ` +
-      `${G.blocks.filter((b) => b.use === "stack").length} bloques con RTG · ${G.cranes.length} STS`;
+    g.setTransform(k, 0, 0, k, -view.x * k, -view.z * k);
+    drawPlan(g, G, { px, selected: picked, faults, land: 400 });
+    // Grid of 10 m, when it can be seen
+    if (view.k > 3) {
+      g.strokeStyle = "#142d4018";
+      g.lineWidth = px;
+      g.beginPath();
+      for (let x = Math.ceil(view.x / 10) * 10; x < view.x + w * px; x += 10) {
+        g.moveTo(x, view.z);
+        g.lineTo(x, view.z + h * px);
+      }
+      for (let z = Math.ceil(view.z / 10) * 10; z < view.z + h * px; z += 10) {
+        g.moveTo(view.x, z);
+        g.lineTo(view.x + w * px, z);
+      }
+      g.stroke();
+    }
+    const tab = (text, x, z) => {
+      g.font = `600 ${13 * px}px Archivo, Arial, sans-serif`;
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      const wide = g.measureText(text).width + 14 * px;
+      g.fillStyle = ink.text;
+      g.beginPath();
+      g.roundRect(x - wide / 2, z - 12 * px, wide, 24 * px, 6 * px);
+      g.fill();
+      g.fillStyle = "#fff";
+      g.fillText(text, x, z + px);
+    };
+    const said = drag?.piece ?? (drag && item());
+    if (drag?.piece) {
+      const [a, b, c, d] = drag.box;
+      g.fillStyle = "#a01c6830";
+      g.strokeStyle = ink.mark;
+      g.lineWidth = 2 * px;
+      g.fillRect(a, b, c - a, d - b);
+      g.strokeRect(a, b, c - a, d - b);
+    }
+    for (const [, x, z] of drag ? [] : handles()) {
+      g.fillStyle = "#fff";
+      g.strokeStyle = ink.mark;
+      g.lineWidth = 2 * px;
+      g.beginPath();
+      g.rect(x - 4.5 * px, z - 4.5 * px, 9 * px, 9 * px);
+      g.fill();
+      g.stroke();
+    }
+    if (said && drag.said) {
+      const [a, b, c] = drag.box;
+      tab(drag.said, (a + c) / 2, Math.max(b - 20 * px, view.z + 16 * px));
+    }
   }
-  // The routes take a moment to work out, so what fits is told a little later.
-  let told = null;
-  function tellTrucks() {
-    if (told === plan) return;
-    const asked = plan;
-    told = plan;
-    $("#trucksInfo").textContent = "";
-    if (plan.double || plan.duo)
-      setTimeout(() => {
-        if (asked === plan) $("#trucksInfo").textContent = doubleNotes(G, dispatch(G)).join(" ");
-      }, 50);
+
+  // ---- Measures while a piece grows, and where its edges catch
+  const describe = {
+    roads(r) {
+      const long = r.to - r.from;
+      return `${metres(long)} × ${metres(r.width)} = ${area(long * r.width)}`;
+    },
+    blocks(b) {
+      const deep = blockDepth(b.rows);
+      return `${metres(b.w)} × ${metres(deep)} = ${area(b.w * deep)} · ${capacity(b).toLocaleString(locale)} TEU`;
+    },
+    zones: (z) => `${metres(z.w)} × ${metres(z.d)} = ${area(z.w * z.d)}`,
+  };
+  const boxFor = {
+    ...boxes,
+    roads: (r) =>
+      r.x === undefined
+        ? [r.from, r.z - r.width / 2, r.to, r.z + r.width / 2]
+        : [r.x - r.width / 2, r.from, r.x + r.width / 2, r.to],
+  };
+  const near = () => 9 / view.k;
+  // The closest of `targets` to any of the `edges`, as the distance to move
+  function pull(edges, targets) {
+    let best = 0,
+      least = near();
+    for (const e of edges)
+      for (const v of targets)
+        if (Math.abs(v - e) < least) {
+          least = Math.abs(v - e);
+          best = v - e;
+        }
+    return best;
   }
-  function refresh() {
-    $("#quayLength").value = plan.quay;
-    $("#depth").value = Math.round(-G.gate.fence);
-    $("#bands").value = plan.bands;
-    $("#cols").value = plan.cols.length;
-    [$("#cols").min, $("#cols").max] = columnRange(plan);
-    $("#road").value = plan.road;
-    $("#roadN").textContent = `${plan.road} m`;
-    $("#gateLanes").value = plan.gate.lanes;
-    $("#queue").value = plan.queue;
-    $("#railTracks").value = plan.rail;
-    $("#sideQuay").checked = plan.side;
-    $("#trailers").value = plan.double ? 2 : 1;
-    $("#duo").checked = !!plan.duo;
-    tellTrucks();
-    const select = $("#station");
-    select.replaceChildren();
-    for (const [n, s] of plan.ships.entries())
-      select.add(new Option(`Buque · ${s.name}`, `ships:${n}`));
-    for (const [n, b] of plan.blocks.entries())
-      select.add(new Option(`Bloque · ${b.name}`, `blocks:${n}`));
-    select.value = `${kind}:${idx}`;
-    const item = selection();
-    $("#zoneName").value = item.name;
-    $("#blockOps").hidden = kind !== "blocks";
-    $("#shipOps").hidden = kind !== "ships";
-    if (kind === "blocks") {
-      $("#use").value = item.use;
-      $("#tiers").value = item.tiers;
-      const b = G.blocks[idx];
-      $("#blockInfo").textContent =
-        item.use === "stack"
-          ? `${b.bays.length} bahías × 5 filas × ${item.tiers} alturas · ${b.bays.length * 5 * item.tiers} contenedores de 40 pies`
-          : "Zona libre para camiones y maniobras.";
-    } else {
-      $("#shipLength").value = item.length;
-      $("#shipLine").value = item.line;
-      $("#shipCranes").value = item.cranes.length;
-      $("#shipCranes").max = maxCranes(item.length);
-      const box = $("#craneList");
-      box.replaceChildren();
-      const before = G.cranes.findIndex((c) => c.ship.name === item.name);
-      item.cranes.forEach((c, k) => {
-        const row = document.createElement("div"),
-          name = document.createElement("b"),
-          mode = document.createElement("select");
-        row.className = "row";
-        name.textContent = `STS-${String(before + k + 1).padStart(2, "0")}`;
-        mode.setAttribute("aria-label", `Trabajo de ${name.textContent}`);
-        for (const [t, v] of [
-          ["Trabaja", "on"],
-          ["Parada", "off"],
-        ])
-          mode.add(new Option(t, v));
-        mode.value = c.on ? "on" : "off";
-        mode.onchange = () =>
-          change((p) => (p.ships[idx].cranes[k].on = mode.value === "on"), false);
-        row.append(name, mode);
-        box.append(row);
+  // Lines that attract the edges of a box: [lowX, highX, lowZ, highZ]. A block keeps its
+  // distance to the streets, and any piece lines up with its neighbours.
+  function guides(kind, skip, ends) {
+    const out = [[], [], [], []],
+      gap = (axis) => (kind === "zones" ? verge : axis === ends ? setback : verge);
+    for (const r of [...G.roads.h, ...G.roads.v]) {
+      const [a, b, c, d] = roadBox(r);
+      if (r.axis === "v") {
+        out[0].push(c + gap("x"));
+        out[1].push(a - gap("x"));
+      } else {
+        out[2].push(d + gap("z"));
+        out[3].push(b - gap("z"));
+      }
+    }
+    for (const k of ["blocks", "zones"])
+      for (const [i, one] of plan[k].entries()) {
+        if (k === kind && i === skip) continue;
+        const [a, b, c, d] = boxes[k](one);
+        out[0].push(a, c);
+        out[1].push(a, c);
+        out[2].push(b, d);
+        out[3].push(b, d);
+      }
+    return out;
+  }
+  // From two corners to a piece of the plan
+  const shape = {
+    roads([x0, z0, x1, z1]) {
+      const flat = Math.abs(x1 - x0) >= Math.abs(z1 - z0),
+        others = flat ? G.roads.v : G.roads.h,
+        catchAt = (u) =>
+          round(
+            u +
+              pull(
+                [u],
+                others.map((r) => r.at),
+              ),
+          );
+      const [from, to] = (flat ? [x0, x1] : [z0, z1]).map(catchAt).sort((a, b) => a - b),
+        base = { from, to, width: plan.road };
+      return flat ? { z: round(z0), ...base } : { x: round(x0), ...base };
+    },
+    blocks([x0, z0, x1, z1]) {
+      const wide = Math.abs(x1 - x0),
+        deep = Math.abs(z1 - z0),
+        turn = deep > wide ? 1 : 0,
+        [lx, hx, lz, hz] = guides("blocks", -1, turn ? "z" : "x");
+      let [a, c] = [x0, x1].sort((p, q) => p - q),
+        [b, d] = [z0, z1].sort((p, q) => p - q);
+      a += pull([a], lx);
+      c += pull([c], hx);
+      b += pull([b], lz);
+      d += pull([d], hz);
+      const long = clamp(round(turn ? d - b : c - a), drawLimits.long),
+        rows = clamp(rowsIn(turn ? c - a : d - b), drawLimits.rows),
+        cross = blockDepth(rows);
+      // It grows from the corner where it began.
+      const [w, h] = turn ? [cross, long] : [long, cross],
+        x = x1 >= x0 ? a + w / 2 : c - w / 2,
+        z = z1 >= z0 ? b + h / 2 : d - h / 2;
+      return { x, z, w: long, rows, tiers: 5, dir: -1, turn, mode: "manual" };
+    },
+    zones([x0, z0, x1, z1]) {
+      const [lx, hx, lz, hz] = guides("zones", -1);
+      let [a, c] = [x0, x1].sort((p, q) => p - q),
+        [b, d] = [z0, z1].sort((p, q) => p - q);
+      a = round(a + pull([a], lx));
+      c = round(c + pull([c], hx));
+      b = round(b + pull([b], lz));
+      d = round(d + pull([d], hz));
+      const w = clamp(c - a, drawLimits.zone),
+        h = clamp(d - b, drawLimits.zone);
+      return { use: zoneUse, x: a + w / 2, z: b + h / 2, w, d: h, h: zoneUse === "apron" ? 3 : 12 };
+    },
+  };
+  const least = { roads: 20, blocks: 12, zones: 6 };
+  function place(kind, piece) {
+    if (kind === "blocks") piece.name = freeName("B");
+    if (kind === "zones") piece.name = freeName(`${t(zoneNames[piece.use])} `);
+    edit((p) => p[kind].push(piece));
+    choose("select");
+    pick(kind, plan[kind].length - 1);
+  }
+  function addShip(x) {
+    for (const length of [220, 160, 120]) {
+      const at = (v) => ({
+        name: freeName(`${t("Buque")} `),
+        length,
+        x: round(v),
+        line: plan.ships.length % 8,
+        cranes: [{ on: true, loading: false }],
       });
-      $("#removeShip").disabled = plan.ships.length === 1;
+      // Where the user points, or the free place that is nearest
+      for (let away = 0; away < plan.quay; away += 5)
+        for (const v of [x - away, x + away]) {
+          const next = { ...plan, ships: [...plan.ships, at(v)] };
+          if (next.ships.length > limits.ships[1] || !fits(next)) continue;
+          change((p) => p.ships.push(at(v)));
+          choose("select");
+          return pick("ships", plan.ships.length - 1);
+        }
     }
-    draw();
+    notice(t("No queda sitio para otro buque. Alarga el muelle o quita uno."));
   }
-  function choose(k, i) {
-    kind = k;
-    idx = i;
-    refresh();
-  }
-  for (const [i, name] of lines.entries()) $("#shipLine").add(new Option(name, i));
-  for (let i = limits.tiers[0]; i <= limits.tiers[1]; i++) $("#tiers").add(new Option(i));
-  $("#station").onchange = (e) => {
-    const [k, i] = e.target.value.split(":");
-    choose(k, +i);
-  };
-  // Typed values are rounded into range instead of being rejected.
-  const number = (id, range, apply) => {
-    const el = $(`#${id}`);
-    el.min ||= range[0];
-    el.max ||= range[1];
-    el.onchange = () => {
-      const v = Math.round(Number(el.value));
-      if (!el.value || !Number.isFinite(v)) return refresh();
-      const ok = clamp(v, range);
-      if (ok !== v) notice(`Valor ajustado al límite de ${ok}.`);
-      change((p) => apply(p, ok));
-    };
-  };
-  number("quayLength", limits.quay, (p, v) => {
-    p.quay = v;
-    const n = bestColumns(p);
-    if (n !== p.cols.length) p.cols = Array(n).fill(1);
-  });
-  const depthOf = (bands) => -terminal(repair({ ...structuredClone(plan), bands })).gate.fence;
-  number("depth", [150, 1000], (p, v) => {
-    let best = limits.bands[0];
-    for (let b = best; b <= limits.bands[1]; b++) if (depthOf(b) <= v + 1) best = b;
-    if (Math.abs(depthOf(best) - v) > 2) notice(`Con ese fondo caben ${best} filas de bloques.`);
-    p.bands = best;
-  });
-  number("bands", limits.bands, (p, v) => (p.bands = v));
-  number("cols", limits.cols, (p, v) => {
-    const n = clamp(v, columnRange(p));
-    if (n !== v) notice(`En este muelle caben entre ${columnRange(p).join(" y ")} columnas.`);
-    p.cols = Array(n).fill(1);
-  });
-  number("gateLanes", limits.lanes, (p, v) => (p.gate.lanes = v));
-  number("queue", limits.queue, (p, v) => (p.queue = v));
-  number("railTracks", limits.rail, (p, v) => (p.rail = v));
-  number("shipLength", limits.shipLength, (p, v) => (p.ships[idx].length = v));
-  number("shipCranes", [1, 13], (p, v) => {
-    const s = p.ships[idx],
-      n = Math.min(v, maxCranes(s.length));
-    if (n < v) notice(`En ${s.length} m de eslora caben ${n} STS.`);
-    while (s.cranes.length > n) s.cranes.pop();
-    while (s.cranes.length < n) s.cranes.push({ on: true, loading: s.cranes.length % 2 === 1 });
-  });
-  $("#road").oninput = (e) => change((p) => (p.road = +e.target.value));
-  $("#sideQuay").onchange = (e) => change((p) => (p.side = e.target.checked));
-  $("#trailers").onchange = (e) => change((p) => (p.double = e.target.value === "2"));
-  $("#duo").onchange = (e) => change((p) => (p.duo = e.target.checked));
-  $("#zoneName").onchange = (e) => {
-    const name = e.target.value.trim();
-    change((p) => (p[kind][idx].name = name), false);
-  };
-  $("#use").onchange = (e) => change((p) => (p.blocks[idx].use = e.target.value), false);
-  $("#tiers").onchange = (e) => change((p) => (p.blocks[idx].tiers = +e.target.value));
-  $("#shipLine").onchange = (e) => change((p) => (p.ships[idx].line = +e.target.value));
-  $("#addShip").onclick = () => {
-    const count = plan.ships.length;
-    let n = 1;
-    const names = [...plan.ships, ...plan.blocks].map((v) => v.name.toUpperCase());
-    while (names.includes(`BUQUE ${n}`)) n++;
-    const next = structuredClone(plan);
-    next.ships.push({
-      name: `Buque ${n}`,
-      length: 140,
-      x: 0,
-      line: count % 8,
-      cranes: [{ on: true, loading: false }],
+  function addRail(x, z) {
+    const before = plan;
+    edit((p) => {
+      p.rail = { tracks: p.rail.tracks || 2, z: round(z), dir: x < G.gate.x ? -1 : 1 };
     });
-    if (next.ships.length <= limits.ships[1]) repair(next);
-    if (next.ships.length !== count + 1 || next.ships.length > limits.ships[1])
-      return notice("No queda sitio para otro buque. Alarga el muelle o quita uno.");
-    plan = next;
-    G = terminal(plan);
-    choose("ships", count);
-  };
-  $("#removeShip").onclick = () => change((p) => p.ships.splice(idx, 1));
-  const coords = (e) => {
-    const a = canvas.getBoundingClientRect();
-    return [
-      ((e.clientX - a.left) * canvas.width) / a.width / map.k + map.x,
-      ((e.clientY - a.top) * canvas.height) / a.height / map.k + map.z,
-    ];
-  };
-  canvas.onpointerdown = (e) => {
-    const [x, z] = coords(e);
-    const grab = (type, extra) => {
-      canvas.setPointerCapture(e.pointerId);
-      drag = { type, x, old: plan, ...extra };
-    };
-    if (z > 4) {
-      const s = G.berths.find((s) => !s.frame.angle && x >= s.stern && x <= s.bow);
-      if (!s) return;
-      const i = plan.ships.findIndex((v) => v.name === s.name);
-      choose("ships", i);
-      return grab("ship", { i });
+    if (!G.rail) {
+      set(before);
+      done.pop();
+      notice(t("Las vías no caben ahí. Prueba más cerca de la puerta o en el otro lado."));
+      return refresh();
     }
-    if (z < G.rear - G.R / 2) {
-      if (Math.abs(x - G.gate.x) < G.gate.width / 2 + 6) grab("gate");
+    choose("select");
+    pick("rail");
+  }
+
+  // ---- Pointer
+  const spot = (e) => {
+    const r = canvas.getBoundingClientRect(),
+      sx = e.clientX - r.left,
+      sy = e.clientY - r.top;
+    return { sx, sy, x: view.x + sx / view.k, z: view.z + sy / view.k };
+  };
+  const inside = ([a, b, c, d], x, z, by = 0) =>
+    x >= a - by && x <= c + by && z >= b - by && z <= d + by;
+  function find(x, z) {
+    if (z > -22) {
+      const berth =
+        z > 4
+          ? G.berths.find((s) => !s.frame.angle && x >= s.stern && x <= s.bow)
+          : G.cranes.find((c) => !c.ship.frame.angle && Math.abs(c.x - x) < 11)?.ship;
+      const i = plan.ships.findIndex((s) => s.name === berth?.name);
+      if (i >= 0) return { kind: "ships", index: i };
+      if (z > 0) return null;
+    }
+    const { gate, rail } = G;
+    if (Math.abs(x - gate.x) < gate.width / 2 && Math.abs(z - gate.portal) < 30)
+      return { kind: "gate" };
+    for (const kind of ["blocks", "zones"])
+      for (let i = plan[kind].length - 1; i >= 0; i--)
+        if (inside(boxes[kind](plan[kind][i]), x, z)) return { kind, index: i };
+    if (rail && z < rail.trackZ[0] + 6 && z > rail.bottom - 6) {
+      const [a, b] = [rail.end, rail.curve.x].sort((p, q) => p - q);
+      if (x > a && x < b) return { kind: "rail" };
+    }
+    const by = Math.max(0, 5 / view.k);
+    const i = plan.roads.findIndex((r) => inside(boxFor.roads(r), x, z, by));
+    return i >= 0 ? { kind: "roads", index: i } : null;
+  }
+  const fingers = new Map();
+  canvas.onpointerdown = (e) => {
+    canvas.focus({ preventScroll: true });
+    canvas.setPointerCapture(e.pointerId);
+    const p = spot(e);
+    fingers.set(e.pointerId, p);
+    if (fingers.size === 2) {
+      // Two fingers move and zoom the plan, whatever was being drawn.
+      if (drag?.before) set(drag.before);
+      drag = { type: "pinch" };
+      return paint();
+    }
+    if (e.button === 1 || e.button === 2) {
+      drag = { type: "pan", p };
       return;
     }
-    const crane = z > -18 && G.cranes.find((c) => !c.ship.frame.angle && Math.abs(c.x - x) < 11);
-    if (crane)
-      return choose(
-        "ships",
-        plan.ships.findIndex((v) => v.name === crane.ship.name),
-      );
-    const n = G.aisles.findIndex((a) => Math.abs(a - x) < G.R / 2 + 2);
-    if (n > 0 && n < G.aisles.length - 1) return grab("aisle", { n });
-    const b = G.blocks.findIndex((b) => x >= b.x0 && x <= b.x1 && z >= b.top && z <= b.bottom);
-    if (b >= 0) choose("blocks", b);
+    if (tool === "ships") return addShip(p.x);
+    if (tool === "rail") return addRail(p.x, p.z);
+    if (tool !== "select") {
+      let { x, z } = p;
+      if (tool === "roads") {
+        // It starts on the street that is under the pointer.
+        x += pull(
+          [x],
+          G.roads.v.map((r) => r.at),
+        );
+        z += pull(
+          [z],
+          G.roads.h.map((r) => r.at),
+        );
+      }
+      drag = { type: "new", kind: tool, x, z };
+      return;
+    }
+    const grip = handles().find(
+      ([, x, z]) =>
+        Math.max(Math.abs(x - p.x), Math.abs(z - p.z)) * view.k <
+        (e.pointerType === "touch" ? 18 : 9),
+    );
+    if (grip) {
+      drag = { type: "size", grip: grip[0], p, before: plan };
+      return;
+    }
+    const hit = find(p.x, p.z);
+    if (!hit) {
+      picked = { kind: "site" };
+      refresh();
+      drag = { type: "pan", p };
+      return;
+    }
+    picked = hit;
+    refresh();
+    drag = { type: "move", p, before: plan };
   };
   canvas.onpointermove = (e) => {
-    const [x, z] = coords(e);
+    const p = spot(e);
+    if (fingers.has(e.pointerId)) {
+      const [first, second] = [...fingers.values()];
+      if (drag?.type === "pinch" && second) {
+        const span = () => {
+          const [a, b] = [...fingers.values()];
+          return [Math.hypot(a.sx - b.sx, a.sy - b.sy), (a.sx + b.sx) / 2, (a.sy + b.sy) / 2];
+        };
+        const [was, x0, y0] = span();
+        fingers.set(e.pointerId, p);
+        const [now, x1, y1] = span();
+        view.x -= (x1 - x0) / view.k;
+        view.z -= (y1 - y0) / view.k;
+        return zoom(now / Math.max(1, was), x1, y1);
+      }
+      if (first) fingers.set(e.pointerId, p);
+    }
     if (!drag) {
-      const inner = G.aisles.slice(1, -1).some((a) => Math.abs(a - x) < G.R / 2);
+      const grip =
+        tool === "select" &&
+        handles().find(([, x, z]) => Math.max(Math.abs(x - p.x), Math.abs(z - p.z)) * view.k < 9);
       canvas.style.cursor =
-        z > 4 || z < G.rear - G.R / 2 ? "grab" : inner && z < -34 ? "ew-resize" : "pointer";
+        tool !== "select"
+          ? "crosshair"
+          : grip
+            ? ({
+                n: "ns",
+                s: "ns",
+                e: "ew",
+                w: "ew",
+                nw: "nwse",
+                se: "nwse",
+                ne: "nesw",
+                sw: "nesw",
+              }[grip[0]]?.concat("-resize") ?? "move")
+            : find(p.x, p.z)
+              ? "move"
+              : "grab";
       return;
     }
-    const next = structuredClone(drag.old),
-      d = x - drag.x;
-    if (drag.type === "ship") next.ships[drag.i].x = Math.round(next.ships[drag.i].x + d);
-    if (drag.type === "gate") {
-      next.gate.x = Math.round(next.gate.x + d);
-      repair(next);
-      // The gate stops before it takes the place of a track.
-      if (next.rail < drag.old.rail) return;
+    if (drag.type === "pan") {
+      view.x -= (p.sx - drag.p.sx) / view.k;
+      view.z -= (p.sy - drag.p.sy) / view.k;
+      drag.p = { ...drag.p, sx: p.sx, sy: p.sy };
+      return paint();
     }
-    if (drag.type === "aisle") {
-      // Moving an aisle takes length from one column and gives it to the next.
-      const total = next.cols.reduce((a, b) => a + b, 0),
-        room = next.quay - 8 - (next.cols.length + 1) * next.road,
-        w = next.cols.map((c) => (c / total) * room),
-        a = drag.n - 1,
-        move = Math.round(
-          Math.min(w[a + 1] - 70, 420 - w[a], Math.max(d, 70 - w[a], w[a + 1] - 420)),
+    if (drag.type === "new") {
+      const { kind } = drag,
+        grown = Math.max(Math.abs(p.x - drag.x), Math.abs(p.z - drag.z)) > least[kind];
+      drag.piece = grown ? shape[kind]([drag.x, drag.z, p.x, p.z]) : null;
+      if (drag.piece) {
+        drag.box = boxFor[kind](drag.piece);
+        drag.said = describe[kind](drag.piece);
+      }
+      return paint();
+    }
+    if (drag.type === "pinch") return;
+    if (!drag.moved && Math.hypot(p.sx - drag.p.sx, p.sy - drag.p.sy) < 4) return;
+    drag.moved = true;
+    set(drag.before);
+    edit((q) => (drag.type === "size" ? resize : move)(q, p.x - drag.p.x, p.z - drag.p.z), false);
+    const one = item();
+    if (one && boxFor[picked.kind]) {
+      drag.box = boxFor[picked.kind](one);
+      drag.said = describe[picked.kind](one);
+    }
+    paint();
+  };
+  function move(q, dx, dz) {
+    const { kind, index } = picked,
+      one = q[kind]?.[index];
+    if (kind === "gate") {
+      q.gate.x = round(
+        q.gate.x +
+          dx +
+          pull(
+            [q.gate.x + dx],
+            G.roads.v.map((r) => r.at),
+          ),
+      );
+      q.gate.z = clamp(round(q.gate.z + dz), [62 - drawLimits.depth[1], 62 - drawLimits.depth[0]]);
+    } else if (kind === "rail") q.rail.z = round(q.rail.z + dz);
+    else if (kind === "ships") {
+      const x = one.x;
+      one.x = round(x + dx);
+      if (!fits(q)) {
+        one.x = x;
+        for (let u = Math.abs(dx); u > 0; u--) {
+          one.x = round(x + Math.sign(dx) * u);
+          if (fits(q)) return;
+        }
+        one.x = x;
+      }
+    } else if (kind === "roads") {
+      if (one.x === undefined) {
+        one.z = round(one.z + dz);
+        [one.from, one.to] = [round(one.from + dx), round(one.to + dx)];
+      } else {
+        one.x = round(one.x + dx);
+        [one.from, one.to] = [round(one.from + dz), round(one.to + dz)];
+      }
+    } else if (one) {
+      const [a, b, c, d] = boxes[kind](one),
+        [lx, hx, lz, hz] = guides(kind, index, one.turn ? "z" : "x");
+      const sx = pull([a + dx], lx) || pull([c + dx], hx),
+        sz = pull([b + dz], lz) || pull([d + dz], hz);
+      one.x = sx ? one.x + dx + sx : round(one.x + dx);
+      one.z = sz ? one.z + dz + sz : round(one.z + dz);
+    }
+  }
+  function resize(q, dx, dz) {
+    const { kind, index } = picked,
+      one = q[kind][index],
+      { grip } = drag;
+    if (kind === "roads") {
+      const others = one.x === undefined ? G.roads.v : G.roads.h,
+        to = one[grip] + (one.x === undefined ? dx : dz),
+        end = round(
+          to +
+            pull(
+              [to],
+              others.map((r) => r.at),
+            ),
         );
-      w[a] += move;
-      w[a + 1] -= move;
-      next.cols = w.map((v) => Math.round((v / room) * 1e4) / 1e4);
-    }
-    // Stops at the last valid position instead of overlapping.
-    if (!fits(next)) return;
-    try {
-      validate(next);
-    } catch {
+      one[grip] = grip === "from" ? Math.min(end, one.to - 20) : Math.max(end, one.from + 20);
       return;
     }
-    plan = next;
-    G = terminal(plan);
-    draw();
-  };
-  canvas.onpointerup = () => {
-    if (!drag) return;
-    drag = null;
-    refresh();
-  };
-  canvas.onpointercancel = () => {
-    if (drag) {
-      plan = drag.old;
-      G = terminal(plan);
+    let [a, b, c, d] = boxes[kind](one);
+    const [lx, hx, lz, hz] = guides(kind, index, one.turn ? "z" : "x");
+    if (grip.includes("w")) a += dx + pull([a + dx], lx);
+    if (grip.includes("e")) c += dx + pull([c + dx], hx);
+    if (grip.includes("n")) b += dz + pull([b + dz], lz);
+    if (grip.includes("s")) d += dz + pull([d + dz], hz);
+    let [w, h] = [c - a, d - b];
+    if (kind === "zones") {
+      w = one.w = clamp(round(w, 0.5), drawLimits.zone);
+      h = one.d = clamp(round(h, 0.5), drawLimits.zone);
+    } else {
+      one.w = clamp(round(one.turn ? h : w, 0.5), drawLimits.long);
+      one.rows = clamp(rowsIn(one.turn ? w : h), drawLimits.rows);
+      [w, h] = one.turn ? [blockDepth(one.rows), one.w] : [one.w, blockDepth(one.rows)];
     }
+    // The opposite edge stays where it is.
+    one.x = grip.includes("w") ? c - w / 2 : a + w / 2;
+    one.z = grip.includes("n") ? d - h / 2 : b + h / 2;
+  }
+  canvas.onpointerup = (e) => {
+    fingers.delete(e.pointerId);
+    const was = drag;
+    if (was?.type === "pinch" && fingers.size) return;
+    drag = null;
+    if (was?.piece) return place(was.kind, was.piece);
+    if (was?.moved) {
+      done.push(was.before);
+      undone = [];
+      refresh();
+    } else paint();
+  };
+  canvas.onpointercancel = (e) => {
+    fingers.delete(e.pointerId);
+    if (drag?.before) set(drag.before);
     drag = null;
     refresh();
   };
+  canvas.oncontextmenu = (e) => e.preventDefault();
+  canvas.addEventListener(
+    "wheel",
+    (e) => {
+      e.preventDefault();
+      const { sx, sy } = spot(e);
+      zoom(Math.exp(-e.deltaY * 0.0015), sx, sy);
+    },
+    { passive: false },
+  );
+  $("#editor").addEventListener("keydown", (e) => {
+    if (e.target.matches("input, select")) return;
+    const cmd = e.ctrlKey || e.metaKey,
+      k = e.key.toLowerCase(),
+      far = e.shiftKey ? 10 : 1,
+      arrows = {
+        arrowleft: [-far, 0],
+        arrowright: [far, 0],
+        arrowup: [0, -far],
+        arrowdown: [0, far],
+      };
+    if (cmd && k === "z") e.shiftKey ? redo() : undo();
+    else if (cmd && k === "y") redo();
+    else if (cmd && k === "d") copy();
+    else if (k === "delete" || k === "backspace") remove();
+    else if (k === "escape" && (tool !== "select" || picked.kind !== "site")) {
+      choose("select");
+      pick("site");
+    } else if (arrows[k] && picked.kind !== "site") change((q) => nudge(q, ...arrows[k]));
+    else return;
+    e.preventDefault();
+    e.stopPropagation();
+  });
+  // The arrow keys move by the metre, without catching on anything.
+  function nudge(q, dx, dz) {
+    const one = q[picked.kind]?.[picked.index];
+    if (boxes[picked.kind]) {
+      one.x += dx;
+      one.z += dz;
+    } else move(q, dx, dz);
+  }
+
+  // ---- Tools
+  function choose(next) {
+    tool = next;
+    for (const b of document.querySelectorAll("[data-tool]"))
+      b.setAttribute("aria-pressed", String(b.dataset.tool === tool));
+    canvas.style.cursor = tool === "select" ? "grab" : "crosshair";
+    $("#toolHint").textContent = {
+      select: "",
+      roads: t("Arrastra de un extremo a otro de la calle"),
+      blocks: t("Arrastra la superficie del bloque"),
+      zones: t("Arrastra la superficie de la zona"),
+      ships: t("Pulsa en el muelle, donde atraca el buque"),
+      rail: t("Pulsa donde va la primera vía"),
+    }[tool];
+    if (tool === "zones") pick("site");
+  }
+  for (const b of document.querySelectorAll("[data-tool]"))
+    b.onclick = () => choose(b.dataset.tool === tool ? "select" : b.dataset.tool);
+  $("#undoPlan").onclick = undo;
+  $("#redoPlan").onclick = redo;
+  $("#planIn").onclick = () => zoom(1.3);
+  $("#planOut").onclick = () => zoom(1 / 1.3);
+  $("#planFit").onclick = () => {
+    frame();
+    paint();
+  };
+
+  // ---- Properties of what is selected
+  const el = (tag, props = {}, ...kids) => {
+    const node = Object.assign(document.createElement(tag), props);
+    node.append(...kids.filter((k) => k !== null && k !== undefined));
+    return node;
+  };
+  const label = (text, control, wide) =>
+    el("label", { className: wide ? "full" : "" }, el("span", { textContent: text }), control);
+  function number(text, value, [min, max], apply, step = 1) {
+    const input = el("input", {
+      type: "number",
+      min,
+      max,
+      step,
+      value: Math.round(value * 10) / 10,
+    });
+    input.onchange = () => {
+      const v = Number(input.value);
+      if (!input.value || !Number.isFinite(v)) return refresh();
+      const ok = clamp(step >= 1 ? Math.round(v) : v, [min, max]);
+      if (ok !== v) notice(t("Valor ajustado al límite de {n}.", { n: ok }));
+      change((p) => apply(p, ok));
+    };
+    return label(text, input);
+  }
+  function select(text, value, options, apply, wide) {
+    const input = el("select");
+    for (const [v, name] of options) input.add(new Option(name, v));
+    input.value = value;
+    input.onchange = () => apply(input.value);
+    return label(text, input, wide);
+  }
+  function check(text, value, apply) {
+    const input = el("input", { type: "checkbox", checked: value });
+    input.onchange = () => change((p) => apply(p, input.checked));
+    return el("label", { className: "full check" }, input, ` ${text}`);
+  }
+  function named(one) {
+    const input = el("input", { type: "text", maxLength: 20, value: one.name });
+    input.onchange = () => {
+      const name = input.value.trim();
+      if (name) change((p) => (p[picked.kind][picked.index].name = name));
+      else refresh();
+    };
+    return label(t("Nombre en el TOS"), input, true);
+  }
+  const grid = (...kids) => el("div", { className: "measures" }, ...kids);
+  const button = (text, onclick, props) =>
+    el("button", { type: "button", textContent: text, onclick, ...props });
+  const facts = (...pairs) =>
+    el(
+      "dl",
+      {},
+      ...pairs.flatMap(([k, v]) => [el("dt", { textContent: k }), el("dd", { textContent: v })]),
+    );
+  const mine = (fn) => (p, v) => fn(p[picked.kind][picked.index], v, p);
+
+  const sheets = {
+    site() {
+      const depth = -G.gate.fence;
+      return [
+        t("Terminal"),
+        grid(
+          number(t("Muelle (m)"), plan.quay, limits.quay, (p, v) => (p.quay = round(v, 10)), 10),
+          number(t("Fondo (m)"), depth, drawLimits.depth, (p, v) => (p.gate.z = 62 - v), 10),
+          number(
+            t("Muelle lateral (m)"),
+            plan.side,
+            [0, drawLimits.side[1]],
+            (p, v) => {
+              p.side = v ? Math.max(drawLimits.side[0], v) : 0;
+            },
+            10,
+          ),
+          number(t("Calles nuevas (m)"), plan.road, drawLimits.width, (p, v) => (p.road = v)),
+          number(t("Cola por grúa"), plan.queue, limits.queue, (p, v) => (p.queue = v)),
+          select(
+            t("Camiones"),
+            plan.double ? "2" : "1",
+            [
+              ["1", t("Un remolque")],
+              ["2", t("Doble remolque")],
+            ],
+            (v) => change((p) => (p.double = v === "2")),
+          ),
+          check(t("Admitir dúo tráiler de calle"), !!plan.duo, (p, v) => (p.duo = v)),
+        ),
+        el("p", { id: "trucksInfo", role: "status" }),
+        filler(),
+      ];
+    },
+    gate: () => [
+      t("Puerta"),
+      grid(
+        number(t("Carriles"), plan.gate.lanes, limits.lanes, (p, v) => (p.gate.lanes = v)),
+        number(t("Fondo (m)"), -G.gate.fence, drawLimits.depth, (p, v) => (p.gate.z = 62 - v)),
+        number(t("Desde el centro (m)"), plan.gate.x, [-G.half, G.half], (p, v) => (p.gate.x = v)),
+      ),
+    ],
+    rail() {
+      const { rail } = plan;
+      return [
+        t("Vías de tren"),
+        grid(
+          number(t("Vías"), rail.tracks, [1, limits.rail[1]], (p, v) => (p.rail.tracks = v)),
+          number(t("Hasta el muelle (m)"), -rail.z, [40, 1100], (p, v) => (p.rail.z = -v)),
+          select(
+            t("Lado"),
+            rail.dir,
+            [
+              [-1, t("Izquierda de la puerta")],
+              [1, t("Derecha de la puerta")],
+            ],
+            (v) => change((p) => (p.rail.dir = +v)),
+            true,
+          ),
+        ),
+        G.rail &&
+          facts(
+            [t("Largo de cada vía"), metres(Math.abs(G.rail.curve.x - G.rail.end))],
+            [t("Vagones"), String(G.rail.wagons)],
+          ),
+      ];
+    },
+    roads() {
+      const r = item(),
+        flat = r.x === undefined;
+      return [
+        t("Calle"),
+        grid(
+          number(
+            t("Ancho (m)"),
+            r.width,
+            drawLimits.width,
+            mine((o, v) => (o.width = v)),
+          ),
+          number(
+            t("Largo (m)"),
+            r.to - r.from,
+            [20, 1600],
+            mine((o, v) => (o.to = o.from + v)),
+          ),
+          flat
+            ? number(
+                t("Hasta el muelle (m)"),
+                -r.z,
+                [40, 1100],
+                mine((o, v) => (o.z = -v)),
+              )
+            : number(
+                t("Desde el centro (m)"),
+                r.x,
+                [-800, 800],
+                mine((o, v) => (o.x = v)),
+              ),
+        ),
+        facts([t("Superficie"), area((r.to - r.from) * r.width)]),
+      ];
+    },
+    blocks() {
+      const b = item(),
+        sides = b.turn
+          ? [
+              [-1, t("Derecha")],
+              [1, t("Izquierda")],
+            ]
+          : [
+              [-1, t("Lado del muelle")],
+              [1, t("Lado de la puerta")],
+            ];
+      const put =
+        (k, cast = Number) =>
+        (v) =>
+          change((p) => (p.blocks[picked.index][k] = cast(v)));
+      return [
+        t("Bloque"),
+        grid(
+          named(b),
+          select(
+            t("Manejo"),
+            b.mode,
+            modes.map((m) => [m, t(modeNames[m])]),
+            put("mode", String),
+            true,
+          ),
+          number(
+            t("Largo (m)"),
+            b.w,
+            drawLimits.long,
+            mine((o, v) => (o.w = v)),
+            0.5,
+          ),
+          number(
+            t("Filas"),
+            b.rows,
+            drawLimits.rows,
+            mine((o, v) => (o.rows = v)),
+          ),
+          number(
+            t("Alturas"),
+            b.tiers,
+            drawLimits.tiers,
+            mine((o, v) => (o.tiers = v)),
+          ),
+          select(
+            t("Posición"),
+            b.turn,
+            [
+              [0, t("Paralelo al muelle")],
+              [1, t("Perpendicular")],
+            ],
+            put("turn"),
+          ),
+          select(t("Carril de camiones"), b.dir, sides, put("dir"), true),
+        ),
+        el("p", {
+          textContent: {
+            manual: t("RTG con maquinista en la cabina."),
+            remote: t("RTG sin cabina, llevada desde la sala de control."),
+            auto: t("Grúa sobre raíles, sin nadie en el bloque, con valla."),
+          }[b.mode],
+        }),
+        facts(
+          [t("Superficie"), area(b.w * blockDepth(b.rows))],
+          [t("Fondo"), metres(blockDepth(b.rows))],
+          [t("Altura de la pila"), `${(b.tiers * 2.6).toLocaleString(locale)} m`],
+          [t("Capacidad"), `${capacity(b).toLocaleString(locale)} TEU`],
+        ),
+      ];
+    },
+    zones() {
+      const z = item();
+      return [
+        t("Zona"),
+        grid(
+          named(z),
+          select(
+            t("Uso"),
+            z.use,
+            zoneUses.map((u) => [u, t(zoneNames[u])]),
+            (v) => change((p) => (p.zones[picked.index].use = v)),
+            true,
+          ),
+          number(
+            t("Ancho (m)"),
+            z.w,
+            drawLimits.zone,
+            mine((o, v) => (o.w = v)),
+            0.5,
+          ),
+          number(
+            t("Fondo (m)"),
+            z.d,
+            drawLimits.zone,
+            mine((o, v) => (o.d = v)),
+            0.5,
+          ),
+          ["building", "empties"].includes(z.use) &&
+            number(
+              t("Altura (m)"),
+              z.h,
+              drawLimits.height,
+              mine((o, v) => (o.h = v)),
+              0.5,
+            ),
+        ),
+        facts([t("Superficie"), area(z.w * z.d)]),
+      ];
+    },
+    ships() {
+      const s = item(),
+        first = G.cranes.findIndex((c) => c.ship.name === s.name);
+      const valid = (fn) => (p, v) => {
+        const o = p.ships[picked.index];
+        fn(o, v);
+        while (o.cranes.length > maxCranes(o.length)) o.cranes.pop();
+        if (!fits(p)) throw Error(t("No cabe en el muelle con la separación mínima."));
+      };
+      const attempt = (fn) => (p, v) => {
+        const before = structuredClone(p.ships);
+        try {
+          valid(fn)(p, v);
+        } catch (e) {
+          p.ships = before;
+          notice(e.message);
+        }
+      };
+      return [
+        t("Buque"),
+        grid(
+          named(s),
+          number(
+            t("Eslora (m)"),
+            s.length,
+            limits.shipLength,
+            attempt((o, v) => (o.length = v)),
+          ),
+          number(
+            t("Grúas STS"),
+            s.cranes.length,
+            [1, maxCranes(s.length)],
+            attempt((o, v) => {
+              while (o.cranes.length > v) o.cranes.pop();
+              while (o.cranes.length < v)
+                o.cranes.push({ on: true, loading: o.cranes.length % 2 === 1 });
+            }),
+          ),
+          select(
+            t("Naviera"),
+            s.line,
+            lines.map((name, i) => [i, name]),
+            (v) => change((p) => (p.ships[picked.index].line = +v)),
+            true,
+          ),
+          ...s.cranes.map((c, k) =>
+            check(
+              t("STS {n} trabaja", { n: first + k + 1 }),
+              c.on,
+              (p, v) => (p.ships[picked.index].cranes[k].on = v),
+            ),
+          ),
+        ),
+      ];
+    },
+  };
+  // Streets and blocks of the same size, from a couple of numbers
+  function filler() {
+    const rows = el("input", { type: "number", min: 2, max: 12, value: 6 }),
+      best = bestColumns({ quay: plan.quay, road: Math.min(17, plan.road), cols: [1] }),
+      cols = el("input", { type: "number", min: 1, max: 7, value: best });
+    return el(
+      "details",
+      {},
+      el("summary", { textContent: t("Rellenar el patio") }),
+      grid(label(t("Filas de bloques"), rows), label(t("Columnas"), cols)),
+      button(t("Sustituir calles y bloques"), () => {
+        const p = preset();
+        Object.assign(p, {
+          quay: plan.quay,
+          road: Math.min(17, Math.round(plan.road)),
+          bands: clamp(Math.round(+rows.value) || 6, limits.bands),
+          cols: Array(clamp(Math.round(+cols.value) || best, limits.cols)).fill(1),
+          gate: { x: 0, lanes: plan.gate.lanes },
+          side: plan.side > 0,
+          rail: plan.rail.tracks,
+          ships: structuredClone(plan.ships),
+        });
+        const made = draw(repair(p));
+        change((q) =>
+          Object.assign(q, made, { queue: plan.queue, double: !!plan.double, duo: !!plan.duo }),
+        );
+        frame();
+        paint();
+      }),
+    );
+  }
+  function totals() {
+    const s = surfaces(G),
+      row = (color, name, value, extra = "") =>
+        el(
+          "tr",
+          {},
+          el("th", { scope: "row" }, el("i", { style: `background:${color}` }), name),
+          el("td", { textContent: extra }),
+          el("td", { textContent: area(value) }),
+        );
+    let used = s.roads;
+    const rows = [row(ink.road, t("Calles"), s.roads)];
+    for (const m of modes) {
+      const { count, area: size, teu } = s.blocks[m];
+      if (!count) continue;
+      used += size;
+      rows.push(
+        row(modeInk[m], `${t(modeNames[m])} (${count})`, size, `${teu.toLocaleString(locale)} TEU`),
+      );
+    }
+    for (const u of zoneUses) {
+      const { count, area: size } = s.zones[u];
+      if (!count) continue;
+      used += size;
+      rows.push(row(zoneInk[u], `${t(zoneNames[u])} (${count})`, size));
+    }
+    if (s.track) rows.push(row(ink.rail, t("Vías"), 5 * s.track, metres(s.track)));
+    rows.push(row(ink.yard, t("Muelle, puerta y libre"), s.total - used - 5 * s.track));
+    const total = row(
+      "transparent",
+      t("Total"),
+      s.total,
+      `${(s.total / 1e4).toLocaleString(locale, { maximumFractionDigits: 1 })} ha`,
+    );
+    total.className = "total";
+    return el("table", { className: "areas" }, el("tbody", {}, ...rows, total));
+  }
+  function wrongs() {
+    if (!faults.length) return null;
+    return el(
+      "ul",
+      { className: "faults" },
+      ...faults.slice(0, 6).map((f) =>
+        el(
+          "li",
+          { className: f.stop ? "stop" : "" },
+          button(f.text, () => pick(plan[f.kind] || f.kind === "gate" ? f.kind : "site", f.index)),
+        ),
+      ),
+    );
+  }
+  let told = null;
+  function tellTrucks() {
+    const info = $("#trucksInfo");
+    if (!info || !(plan.double || plan.duo)) return;
+    if (told?.plan === plan) {
+      info.textContent = told.text;
+      return;
+    }
+    const asked = plan;
+    // The routes take a moment to work out.
+    setTimeout(() => {
+      if (asked !== plan) return;
+      told = { plan, text: doubleNotes(G, dispatch(G)).join(" ") };
+      if ($("#trucksInfo")) $("#trucksInfo").textContent = told.text;
+    }, 50);
+  }
+  function refresh() {
+    if (picked.kind === "rail" && !plan.rail.tracks) picked = { kind: "site" };
+    if (Array.isArray(plan[picked.kind]) && !item()) picked = { kind: "site" };
+    const kinds =
+      tool === "zones" &&
+      el(
+        "div",
+        { className: "tabs" },
+        ...zoneUses.map((u) =>
+          button(
+            t(zoneNames[u]),
+            () => {
+              zoneUse = u;
+              refresh();
+            },
+            { ariaPressed: String(u === zoneUse) },
+          ),
+        ),
+      );
+    const [title, ...rest] = kinds ? [t("Zona nueva"), kinds] : sheets[picked.kind]();
+    const own = ["blocks", "zones"].includes(picked.kind);
+    panel.replaceChildren(
+      ...[
+        el("h3", { textContent: title }),
+        ...rest,
+        !["site", "gate"].includes(picked.kind) &&
+          el(
+            "div",
+            { className: "tabs" },
+            own && button(t("Duplicar"), copy),
+            button(t("Quitar"), remove),
+          ),
+        wrongs(),
+        el("h3", { textContent: t("Superficies") }),
+        totals(),
+      ].filter(Boolean),
+    );
+    $("#undoPlan").disabled = !done.length;
+    $("#redoPlan").disabled = !undone.length;
+    $("#save").disabled = faults.some((f) => f.stop);
+    tellTrucks();
+    paint();
+  }
+
+  // ---- Open, save and apply
+  function load(next) {
+    done.push(plan);
+    undone = [];
+    set(structuredClone(draw(next)));
+    picked = { kind: "site" };
+    frame();
+    refresh();
+  }
   $("#dismiss").onclick = () => {
-    plan = structuredClone(layout);
-    G = terminal(plan);
-    choose("blocks", 0);
+    set(structuredClone(draw(layout)));
+    done = [];
+    undone = [];
+    picked = { kind: "site" };
+    choose("select");
     close();
   };
-  $("#resetPlan").onclick = () => {
-    plan = preset();
-    G = terminal(plan);
-    choose("blocks", 0);
-  };
+  $("#resetPlan").onclick = () => load(preset());
   $("#exportPlan").onclick = () => {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(
@@ -354,17 +1225,14 @@ export function editor(layout, notice, close) {
   };
   $("#importPlan").onchange = async (e) => {
     const file = e.target.files[0];
+    e.target.value = "";
     if (!file) return;
     try {
-      if (file.size > 100000) throw Error("Plano demasiado grande.");
-      const next = validate(JSON.parse(await file.text()));
-      plan = next;
-      G = terminal(plan);
-      choose("blocks", 0);
+      if (file.size > 200000) throw Error(t("Plano demasiado grande."));
+      load(validate(JSON.parse(await file.text())));
     } catch (err) {
-      notice(err instanceof SyntaxError ? "El archivo no es un JSON válido." : err.message);
+      notice(err instanceof SyntaxError ? t("El archivo no es un JSON válido.") : err.message);
     }
-    e.target.value = "";
   };
   $("#save").onclick = () => {
     try {
@@ -377,5 +1245,13 @@ export function editor(layout, notice, close) {
       notice(err.message);
     }
   };
-  return refresh;
+  addEventListener("resize", () => {
+    view = null;
+    paint();
+  });
+  choose("select");
+  return () => {
+    view = null;
+    refresh();
+  };
 }

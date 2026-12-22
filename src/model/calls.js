@@ -6,7 +6,7 @@ import { channel, place, sail, shift, smooth, tugLength } from "./motion.js";
 import { proforma, week } from "./proforma.js";
 import { callOf, cargoAt, clocks, cycleSeconds, jobAt, spanOf } from "./sim.js";
 import { shipDesign } from "./stowage.js";
-import { fleetAt, mission } from "./tugs.js";
+import { fleetAt, mission, tugBase } from "./tugs.js";
 
 export { callOf, channel, sail, shift, tugLength };
 
@@ -82,7 +82,7 @@ export function portCalls(G, traffic) {
   });
   // Ships are out of sight beyond the haze, which grows with the terminal.
   const scale = Math.max(1, G.plan.quay / 900, -G.gate.fence / 620);
-  return { berths, half: G.half, far: 1900 * scale + G.half, traffic: { ...traffic, cranes } };
+  return { berths, base: tugBase(G), far: 1900 * scale + G.half, traffic: { ...traffic, cranes } };
 }
 // Times at which a call makes fast and lets go.
 export function timesOf({ plan }, call) {
@@ -247,11 +247,11 @@ export function tugsAt(port, t) {
     }
   }
   const { berth, call, at, leaving } = near;
-  const work = mission(port.half, {
+  const work = mission(port.base, {
     frame: berth.ship.frame,
     design: shipOf(berth, call).design,
     ship: (u) => shipAt(port, berth, call, at + u),
     leaving,
   });
-  return fleetAt(port.half, work, t - at);
+  return fleetAt(port.base, work, t - at);
 }

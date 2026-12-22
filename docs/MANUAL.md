@@ -127,14 +127,11 @@ curl -fsS http://127.0.0.1:8788/api/jobs \
 
 También admite JSON y EDIFACT. Si una orden ya existe, se sustituye entera. Un lote con errores se rechaza completo. Las órdenes viven en memoria, con un máximo de 20.000. Cuando no caben más, salen las que están en estado Completada o Anulada. El histórico queda en disco.
 
-### Leer una base SQLite
+### Leer la base de datos del TOS
 
-```sh
-sqlite3 tos.sqlite < server/demo.sql
-QUAY_TOS_DB=tos.sqlite npm start
-```
+`server/bridge.js` consulta la base cada minuto con un usuario de solo lectura. Funciona con PostgreSQL, Oracle, SQL Server, MySQL y MariaDB. Está explicado paso a paso en [LINUX.md](LINUX.md#poner-en-marcha-el-puente).
 
-El conector abre la base en modo de solo lectura y usa la consulta de `server/tos.sql`. Adáptala a tus tablas y conserva los nombres de salida.
+### Variables del conector
 
 | Variable | Uso |
 | --- | --- |
@@ -142,7 +139,7 @@ El conector abre la base en modo de solo lectura y usa la consulta de `server/to
 | `QUAY_TOKEN` | Token fijo de escritura |
 | `QUAY_FOLDER` | Carpeta vigilada |
 | `QUAY_MAPPING` | Archivo exportado con **Exportar mapeo**, o carpeta con varios. En ese caso se usa el que encaja con las columnas de cada archivo |
-| `QUAY_TOS_DB` | Base SQLite de solo lectura |
+| `QUAY_TOS_DB` | Copia de las órdenes en un archivo SQLite, para pruebas sin servidor. Usa la consulta de `server/tos.sql` |
 | `QUAY_AIS`, `QUAY_AIS_KEY`, `QUAY_ENDS`, `TZ` | Posición real de los barcos. Están en [BARCOS.md](BARCOS.md) |
 | `OPENTERMINAL_HISTORY` | Ruta del histórico, `history.db` si no se indica |
 

@@ -1,3 +1,5 @@
+import { locale, t } from "../i18n/index.js";
+import { boxOf, roadBox } from "../model/drawing.js";
 import { codeOf } from "../model/fleet.js";
 import { crossovers, roundPoint } from "../model/rail.ts";
 import { colors } from "../model/sim.js";
@@ -18,10 +20,22 @@ export const ink = {
   mark: "#a01c68", // dimensions and selection
   text: "#142d40",
 };
+// Blocks by the way they work, and zones by their use
+export const modeInk = { manual: "#1f5b73", remote: "#8a5a00", auto: "#5a3d91" };
+export const zoneInk = {
+  apron: "#d9ddd6",
+  empties: "#a9b7a0",
+  building: "#8d9ba3",
+  parking: "#b9c0c9",
+};
 const font = (size, weight = 600) => `${weight} ${size}px Archivo, Arial, sans-serif`;
 
 // The context is already scaled to metres. px is the size of one screen pixel in metres.
-export function drawPlan(g, G, { px = 1, selected = {}, land = 60, dimensions = true } = {}) {
+export function drawPlan(
+  g,
+  G,
+  { px = 1, selected = {}, faults = [], land = 60, dimensions = true } = {},
+) {
   const { plan } = G,
     { x: gx, portal, fence, width } = G.gate,
     top = fence - land;
@@ -47,22 +61,47 @@ export function drawPlan(g, G, { px = 1, selected = {}, land = 60, dimensions = 
   if (G.side) {
     rect(G.half, -G.side.length, 45, G.side.length, ink.yard);
     // Its road, from the apron to the last link with the yard
-    const near = G.roadsZ[0] + G.R / 2;
+    const near = G.apronZ + G.R / 2;
     rect(G.half + 10.5, -G.side.length + 24, 13, G.side.length - 24 + near, ink.road);
-    for (const z of G.roadsZ)
-      if (-z < G.side.length - 12) rect(G.half - 5, z - G.R / 2, 16, G.R, ink.road);
+    for (const x of G.side.links) rect(G.half - 5, -x - G.R / 2, 16, G.R, ink.road);
   }
+  const wrong = (kind, index) => faults.some((f) => f.stop && f.kind === kind && f.index === index);
+  const chosen = (kind, index) => selected.kind === kind && selected.index === index;
   // Roads
-  const x0 = G.aisles[0] - G.R / 2,
-    x1 = G.aisles.at(-1) + G.R / 2;
-  for (const z of G.roadsZ) rect(x0, z - G.R / 2, x1 - x0, G.R, ink.road);
-  for (const x of G.aisles) rect(x - G.R / 2, G.rear, G.R, G.roadsZ[0] - G.rear, ink.road);
+  for (const r of [...G.roads.h, ...G.roads.v]) {
+    const [a, b, c, d] = roadBox(r);
+    rect(a, b, c - a, d - b, ink.road);
+  }
+  for (const r of [...G.roads.h, ...G.roads.v]) {
+    const [a, b, c, d] = roadBox(r),
+      on = chosen("roads", r.index);
+    if (r.index < 0 || !(on || wrong("roads", r.index))) continue;
+    rect(a, b, c - a, d - b, on ? `${ink.mark}66` : "#d9472b88");
+  }
+  for (const [i, z] of plan.zones.entries()) {
+    const [a, b, c, d] = boxOf(z),
+      on = chosen("zones", i),
+      name = z.name.trim();
+    rect(a, b, z.w, z.d, on ? ink.mark : zoneInk[z.use]);
+    frameOf(a, b, c, d, wrong("zones", i));
+    label(name, z.x, z.z, z.w - 4, z.d, on ? "#fff" : ink.text, 12);
+    const size = `${Math.round(z.w * z.d).toLocaleString(locale)} m²`;
+    if (z.d > 36 * px) label(size, z.x, z.z + 14 * px, z.w - 4, z.d, on ? "#fff" : ink.text, 11);
+  }
+  // Red outline of what has to be put right
+  function frameOf(a, b, c, d, bad) {
+    if (!bad) return;
+    g.strokeStyle = "#d9472b";
+    g.lineWidth = 3 * px;
+    g.strokeRect(a, b, c - a, d - b);
+  }
   rect(gx - G.R / 2, portal, G.R, G.rear - portal, ink.road);
   rect(gx - width / 2, portal - 60, width, 84, ink.road);
   rect(gx - 10, top, 20, portal - top, ink.road);
   const gateOn = selected.kind === "gate";
   rect(gx - width / 2, portal - 11, width, 22, gateOn ? ink.mark : ink.gate);
-  label("Puerta", gx, portal, width - 4, 20, "#fff", 12);
+  frameOf(gx - width / 2, portal - 60, gx + width / 2, portal + 24, wrong("gate"));
+  label(t("Puerta"), gx, portal, width - 4, 20, "#fff", 12);
   if (G.rail) {
     const { end, curve, trackZ, radius, lineX, legs, dir } = G.rail;
     g.strokeStyle = ink.rail;
@@ -93,6 +132,14 @@ export function drawPlan(g, G, { px = 1, selected = {}, land = 60, dimensions = 
     }
     g.setLineDash([]);
     portalCrane((end + curve.x) / 2, legs[1], legs[0] - legs[1]);
+    if (selected.kind === "rail")
+      rect(
+        Math.min(end, curve.x),
+        trackZ.at(-1) - 3,
+        Math.abs(end - curve.x),
+        trackZ[0] - trackZ.at(-1) + 6,
+        `${ink.mark}55`,
+      );
   }
   // Two girders and their legs, seen from above
   function portalCrane(x, z, h) {
@@ -100,28 +147,48 @@ export function drawPlan(g, G, { px = 1, selected = {}, land = 60, dimensions = 
     for (const e of [z, z + h - 1.6]) rect(x - 8.3, e, 16.6, 1.6, ink.crane);
   }
   for (const [i, b] of G.blocks.entries()) {
-    const on = selected.kind === "blocks" && selected.index === i,
-      z = Math.min(b.lane + b.dir * 4, b.lane + b.dir * 20.5),
-      name = b.name.trim(),
-      w = b.x1 - b.x0;
-    if (b.use === "apron") {
-      g.lineWidth = Math.max(0.8, px);
-      g.strokeStyle = on ? ink.mark : ink.block;
-      g.setLineDash([5, 4]);
-      g.strokeRect(b.x0, b.top + 3, w, b.bottom - b.top - 6);
-      g.setLineDash([]);
-      label(name, b.cx, b.cz, w, 15, on ? ink.mark : ink.block, 12);
-      continue;
-    }
-    rect(b.x0 - 8, b.lane - 2.7, w + 16, 5.4, ink.lane);
-    rect(b.x0, z, w, 16.5, on ? ink.mark : ink.block);
-    for (const x of b.bays) rect(x + 6.2, z, 0.6, 16.5, ink.bay);
+    const on = chosen("blocks", i),
+      w = b.x1 - b.x0,
+      rows = 3 * b.rows,
+      z = Math.min(b.lane + b.dir * 5, b.lane + b.dir * (5 + rows)),
+      name = b.name.trim();
+    // A turned block is drawn in its own frame, with its name upright.
+    g.save();
+    g.rotate(-b.frame.angle);
+    const a0 = b.open ? b.lo.u + b.lo.road.width / 2 : b.x0,
+      a1 = b.open ? b.hi.u - b.hi.road.width / 2 : b.x1;
+    rect(b.x0, b.top, w, b.bottom - b.top, "#e9e6da");
+    rect(a0, b.lane - 2.7, a1 - a0, 5.4, ink.lane);
+    rect(b.x0, z, w, rows, on ? ink.mark : modeInk[b.mode]);
+    for (const x of b.bays) rect(x + 6.2, z, 0.6, rows, ink.bay);
+    if (b.mode === "auto")
+      for (const v of [6, -6.6 - rows]) rect(b.x0, b.lane - b.dir * v - 0.5, w, 1, ink.rail);
     portalCrane(b.x, b.top + 1, b.bottom - b.top - 2);
+    // Way of the trucks
+    if (6 / px > 9)
+      for (const x of [b.x0 + 10, b.x1 - 10]) {
+        g.fillStyle = ink.rail;
+        g.beginPath();
+        g.moveTo(x + b.heading * 3, b.lane);
+        g.lineTo(x - b.heading * 2, b.lane - 1.8);
+        g.lineTo(x - b.heading * 2, b.lane + 1.8);
+        g.fill();
+      }
+    frameOf(b.x0, b.top, b.x1, b.bottom, wrong("blocks", i));
     // The name keeps clear of the crane.
     const left = b.x - 9 - b.x0,
       right = b.x1 - b.x - 9,
       room = Math.max(left, right);
-    label(name, left > right ? b.x0 + left / 2 : b.x1 - right / 2, z + 8.6, room, 15, "#fff", 12);
+    label(
+      name,
+      left > right ? b.x0 + left / 2 : b.x1 - right / 2,
+      z + rows / 2,
+      room,
+      rows,
+      "#fff",
+      12,
+    );
+    g.restore();
   }
   // Ships and cranes are drawn in the frame of their quay.
   const turn = ({ x, z, angle }) => {
@@ -131,7 +198,7 @@ export function drawPlan(g, G, { px = 1, selected = {}, land = 60, dimensions = 
   };
   const codes = new Set();
   for (const s of G.berths) {
-    const on = selected.kind === "ships" && selected.name === s.name,
+    const on = selected.kind === "ships" && plan.ships[selected.index]?.name === s.name,
       { stern, bow } = s,
       half = Math.min(17, s.beamM * 0.42),
       z = 9 + half;
@@ -169,11 +236,11 @@ export function drawPlan(g, G, { px = 1, selected = {}, land = 60, dimensions = 
     }
   // Ship names go last, over the crane booms.
   for (const s of G.berths) {
-    const on = selected.kind === "ships" && selected.name === s.name,
+    const on = selected.kind === "ships" && plan.ships[selected.index]?.name === s.name,
       color = !on && [0, 1, 7].includes(s.line) ? ink.text : "#fff",
       half = Math.min(17, s.beamM * 0.42);
-    const say = (t) =>
-      label(t, s.stern + s.length / 2 - 8, 9 + half * 1.5, s.length - 40, half * 1.1, color, 12);
+    const say = (text) =>
+      label(text, s.stern + s.length / 2 - 8, 9 + half * 1.5, s.length - 40, half * 1.1, color, 12);
     turn(s.frame);
     const code = codeOf(s.vessel, codes);
     codes.add(code);
@@ -201,7 +268,7 @@ export function drawPlan(g, G, { px = 1, selected = {}, land = 60, dimensions = 
   }
   g.stroke();
   g.font = font(14 * px);
-  const quay = `${plan.quay.toLocaleString("es-ES", { useGrouping: "always" })} m`;
+  const quay = `${plan.quay.toLocaleString(locale, { useGrouping: "always" })} m`;
   g.textAlign = "center";
   g.fillStyle = ink.mark;
   g.fillText(quay, 0, gap + 15 * px);
@@ -209,7 +276,15 @@ export function drawPlan(g, G, { px = 1, selected = {}, land = 60, dimensions = 
   const guest = G.berths.find((s) => s.frame.angle);
   if (guest) {
     turn(guest.frame);
-    label(`Muelle 2, ${G.side.length} m`, G.side.length / 2, 49, G.side.length, 20, ink.mark, 12);
+    label(
+      t("Muelle 2, {n} m", { n: G.side.length }),
+      G.side.length / 2,
+      49,
+      G.side.length,
+      20,
+      ink.mark,
+      12,
+    );
     g.restore();
   }
   g.save();

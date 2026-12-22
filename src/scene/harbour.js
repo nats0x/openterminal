@@ -169,37 +169,38 @@ export function harbour({
       tree(x + rand() * 4, F - 8 - rand() * 6);
       tree(x + rand() * 5, S + 9 + rand() * 8);
     }
-  // Overhead signs read by the trucks that arrive (+Z) and leave (-Z).
-  function overhead(z, d, text, sub) {
-    const x = gx - d * 5;
-    for (const u of [-6.6, 6.6]) box(x + u, 3.9, z, 0.36, 7.8, 0.36, grey);
-    box(x, 7.7, z, 13.6, 0.36, 0.36, grey);
-    const turn = d > 0 ? Math.PI : 0;
-    for (const u of [-5, 0, 5]) box(x + u, 8.2, z - d * 0.14, 0.2, 3.9, 0.24, grey);
-    const blue = { back: 0x0b5aa5, accent: 0x0b5aa5, turn };
-    label(text, d > 0 ? "anchor" : "truck", x, 8.8, z - d * 0.3, 13, 1.6, blue);
-    label(sub, d > 0 ? "truck" : "anchor", x, 6.95, z - d * 0.3, 13, 1.4, {
-      ...blue,
-      back: 0x123752,
-    });
-    for (const u of [-5, 0, 5]) box(x + u, 10.1, z - d * 0.5, 0.12, 0.12, 0.9, grey);
-    box(x, 10.15, z - d * 0.9, 11, 0.14, 0.3, lamps);
+  // Overhead signs on a portal whose legs stand clear of the road, one for each way: the trucks
+  // that arrive (1) and the ones that leave (-1).
+  function overhead(z, signs) {
+    for (const u of [-12.6, 12.6]) box(gx + u, 3.9, z, 0.4, 7.8, 0.4, grey);
+    box(gx, 7.7, z, 25.6, 0.4, 0.4, grey);
+    for (const [d, text, sub] of signs) {
+      const x = gx - d * 5,
+        width = 9.4;
+      for (const u of [-3.6, 3.6]) box(x + u, 8.2, z - d * 0.14, 0.2, 3.9, 0.24, grey);
+      const blue = { back: 0x0b5aa5, accent: 0x0b5aa5, turn: d > 0 ? Math.PI : 0 };
+      label(text, d > 0 ? "anchor" : "truck", x, 8.8, z - d * 0.3, width, 1.6, blue);
+      label(sub, d > 0 ? "truck" : "anchor", x, 6.95, z - d * 0.3, width, 1.4, {
+        ...blue,
+        back: 0x123752,
+      });
+      for (const u of [-3.6, 3.6]) box(x + u, 10.1, z - d * 0.5, 0.12, 0.12, 0.9, grey);
+      box(x, 10.15, z - d * 0.9, 8, 0.14, 0.3, lamps);
+    }
   }
-  overhead(
-    S + 24,
-    1,
-    t("TERMINAL DE CONTENEDORES"),
-    `${Math.round((G.gate.portal - S - 24) / 10) * 10} m`,
-  );
-  overhead(
-    top - 10,
-    1,
-    G.gate.lanes > 1
-      ? t("ENTRADA · {n} CARRILES", { n: G.gate.lanes })
-      : t("ENTRADA · {n} CARRIL", { n: G.gate.lanes }),
-    t("Prepare la documentación"),
-  );
-  overhead(top - 26, -1, t("CIUDAD · AUTOVÍA"), t("Gracias por su visita"));
+  overhead(S + 24, [
+    [1, t("TERMINAL DE CONTENEDORES"), `${Math.round((G.gate.portal - S - 24) / 10) * 10} m`],
+  ]);
+  overhead(top - 10, [
+    [
+      1,
+      G.gate.lanes > 1
+        ? t("ENTRADA · {n} CARRILES", { n: G.gate.lanes })
+        : t("ENTRADA · {n} CARRIL", { n: G.gate.lanes }),
+      t("Prepare la documentación"),
+    ],
+    [-1, t("CIUDAD · AUTOVÍA"), t("Gracias por su visita")],
+  ]);
   const disc = (x, z, turn, text) => {
     box(x, 1.4, z, 0.12, 2.8, 0.12, grey, null, cylinder);
     const s = box(x, 3, z, 1.5, 0.1, 1.5, 0xd22f2f, null, cylinder);

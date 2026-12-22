@@ -1,5 +1,5 @@
-// Tugs. Two of them work and another two stay moored: all belong to a pontoon on the west side
-// of the terminal, where no ship goes. For each manoeuvre the pair sails with the time needed to
+// Tugs. Two of them work and another two stay moored: all belong to a pontoon of their own on the
+// coast to the west, out of the terminal, where no ship goes. For each manoeuvre the pair sails with the time needed to
 // meet the ship and comes back when it is over. Everything is a function of time.
 import { creepsAt } from "./basin.js";
 import { accel, place, shift, smooth, tugLength } from "./motion.js";
@@ -20,10 +20,11 @@ const quarter = Math.PI / 2,
   escort = 60; // and with the ship under way
 
 // The pontoon, from z0 to z1, and the moorings on both sides. The tugs look to the south, so that
-// they sail ahead.
-export function tugBase(half) {
-  const x = -half - 17.5;
-  return { x, wide: 4, z0: -58, z1: -2, out: x - 7.6, inner: x + 7.6, z: [-14, -44] };
+// they sail ahead. The coast is nearer the further north it goes, and they turn before it.
+export function tugBase({ half, gate }) {
+  const x = -half - 120,
+    z = Math.max(-114, Math.min(-14, gate.fence / 2 + 88));
+  return { x, wide: 4, z0: z - 44, z1: z + 12, out: x - 7.6, inner: x + 7.6, z: [z, z - 30] };
 }
 // Seconds to cover a distance between two speeds, and the distance covered at each moment.
 function ride(length, v0, v1) {
@@ -85,9 +86,8 @@ const glide = (t, time, v) => {
 
 // One manoeuvre: `ship` gives the pose of the ship at each time from its hour, at which it makes
 // fast or lets go. The result gives the two tugs that work.
-export function mission(half, { frame, design: d, ship, leaving }) {
-  const base = tugBase(half),
-    exit = base.out - aside,
+export function mission(base, { frame, design: d, ship, leaving }) {
+  const exit = base.out - aside,
     middle = (d.stern + d.bow) / 2,
     side = Boolean(frame.angle),
     // The one astern first
@@ -197,8 +197,7 @@ export function mission(half, { frame, design: d, ship, leaving }) {
   return (t) => tugs.map((v) => pose(v, t));
 }
 // The four at a moment of a manoeuvre, as frames whose bow looks to -Z when the angle is 0.
-export function fleetAt(half, work, t) {
-  const { inner, z } = tugBase(half);
+export function fleetAt({ inner, z }, work, t) {
   return [...work(t), ...z.map((v) => ({ x: inner, z: v, heading: -quarter }))].map((p) => ({
     x: p.x,
     z: p.z,

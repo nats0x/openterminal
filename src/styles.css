@@ -952,45 +952,122 @@ td button {
   }
 }
 
-/* Terminal plan */
+/* Drawing board of the terminal */
 #editor {
-  top: 50%;
-  right: auto;
-  left: 50%;
+  inset: 8px;
   z-index: 6;
-  width: min(1100px, calc(100vw - 16px));
-  max-height: calc(100dvh - 16px);
-  box-shadow: 0 0 0 100vmax #0b1419a6;
-  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: auto;
+  max-height: none;
+  padding: 10px;
+  overflow: hidden;
+}
+#editor[hidden] {
+  display: none;
+}
+#editor .bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+#editor h2 {
+  margin: 0 8px 0 6px;
+  font-size: 18px;
+}
+.board {
+  display: grid;
+  flex: 1;
+  grid-template-columns: auto minmax(0, 1fr) 316px;
+  gap: 10px;
+  min-height: 0;
+}
+#drawTools {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+#drawTools button {
+  display: grid;
+  gap: 3px;
+  justify-items: center;
+  width: 68px;
+  padding: 9px 4px 7px;
+  font-size: 13px;
+}
+#drawTools svg {
+  width: 22px;
+  height: 22px;
+}
+.sheet {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 10px;
 }
 #plan {
-  max-width: 100%;
-  height: auto;
-  margin: 0 auto;
-  border-radius: 8px;
-  background: #e4e9e9;
-  cursor: crosshair;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   touch-action: none;
 }
-.planGrid {
-  display: grid;
-  gap: 20px;
-  margin: 14px 0;
+#plan:focus-visible {
+  outline-offset: -3px;
+}
+#toolHint {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  margin: 0;
+  padding: 7px 12px;
+  border-radius: 9px;
+  background: var(--bg);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+#toolHint:empty {
+  display: none;
+}
+.zoom {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  gap: 4px;
+}
+aside .zoom button:not([data-icon="down"], td button) {
+  background: var(--bg);
+}
+#inspector {
+  min-height: 0;
+  overflow: auto;
+  padding: 2px 4px 2px 2px;
+}
+#inspector h3 {
+  margin: 0 0 10px;
+  font-size: 17px;
+}
+#inspector h3:not(:first-child) {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
 }
 .measures {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px 12px;
-  margin-bottom: 14px;
+  align-items: end;
+  margin-bottom: 12px;
 }
 #editor .measures label {
   display: grid;
   gap: 4px;
   padding: 0;
 }
-.measures :is(input[type="number"], select),
-#properties :is(#station, input[type="text"]),
-#road {
+.measures :is(input:not([type="checkbox"]), select) {
   width: 100%;
 }
 .measures .full {
@@ -999,31 +1076,100 @@ td button {
 #editor .measures .check {
   display: flex;
   align-items: center;
+  gap: 8px;
+}
+#inspector dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 5px 12px;
+  margin: 10px 0;
+}
+#inspector dt {
+  color: var(--soft);
+}
+#inspector dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+#inspector details .measures {
+  margin-top: 10px;
+}
+.areas :is(th, td) {
+  padding: 5px 0;
+  border: 0;
+  font-weight: 450;
+  white-space: nowrap;
+}
+.areas td {
+  padding-left: 10px;
+  text-align: right;
+}
+.areas td:nth-child(2) {
+  color: var(--soft);
+}
+.areas i {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-right: 8px;
+  border-radius: 3px;
+}
+.areas .total > * {
+  padding-top: 9px;
+  border-top: 1px solid var(--line);
+  font-weight: 650;
+}
+.faults {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.faults li + li {
+  margin-top: 5px;
+}
+.faults button {
+  justify-content: start;
+  width: 100%;
+  padding-block: 7px;
+  border-left: 3px solid #e0a11b;
+  text-align: left;
+  white-space: normal;
+}
+.faults .stop button {
+  border-color: #d9472b;
 }
 #trucksInfo:empty {
   display: none;
-}
-#properties {
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
 }
 .options {
   flex-wrap: wrap;
 }
 .filelabel {
   padding: 8px 12px;
-  border-radius: 8px;
+  border-radius: 9px;
   background: var(--sink);
   font-weight: 560;
   cursor: pointer;
 }
-@media (min-width: 920px) {
-  .planGrid {
-    grid-template-columns: minmax(0, 1fr) 340px;
-    align-items: start;
+@media (max-width: 900px) {
+  .board {
+    grid-template-rows: auto minmax(220px, 1fr) minmax(0, 0.8fr);
+    grid-template-columns: minmax(0, 1fr);
   }
-  #plan {
-    max-height: calc(95dvh - 190px);
+  #drawTools {
+    flex-direction: row;
+    overflow-x: auto;
+  }
+  #drawTools button {
+    flex: 1 0 56px;
+    width: auto;
+  }
+  #editor .bar {
+    gap: 6px;
+  }
+  #editor .bar .fill {
+    display: none;
   }
 }
 

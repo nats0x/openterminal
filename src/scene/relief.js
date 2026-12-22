@@ -1,15 +1,11 @@
 import * as T from "three";
+import { coast, ease } from "../model/coast.js";
 import { box, cylinder } from "./kit.js";
 import { lit } from "./light.js";
 import { scene } from "./stage.js";
 
 // The mainland around the terminal: a mountain on the left that joins the port with the
 // city, hills behind the city and a low cape with its lighthouse on the right.
-const clamp = (v) => Math.min(1, Math.max(0, v));
-const ease = (a, b, v) => {
-  const u = clamp((v - a) / (b - a));
-  return u * u * (3 - 2 * u);
-};
 const hash = (x, z) => {
   const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453;
   return s - Math.floor(s);
@@ -27,27 +23,7 @@ const cone = new T.ConeGeometry(0.5, 1, 6),
   roof = new T.ConeGeometry(Math.SQRT1_2, 1, 4).rotateY(Math.PI / 4);
 
 export function relief({ F, S, C, left, x0, x1, back, front, corridor }) {
-  // Shoreline of the left-hand land: X below which there is land, for each Z.
-  const shore = [
-    [C - 60, left - 60],
-    [C + 40, left - 75],
-    [S - 45, left - 55],
-    [S + 10, left + 40],
-    [F - 12, left + 40],
-    [F + 50, left - 45],
-    [F * 0.5, left - 190],
-    [-30, left - 470],
-    [110, left - 1500],
-  ];
-  function edge(z) {
-    if (z <= shore[0][0]) return shore[0][1];
-    for (let i = 1; i < shore.length; i++) {
-      const [z1, b] = shore[i],
-        [z0, a] = shore[i - 1];
-      if (z <= z1) return a + (b - a) * ease(z0, z1, z);
-    }
-    return -1e5;
-  }
+  const edge = coast({ F, S, C, left });
   const inCity = (x, z) => x > x0 && x < x1 && z < C && z > back;
   function height(x, z) {
     if (inCity(x, z)) return -0.6;

@@ -62,6 +62,6 @@ La posición se busca por el principio del texto. Con un bloque llamado `A03` va
 
 ## Leer la base de datos
 
-Si los ficheros llegan tarde o no traen la posición del patio, OpenTerminal puede leer una base Oracle, SQL Server, MySQL o MariaDB con un usuario de solo lectura. Mejor si es una réplica y no la base de producción.
+Si los ficheros llegan tarde o no traen la posición del patio, OpenTerminal puede leer una base PostgreSQL, Oracle, SQL Server, MySQL o MariaDB con un usuario de solo lectura. Mejor si es una réplica y no la base de producción.
 
-Se ha probado con MariaDB y datos inventados. Oracle y SQL Server están sin probar. Para prepararlo, escribe a [hello@openterminal.eu](mailto:hello@openterminal.eu).
+Se ha probado con PostgreSQL y MariaDB, con datos inventados. Oracle y SQL Server están sin probar. Para prepararlo, escribe a [hello@openterminal.eu](mailto:hello@openterminal.eu).

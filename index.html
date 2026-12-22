@@ -313,98 +313,36 @@
       <p id="credit">OpenTerminal, de <a href="https://github.com/nats0x" target="_blank" rel="noreferrer">nats0x</a></p>
     </aside>
     <aside id="editor" hidden>
-      <div class="row">
-        <h2>Plano de la terminal</h2>
-        <button id="dismiss">Cancelar ×</button>
+      <div class="bar">
+        <h2>Dibujar la terminal</h2>
+        <button id="undoPlan" data-icon="undo" title="Deshacer (Ctrl Z)" aria-label="Deshacer"></button>
+        <button id="redoPlan" data-icon="redo" title="Rehacer (Ctrl Y)" aria-label="Rehacer"></button>
+        <span class="fill"></span>
+        <button id="resetPlan">Empezar de cero</button>
+        <label class="filelabel" tabindex="-1">Abrir<input id="importPlan" type="file" accept=".json" hidden /></label>
+        <button id="exportPlan">Guardar archivo</button>
+        <button id="dismiss">Cancelar</button>
+        <button class="primary" id="save">Aplicar en 3D</button>
       </div>
-      <p>
-        Escribe las medidas de tu terminal y los viales se trazan solos. En el
-        plano, pulsa un bloque o un buque para editarlo y arrastra buques,
-        calles verticales y puerta para moverlos.
-      </p>
-      <div class="planGrid">
-        <div>
-          <canvas id="plan" width="1440" height="1076"></canvas>
-          <p id="surface"></p>
+      <div class="board">
+        <div id="drawTools" role="toolbar" aria-label="Herramientas de dibujo">
+          <button data-tool="select" data-icon="pointer">Mover</button>
+          <button data-tool="roads" data-icon="road">Calle</button>
+          <button data-tool="blocks" data-icon="grid">Bloque</button>
+          <button data-tool="zones" data-icon="area">Zona</button>
+          <button data-tool="ships" data-icon="ship">Buque</button>
+          <button data-tool="rail" data-icon="train">Vías</button>
         </div>
-        <div>
-          <div class="measures">
-            <label>Muelle (m)<input type="number" id="quayLength" step="10" /></label>
-            <label>Fondo (m)<input type="number" id="depth" step="10" /></label>
-            <label>Filas de bloques<input type="number" id="bands" /></label>
-            <label>Columnas<input type="number" id="cols" /></label>
-            <label>Carriles de puerta<input type="number" id="gateLanes" /></label>
-            <label>Cola por RTG<input type="number" id="queue" /></label>
-            <label>Vías de tren<input type="number" id="railTracks" /></label>
-            <label class="full"
-              ><span>Ancho de calle · <b id="roadN"></b></span
-              ><input type="range" min="12" max="17" id="road"
-            /></label>
-            <label class="full check"
-              ><input type="checkbox" id="sideQuay" /> Segundo muelle
-              lateral</label
-            >
-            <label class="full"
-              >Camiones de terminal
-              <select id="trailers">
-                <option value="1">Un remolque</option>
-                <option value="2">Doble remolque</option>
-              </select></label
-            >
-            <label class="full check"
-              ><input type="checkbox" id="duo" /> Admitir dúo tráiler de calle</label
-            >
-            <p class="full" id="trucksInfo" role="status"></p>
-          </div>
-          <div id="properties">
-            <div class="row options">
-              <select id="station" aria-label="Elemento seleccionado"></select>
-              <label
-                >Nombre en el TOS
-                <input id="zoneName" type="text" size="12" maxlength="20"
-              /></label>
-            </div>
-            <div id="blockOps">
-              <div class="measures">
-                <label
-                  >Uso
-                  <select id="use">
-                    <option value="stack">Contenedores con RTG</option>
-                    <option value="apron">Explanada</option>
-                  </select></label
-                ><label>Alturas <select id="tiers"></select></label>
-              </div>
-              <p id="blockInfo"></p>
-            </div>
-            <div id="shipOps" hidden>
-              <div class="measures">
-                <label>Eslora (m)<input type="number" id="shipLength" /></label>
-                <label>STS<input type="number" id="shipCranes" min="1" /></label>
-                <label class="full"
-                  >Naviera <select id="shipLine"></select
-                ></label>
-              </div>
-              <div id="craneList"></div>
-              <button id="removeShip">Quitar buque</button>
-            </div>
-            <button id="addShip">+ Añadir buque</button>
+        <div class="sheet">
+          <canvas id="plan" tabindex="0" aria-label="Plano de la terminal"></canvas>
+          <p id="toolHint" role="status"></p>
+          <div class="zoom">
+            <button id="planOut" data-icon="minus" aria-label="Alejar el plano"></button
+            ><button id="planFit" data-icon="full" aria-label="Ver el plano entero"></button
+            ><button id="planIn" data-icon="plus" aria-label="Acercar el plano"></button>
           </div>
         </div>
-      </div>
-      <p>
-        Aplicar recarga el visor y guarda el plano en este navegador. Los
-        archivos TOS abiertos se cerrarán.
-      </p>
-      <div class="row options">
-        <button id="resetPlan">Plantilla inicial</button
-        ><button id="exportPlan">Exportar JSON ↓</button
-        ><label class="filelabel"
-          >Abrir JSON<input
-            id="importPlan"
-            type="file"
-            accept=".json"
-            hidden /></label
-        ><button class="primary" id="save">Aplicar en 3D</button>
+        <div id="inspector"></div>
       </div>
     </aside>
     <div hidden id="toast"></div>

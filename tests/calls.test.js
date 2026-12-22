@@ -15,6 +15,7 @@ import {
   tugsAt,
   visit,
 } from "../src/model/calls.js";
+import { coastOf } from "../src/model/coast.js";
 import { laneUnit, movements } from "../src/model/history.ts";
 import { bestColumns, preset, repair, terminal, validate } from "../src/model/layout.js";
 import { place, within } from "../src/model/motion.js";
@@ -218,7 +219,8 @@ for (const [name, { G, P }] of ports)
   test(`Buques, ${name}: sin saltos ni choques, y se mueven de uno en uno`, () => {
     const extent = Math.max(416, G.half + 106),
       end = G.side ? G.side.x : Infinity,
-      base = tugBase(G.half),
+      base = tugBase(G),
+      edge = coastOf(G),
       [e0, e1] = [-1, 1].map((e) => base.x + (e * base.wide) / 2),
       pontoon = [
         [e0, base.z0],
@@ -256,7 +258,7 @@ for (const [name, { G, P }] of ports)
           for (const [k, o] of before) if (!now.has(k)) assert.ok(o.x > 1900, "desaparece cerca");
           for (const [i, a] of hulls.entries()) {
             for (const [x, z] of a) {
-              const west = x < -G.half - 3.5 && x > -G.half - 95 && z > -100;
+              const west = x < -G.half - 60 && x > edge(z) + 5;
               assert.ok(z >= 3.5 || x > end + 3.49 || west, `toca el muelle en ${t}: ${x}, ${z}`);
               assert.ok(z < 258, `toca el rompeolas en ${t}`);
               // Buoys east of the breakwater start at z = 162.5.
@@ -277,7 +279,7 @@ for (const [name, { G, P }] of ports)
 const wrapped = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 for (const [name, { G, P }] of ports)
   test(`Remolcadores, ${name}: navegan de proa, sin saltos, y esperan en su pontón`, () => {
-    const base = tugBase(G.half),
+    const base = tugBase(G),
       moored = (g) =>
         base.z.some((z) => [base.out, base.inner].some((x) => Math.hypot(g.x - x, g.z - z) < 1e-6));
     for (const c of P.berths.flatMap((b) => next(P, b, 3)))
@@ -318,7 +320,7 @@ for (const [name, { G, P }] of ports)
               v[i] > 0.5 &&
               !(near && t - at < free) &&
               !(t - at >= free && t - at < free + 31) &&
-              !(x < -G.half && z < 25)
+              !(x < -G.half - 60 && z < 25)
             ) {
               const heading = Math.atan2(-dz, dx) - Math.PI / 2;
               const off = Math.abs(wrapped(heading - now[i].angle));

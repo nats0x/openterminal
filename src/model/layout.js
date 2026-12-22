@@ -663,7 +663,7 @@ export function terminal(measured) {
     shore,
     city,
     blocks,
-    zones: plan.zones,
+    zones: plan.zones.map((z) => ({ ...z })),
     bollards,
     berths,
     cranes,

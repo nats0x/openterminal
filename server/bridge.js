@@ -10,6 +10,27 @@ const env = process.env,
   login = { user: env.TOS_USER, password: env.TOS_PASSWORD };
 // Each driver is installed apart, and runs one query with a connection of its own.
 const drivers = {
+  async postgres() {
+    const { default: db } = await import("pg");
+    return async (sql) => {
+      const link = new db.Client({
+        ...login,
+        host: env.TOS_HOST,
+        port: Number(env.TOS_PORT || 5432),
+        database: env.TOS_NAME,
+        connectionTimeoutMillis: limit,
+        statement_timeout: limit,
+        ssl: env.TOS_TLS === "1" ? { rejectUnauthorized: env.TOS_TRUST !== "1" } : false,
+      });
+      await link.connect();
+      try {
+        await link.query("SET default_transaction_read_only = on");
+        return (await link.query(sql)).rows;
+      } finally {
+        await link.end();
+      }
+    };
+  },
   async oracle() {
     const { default: db } = await import("oracledb");
     return async (sql) => {
@@ -116,7 +137,7 @@ async function turn(run) {
   }
 }
 
-if (!drivers[env.TOS_DB]) throw Error("TOS_DB tiene que ser oracle, sqlserver o mysql.");
+if (!drivers[env.TOS_DB]) throw Error("TOS_DB tiene que ser postgres, oracle, sqlserver o mysql.");
 if (!env.QUAY_TOKEN) throw Error("Falta QUAY_TOKEN, el mismo que usa el conector.");
 const run = await drivers[env.TOS_DB]();
 if (process.argv.includes("--once")) await turn(run);

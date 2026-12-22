@@ -62,6 +62,6 @@ The position is matched by the start of the text. With a block called `A03`, all
 
 ## Reading the database
 
-If the files arrive late or lack the yard position, OpenTerminal can read an Oracle, SQL Server, MySQL or MariaDB database with a read-only user. A replica is better than the production database.
+If the files arrive late or lack the yard position, OpenTerminal can read a PostgreSQL, Oracle, SQL Server, MySQL or MariaDB database with a read-only user. A replica is better than the production database.
 
-It has been tested with MariaDB and invented data. Oracle and SQL Server are untested. To set it up, write to [hello@openterminal.eu](mailto:hello@openterminal.eu).
+It has been tested with PostgreSQL and MariaDB, using invented data. Oracle and SQL Server are untested. To set it up, write to [hello@openterminal.eu](mailto:hello@openterminal.eu).
