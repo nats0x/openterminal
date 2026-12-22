@@ -383,6 +383,12 @@ summary {
   transform: translateX(-50%);
 }
 
+@media (min-width: 1001px) {
+  /* Between the card and the tools */
+  #ships {
+    max-width: calc(100vw - 640px);
+  }
+}
 /* Names over the machines */
 #labels {
   position: fixed;
@@ -871,6 +877,18 @@ td button {
   nav button {
     flex: 1 0 auto;
     padding: 0 9px;
+  }
+  /* Three ships fit side by side, with the state in a second line */
+  #ships {
+    width: 100%;
+  }
+  #ships button {
+    flex: 1 0 104px;
+    padding: 4px 6px;
+    font-size: 13px;
+    line-height: 1.25;
+    text-align: left;
+    white-space: normal;
   }
   section,
   .tools,

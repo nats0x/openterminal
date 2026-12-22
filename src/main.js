@@ -355,8 +355,8 @@ function updateButtons(t) {
   for (const berth of port.berths) {
     const call = currentCall(port, berth, t),
       { vessel, line } = shipOf(berth, call);
-    // On a phone the code is enough: it is how planning names the ship.
-    const name = innerWidth < 720 ? "" : ` · ${vessel}`;
+    // Where the names do not fit the code is enough: it is how planning names the ship.
+    const name = innerWidth < 720 * Math.max(1, port.berths.length - 1) ? "" : ` · ${vessel}`;
     text(berth.button, visit(berth, call) + name + states[shipAt(port, berth, call, t).state]);
     const title = `${vessel} · ${berth.ship.quay}`;
     if (berth.button.title !== title) berth.button.title = title;

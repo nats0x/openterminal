@@ -61,7 +61,11 @@ function simulated(t) {
       call.quay = `Bolardos ${ship.from.id} – ${ship.to.id}`;
       if (port.berths.some((b) => b.ship.quay !== ship.quay))
         call.quay = `${ship.quay} · ${call.quay}`;
-      return status(call, hull, { half: ship.quayLengthM / 2, now: t, stay });
+      const row = status(call, hull, { half: ship.quayLengthM / 2, now: t, stay });
+      // A simulated call is so short that a ship turning in looks like one that has left.
+      return pose?.state === "arriving" && row.over
+        ? { ...row, state: "Entrando", over: false }
+        : row;
     });
   });
 }
