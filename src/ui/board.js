@@ -5,7 +5,7 @@ import { phrase } from "../i18n/phrase.js";
 import { ago, alongside, distance, drift, groups, sort, status, tardy } from "../model/arrivals.js";
 import { currentCall, shipAt, shipOf, timesOf } from "../model/calls.js";
 import { place, within } from "../model/motion.js";
-import { layout, port } from "../scene/plan.js";
+import { G, layout, port } from "../scene/plan.js";
 import { zone } from "../scene/stage.js";
 import { $, all, text } from "./dom.js";
 import { cut, fleet, real } from "./live.js";
@@ -42,7 +42,8 @@ function simulated(t) {
         { etb: eta, etd } = timesOf(berth, n),
         [pose, before] = [t, t - 1].map((s) => shipAt(port, berth, n, s)),
         // The panel measures from the middle of the quay of each ship.
-        middle = ship.frame.angle ? ship.quayLengthM / 2 : 0,
+        { start, length } = G.quays.find((q) => q.name === ship.quay),
+        middle = start + length / 2,
         [at, was] = [pose, before ?? pose].map((p) => p && place(p, ship.x, d.centre)),
         [here, there] = [at, was].map((p) => p && within(ship.frame, p));
       const hull = pose && {

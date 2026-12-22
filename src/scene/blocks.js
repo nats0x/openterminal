@@ -97,7 +97,8 @@ for (const b of G.blocks) {
   const back = b.dir < 0 ? b.top : b.bottom,
     front = b.dir < 0 ? b.bottom : b.top;
   line(b, back, 30, 56);
-  if (!b.turn && front > G.apronZ - R / 2 - 6) line(b, front - 0.6, 26, 44, 20);
+  const quay = G.land?.find(([x0, , x1]) => b.cx >= x0 && b.cx <= x1)[3] ?? 0;
+  if (!b.turn && front > quay + G.apronZ - R / 2 - 6) line(b, front - 0.6, 26, 44, 20);
 }
 // Crossings away from the masts get their own pool.
 for (const r of G.roads.h) for (const c of r.cross) addLight(c.at, r.at, 40, false, 0.75);

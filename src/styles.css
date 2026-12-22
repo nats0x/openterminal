@@ -717,7 +717,9 @@ td button {
 }
 #berthGrid .quays p {
   padding: 7px 0 22px;
+  overflow: hidden;
   font-weight: 600;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 #berthGrid .quays small {

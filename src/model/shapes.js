@@ -36,7 +36,7 @@ export const shapes = {
     quay(180, false),
   ],
   mixed: () => [quay(520), inland(320), quay(170, false), out(320), quay(180, false)],
-  pier: () => [quay(340), out(320), quay(140, false), inland(320), quay(340)],
+  pier: () => [quay(340), out(320), quay(170, false), inland(320), quay(340)],
 };
 const column = 205; // metres between streets, more or less
 

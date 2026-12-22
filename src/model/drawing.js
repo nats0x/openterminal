@@ -35,7 +35,7 @@ export const reaches = (r, u) => u > r.from - slack && u < r.to + slack;
 export function network(plan, quayRoads) {
   const line = (r, index) =>
     r.z === undefined
-      ? { axis: "v", at: r.x, from: r.from, to: r.to, width: r.width, index }
+      ? { axis: "v", at: r.x, from: r.from, to: r.to, width: r.width, inland: r.inland, index }
       : { axis: "h", at: r.z, from: r.from, to: r.to, width: r.width, index };
   const all = [...quayRoads.map((r, k) => line(r, -1 - k)), ...plan.roads.map(line)],
     h = all.filter((r) => r.axis === "h"),

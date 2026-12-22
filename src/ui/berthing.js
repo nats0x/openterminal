@@ -55,6 +55,7 @@ export function berthing(show) {
           ` ${t("{m} m · ocupación {share} %", { m: Math.round(q.length), share })}`,
         ),
       );
+      title.title = title.textContent;
       box.style.flexGrow = q.length / total;
       box.append(title);
       for (const c of q.cranes) {
@@ -139,6 +140,8 @@ export function berthing(show) {
     line.append(make("span", "", t("Ahora")));
     body.append(line);
     grid.replaceChildren(head(), body);
+    // Room for the name of every quay when there are many
+    if (quays.length > 2) grid.style.minWidth = `${225 * quays.length}px`;
     const loose = calls.filter((c) => c.loose);
     $("#berthLoose").hidden = !loose.length;
     $("#berthLoose ul").replaceChildren(

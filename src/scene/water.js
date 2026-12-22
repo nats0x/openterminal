@@ -11,7 +11,9 @@ const count = port.berths.length * 2 || 8,
 
 // Distance to the terminal, whose walls darken the water by day and light it at night.
 const depth = -G.gate.fence,
-  walls = [[0, depth / 2, G.half, depth / 2]];
+  walls = G.land
+    ? G.land.map(([a, b, c, d]) => [(a + c) / 2, -(b + d) / 2, (c - a) / 2, (d - b) / 2])
+    : [[0, depth / 2, G.half, depth / 2]];
 if (G.side) walls.push([G.half + 22.5, G.side.length / 2, 22.5, G.side.length / 2]);
 const toWall = walls
   .map((w) => w.map((v) => v.toFixed(1)))
