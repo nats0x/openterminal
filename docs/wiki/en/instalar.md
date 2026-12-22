@@ -2,6 +2,8 @@
 
 OpenTerminal is installed on a server at the terminal and used from the browser of each workstation. To set it up, write to [hello@openterminal.eu](mailto:hello@openterminal.eu) and say which terminal it is and which TOS it uses.
 
+![How the data of the TOS reaches the server of the terminal and, from there, every workstation](../../../web/img/wiki/esquema-en.svg)
+
 | What | How much |
 | --- | --- |
 | Server | Debian 13 or Ubuntu 24.04, 2 cores, 2 GB of memory and 20 GB of disk. It can be virtual |

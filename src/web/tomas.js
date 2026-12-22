@@ -39,8 +39,8 @@ const journey = [
       return {
         t,
         hour: 11,
-        eye: [x - 34 + 10 * u, 17, z - 20 + 6 * u],
-        to: [x + 4, 2, z + 1],
+        eye: [x - 28 + 6 * u, 12, z - 2],
+        to: [x + 3, 2, z],
         fov: 46,
       };
     },
@@ -61,7 +61,17 @@ const journey = [
   ],
 ];
 export const tomas = {
-  portada(e, u) {
+  // The cover: the quay at nightfall, low enough to leave the sky free for the title.
+  portada: still(
+    [252, 280],
+    [20.7, 20.7],
+    [232, 34, 246],
+    [204, 36, 256],
+    [-18, 57, -40],
+    [-30, 57, -42],
+    43,
+  ),
+  viaje(e, u) {
     const i = journey.findIndex(([end]) => u < end || end === 1),
       from = i ? journey[i - 1][0] : 0,
       [end, times, shot] = journey[i],

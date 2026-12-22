@@ -2,13 +2,23 @@
 
 OpenTerminal es un simulador 3D de terminales de contenedores que se abre en el navegador. Enseña muelle, patio, puerta y tren en la misma pantalla.
 
-OpenTerminal está en beta: puede fallar y cambiar de una versión a otra.
+![La terminal de la demo vista desde el agua](../../../web/img/wiki/terminal.jpg)
 
 ## Abrir la demo
 
 Entra en [demo.openterminal.eu](https://demo.openterminal.eu/) con un navegador actual. No pide registro ni instala nada.
 
 El 3D lo dibuja tu ordenador. Si va a tirones, activa la aceleración gráfica del navegador.
+
+## Cinco cosas para probar
+
+1. Pulsa una grúa de muelle y mira cómo descarga.
+2. Acelera a 12× con el selector de abajo a la derecha.
+3. Pulsa un contenedor en movimiento y síguelo hasta su sitio.
+4. Abre **Berthing**, elige un barco y mira su llegada en 3D.
+5. Entra en **Diseñar**, mueve un bloque y pulsa **Aplicar en 3D**.
+
+![La cámara sigue a un contenedor camino del muelle](../../../web/img/muelle.jpg)
 
 ## Lo que hay en el menú
 
@@ -28,4 +38,4 @@ La aplicación instalada añade **Conectar TOS** y la **Lista de barcos**. La de
 - Con un TOS conectado, las órdenes son las tuyas. El movimiento de grúas y camiones sigue siendo simulado.
 - Con [barcos reales por AIS](barcos.md), la posición de los barcos es real. El patio, la puerta y el tren no.
 
-OpenTerminal sirve para consultar. No controla máquinas ni autoriza izados.
+Si no conoces una terminal por dentro, empieza por [Cómo funciona una terminal](terminal.md).

@@ -117,7 +117,7 @@ export default {
   "Desde arriba": "From above",
   "Desde el agua": "From the water",
   Iluminación: "Lighting",
-  "Automática · Madrid": "Automatic · Madrid",
+  "Automática · hora de la terminal": "Automatic · terminal time",
   Amanecer: "Dawn",
   Día: "Day",
   Atardecer: "Dusk",
@@ -128,7 +128,7 @@ export default {
   "Contenedores en reposo": "Stationary containers",
   "Posiciones externas": "External positions",
   "OpenTerminal, de": "OpenTerminal, by",
-  "Hora de Madrid": "Madrid time",
+  "Hora de la terminal": "Terminal time",
 
   // What the camera follows and the card of a container
   "{n} en cola": "{n} queuing",
@@ -165,7 +165,6 @@ export default {
     "Bay {bay} · Row {row} · Tier {tier} · {mass} t",
   "No hay posición de {name}.": "No position for {name}.",
   "Barcos reales · patio simulado": "Real vessels · simulated yard",
-  "Automática · {place}": "Automatic · {place}",
   "Hora de {zone}": "{zone} time",
   "El patio, las grúas y los camiones son simulados.":
     "The yard, the cranes and the trucks are simulated.",

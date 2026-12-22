@@ -661,10 +661,6 @@ const updateBoard = board((ship) => {
 if (real) {
   document.body.classList.add("real");
   $("#ships").textContent = t("Barcos reales · patio simulado");
-  text(
-    $("#lighting option"),
-    t("Automática · {place}", { place: zone.split("/").at(-1).replaceAll("_", " ") }),
-  );
   $("#clock").title = t("Hora de {zone}", { zone });
   $("#fleetNote").append(` ${t("El patio, las grúas y los camiones son simulados.")}`);
   $("#fleet").hidden = !beside();

@@ -8,13 +8,19 @@ Términos de terminal de contenedores, tal como se usan en OpenTerminal.
 
 *Ship to shore*. Grúa de muelle que carga y descarga el barco. También se llama portainer.
 
+![Grúas STS sobre un portacontenedores atracado](../../../web/img/wiki/sts.jpg)
+
 ### RTG
 
 *Rubber tyred gantry*. Grúa pórtico de patio sobre neumáticos. Trabaja a caballo de un bloque y puede cambiar a otro.
 
+![Una RTG a caballo de su bloque](../../../web/img/wiki/rtg.jpg)
+
 ### RMG
 
 *Rail mounted gantry*. Grúa pórtico sobre raíles, para patio o para tren.
+
+![Una RMG sobre las vías del tren](../../../web/img/wiki/rmg.jpg)
 
 ### ASC
 
@@ -24,9 +30,17 @@ Términos de terminal de contenedores, tal como se usan en OpenTerminal.
 
 Marco que baja la grúa para coger el contenedor por sus cuatro esquinas.
 
+### Twistlock
+
+Pieza giratoria que fija el contenedor por la esquina, en el spreader, en el camión o a bordo.
+
 ### Carro
 
 Parte de la grúa que se mueve a lo largo de la viga y de la que cuelga el spreader. En inglés, *trolley*.
+
+### Pluma
+
+Parte de la viga de una STS que queda sobre el agua. Se levanta para que el barco entre y salga.
 
 ### Camión de terminal
 
@@ -35,6 +49,8 @@ Cabeza tractora que lleva contenedores entre el muelle y el patio sin salir de l
 ### Camión de calle
 
 Camión externo que entra por la puerta a dejar o a recoger un contenedor.
+
+![Un camión de calle en los carriles de entrada](../../../web/img/wiki/camion.jpg)
 
 ### Dúo tráiler
 
@@ -45,6 +61,8 @@ Cabeza tractora con dos semirremolques unidos por un dolly. Lleva dos contenedor
 ### Bloque
 
 Grupo de contenedores apilados que atiende una grúa de patio. Su nombre tiene que coincidir con el del TOS.
+
+![Un bloque con sus filas y alturas](../../../web/img/wiki/bloque.jpg)
 
 ### Bahía
 
@@ -66,6 +84,10 @@ Zona del patio sin grúa de bloque.
 
 Movimiento de un contenedor que estorba para llegar a otro que está debajo.
 
+### Estancia
+
+Días que un contenedor pasa en el patio. En inglés, *dwell time*.
+
 ### Reefer
 
 Contenedor frigorífico. Necesita enchufe en el patio y a bordo.
@@ -74,11 +96,19 @@ Contenedor frigorífico. Necesita enchufe en el patio y a bordo.
 
 Control por el que entran y salen los camiones de calle. En inglés, *gate*.
 
+![La puerta con sus carriles de entrada y salida](../../../web/img/wiki/puerta.jpg)
+
 ## Muelle y barcos
 
 ### Bolardo
 
 Pieza del muelle donde se amarran los cabos. Van numerados y dicen qué tramo ocupa un barco, por ejemplo B02 – B16.
+
+![Bolardos en el borde del muelle](../../../web/img/wiki/bolardo.jpg)
+
+### Dársena
+
+Zona de agua entre muelles donde los barcos atracan y maniobran.
 
 ### Eslora
 
@@ -88,9 +118,17 @@ Largo del barco, en metros. En inglés, *length overall* o LOA.
 
 Ancho del barco, en metros.
 
+### Calado
+
+Profundidad de la parte sumergida del barco, en metros.
+
 ### Escala
 
 Visita de un barco a la terminal, desde que llega hasta que zarpa.
+
+### Ventana de atraque
+
+Horas reservadas en el muelle para la escala de un barco.
 
 ### Viaje
 
@@ -142,6 +180,10 @@ Número de nueve cifras de la radio del barco. Cambia si cambia de bandera.
 
 *Twenty-foot equivalent unit*. Medida de capacidad: un contenedor de 20 pies es 1 TEU y uno de 40 son 2.
 
+### High cube
+
+Contenedor de 9 pies y 6 pulgadas de alto, un pie más que el normal.
+
 ### Matrícula
 
 Cuatro letras y siete cifras, como MSCU1234566. La última cifra es de control.
@@ -154,11 +196,19 @@ Cuatro letras y siete cifras, como MSCU1234566. La última cifra es de control.
 
 Cada vez que una grúa coge y deja un contenedor. El ritmo de una STS se mide en movimientos por hora.
 
+### Transbordo
+
+Contenedor que llega en un barco y se va en otro sin salir de la terminal.
+
 ## Sistemas y mensajes
 
 ### TOS
 
 *Terminal operating system*. Programa con el que la terminal planifica y da las órdenes. Navis N4, OPUS Terminal y CATOS son tres de ellos.
+
+### Orden de trabajo
+
+Encargo de mover un contenedor de un sitio a otro con una máquina. En Navis N4 se llama *work instruction*, y en otros sistemas *job order*.
 
 ### EDIFACT
 

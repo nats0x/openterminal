@@ -15,7 +15,7 @@
     <meta property="og:site_name" content="OpenTerminal" />
     <meta property="og:url" content="https://openterminal.eu/en/" />
     <meta property="og:title" content="OpenTerminal, your container terminal in 3D" />
-    <meta property="og:description" content="Ships, cranes, trucks and rail, move by move. Draw your terminal and watch it work." />
+    <meta property="og:description" content="Ships, cranes, trucks and rail in your browser. Draw your terminal and connect it to your TOS." />
     <meta property="og:image" content="https://openterminal.eu/compartir.jpg" />
     <meta property="og:image:width" content="1280" />
     <meta property="og:image:height" content="640" />
@@ -54,14 +54,14 @@
     <!--cabecera-->
     <main>
       <div class="portada">
-        <div>
-          <h1>Your container <b>terminal</b> in 3D</h1>
-          <a class="boton" href="https://demo.openterminal.eu/?lang=en">Open the demo</a>
-        </div>
-        <video class="media" poster="/video/portada.jpg" aria-label="A quay crane lowers a container onto a truck, which takes it to the yard, where another crane stacks it" muted loop playsinline preload="none">
+        <video poster="/video/portada.jpg" aria-label="The port at nightfall, with the cranes lit and the ships alongside" muted loop playsinline preload="none">
           <source src="/video/portada.webm" type='video/webm; codecs="av01.0.08M.08"' />
           <source src="/video/portada.mp4" type="video/mp4" />
         </video>
+        <div>
+          <h1>Your container terminal in 3D</h1>
+          <a class="boton claro" href="https://demo.openterminal.eu/?lang=en">View demo</a>
+        </div>
       </div>
       <section>
         <div class="titulo">
@@ -71,36 +71,36 @@
         <!--futuros-->
         <p class="nota">Simplified calculation: 800 containers, 30 trucks, 4 STS and 8 RTG.</p>
       </section>
-      <section id="que-hace">
-        <h2 class="titulo">What it does</h2>
+      <section>
+        <h2 class="titulo">Around the terminal</h2>
         <div class="muestras">
           <figure class="ancha">
             <img class="media captura" src="/img/berthing-en.jpg" alt="The berth plan: each ship on its stretch of quay, with its times and its cranes" width="1440" height="810" loading="lazy" />
-            <figcaption><b>Berth plan</b></figcaption>
+            <figcaption><b>Which ship goes to each stretch of quay</b></figcaption>
           </figure>
           <figure>
             <video class="media" src="/video/llegada.mp4" poster="/video/llegada.jpg" aria-label="A ship enters the port with two tugs" muted loop playsinline preload="none"></video>
-            <figcaption><b>Ship arrival</b></figcaption>
+            <figcaption><b>A ship arriving with tugs</b></figcaption>
           </figure>
           <figure>
             <video class="media" src="/video/puerta.mp4" poster="/video/puerta.jpg" aria-label="Trucks entering and leaving through the terminal gate" muted loop playsinline preload="none"></video>
-            <figcaption><b>Gate</b></figcaption>
+            <figcaption><b>Trucks in and out</b></figcaption>
           </figure>
           <figure class="ancha">
             <img class="media captura" src="/img/muelle-en.jpg" alt="The camera follows a container on its way to the quay and the card shows its order" width="1440" height="810" loading="lazy" />
-            <figcaption><b>Click a crane, a ship or a truck to follow it</b></figcaption>
+            <figcaption><b>Click a container and follow it</b></figcaption>
           </figure>
           <figure>
             <video class="media" src="/video/tren.mp4" poster="/video/tren.jpg" aria-label="The rail crane loading a container onto a wagon" muted loop playsinline preload="none"></video>
-            <figcaption><b>Rail</b></figcaption>
+            <figcaption><b>Loading the train</b></figcaption>
           </figure>
           <figure>
-            <video class="media" src="/video/noche.mp4" poster="/video/noche.jpg" aria-label="The terminal at night, with the ships alongside" muted loop playsinline preload="none"></video>
-            <figcaption><b>Night shift</b></figcaption>
+            <video class="media" src="/video/viaje.mp4" poster="/video/viaje.jpg" aria-label="A quay crane lowers a container onto a truck, which takes it to the yard, where another crane stacks it" muted loop playsinline preload="none"></video>
+            <figcaption><b>From ship to yard</b></figcaption>
           </figure>
           <figure class="ancha">
             <img class="media captura" src="/img/historico-en.jpg" alt="The history of moves with its search box and the table of results" width="1440" height="810" loading="lazy" />
-            <figcaption><b>24-hour history</b></figcaption>
+            <figcaption><b>Moves of the last 24 hours</b></figcaption>
           </figure>
           <figure class="ancha">
             <img class="media captura" src="/img/editor-en.jpg" alt="The editor: streets, blocks, buildings and tracks on a plan to scale, with the square metres of each" width="1440" height="810" loading="lazy" />
@@ -108,7 +108,40 @@
           </figure>
         </div>
       </section>
-      <section id="tos">
+      <section>
+        <h2 class="titulo">With your terminal’s own data</h2>
+        <div class="muestras">
+          <figure>
+            <div class="dato">
+              <img src="/img/plano.jpg" alt="The terminal from above, with the size of each block" width="1280" height="800" loading="lazy" />
+              <svg viewBox="0 0 1280 800" aria-hidden="true"><path class="linea" d="M365 200h548v111H365zM365 311h548v111H365zM365 482h548v111H365zM365 593h548v111H365z"/><path class="cota" d="M365 164h548M365 150v28M913 150v28M951 200v222M937 200h28M937 422h28"/></svg><span class="etiqueta" style="left: 50%; top: 20.5%">165 m</span><span class="etiqueta" style="left: 74.4%; top: 38.8%">67 m</span><span class="nombre" style="left: 50%; top: 32%">A01</span><span class="nombre" style="left: 50%; top: 45.8%">A04</span><span class="nombre" style="left: 50%; top: 67.2%">B01</span><span class="nombre" style="left: 50%; top: 81%">B04</span>
+            </div>
+            <figcaption><b>Your layout</b><span>Draw quay, streets, blocks, gate and tracks to scale, and see it in 3D.</span></figcaption>
+          </figure>
+          <figure>
+            <div class="dato">
+              <img src="/img/orden.jpg" alt="A container in the yard with the details of its work order" width="1280" height="800" loading="lazy" />
+              <svg viewBox="0 0 1280 800" aria-hidden="true"><path class="punta" d="M640 240V432"/><circle class="punto" cx="640" cy="440" r="13"/></svg><dl class="orden" style="left: 50%; top: 6%"><div><dt>Order</dt><dd>WI-884213</dd></div><div><dt>Container</dt><dd>EGHU 330217 4</dd></div><div><dt>From</dt><dd>A05-08-03-2</dd></div><div><dt>To</dt><dd>STS-02</dd></div></dl>
+            </div>
+            <figcaption><b>Your TOS</b><span>Every work order, at its place in the layout.</span></figcaption>
+          </figure>
+          <figure>
+            <div class="dato">
+              <img src="/img/barcos.jpg" alt="A container ship enters the port with two tugs and its route marked to the quay" width="1280" height="800" loading="lazy" />
+              <svg viewBox="0 0 1280 800" aria-hidden="true"><path class="estela" d="M-20 188 90 234 284 313"/><path class="ruta" d="M786 556C880 588 940 560 948 500L940 452"/><circle class="punto" cx="940" cy="440" r="12"/></svg><span class="etiqueta" style="left: 42%; top: 29%">6.2 knots</span><span class="etiqueta" style="left: 73.5%; top: 49%">Berths at 14:20</span>
+            </div>
+            <figcaption><b>Your ships</b><span>Their real position by AIS and the time they arrive.</span></figcaption>
+          </figure>
+          <figure>
+            <div class="dato">
+              <img src="/img/red.jpg" alt="The operations building at night, with the terminal behind it" width="1280" height="800" loading="lazy" />
+              <svg viewBox="0 0 1280 800" aria-hidden="true"><path class="valla" d="M286 330 470 285 838 306 848 432 668 500 300 470Z"/><path class="ruta" d="M560 292V140H238V268M560 140H1010V250"/><circle class="punto" cx="238" cy="270" r="11"/><circle class="punto" cx="1010" cy="252" r="11"/><circle class="punto" cx="560" cy="296" r="13"/></svg><span class="etiqueta" style="left: 43.7%; top: 17.5%">Server</span><span class="nombre" style="left: 18.6%; top: 29%">Yard</span><span class="nombre" style="left: 78.9%; top: 27%">Gate</span>
+            </div>
+            <figcaption><b>Your network</b><span>It is installed on a server at the terminal. The data does not leave it.</span></figcaption>
+          </figure>
+        </div>
+      </section>
+      <section>
         <div class="titulo">
           <h2>Connects to your TOS</h2>
           <p>Reads COPRAR, COARRI, CODECO, BAPLIE, CSV and JSON. It does not write to it.</p>
@@ -128,37 +161,11 @@
           <div><dt>What do I need to try it?</dt><dd>A browser. The data in the demo is invented.</dd></div>
         </dl>
       </section>
-      <section id="contacto">
-        <div class="vias">
-          <div>
-            <h2>Set it up at your terminal</h2>
-            <p>Write to me and say which terminal it is and which TOS it uses.</p>
-            <div>
-              <a class="boton" href="mailto:hello@openterminal.eu?subject=OpenTerminal%20at%20my%20terminal">hello@openterminal.eu</a>
-            </div>
-          </div>
-          <div>
-            <h2>Would you like to contribute?</h2>
-            <p>With code, operations knowledge, translations or tests. Do not send files with real data from your terminal.</p>
-            <div>
-              <a class="boton" href="https://github.com/nats0x/openterminal/issues">Open an issue</a>
-              <a class="boton" href="mailto:hello@openterminal.eu?subject=Contributing%20to%20OpenTerminal">hello@openterminal.eu</a>
-            </div>
-          </div>
-          <div>
-            <h2>Who is behind it</h2>
-            <p>Alejandro Natera, IT infrastructure administrator at a container terminal.</p>
-            <div>
-              <a class="boton" href="/en/about/">About me</a>
-            </div>
-          </div>
+      <section>
+        <div class="cierre">
+          <h2>Want it at your terminal?</h2>
+          <a class="boton claro" href="/en/contact/">Contact</a>
         </div>
-        <dl>
-          <div><dt>Your layout</dt><dd>You draw quay, roads, blocks, gate and tracks, and see them in 3D.</dd></div>
-          <div><dt>Your TOS</dt><dd>It leaves its files in a folder and the orders appear on the layout.</dd></div>
-          <div><dt>Your ships</dt><dd>Real position by AIS and expected time.</dd></div>
-          <div><dt>Your network</dt><dd>It is installed at the terminal. The data does not leave it.</dd></div>
-        </dl>
       </section>
     </main>
     <!--pie-->

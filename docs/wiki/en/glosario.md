@@ -8,13 +8,19 @@ Container terminal terms, as used in OpenTerminal.
 
 Ship to shore crane. The quay crane that loads and discharges the ship.
 
+![STS cranes on a container ship alongside](../../../web/img/wiki/sts.jpg)
+
 ### RTG
 
 Rubber tyred gantry. A yard crane on tyres. It straddles a block and can move to another one.
 
+![An RTG astride its block](../../../web/img/wiki/rtg.jpg)
+
 ### RMG
 
 Rail mounted gantry. A gantry crane on rails, for the yard or for trains.
+
+![An RMG over the railway tracks](../../../web/img/wiki/rmg.jpg)
 
 ### ASC
 
@@ -24,9 +30,17 @@ Automatic stacking crane. A yard RMG that works without an operator on board.
 
 The frame that the crane lowers to pick up a container by its four corners.
 
+### Twistlock
+
+Rotating piece that holds the container by its corner, on the spreader, on the truck or on board.
+
 ### Trolley
 
 The part of the crane that runs along the beam and carries the spreader.
+
+### Boom
+
+Part of the beam of an STS that is over the water. It is raised for the ship to come in and leave.
 
 ### Terminal truck
 
@@ -35,6 +49,8 @@ A tractor unit that carries containers between quay and yard without leaving the
 ### Road truck
 
 An outside truck that comes through the gate to deliver or collect a container.
+
+![A road truck in the entry lanes](../../../web/img/wiki/camion.jpg)
 
 ### Duo trailer
 
@@ -45,6 +61,8 @@ A tractor unit with two semi-trailers joined by a dolly. It carries two 40-foot 
 ### Block
 
 A group of stacked containers served by a yard crane. Its name must match the one in the TOS.
+
+![A block with its rows and tiers](../../../web/img/wiki/bloque.jpg)
 
 ### Bay
 
@@ -66,6 +84,10 @@ In OpenTerminal, an area of the yard without a block crane.
 
 Moving a container that is in the way to reach another one below it.
 
+### Dwell time
+
+Days that a container spends in the yard.
+
 ### Reefer
 
 A refrigerated container. It needs a power point in the yard and on board.
@@ -74,11 +96,19 @@ A refrigerated container. It needs a power point in the yard and on board.
 
 The control point where road trucks enter and leave.
 
+![The gate with its entry and exit lanes](../../../web/img/wiki/puerta.jpg)
+
 ## Quay and ships
 
 ### Bollard
 
 The post on the quay where mooring lines are made fast. Bollards are numbered and say which stretch a ship takes up, for example B02 – B16.
+
+![Bollards on the edge of the quay](../../../web/img/wiki/bolardo.jpg)
+
+### Basin
+
+Stretch of water between quays where ships berth and manoeuvre.
 
 ### Length overall
 
@@ -88,9 +118,17 @@ Length of the ship in metres. Also LOA.
 
 Width of the ship in metres.
 
+### Draught
+
+Depth of the part of the ship under water, in metres.
+
 ### Call
 
 A visit of a ship to the terminal, from arrival to departure.
+
+### Berth window
+
+Hours reserved at the quay for the call of a ship.
 
 ### Voyage
 
@@ -142,6 +180,10 @@ Automatic identification system. The radio signal with which a ship broadcasts i
 
 Twenty-foot equivalent unit. A measure of capacity: a 20-foot container is 1 TEU and a 40-foot one is 2.
 
+### High cube
+
+Container 9 feet 6 inches high, one foot more than the standard one.
+
 ### Container number
 
 Four letters and seven digits, such as MSCU1234566. The last digit is a check digit.
@@ -154,11 +196,19 @@ Verified gross mass of the container. The SOLAS convention requires it before lo
 
 Each time a crane picks up and sets down a container. The rate of an STS is measured in moves per hour.
 
+### Transhipment
+
+Container that arrives on one ship and leaves on another without going out of the terminal.
+
 ## Systems and messages
 
 ### TOS
 
 Terminal operating system. The program that the terminal uses to plan and give orders. Navis N4, OPUS Terminal and CATOS are three of them.
+
+### Work order
+
+Request to move a container from one place to another with a machine. Navis N4 calls it a *work instruction*, and other systems a *job order*.
 
 ### EDIFACT
 

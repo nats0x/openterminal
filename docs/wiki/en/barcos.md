@@ -4,6 +4,8 @@ The installed application can show where each ship you expect is and when it wou
 
 Times worked out from the position are estimates. They are not for navigation or for giving orders to a ship.
 
+![A container ship enters the port with two tugs](../../../web/img/barcos.jpg)
+
 ## What you need
 
 1. A [list of calls](ficheros.md#list-of-calls), preferably with the IMO number of each ship.

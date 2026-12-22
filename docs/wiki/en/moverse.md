@@ -18,6 +18,8 @@ Click an STS, an RTG, a ship, a truck, the train or the gate. The camera goes th
 
 ![The camera follows a container on its way to the quay and the card shows its order](../../../web/img/muelle-en.jpg)
 
+![The terminal gate with a truck arriving](../../../web/img/wiki/puerta.jpg)
+
 ## Find a container
 
 Type the number, or part of it, in the search box at the top right. Pick one from the list and the camera goes to it, whether it is in the yard, on a ship or on a truck.
@@ -32,4 +34,8 @@ The selector at the bottom right speeds the simulation up to 4×, 12× or 60×. 
 
 ## Camera, light and labels
 
-In **Settings** you can see the terminal from above or from the water, choose dawn, day, dusk or night, and show the equipment labels. You can also hide the containers at rest.
+In **Settings** you can see the terminal from above or from the water, choose the light and show the equipment labels. You can also hide the containers at rest.
+
+On **Automatic**, the light follows the time at the terminal: if it is night there, you see it at night. You can also set dawn, day, dusk or night.
+
+![The terminal at night, with the lights of the building and the gate on](../../../web/img/red.jpg)

@@ -18,33 +18,23 @@ export async function escena(plan) {
   globalThis.openterminalPlan = plan;
   const hourField = stubs();
   const { cam, ctrl, r, scene, skyLight, software, sun, V } = await import("../scene/stage.js");
-  const [
-    { G, port, scale },
-    { shadeArea, updateLighting },
-    { updateLane },
-    { railway },
-    { updateIdle },
-    { highlight, outline, preview, stations },
-    { updateShips, vessels },
-    { lanes, updateBooms },
-    { animateHarbour },
-    { updateTugs },
-    { animateEntrance, trucks },
-    { updateWake, water },
-  ] = await Promise.all([
-    import("../scene/plan.js"),
-    import("../scene/daylight.js"),
-    import("../scene/operations.js"),
-    import("../scene/rail.js"),
-    import("../scene/rtg.js"),
-    import("../scene/selection.js"),
-    import("../scene/ships.js"),
-    import("../scene/sts.js"),
-    import("../scene/surroundings.js"),
-    import("../scene/tugs.js"),
-    import("../scene/vehicles.js"),
-    import("../scene/water.js"),
-  ]);
+  // One after another and in the viewer's order: the contents of the yard and the lights depend
+  // on it, and a clip recorded by several processes would flicker.
+  await import("../scene/blocks.js");
+  await import("../scene/containers.js");
+  const { shadeArea, updateLighting } = await import("../scene/daylight.js");
+  await import("../scene/ground.js");
+  const { updateLane } = await import("../scene/operations.js");
+  const { G, port, scale } = await import("../scene/plan.js");
+  const { railway } = await import("../scene/rail.js");
+  const { updateIdle } = await import("../scene/rtg.js");
+  const { highlight, outline, preview, stations } = await import("../scene/selection.js");
+  const { updateShips, vessels } = await import("../scene/ships.js");
+  const { lanes, updateBooms } = await import("../scene/sts.js");
+  const { animateHarbour } = await import("../scene/surroundings.js");
+  const { updateTugs } = await import("../scene/tugs.js");
+  const { animateEntrance, trucks } = await import("../scene/vehicles.js");
+  const { updateWake, water } = await import("../scene/water.js");
   for (const o of [highlight, outline, preview]) o.visible = false;
   ctrl.enabled = false;
   // It only records clips, so quality goes before speed, also without a graphics card.

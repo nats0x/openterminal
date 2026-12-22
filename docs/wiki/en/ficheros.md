@@ -43,6 +43,10 @@ id;container;origin;destination
 WI-884213;MSCU1234566;Barcelona Express;A03-008-03-04
 ```
 
+Origins and destinations are written as in your TOS. How to read a position is in [How a terminal works](terminal.md#how-to-say-where-a-container-is).
+
+![A block seen from its end: bays along it, rows across it and tiers](../../../web/img/wiki/bloque.jpg)
+
 ## List of calls
 
 | Field | Columns it recognises, among others |

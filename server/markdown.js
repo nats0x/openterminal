@@ -1,5 +1,5 @@
 // The part of Markdown that the wiki uses: headings, paragraphs, lists, tables, images, links,
-// code and bold. Everything else goes out as plain text, with its HTML escaped.
+// code, bold and italics. Everything else goes out as plain text, with its HTML escaped.
 export const esc = (text) =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 export const slug = (text) =>
@@ -9,11 +9,11 @@ export const slug = (text) =>
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
-const marks = /`([^`]+)`|(!?)\[([^\]]*)\]\(([^)\s]+)\)|\*\*(.+?)\*\*/g;
+const marks = /`([^`]+)`|(!?)\[([^\]]*)\]\(([^)\s]+)\)|\*\*(.+?)\*\*|\*([^*\s][^*]*)\*/g;
 // What is read, without its marks. It feeds the search.
 export const plain = (text) =>
-  text.replace(marks, (_, code, image, label, _url, bold) =>
-    image ? "" : (code ?? plain(label ?? bold)),
+  text.replace(marks, (_, code, image, label, _url, bold, italic) =>
+    image ? "" : (code ?? plain(label ?? bold ?? italic)),
   );
 
 // `link` and `image` turn an address of the file into one of the site.
@@ -22,11 +22,12 @@ export function markdown(source, { link = (url) => url, image = link } = {}) {
     let html = "",
       from = 0;
     for (const m of text.matchAll(marks)) {
-      const [all, code, picture, label, url, bold] = m;
+      const [all, code, picture, label, url, bold, italic] = m;
       html += esc(text.slice(from, m.index));
       from = m.index + all.length;
       if (code) html += `<code>${esc(code)}</code>`;
       else if (bold) html += `<strong>${inline(bold)}</strong>`;
+      else if (italic) html += `<em>${inline(italic)}</em>`;
       else if (picture)
         html += `<img src="${esc(image(url))}" alt="${esc(label)}" loading="lazy" />`;
       else html += `<a href="${esc(link(safe(url)))}">${inline(label)}</a>`;

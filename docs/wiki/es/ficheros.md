@@ -43,6 +43,10 @@ id;container;origin;destination
 WI-884213;MSCU1234566;Barcelona Express;A03-008-03-04
 ```
 
+Los nombres de origen y destino se escriben como en tu TOS. Cómo se lee una posición está en [Cómo funciona una terminal](terminal.md#como-se-dice-donde-esta-un-contenedor).
+
+![Un bloque visto desde su extremo: bahías a lo largo, filas a lo ancho y alturas](../../../web/img/wiki/bloque.jpg)
+
 ## Listado de escalas
 
 | Campo | Columnas que reconoce, entre otras |

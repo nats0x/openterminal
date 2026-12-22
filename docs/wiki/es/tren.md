@@ -4,13 +4,15 @@ Pulsa el tren o su grúa pórtico para abrir la terminal ferroviaria. Hace falta
 
 ![La grúa del tren carga un contenedor en un vagón](../../../web/video/tren.jpg)
 
+![La grúa pórtico del tren, con los vagones debajo y los contenedores al lado](../../../web/img/wiki/rmg.jpg)
+
 ## Automática
 
 La grúa carga y descarga los trenes sola. El panel dice en qué vía trabaja y cuántos vagones lleva.
 
 ## Manual
 
-La grúa la llevas tú:
+Con el teclado:
 
 | Tecla | Movimiento |
 | --- | --- |

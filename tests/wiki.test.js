@@ -7,7 +7,7 @@ import { wiki } from "../server/wiki.js";
 test("convierte títulos, listas, tablas, código y enlaces, y escapa el HTML", () => {
   const { html, headings } = markdown(`# Uno & dos
 
-Texto con **negrita**, \`a < b\` y [enlace](otra.md#x)
+Texto con **negrita**, *cursiva*, \`a < b\` y [enlace](otra.md#x)
 en dos líneas. <script>alert("1")</script>
 
 ## Grúas de patio
@@ -28,7 +28,7 @@ x < y
 ## Grúas de patio
 `);
   assert.match(html, /<h1>Uno &amp; dos<\/h1>/);
-  assert.match(html, /<strong>negrita<\/strong>, <code>a &lt; b<\/code>/);
+  assert.match(html, /<strong>negrita<\/strong>, <em>cursiva<\/em>, <code>a &lt; b<\/code>/);
   assert.match(html, /<a href="otra\.md#x">enlace<\/a> en dos líneas\./);
   assert.match(html, /<ul><li>una y sigue<\/li><li>dos<\/li><\/ul>/);
   assert.match(html, /<ol><li>primero<\/li><\/ol>/);
@@ -48,8 +48,8 @@ test("los enlaces de la wiki llevan a páginas y apartados que existen", () => {
         .filter(([file]) => file.endsWith(".html"))
         .map(([file, html]) => [`/${file.replace("index.html", "")}`, html]),
     ),
-    own = ["/", "/en/", "/sobre-mi/", "/en/about/"];
-  assert.equal(pages.size, 28);
+    own = ["/", "/en/", "/sobre-mi/", "/en/about/", "/contacto/", "/en/contact/"];
+  assert.equal(pages.size, 32);
   for (const [url, html] of pages)
     for (const [, href] of html.matchAll(/<a [^>]*href="([/#][^"]*)"/g)) {
       const [path, id] = href.split("#"),

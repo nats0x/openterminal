@@ -18,6 +18,8 @@ Pulsa una STS, una RTG, un barco, un camión, el tren o la puerta. La cámara va
 
 ![La cámara sigue a un contenedor camino del muelle y la ficha enseña su orden](../../../web/img/muelle.jpg)
 
+![La puerta de la terminal con un camión que llega](../../../web/img/wiki/puerta.jpg)
+
 ## Buscar un contenedor
 
 Escribe la matrícula, o parte de ella, en **Buscar contenedor**, arriba a la derecha. Elige uno de la lista y la cámara va a él, esté en el patio, en un barco o en un camión.
@@ -32,4 +34,8 @@ El selector de abajo a la derecha acelera la simulación a 4×, 12× o 60×. A 1
 
 ## Cámara, luz y etiquetas
 
-En **Ajustes** puedes ver la terminal desde arriba o desde el agua, elegir amanecer, día, atardecer o noche, y poner los identificadores de los equipos. También puedes ocultar los contenedores en reposo.
+En **Ajustes** puedes ver la terminal desde arriba o desde el agua, elegir la luz y poner los identificadores de los equipos. También puedes ocultar los contenedores en reposo.
+
+En **Automática**, la luz sigue la hora de la terminal: si allí es de noche, se ve de noche. También puedes fijar amanecer, día, atardecer o noche.
+
+![La terminal de noche, con las luces del edificio y de la puerta encendidas](../../../web/img/red.jpg)

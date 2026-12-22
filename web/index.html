@@ -15,7 +15,7 @@
     <meta property="og:site_name" content="OpenTerminal" />
     <meta property="og:url" content="https://openterminal.eu/" />
     <meta property="og:title" content="OpenTerminal, tu terminal de contenedores en 3D" />
-    <meta property="og:description" content="Barcos, grúas, camiones y tren, movimiento a movimiento. Dibuja tu terminal y mírala trabajar." />
+    <meta property="og:description" content="Barcos, grúas, camiones y tren, en el navegador. Dibuja tu terminal y conéctala con tu TOS." />
     <meta property="og:image" content="https://openterminal.eu/compartir.jpg" />
     <meta property="og:image:width" content="1280" />
     <meta property="og:image:height" content="640" />
@@ -54,14 +54,14 @@
     <!--cabecera-->
     <main>
       <div class="portada">
-        <div>
-          <h1>Tu <b>terminal</b> de contenedores en 3D</h1>
-          <a class="boton" href="https://demo.openterminal.eu/">Abrir la demo</a>
-        </div>
-        <video class="media" poster="/video/portada.jpg" aria-label="Una grúa de muelle baja un contenedor a un camión, que lo lleva al patio, donde otra grúa lo apila" muted loop playsinline preload="none">
+        <video poster="/video/portada.jpg" aria-label="El puerto al anochecer, con las grúas iluminadas y los barcos en el muelle" muted loop playsinline preload="none">
           <source src="/video/portada.webm" type='video/webm; codecs="av01.0.08M.08"' />
           <source src="/video/portada.mp4" type="video/mp4" />
         </video>
+        <div>
+          <h1>Tu terminal de contenedores en 3D</h1>
+          <a class="boton claro" href="https://demo.openterminal.eu/">Ver demo</a>
+        </div>
       </div>
       <section>
         <div class="titulo">
@@ -71,36 +71,36 @@
         <!--futuros-->
         <p class="nota">Cálculo simplificado: 800 contenedores, 30 camiones, 4 STS y 8 RTG.</p>
       </section>
-      <section id="que-hace">
-        <h2 class="titulo">Qué hace</h2>
+      <section>
+        <h2 class="titulo">Recorre la terminal</h2>
         <div class="muestras">
           <figure class="ancha">
             <img class="media captura" src="/img/berthing.jpg" alt="El plan de atraques: cada barco en su tramo de muelle, con sus horas y sus grúas" width="1440" height="810" loading="lazy" />
-            <figcaption><b>Plan de atraques</b></figcaption>
+            <figcaption><b>Qué barco va a cada tramo del muelle</b></figcaption>
           </figure>
           <figure>
             <video class="media" src="/video/llegada.mp4" poster="/video/llegada.jpg" aria-label="Un barco entra en el puerto con dos remolcadores" muted loop playsinline preload="none"></video>
-            <figcaption><b>Llegada de un barco</b></figcaption>
+            <figcaption><b>Llegada de un barco con remolcadores</b></figcaption>
           </figure>
           <figure>
             <video class="media" src="/video/puerta.mp4" poster="/video/puerta.jpg" aria-label="Camiones entrando y saliendo por la puerta de la terminal" muted loop playsinline preload="none"></video>
-            <figcaption><b>Puerta</b></figcaption>
+            <figcaption><b>Entrada y salida de camiones</b></figcaption>
           </figure>
           <figure class="ancha">
             <img class="media captura" src="/img/muelle.jpg" alt="La cámara sigue a un contenedor camino del muelle y la ficha enseña su orden" width="1440" height="810" loading="lazy" />
-            <figcaption><b>Pulsa una grúa, un barco o un camión y síguelo</b></figcaption>
+            <figcaption><b>Pulsa un contenedor y síguelo</b></figcaption>
           </figure>
           <figure>
             <video class="media" src="/video/tren.mp4" poster="/video/tren.jpg" aria-label="La grúa del tren cargando un contenedor en un vagón" muted loop playsinline preload="none"></video>
-            <figcaption><b>Tren</b></figcaption>
+            <figcaption><b>Carga del tren</b></figcaption>
           </figure>
           <figure>
-            <video class="media" src="/video/noche.mp4" poster="/video/noche.jpg" aria-label="La terminal de noche, con los barcos atracados" muted loop playsinline preload="none"></video>
-            <figcaption><b>Turno de noche</b></figcaption>
+            <video class="media" src="/video/viaje.mp4" poster="/video/viaje.jpg" aria-label="Una grúa de muelle baja un contenedor a un camión, que lo lleva al patio, donde otra grúa lo apila" muted loop playsinline preload="none"></video>
+            <figcaption><b>Del barco al patio</b></figcaption>
           </figure>
           <figure class="ancha">
             <img class="media captura" src="/img/historico.jpg" alt="El histórico de movimientos con su buscador y la tabla de resultados" width="1440" height="810" loading="lazy" />
-            <figcaption><b>Histórico de 24 horas</b></figcaption>
+            <figcaption><b>Movimientos de las últimas 24 horas</b></figcaption>
           </figure>
           <figure class="ancha">
             <img class="media captura" src="/img/editor.jpg" alt="El editor: calles, bloques, edificios y vías sobre un plano a escala, con los metros cuadrados de cada cosa" width="1440" height="810" loading="lazy" />
@@ -108,7 +108,40 @@
           </figure>
         </div>
       </section>
-      <section id="tos">
+      <section>
+        <h2 class="titulo">Con los datos de tu terminal</h2>
+        <div class="muestras">
+          <figure>
+            <div class="dato">
+              <img src="/img/plano.jpg" alt="La terminal desde arriba, con las medidas de cada bloque" width="1280" height="800" loading="lazy" />
+              <svg viewBox="0 0 1280 800" aria-hidden="true"><path class="linea" d="M365 200h548v111H365zM365 311h548v111H365zM365 482h548v111H365zM365 593h548v111H365z"/><path class="cota" d="M365 164h548M365 150v28M913 150v28M951 200v222M937 200h28M937 422h28"/></svg><span class="etiqueta" style="left: 50%; top: 20.5%">165 m</span><span class="etiqueta" style="left: 74.4%; top: 38.8%">67 m</span><span class="nombre" style="left: 50%; top: 32%">A01</span><span class="nombre" style="left: 50%; top: 45.8%">A04</span><span class="nombre" style="left: 50%; top: 67.2%">B01</span><span class="nombre" style="left: 50%; top: 81%">B04</span>
+            </div>
+            <figcaption><b>Tu plano</b><span>Dibujas muelle, calles, bloques, puerta y vías con sus metros, y sale en 3D.</span></figcaption>
+          </figure>
+          <figure>
+            <div class="dato">
+              <img src="/img/orden.jpg" alt="Un contenedor del patio con los datos de su orden de trabajo" width="1280" height="800" loading="lazy" />
+              <svg viewBox="0 0 1280 800" aria-hidden="true"><path class="punta" d="M640 240V432"/><circle class="punto" cx="640" cy="440" r="13"/></svg><dl class="orden" style="left: 50%; top: 6%"><div><dt>Orden</dt><dd>WI-884213</dd></div><div><dt>Contenedor</dt><dd>EGHU 330217 4</dd></div><div><dt>De</dt><dd>A05-08-03-2</dd></div><div><dt>A</dt><dd>STS-02</dd></div></dl>
+            </div>
+            <figcaption><b>Tu TOS</b><span>Cada orden de trabajo, en el sitio del plano que le toca.</span></figcaption>
+          </figure>
+          <figure>
+            <div class="dato">
+              <img src="/img/barcos.jpg" alt="Un portacontenedores entra en el puerto con dos remolcadores y su ruta marcada hasta el muelle" width="1280" height="800" loading="lazy" />
+              <svg viewBox="0 0 1280 800" aria-hidden="true"><path class="estela" d="M-20 188 90 234 284 313"/><path class="ruta" d="M786 556C880 588 940 560 948 500L940 452"/><circle class="punto" cx="940" cy="440" r="12"/></svg><span class="etiqueta" style="left: 42%; top: 29%">6,2 nudos</span><span class="etiqueta" style="left: 73.5%; top: 49%">Atraca a las 14:20</span>
+            </div>
+            <figcaption><b>Tus barcos</b><span>Su posición real por AIS y la hora a la que llegan.</span></figcaption>
+          </figure>
+          <figure>
+            <div class="dato">
+              <img src="/img/red.jpg" alt="El edificio de operaciones de noche, con la terminal al fondo" width="1280" height="800" loading="lazy" />
+              <svg viewBox="0 0 1280 800" aria-hidden="true"><path class="valla" d="M286 330 470 285 838 306 848 432 668 500 300 470Z"/><path class="ruta" d="M560 292V140H238V268M560 140H1010V250"/><circle class="punto" cx="238" cy="270" r="11"/><circle class="punto" cx="1010" cy="252" r="11"/><circle class="punto" cx="560" cy="296" r="13"/></svg><span class="etiqueta" style="left: 43.7%; top: 17.5%">Servidor</span><span class="nombre" style="left: 18.6%; top: 29%">Patio</span><span class="nombre" style="left: 78.9%; top: 27%">Puerta</span>
+            </div>
+            <figcaption><b>Tu red</b><span>Se instala en un servidor de la terminal. Los datos no salen de ella.</span></figcaption>
+          </figure>
+        </div>
+      </section>
+      <section>
         <div class="titulo">
           <h2>Se conecta con tu TOS</h2>
           <p>Lee COPRAR, COARRI, CODECO, BAPLIE, CSV y JSON. No escribe en él.</p>
@@ -128,37 +161,11 @@
           <div><dt>¿Qué necesito para probarla?</dt><dd>Un navegador. Los datos de la demo son inventados.</dd></div>
         </dl>
       </section>
-      <section id="contacto">
-        <div class="vias">
-          <div>
-            <h2>Ponla en marcha en tu terminal</h2>
-            <p>Escríbeme y dime qué terminal es y qué TOS usa.</p>
-            <div>
-              <a class="boton" href="mailto:hello@openterminal.eu?subject=OpenTerminal%20en%20mi%20terminal">hello@openterminal.eu</a>
-            </div>
-          </div>
-          <div>
-            <h2>¿Quieres colaborar?</h2>
-            <p>Con código, conocimiento de operaciones, traducciones o pruebas. No envíes ficheros con datos reales de tu terminal.</p>
-            <div>
-              <a class="boton" href="https://github.com/nats0x/openterminal/issues">Abrir un issue</a>
-              <a class="boton" href="mailto:hello@openterminal.eu?subject=Colaborar%20con%20OpenTerminal">hello@openterminal.eu</a>
-            </div>
-          </div>
-          <div>
-            <h2>Quién está detrás</h2>
-            <p>Alejandro Natera, administrador de infraestructura IT en una terminal de contenedores.</p>
-            <div>
-              <a class="boton" href="/sobre-mi/">Sobre mí</a>
-            </div>
-          </div>
+      <section>
+        <div class="cierre">
+          <h2>¿La quieres en tu terminal?</h2>
+          <a class="boton claro" href="/contacto/">Contacto</a>
         </div>
-        <dl>
-          <div><dt>Tu plano</dt><dd>Dibujas muelle, calles, bloques, puerta y vías, y sale en 3D.</dd></div>
-          <div><dt>Tu TOS</dt><dd>Deja sus ficheros en una carpeta y las órdenes salen en el plano.</dd></div>
-          <div><dt>Tus barcos</dt><dd>Posición real por AIS y hora prevista.</dd></div>
-          <div><dt>Tu red</dt><dd>Se instala en la terminal. Los datos no salen de ella.</dd></div>
-        </dl>
       </section>
     </main>
     <!--pie-->

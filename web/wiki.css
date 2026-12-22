@@ -198,8 +198,7 @@ td code {
 #resultados {
   max-width: 820px;
 }
-#resultados a,
-.grupos a {
+#resultados a {
   display: block;
   padding: 14px 0;
   border-bottom: 1px solid var(--line);
@@ -225,33 +224,61 @@ td code {
   line-height: 1.45;
 }
 .indice {
-  padding: clamp(32px, 5vw, 80px) clamp(4px, 1vw, 16px) 0;
+  padding-top: clamp(24px, 4vw, 64px);
 }
-.indice h1 + p {
-  max-width: none;
-  margin-top: 16px;
+.busca {
+  display: grid;
+  grid-template-columns: auto minmax(0, 720px);
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px 48px;
+  margin-bottom: clamp(36px, 5vw, 80px);
+  padding-inline: clamp(4px, 1vw, 16px);
 }
-.indice search {
-  display: block;
-  max-width: 640px;
-  margin: clamp(20px, 2.4vw, 36px) 0 clamp(36px, 4vw, 64px);
+.busca h1 {
+  font-size: clamp(56px, 8vw, 128px);
 }
 .indice #buscar {
-  min-height: 60px;
-  padding: 0 26px;
-  font-size: 19px;
+  min-height: 68px;
+  padding: 0 30px;
+  font-size: 21px;
 }
 .grupos {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 48px clamp(28px, 4vw, 72px);
+  gap: clamp(56px, 6vw, 96px);
 }
 .grupos section {
   padding: 0;
 }
 .grupos h2 {
-  margin-bottom: 10px;
-  font-size: 28px;
+  margin-bottom: 24px;
+  padding-inline: clamp(4px, 1vw, 16px);
+  font-size: clamp(26px, 2.6vw, 40px);
+}
+.grupos ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 36px var(--side);
+}
+@media (min-width: 1041px) {
+  .grupos ul:has(> :nth-child(5)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.grupos a {
+  display: block;
+  text-decoration: none;
+}
+.grupos img {
+  height: auto;
+  margin-bottom: 14px;
+  aspect-ratio: 16 / 10;
+  border-radius: calc(var(--round) * 0.7);
+  object-fit: cover;
+  object-position: 0 100%;
+}
+.grupos :is(b, span) {
+  padding-inline: clamp(4px, 1vw, 16px);
 }
 @media (min-width: 1041px) {
   #indice {
@@ -290,7 +317,9 @@ td code {
   #indice a {
     padding: 8px 0;
   }
-  .grupos {
+}
+@media (max-width: 760px) {
+  .busca {
     grid-template-columns: minmax(0, 1fr);
   }
 }

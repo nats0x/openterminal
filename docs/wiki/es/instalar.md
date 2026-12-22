@@ -2,6 +2,8 @@
 
 OpenTerminal se instala en un servidor de la terminal y se usa desde el navegador de cada puesto. Para ponerlo en marcha, escribe a [hello@openterminal.eu](mailto:hello@openterminal.eu) y di qué terminal es y qué TOS usa.
 
+![Cómo llegan los datos del TOS al servidor de la terminal y de ahí a cada puesto](../../../web/img/wiki/esquema.svg)
+
 | Qué | Cuánto |
 | --- | --- |
 | Servidor | Debian 13 o Ubuntu 24.04, 2 núcleos, 2 GB de memoria y 20 GB de disco. Puede ser virtual |

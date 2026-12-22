@@ -10,6 +10,10 @@ Cada bloque es una escala. Su ancho es el muelle que ocupa el barco y su alto, e
 
 Sobre cada muelle salen su longitud, su ocupación en los días que se ven y la posición de sus grúas.
 
+![Los bolardos amarillos del borde del muelle, junto a un barco atracado](../../../web/img/wiki/bolardo.jpg)
+
+Los bolardos son las piezas donde se amarran los cabos. Van numerados cada 20 metros y sirven para decir qué tramo ocupa un barco.
+
 ## Abrir una escala
 
 Al pulsar un bloque sale su ficha:

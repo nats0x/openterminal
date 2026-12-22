@@ -4,6 +4,8 @@ La aplicación instalada puede enseñar dónde está cada barco que esperas y a 
 
 Las horas por posición son una estimación. No sirven para navegar ni para dar órdenes a un barco.
 
+![Un portacontenedores entra en el puerto acompañado por dos remolcadores](../../../web/img/barcos.jpg)
+
 ## Qué hace falta
 
 1. Un [listado de escalas](ficheros.md#listado-de-escalas), mejor con el IMO de cada barco.

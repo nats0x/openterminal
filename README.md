@@ -9,9 +9,7 @@
 
 **Simulador 3D de terminales de contenedores en el navegador**
 
-**Beta.** Está en desarrollo: puede fallar y cambiar de una versión a otra.
-
-[Web](https://openterminal.eu) · [Abrir la demo](https://demo.openterminal.eu/) · [Manual](docs/MANUAL.md) · [Conectar un TOS](docs/MANUAL.md#conectar-un-tos)
+[Web](https://openterminal.eu) · [Ver demo](https://demo.openterminal.eu/) · [Manual](docs/MANUAL.md) · [Conectar un TOS](docs/MANUAL.md#conectar-un-tos)
 
 <img src="docs/img/llegada.webp" width="800" alt="Un portacontenedores se acerca al muelle con dos remolcadores y las grúas esperan con la pluma levantada">
 
@@ -34,13 +32,13 @@ Dibuja calles, bloques, edificios, buques y vías sobre el plano, con los metros
 
 <img src="docs/img/editor.jpg" width="800" alt="Plano de una terminal con bloques manuales, semiautomáticos y automáticos, y la tabla con los metros cuadrados de cada superficie">
 
-## Mírala trabajar
+## La terminal en 3D
 
 <img src="docs/img/gruas.webp" width="800" alt="Una grúa de muelle baja un contenedor a un camión">
 
 <table>
 <tr>
-<td width="50%"><img src="docs/img/tren.webp" alt="La grúa del tren carga un contenedor en un vagón"><br><b>Tren.</b> La grúa puede ir sola o la llevas tú.</td>
+<td width="50%"><img src="docs/img/tren.webp" alt="La grúa del tren carga un contenedor en un vagón"><br><b>Tren</b></td>
 <td width="50%"><img src="docs/img/noche.webp" alt="La terminal de noche, con los barcos atracados"><br><b>Día y noche</b></td>
 </tr>
 <tr>

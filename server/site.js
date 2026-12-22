@@ -17,6 +17,7 @@ const { version } = JSON.parse(readFileSync(new URL("../package.json", import.me
 const own = [
     { es: texts.es.home, en: texts.en.home },
     { es: texts.es.about, en: texts.en.about },
+    { es: texts.es.contactUrl, en: texts.en.contactUrl },
   ],
   pages = [];
 for (const pair of own)

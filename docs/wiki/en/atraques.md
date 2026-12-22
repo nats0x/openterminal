@@ -10,6 +10,10 @@ Each block is a call. Its width is the quay that the ship takes up and its heigh
 
 Above each quay are its length, its occupancy over the days in view and the position of its cranes.
 
+![The bollards on the edge of the quay, next to a ship alongside](../../../web/img/wiki/bolardo.jpg)
+
+The bollards are the pieces where the ropes are made fast. They are numbered every 20 metres and say which stretch a ship takes up.
+
 ## Open a call
 
 Click a block to open its card:

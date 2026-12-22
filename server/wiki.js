@@ -6,36 +6,39 @@ import { esc, markdown } from "./markdown.js";
 
 const root = new URL("../", import.meta.url);
 // Groups in the order of the index: file and address of each page in English.
+// The third is the picture of the page in the index. One that ends in * has an English version.
 export const groups = [
   {
-    es: "Uso",
-    en: "Using it",
+    es: "Usar OpenTerminal",
+    en: "Using OpenTerminal",
     pages: [
-      ["empezar", "getting-started"],
-      ["moverse", "moving-around"],
-      ["disenar", "designing"],
-      ["atraques", "berth-plan"],
-      ["movimientos", "movements"],
-      ["tren", "rail"],
+      ["empezar", "getting-started", "wiki/terminal"],
+      ["moverse", "moving-around", "muelle*"],
+      ["disenar", "designing", "editor*"],
+      ["atraques", "berth-plan", "berthing*"],
+      ["movimientos", "movements", "historico*"],
+      ["tren", "rail", "wiki/rmg"],
     ],
   },
   {
-    es: "Datos",
-    en: "Data",
+    es: "Conectar tus datos",
+    en: "Connecting your data",
     pages: [
-      ["tos", "tos"],
-      ["ficheros", "files"],
-      ["barcos", "ships"],
-      ["instalar", "installing"],
+      ["instalar", "installing", "red"],
+      ["tos", "tos", "orden"],
+      ["ficheros", "files", "wiki/bloque"],
+      ["barcos", "ships", "barcos"],
     ],
   },
   {
-    es: "Consulta",
-    en: "Reference",
+    es: "Conceptos y ayuda",
+    en: "Concepts and help",
     pages: [
-      ["glosario", "glossary"],
-      ["preguntas", "faq"],
-      ["licencia", "licence"],
+      ["terminal", "how-a-terminal-works", "wiki/sts"],
+      ["glosario", "glossary", "wiki/rtg"],
+      ["problemas", "troubleshooting", "wiki/camion"],
+      ["preguntas", "faq", "wiki/puerta"],
+      ["licencia", "licence", "wiki/bolardo"],
     ],
   },
 ];
@@ -46,7 +49,6 @@ const words = {
     before: "Anterior",
     after: "Siguiente",
     none: "Sin resultados.",
-    beta: "OpenTerminal está en beta: puede fallar y cambiar de una versión a otra.",
     title: "Wiki de OpenTerminal",
     about:
       "Cómo se usa OpenTerminal, qué ficheros lee, cómo se conecta con un TOS y un glosario de terminal.",
@@ -57,7 +59,6 @@ const words = {
     before: "Previous",
     after: "Next",
     none: "No results.",
-    beta: "OpenTerminal is in beta: it can fail and change from one version to the next.",
     title: "OpenTerminal wiki",
     about:
       "How to use OpenTerminal, which files it reads, how it connects to a TOS and a glossary of terminal terms.",
@@ -189,17 +190,19 @@ ${page.html}
         title: w.title,
         description: w.about,
         body: `<main class="indice">
-      <h1>Wiki</h1>
-      <p>${w.beta}</p>
-      ${box(lang)}
+      <div class="busca">
+        <h1>Wiki</h1>
+        ${box(lang)}
+      </div>
       ${results}
       <div class="grupos">${groups
         .map(
           (g) =>
             `<section><h2>${g[lang]}</h2><ul>${g.pages
-              .map(([file]) => {
-                const { url, title, text } = of(file);
-                return `<li><a href="${url}"><b>${esc(title)}</b><span>${esc(text.split(/(?<=\.) /)[0])}</span></a></li>`;
+              .map(([file, , picture]) => {
+                const { url, title, text } = of(file),
+                  src = picture.replace("*", lang === "en" ? "-en" : "");
+                return `<li><a href="${url}"><img src="/img/${src}.jpg" alt="" loading="lazy" /><b>${esc(title)}</b><span>${esc(text.split(/(?<=\.) /)[0])}</span></a></li>`;
               })
               .join("")}</ul></section>`,
         )
