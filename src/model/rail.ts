@@ -41,7 +41,14 @@ interface GateLike {
 
 export function railSite(
   tracks: number,
-  site: { half: number; edge: number; gate: GateLike; side: boolean; city: number },
+  site: {
+    half: number;
+    edge: number;
+    gate: GateLike;
+    side: boolean;
+    dir?: 1 | -1;
+    city: number;
+  },
 ): RailSite | null {
   if (!tracks) return null;
   const { half, edge, gate, city } = site;
@@ -51,7 +58,7 @@ export function railSite(
   );
   const room = (dir: number) => half - 10 - radius[0] - (dir * gate.x + gate.width / 2 + 8);
   // The side berth takes the right-hand edge of the plot.
-  const dir = site.side || room(-1) >= room(1) ? -1 : 1;
+  const dir = site.dir ?? (site.side || room(-1) >= room(1) ? -1 : 1);
   const wagons = Math.min(14, Math.floor((room(dir) - front - 4) / wagonPitch));
   if (wagons < 2) return null;
   const trackZ = radius.map((_, k) => edge - 22.5 - trackGap * k);

@@ -1,8 +1,10 @@
+import { blockDepth, checkShape, network, problems, reaches } from "./drawing.js";
 import { pick } from "./fleet.js";
 import { railSite } from "./rail.ts";
 
-// The plan holds what a terminal can configure. terminal(plan) derives every
-// coordinate from it: metres, with the quay at Z = 0 and the gate inland.
+// Two kinds of plan. The measured one, version 3, holds rows, columns and widths, and
+// draw(plan) turns it into a drawing, version 4, where every piece has its own place.
+// terminal(plan) derives every coordinate from any of them.
 export const key = "ot3d.layout.v3";
 export const oldKey = "ot3d.layout.v2";
 export const limits = {
@@ -21,7 +23,6 @@ export const uses = { stack: "Contenedores", apron: "Explanada" };
 const blockWidth = [70, 420];
 const pitch = 13, // one 40 ft bay with its walkway
   setback = 9, // room at both ends of a block for the trucks to turn
-  zone = 33.3, // RTG envelope plus a strip for the light masts
   laneInset = 8.8;
 export const rowsPerBlock = 5;
 const clamp = (v, [a, b]) => Math.min(b, Math.max(a, v));
@@ -196,13 +197,40 @@ export function fits(p) {
     return ok;
   });
 }
+const range = (x, [a, b]) => Number.isInteger(x) && x >= a && x <= b;
+const object = (v) => v && typeof v === "object" && !Array.isArray(v);
+function checkShips(p, fail) {
+  if (!range(p.ships.length, limits.ships)) fail("El muelle necesita entre uno y ocho buques.");
+  for (const s of p.ships) {
+    if (!range(s.length, limits.shipLength) || !Number.isInteger(s.x) || !range(s.line, [0, 7]))
+      fail("Revisa la eslora y la posición de los buques.");
+    if (!Array.isArray(s.cranes) || !range(s.cranes.length, [1, maxCranes(s.length)]))
+      fail("Demasiadas STS para la eslora del buque.");
+    if (
+      !s.cranes.every(
+        (c) => object(c) && typeof c.on === "boolean" && typeof c.loading === "boolean",
+      )
+    )
+      fail("Estado de equipo no válido.");
+  }
+  if (!fits(p)) fail("Los buques o sus STS no caben en el muelle con la separación mínima.");
+}
+function validateDrawing(p) {
+  const fail = (msg) => {
+    throw Error(msg);
+  };
+  checkShape(p);
+  checkShips(p, fail);
+  const wrong = problems(terminal(p)).find((o) => o.stop);
+  if (wrong) fail(`${wrong.text}.`);
+  return p;
+}
 export function validate(p) {
   const fail = (msg) => {
     throw Error(msg);
   };
-  const range = (x, [a, b]) => Number.isInteger(x) && x >= a && x <= b;
-  const object = (v) => v && typeof v === "object" && !Array.isArray(v);
   if (p?.version === 2) p = migrate(p);
+  if (p?.version === 4) return validateDrawing(p);
   if (
     p?.version !== 3 ||
     ![p.cols, p.ships, p.blocks].every(Array.isArray) ||
@@ -236,20 +264,7 @@ export function validate(p) {
     Math.abs(p.gate.x) > gateLimit(p)
   )
     fail("La puerta no cabe en esa posición.");
-  if (!range(p.ships.length, limits.ships)) fail("El muelle necesita entre uno y ocho buques.");
-  for (const s of p.ships) {
-    if (!range(s.length, limits.shipLength) || !Number.isInteger(s.x) || !range(s.line, [0, 7]))
-      fail("Revisa la eslora y la posición de los buques.");
-    if (!Array.isArray(s.cranes) || !range(s.cranes.length, [1, maxCranes(s.length)]))
-      fail("Demasiadas STS para la eslora del buque.");
-    if (
-      !s.cranes.every(
-        (c) => object(c) && typeof c.on === "boolean" && typeof c.loading === "boolean",
-      )
-    )
-      fail("Estado de equipo no válido.");
-  }
-  if (!fits(p)) fail("Los buques o sus STS no caben en el muelle con la separación mínima.");
+  checkShips(p, fail);
   if (!p.ships.some((s) => s.cranes.some((c) => c.on)))
     fail("Mantén al menos una STS en servicio.");
   if (p.blocks.length !== p.bands * p.cols.length)
@@ -365,7 +380,9 @@ function sideBerth(plan, side, spare) {
       sideBollard(Math.max(0, Math.floor((stern - 15) / 20))),
       sideBollard(Math.min(Math.floor((side.length - 5.6) / 20), Math.ceil((bow + 5) / 20))),
     ],
-    taken = [...plan.ships, ...plan.blocks].map((s) => s.name.trim().toUpperCase()),
+    taken = [...plan.ships, ...plan.blocks, ...plan.zones].map((s) =>
+      s.name.trim().toUpperCase(),
+    ),
     line = 1,
     name = pick(line, length, new Set(taken)) ?? "Buque del Muelle 2";
   return {
@@ -390,82 +407,174 @@ function sideBerth(plan, side, spare) {
     beamM: 32,
   };
 }
-export function terminal(plan) {
-  const R = plan.road,
-    half = plan.quay / 2,
-    off = R / 4;
+// Places of the streets, blocks, gate and tracks of a measured plan
+export function draw(p) {
+  if (p.version === 4) return p;
+  const { quay, road: R } = p,
+    half = quay / 2;
   // Pairs of blocks stand back to back. Each road serves the truck lanes on both sides.
   const roadsZ = [apronZ],
     rows = [];
   let z = apronZ - R / 2 - 1;
-  for (let b = 0; b < plan.bands; b++) {
+  for (let b = 0; b < p.bands; b++) {
     const back = b % 2 === 1;
-    rows.push({
-      lane: back ? z - zone + laneInset : z - laneInset,
-      dir: back ? 1 : -1,
-      top: z - zone,
-      bottom: z,
-    });
-    z -= zone;
-    if (back || b === plan.bands - 1) {
+    rows.push({ dir: back ? 1 : -1, z: z - blockDepth(rowsPerBlock) / 2 });
+    z -= blockDepth(rowsPerBlock);
+    if (back || b === p.bands - 1) {
       roadsZ.push(z - 1 - R / 2);
       z -= R + 2;
     }
   }
   const rear = roadsZ.at(-1),
-    total = plan.cols.reduce((a, b) => a + b, 0),
+    total = p.cols.reduce((a, b) => a + b, 0),
     aisles = [-half + 4 + R / 2];
-  for (const c of plan.cols) aisles.push(aisles.at(-1) + (c / total) * available(plan) + R);
+  for (const c of p.cols) aisles.push(aisles.at(-1) + (c / total) * available(p) + R);
   // The gate road joins the rear road at an aisle when both are close.
-  let gx = plan.gate.x;
-  for (const a of aisles) if (Math.abs(a - gx) < 34 && Math.abs(a) <= gateLimit(plan)) gx = a;
+  let gx = p.gate.x;
+  for (const a of aisles) if (Math.abs(a - gx) < 34 && Math.abs(a) <= gateLimit(p)) gx = a;
   for (const a of aisles)
     if (a !== gx && Math.abs(a - gx) < 34) gx = a + Math.sign(gx - a || -a) * 34;
-  const portal = rear - R / 2 - 85,
+  const { lanes } = p.gate,
+    portal = rear - R / 2 - 85,
+    fence = portal - 62,
+    rail = railSite(p.rail, {
+      half,
+      edge: rear - R / 2,
+      gate: { x: gx, width: gateWidth(lanes) },
+      side: p.side,
+      city: fence - 420,
+    });
+  const blocks = [],
+    zones = [];
+  for (const { name, use, tiers, band, col } of p.blocks) {
+    const x0 = aisles[col] + R / 2 + setback,
+      x1 = aisles[col + 1] - R / 2 - setback,
+      { dir, z } = rows[band],
+      at = { name, x: (x0 + x1) / 2, z, w: x1 - x0 };
+    if (use === "apron")
+      zones.push({ ...at, use, x: at.x, w: at.w + 10, d: blockDepth(rowsPerBlock) - 1.3, h: 3 });
+    else blocks.push({ ...at, rows: rowsPerBlock, tiers, dir, turn: 0, mode: "manual" });
+  }
+  return {
+    version: 4,
+    quay,
+    road: R,
+    side: p.side ? Math.min(390, Math.floor(-fence / 10) * 10 - 20) : 0,
+    gate: { x: gx, z: portal, lanes },
+    rail: { tracks: rail ? p.rail : 0, z: rear - R / 2 - railInset, dir: rail?.dir ?? -1 },
+    queue: p.queue,
+    ...(p.double !== undefined && { double: p.double }),
+    ...(p.duo !== undefined && { duo: p.duo }),
+    ships: p.ships,
+    roads: [
+      ...roadsZ
+        .slice(1)
+        .map((z) => ({ z, from: aisles[0], to: aisles.at(-1), width: R })),
+      ...aisles.map((x) => ({ x, from: rear, to: apronZ, width: R })),
+    ],
+    blocks,
+    zones,
+  };
+}
+const gateWidth = (lanes) => 20 + 20 * lanes;
+export const railInset = 22.5; // from the edge of its ground to the first track
+const farthest = 90; // from the end of a block to the street that serves it
+
+// A block in its own frame: u along the bays and v across the rows, with the truck lane at
+// v = lane. A turned block has u towards the gate.
+function site(b, index, plan, { h, v }) {
+  const deep = blockDepth(b.rows),
+    [cu, cv] = b.turn ? [-b.z, b.x] : [b.x, b.z],
+    x0 = cu - b.w / 2,
+    x1 = cu + b.w / 2,
+    top = cv - deep / 2,
+    bottom = cv + deep / 2,
+    lane = b.dir < 0 ? bottom - laneInset : top + laneInset,
+    n = Math.floor(b.w / pitch + 1e-6),
+    first = cu - ((n - 1) * pitch) / 2,
+    bays = Array.from({ length: n }, (_, i) => first + i * pitch),
+    angle = b.turn ? Math.PI / 2 : 0,
+    at = (u, w) => (b.turn ? { x: w, z: -u, angle } : { x: u, z: w, angle });
+  // The RTG leaves room downstream for the truck that waits its turn.
+  const u = Math.max(1, Math.min(n - 3, Math.ceil(n * 0.6))),
+    rtg = b.dir > 0 ? u : n - 1 - u,
+    x = bays[rtg];
+  // Streets that the truck lane meets at both ends
+  const streets = (b.turn ? h : v)
+      .filter((r) => reaches(r, lane))
+      .map((road) => ({ road, u: b.turn ? -road.at : road.at })),
+    lo = streets
+      .filter((s) => s.u < x0)
+      .map((s) => ({ ...s, gap: x0 - s.u - s.road.width / 2 }))
+      .sort((p, q) => p.gap - q.gap)[0],
+    hi = streets
+      .filter((s) => s.u > x1)
+      .map((s) => ({ ...s, gap: s.u - s.road.width / 2 - x1 }))
+      .sort((p, q) => p.gap - q.gap)[0],
+    open = Boolean(lo && hi && lo.gap <= farthest && hi.gap <= farthest),
+    center = at(cu, cv),
+    work = at(x, lane);
+  return {
+    ...b,
+    use: "stack",
+    index,
+    frame: { x: 0, z: 0, angle },
+    at,
+    x0,
+    x1,
+    top,
+    bottom,
+    lane,
+    bays,
+    heading: b.dir,
+    way: b.turn ? [0, -b.dir] : [b.dir, 0], // of its trucks
+    lo,
+    hi,
+    entry: b.dir > 0 ? lo : hi,
+    exit: b.dir > 0 ? hi : lo,
+    open,
+    rtgBay: rtg,
+    x,
+    wx: work.x,
+    wz: work.z,
+    // Bays that the RTG visits between trucks, measured from its working bay.
+    stops: [1, -1].flatMap((d) => {
+      const to = [2, 1].find((k) => (k > 1 ? bays[rtg + d * 3] : bays[rtg + d]) !== undefined);
+      return to ? [d * to * pitch] : [];
+    }),
+    queue: Math.min(plan.queue, Math.floor((u * pitch + 5) / 23)),
+    cx: center.x,
+    cz: center.z,
+    rowZ: (k) => lane + b.dir * (6.5 + 3 * k),
+  };
+}
+export function terminal(measured) {
+  const plan = draw(measured),
+    R = plan.road,
+    half = plan.quay / 2,
+    off = R / 4,
+    limit = half - 4 - R / 2, // of the quay road, where the trucks of the cranes come and go
+    roads = network(plan, { z: apronZ, from: -limit, to: limit, width: R }),
+    { lanes } = plan.gate,
+    gx = plan.gate.x,
+    portal = plan.gate.z,
     fence = portal - 62;
+  // The gate road joins the last street in front of it.
+  const inland = [...roads.h].sort((a, b) => a.at - b.at),
+    last = inland.find((r) => r.at > portal && reaches(r, gx)) ?? inland[0],
+    rear = last.at;
   const gate = {
     x: gx,
-    lanes: plan.gate.lanes,
+    lanes,
     portal,
     fence,
-    width: 20 + 20 * plan.gate.lanes,
+    width: gateWidth(lanes),
     // Right-hand traffic: trucks enter on the left of the plan and leave on the right.
     lane: (dir, k) => gx - dir * (10 + 10 * k),
   };
   const shore = fence - 150,
     city = shore - 270;
-  const blocks = plan.blocks.map((b, index) => {
-    const row = rows[b.band],
-      x0 = aisles[b.col] + R / 2 + setback,
-      x1 = aisles[b.col + 1] - R / 2 - setback,
-      n = Math.floor((x1 - x0) / pitch),
-      heading = row.dir,
-      first = (x0 + x1) / 2 - ((n - 1) * pitch) / 2;
-    const bays = Array.from({ length: n }, (_, i) => first + i * pitch);
-    // The RTG leaves room downstream for the truck that waits its turn.
-    const u = Math.max(1, Math.min(n - 3, Math.ceil(n * 0.6))),
-      rtg = heading > 0 ? u : n - 1 - u;
-    return {
-      ...b,
-      ...row,
-      index,
-      x0,
-      x1,
-      bays,
-      heading,
-      rtgBay: rtg,
-      x: bays[rtg],
-      // Bays that the RTG visits between trucks, measured from its working bay.
-      stops: [1, -1].flatMap((d) => {
-        const to = [2, 1].find((k) => (k > 1 ? bays[rtg + d * 3] : bays[rtg + d]) !== undefined);
-        return to ? [d * to * pitch] : [];
-      }),
-      queue: Math.min(plan.queue, Math.floor((u * pitch + 5) / 23)),
-      cx: (x0 + x1) / 2,
-      cz: (row.top + row.bottom) / 2,
-      rowZ: (k) => row.lane + row.dir * (6.5 + 3 * k),
-    };
-  });
+  const blocks = plan.blocks.map((b, index) => site(b, index, plan, roads));
   const bollards = Array.from({ length: bollardCount(plan) }, (_, i) => ({
     id: `B${String(i + 1).padStart(2, "0")}`,
     x: i * 20 - half,
@@ -495,6 +604,7 @@ export function terminal(plan) {
   const cranesOf = (ship) =>
     ship.cranes.map((c, k) => ({
       ...c,
+      wanted: c.on,
       ship,
       col: ship.columns[k],
       x: ship.x + ship.columns[k] * 12.8,
@@ -502,37 +612,41 @@ export function terminal(plan) {
     }));
   const cranes = berths.flatMap(cranesOf);
   // Each crane works with its nearest free block.
-  const free = blocks.filter((b) => b.use === "stack");
-  for (const c of cranes) {
-    const cost = (b) => Math.abs(b.x - c.x) - 1.2 * b.lane;
-    free.sort((a, b) => cost(a) - cost(b));
-    c.block = free.shift();
-  }
-  const length = Math.min(390, Math.floor(-fence / 10) * 10 - 20);
-  const side = plan.side && {
+  const free = blocks.filter((b) => b.open),
+    assign = (c, cost) => {
+      free.sort((a, b) => cost(a) - cost(b));
+      c.block = free.shift();
+      c.on &&= Boolean(c.block);
+    };
+  for (const c of cranes) assign(c, (b) => Math.abs(b.wx - c.x) - 1.2 * b.wz);
+  const length = plan.side;
+  const side = plan.side > 0 && {
     x: half + 45,
     length,
     // Centre of its road and distances from the corner to the yard roads that join it.
     road: half + 17,
-    links: roadsZ.map((z) => -z).filter((x) => x < length - 12),
+    links: roads.h
+      .filter((r) => r.to > limit - 1)
+      .map((r) => -r.at)
+      .filter((x) => x < length - 12)
+      .sort((a, b) => a - b),
   };
   const guest = side && sideBerth(plan, side, free.length);
   if (guest) {
     berths.push(guest);
     for (const c of cranesOf(guest)) {
-      const cost = (b) => Math.abs(b.x - side.x) + Math.abs(b.lane + c.x);
-      free.sort((a, b) => cost(a) - cost(b));
-      c.block = free.shift();
+      assign(c, (b) => Math.abs(b.wx - side.x) + Math.abs(b.wz + c.x));
       cranes.push(c);
     }
   }
   // Without a ship its cranes stand idle.
   if (side) side.cranes = guest ? [] : [76, 177, 278].filter((x) => x < length - 50);
-  const rail = railSite(plan.rail, {
+  const rail = railSite(plan.rail.tracks, {
     half,
-    edge: rear - R / 2,
+    edge: plan.rail.z + railInset,
     gate,
-    side: plan.side,
+    side: plan.side > 0,
+    dir: plan.rail.dir,
     city,
   });
   return {
@@ -541,10 +655,14 @@ export function terminal(plan) {
     R,
     off,
     half,
-    roadsZ,
-    rows,
+    apronZ,
+    roads,
+    // Centre lines of the streets, and those of the truck lanes that run along the quay
+    roadsZ: roads.h.map((r) => r.at).sort((a, b) => b - a),
+    aisles: roads.v.map((r) => r.at).sort((a, b) => a - b),
+    rows: blocks.filter((b) => !b.turn).map(({ lane }) => ({ lane })),
     rear,
-    aisles,
+    rearWidth: last.width,
     gate,
     shore,
     city,
@@ -553,7 +671,7 @@ export function terminal(plan) {
     berths,
     cranes,
     side,
-    service: free.sort((a, b) => a.lane - b.lane || a.x - b.x),
+    service: free.sort((a, b) => a.wz - b.wz || a.wx - b.wx),
     // Total area behind the quay, in hectares.
     area: (plan.quay * -fence) / 1e4,
   };
