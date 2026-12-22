@@ -641,6 +641,10 @@ td button {
   body:has(#fleet:not([hidden])) #ships {
     left: calc(50% - 204px);
   }
+  /* The panel already lists the simulated ships. */
+  body:not(.real):has(#fleet:not([hidden])) #ships {
+    display: none;
+  }
 }
 
 /* Past movements */
