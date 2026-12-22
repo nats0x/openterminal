@@ -48,7 +48,7 @@ export const workRows = [0, 2, 4].map(source);
 export const topOf = (levels) => firstTier + (levels - 1) * tier + box.height / 2;
 // Cells below the ones that the STS handles.
 export const workLevels = Math.round((deck - firstTier) / tier);
-const taper = (beam) => Math.max(34, beam * 0.9);
+export const taper = (beam) => Math.max(34, beam * 0.9);
 // Half the breadth of the deck at a given x: full amidships, rounded towards the bow.
 export function halfBreadth({ stern, bow, beam }, x) {
   const fore = Math.min(1, Math.max(0, (bow - x) / taper(beam))),

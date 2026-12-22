@@ -8,7 +8,7 @@ import { build } from "./ships.js";
 import { V } from "./stage.js";
 
 // Ships at their AIS position. All look the same: nothing is known of their line or cargo.
-const paintwork = { hull: 0x3a5a70, funnel: 0x3a5a70, plain: true },
+const paintwork = { hull: 0x3a5a70, funnel: 0x3a5a70, lash: 0x5d6b76, plain: true },
   reach = 0.75 * G.span, // beyond it there is only haze
   ahead = 180; // seconds that a ship is taken along its course without a new position
 const drawn = new Map(),
@@ -36,7 +36,7 @@ function drop(item) {
   item.body?.removeFromParent();
   item.body?.traverse((o) => {
     if (o.isInstancedMesh) o.dispose();
-    if (o.geometry?.type === "ExtrudeGeometry") o.geometry.dispose();
+    else o.geometry?.dispose();
     if (o.material?.map) {
       o.material.map.dispose();
       o.material.dispose();

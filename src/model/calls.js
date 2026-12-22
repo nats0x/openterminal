@@ -147,7 +147,7 @@ export function laneCargo(port, lane, t) {
 }
 
 // Two tugs per berth wait by the breakwater, push the ship in and pull it out.
-export const tugLength = 15,
+export const tugLength = 24.5,
   tugHome = 210;
 export function tugsAt(port, berth, t) {
   const call = Math.floor((t - berth.ready + shift.in + 60) / port.period),
