@@ -6,6 +6,7 @@ OpenTerminal is installed on a server at the terminal and used from the browser 
 | --- | --- |
 | Server | Debian 13 or Ubuntu 24.04, 2 cores, 2 GB of memory and 20 GB of disk. It can be virtual |
 | Network | The server reaches the TOS. Workstations reach the server by HTTPS |
+| Database | PostgreSQL on the same server, for the history |
 | Workstations | A current browser with graphics acceleration |
 | Name and certificate | An internal name and a certificate from your organisation |
 | From the TOS | A folder with exports or a read-only database user |

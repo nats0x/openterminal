@@ -13,10 +13,11 @@ import { createServer as web } from "node:http";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import { setTimeout as wait } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
+import { PGlite } from "@electric-sql/pglite";
+import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
 import { maxOrders } from "../src/model/adapter.js";
 
 const folder = mkdtempSync(join(tmpdir(), "openterminal-")),
@@ -38,6 +39,21 @@ const freePort = () =>
       probe.close(() => done(port));
     });
   });
+// A PostgreSQL in memory, with nothing to install.
+const base = new PGLiteSocketServer({
+  db: await PGlite.create(),
+  host: "127.0.0.1",
+  port: await freePort(),
+});
+await base.start();
+const database = {
+  PGHOST: "127.0.0.1",
+  PGPORT: String(base.port),
+  PGDATABASE: "postgres",
+  PGUSER: "postgres",
+  PGSSLMODE: "disable",
+};
+test.after(() => base.stop());
 async function start(extra = {}) {
   const port = await freePort(),
     child = spawn(
@@ -48,11 +64,10 @@ async function start(extra = {}) {
           ...process.env,
           PORT: String(port),
           QUAY_TOKEN: token,
-          QUAY_TOS_DB: "",
           QUAY_MAPPING: "",
           QUAY_FOLDER: "",
           OPENTERMINAL_WEB: `${folder}/`,
-          OPENTERMINAL_HISTORY: join(folder, "history.db"),
+          ...database,
           ...extra,
         },
         stdio: ["ignore", "pipe", "inherit"],
@@ -225,21 +240,16 @@ test("El conector guarda cada cambio de una orden una sola vez, también tras re
     },
   );
 
-  await t.test("De una réplica SQLite demasiado grande se cargan las últimas órdenes", async () => {
+  await t.test("Sin base de datos las órdenes se ven igual, y el histórico lo dice", async () => {
     await server.stop();
-    const path = join(folder, "tos.sqlite"),
-      db = new DatabaseSync(path);
-    db.exec(readFileSync(new URL("../server/demo.sql", import.meta.url), "utf8"));
-    db.exec(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ${maxOrders})
-      INSERT INTO job_orders SELECT printf('R-%06d', i), 'BCN-01', 'Descarga',
-        printf('MSCU%07d', i), 'A01', 'A02', NULL, 'Pendiente', 'MSC' FROM n`);
-    db.close();
-    server = await start({ QUAY_TOS_DB: path });
-    const jobs = await server.jobs();
-    assert.equal(jobs.length, maxOrders);
-    assert.equal(jobs.at(-1).id, `R-${String(maxOrders).padStart(6, "0")}`);
-    assert.ok(!jobs.some((j) => j.id === "DEMO-01"));
-    assert.equal((await server.post(order)).status, 405);
+    server = await start({ PGPORT: "1" });
+    assert.equal((await server.post(order)).status, 200);
+    assert.equal((await server.jobs()).length, 1);
+    assert.equal((await server.history(0, 10)).status, 503);
+    await server.stop();
+    server = await start({ PGDATABASE: "" });
+    assert.equal((await server.post(order)).status, 200);
+    assert.deepEqual(await log(server), []);
   });
 
   await t.test("Une el listado de escalas con las posiciones de un AIS-catcher", async () => {
@@ -308,7 +318,7 @@ test("El conector guarda cada cambio de una orden una sola vez, también tras re
 test("Una lista completa sustituye a la anterior, y el plano llega a todos los equipos", async (t) => {
   const plan = join(tmpdir(), `openterminal-plan-${process.pid}.json`),
     server = await start({
-      OPENTERMINAL_HISTORY: ":memory:",
+      PGDATABASE: "",
       OPENTERMINAL_WEB: new URL("../examples/", import.meta.url).href,
       QUAY_PLAN: plan,
     });

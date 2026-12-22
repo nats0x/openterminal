@@ -6,6 +6,7 @@ OpenTerminal se instala en un servidor de la terminal y se usa desde el navegado
 | --- | --- |
 | Servidor | Debian 13 o Ubuntu 24.04, 2 núcleos, 2 GB de memoria y 20 GB de disco. Puede ser virtual |
 | Red | El servidor llega al TOS. Los puestos llegan al servidor por HTTPS |
+| Base de datos | PostgreSQL en el mismo servidor, para el histórico |
 | Puestos | Un navegador actual con aceleración gráfica |
 | Nombre y certificado | Un nombre interno y un certificado de vuestra entidad |
 | Del TOS | Una carpeta con exportaciones o un usuario de base de datos de solo lectura |

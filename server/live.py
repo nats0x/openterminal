@@ -1,4 +1,4 @@
-"""Clock, live positions and position history for the public viewer.
+"""Clock and live positions for the public viewer.
 
 Only positions sent to the local datagram socket reach the viewers.
 """
@@ -10,13 +10,11 @@ import re
 import socket
 import time
 from http import HTTPStatus
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import urlsplit
 
-from history import History
 from websockets.asyncio.server import serve
 
 FEED = os.environ.get("TWIN_SOCKET", "/run/porttwin/feed.sock")
-DATABASE = os.environ.get("TWIN_HISTORY", "/var/lib/porttwin/history.db")
 ORIGINS = os.environ.get("TWIN_ORIGINS", "https://openterminal.eu").split(",")
 MAX_UNITS = 100
 positions = {}
@@ -56,34 +54,16 @@ async def stream(ws):
         await asyncio.sleep(0.25)
 
 
-def router(history):
-    def route(connection, request):
-        url = urlsplit(request.path)
-        if url.path == "/live":
-            return None
-        if url.path != "/history":
-            return connection.respond(HTTPStatus.NOT_FOUND, "")
-        try:
-            query = parse_qs(url.query)
-            tracks, step = history.tracks(float(query["from"][0]), float(query["to"][0]))
-        except (KeyError, ValueError):
-            return connection.respond(HTTPStatus.BAD_REQUEST, "")
-        response = connection.respond(HTTPStatus.OK, json.dumps({"tracks": tracks, "step": step}))
-        del response.headers["Content-Type"]
-        response.headers["Content-Type"] = "application/json"
-        return response
-
-    return route
+def route(connection, request):
+    if urlsplit(request.path).path != "/live":
+        return connection.respond(HTTPStatus.NOT_FOUND, "")
 
 
-async def keep(history):
+async def clean():
     while True:
         now = time.time()
         for ident in [k for k, p in positions.items() if now - p["ts"] > 30]:
             del positions[ident]
-        history.record(positions.values())
-        if int(now) % 3600 < 5:
-            history.prune(now)
         await asyncio.sleep(5)
 
 
@@ -91,7 +71,6 @@ async def main():
     os.umask(0o077)
     if os.path.exists(FEED):
         os.unlink(FEED)
-    history = History(DATABASE)
     loop = asyncio.get_running_loop()
     await loop.create_datagram_endpoint(Receiver, local_addr=FEED, family=socket.AF_UNIX)
     async with serve(
@@ -101,9 +80,9 @@ async def main():
         max_size=1024,
         compression=None,
         origins=[*ORIGINS, None],
-        process_request=router(history),
+        process_request=route,
     ):
-        await keep(history)
+        await clean()
 
 
 if __name__ == "__main__":

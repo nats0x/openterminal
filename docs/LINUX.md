@@ -1,6 +1,6 @@
 # Instalar OpenTerminal en Linux y conectarlo al TOS
 
-Para el departamento de informática de la terminal. Los pasos están probados en un Debian 13 limpio, con una base de datos inventada que imita las tablas de N4. **Todavía no se ha probado con ningún TOS real.**
+Para el departamento de informática de la terminal. Los pasos están probados en un Debian 13 limpio, salvo el de PostgreSQL, con una base de datos inventada que imita las tablas de N4. **Todavía no se ha probado con ningún TOS real.**
 
 ## Cómo queda montado
 
@@ -9,7 +9,7 @@ TOS ── archivos ──────────► carpeta ─┐
 TOS ── base, solo lectura ► puente ──┴► conector ► nginx, HTTPS ► navegadores
 ```
 
-- El **conector** guarda la lista de órdenes y sirve la página. Solo escucha en el propio servidor.
+- El **conector** guarda la lista de órdenes y sirve la página. Solo escucha en el propio servidor. Anota los cambios en **PostgreSQL**.
 - El **puente** es opcional. Lee la base del TOS cada minuto y entrega la lista al conector.
 - **nginx** da acceso a los demás equipos, con HTTPS y contraseña.
 
@@ -31,11 +31,11 @@ Las medidas del servidor son una estimación holgada, no el resultado de una pru
 
 Todo se hace como `root`. Cambia la versión por la de tu paquete.
 
-### 1. Node.js 24 y nginx
+### 1. Node.js 24, nginx y PostgreSQL
 
 ```sh
 apt-get update
-apt-get install -y ca-certificates curl nginx openssl
+apt-get install -y ca-certificates curl nginx openssl postgresql
 curl -fsSL https://deb.nodesource.com/setup_24.x -o nodesource.sh
 less nodesource.sh
 bash nodesource.sh
@@ -60,7 +60,11 @@ useradd --system --home-dir /var/lib/openterminal --shell /usr/sbin/nologin open
 install -d -m 750 -g openterminal /etc/openterminal
 install -d -m 755 /srv/openterminal
 install -d -m 2770 -o openterminal -g openterminal /srv/openterminal/tos
+runuser -u postgres -- createuser openterminal
+runuser -u postgres -- createdb -O openterminal openterminal
 ```
+
+Las dos últimas crean la base del histórico. El conector entra por el socket local con su propio usuario, así que no lleva contraseña. Las tablas se crean solas. Si PostgreSQL se para, las órdenes se siguen viendo, pero los cambios de ese rato no quedan en el histórico.
 
 ### 4. Ajustes
 
@@ -70,7 +74,9 @@ cat > /etc/openterminal/openterminal.env <<FIN
 PORT=8788
 QUAY_TOKEN=$(openssl rand -hex 24)
 QUAY_FOLDER=/srv/openterminal/tos
-OPENTERMINAL_HISTORY=/var/lib/openterminal/history.db
+PGHOST=/var/run/postgresql
+PGDATABASE=openterminal
+PGUSER=openterminal
 TZ=Europe/Madrid
 FIN
 umask 022
@@ -205,11 +211,11 @@ OPUS Terminal M [ofrece](https://www.cyberlogitec.com/en/sub/insight/article_vie
 ### Poner en marcha el puente
 
 1. Pide un usuario que solo pueda leer esas tablas o vistas, a ser posible en una **réplica** y no en la base de producción.
-2. Instala el conector de tu base: `pg` para PostgreSQL, `oracledb` para Oracle, `mssql` para SQL Server o `mysql2` para MySQL y MariaDB.
+2. Para PostgreSQL no hace falta instalar nada. Para las demás, instala su conector: `oracledb` para Oracle, `mssql` para SQL Server o `mysql2` para MySQL y MariaDB.
 
    ```sh
    cd /opt/openterminal
-   npm install --omit=dev --no-save pg
+   npm install --omit=dev --no-save oracledb
    ```
 
    Si el servidor no sale a internet, hazlo en otro equipo con el mismo paquete descomprimido y copia la carpeta `node_modules`.
@@ -279,16 +285,12 @@ journalctl -u openterminal -u openterminal-puente -f
 
 ```sh
 install -d -m 700 /var/backups/openterminal
-node - <<'FIN'
-const { DatabaseSync } = require("node:sqlite");
-const copia = `/var/backups/openterminal/${new Date().toISOString().slice(0, 10)}.db`;
-new DatabaseSync("/var/lib/openterminal/history.db", { readOnly: true }).exec(`VACUUM INTO '${copia}'`);
-FIN
+runuser -u postgres -- pg_dump -Fc openterminal > /var/backups/openterminal/$(date +%F).dump
 ```
 
-Falla si ya hay una copia de ese día. Guarda también `/etc/openterminal`. Lleva contraseñas, así que cífrala. El histórico no se borra solo: vigila lo que ocupa.
+Guarda también `/etc/openterminal`. Lleva contraseñas, así que cífrala. El histórico no se borra solo: vigila lo que ocupa.
 
-**Actualizar.** Descomprime la versión nueva al lado, repite el `npm install` del puente si lo usas, y cambia el enlace:
+**Actualizar.** Descomprime la versión nueva al lado, repite el `npm install` si instalaste el conector de otra base, y cambia el enlace:
 
 ```sh
 tar xzf openterminal-1.2.0.tar.gz -C /opt

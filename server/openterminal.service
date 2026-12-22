@@ -1,6 +1,6 @@
 [Unit]
 Description=OpenTerminal, visor y conector
-After=network-online.target
+After=network-online.target postgresql.service
 Wants=network-online.target
 [Service]
 User=openterminal

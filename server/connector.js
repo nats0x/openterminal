@@ -4,7 +4,6 @@ import { randomBytes } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, relative } from "node:path";
-import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import {
   choose,
@@ -19,6 +18,7 @@ import { callFields, callMap, isCalls, readCalls } from "../src/model/schedule.j
 import { locate, quaySite, readEnds } from "../src/model/site.js";
 import { follow } from "./ais.js";
 import { watch } from "./folder.js";
+import { between, kept, note } from "./log.js";
 
 const mapping = process.env.QUAY_MAPPING,
   several = mapping && statSync(mapping).isDirectory(),
@@ -48,31 +48,9 @@ const jobs = new Map();
 let revision = 0,
   at = null; // when the last orders came
 // Every change of an order is logged, so past shifts can be consulted.
-const log = new DatabaseSync(process.env.OPENTERMINAL_HISTORY || "history.db");
-log.exec(`PRAGMA journal_mode = WAL;
-CREATE TABLE IF NOT EXISTS change (t REAL NOT NULL, id TEXT NOT NULL, job TEXT NOT NULL);
-CREATE INDEX IF NOT EXISTS change_t ON change (t);
-CREATE INDEX IF NOT EXISTS change_id ON change (id, t);`);
-const insert = log.prepare("INSERT INTO change VALUES (?, ?, ?)"),
-  latest = log.prepare("SELECT job FROM change WHERE id = ? ORDER BY t DESC LIMIT 1"),
-  // The most recent ones, if there are too many.
-  between = log.prepare(
-    "SELECT t, job FROM change WHERE t >= ? AND t < ? ORDER BY t DESC, rowid DESC LIMIT 20000",
-  );
-// All the orders or none.
 function store(rows) {
-  log.exec("BEGIN");
-  try {
-    for (const row of rows) {
-      const job = JSON.stringify(row);
-      if (latest.get(row.id)?.job !== job) insert.run(Date.now() / 1000, row.id, job);
-    }
-    log.exec("COMMIT");
-  } catch (e) {
-    if (log.isTransaction) log.exec("ROLLBACK");
-    throw e;
-  }
   for (const row of rows) jobs.set(row.id, row);
+  note(rows);
 }
 // Expected ships. Each list replaces the previous one, and the messages of the shipping lines
 // add the ships that are not in it.
@@ -89,7 +67,6 @@ function receive(text, full) {
     listed = Date.now() / 1000;
     return { accepted: list.length, calls: true, revision: ++changes };
   }
-  if (snapshot) throw Object.assign(Error("Réplica de solo lectura"), { status: 405 });
   // EDIFACT already has its fields, so the column mapping does not apply.
   const rows = normalise(input, input.format ? undefined : template(input.headers));
   const ids = new Set(rows.map((j) => j.id)),
@@ -131,34 +108,6 @@ const movement = ({ t, job }) => {
     to: j.destination || "",
   };
 };
-// An optional local SQLite replica is read only and replaces the push feed.
-let snapshot;
-if (process.env.QUAY_TOS_DB) {
-  if (process.env.QUAY_FOLDER) throw Error("Usa QUAY_TOS_DB o QUAY_FOLDER, no las dos.");
-  const db = new DatabaseSync(process.env.QUAY_TOS_DB, { readOnly: true });
-  const query = db.prepare(readFileSync(new URL("tos.sql", import.meta.url), "utf8"));
-  const version = db.prepare("PRAGMA data_version");
-  let previous;
-  snapshot = () => {
-    const current = version.get().data_version;
-    if (previous === current) return;
-    const found = query.all(),
-      rows = found.slice(-maxOrders),
-      headers = Object.keys(rows[0] ?? {});
-    if (found.length > maxOrders)
-      console.warn(
-        `TOS · se cargan ${maxOrders} de ${found.length} órdenes. Filtra las terminadas en tos.sql.`,
-      );
-    const orders = rows.length ? normalise({ rows, headers }, template(headers)) : [];
-    const present = new Set(orders.map((order) => order.id));
-    store(orders);
-    for (const id of jobs.keys()) if (!present.has(id)) jobs.delete(id);
-    revision++;
-    at = Date.now() / 1000;
-    previous = current;
-  };
-  snapshot();
-}
 // Ships: the quay on the map, the source of the positions and what the viewer gets of them.
 const { QUAY_AIS, QUAY_AIS_KEY, QUAY_ENDS } = process.env;
 if (QUAY_AIS && !QUAY_ENDS)
@@ -239,7 +188,12 @@ createServer(async (req, res) => {
     const query = new URL(req.url, "http://localhost").searchParams,
       [from, to] = ["from", "to"].map((k) => Number(query.get(k)));
     if (!(to > from) || to - from > 90000) return send(400, { error: "Franja no válida" });
-    return send(200, { orders: between.all(from, to).reverse().map(movement) });
+    try {
+      return send(200, { orders: (await between(from, to)).map(movement) });
+    } catch (e) {
+      console.error(`Histórico · No se puede leer. ${e.message}`);
+      return send(503, { error: "No se puede leer el histórico" });
+    }
   }
   if (path === "/api/ships" && req.method === "GET" && req.headers["x-quay-client"] === "viewer") {
     if (req.url.endsWith(`?revision=${changes}`)) return send(204);
@@ -255,11 +209,6 @@ createServer(async (req, res) => {
     }
   if (path !== "/api/jobs") return send(404, { error: "Ruta no encontrada" });
   if (req.method === "GET" && req.headers["x-quay-client"] === "viewer") {
-    try {
-      snapshot?.();
-    } catch {
-      return send(503, { error: "No se pudo leer la réplica TOS" });
-    }
     if (req.url.endsWith(`?revision=${revision}`)) return send(204);
     return send(200, { revision, at, jobs: [...jobs.values()] });
   }
@@ -279,9 +228,8 @@ createServer(async (req, res) => {
 }).listen(port, "127.0.0.1", () => {
   console.log(`Visor local http://127.0.0.1:${port}`);
   console.log(`Hora de la terminal: ${zone}`);
-  if (snapshot) console.log("TOS · réplica SQLite de solo lectura");
-  else if (!process.env.QUAY_TOKEN)
-    console.log("Token temporal de escritura (no compartir)", token);
+  if (!kept) console.log("Sin histórico: falta PGDATABASE, la base de PostgreSQL.");
+  if (!process.env.QUAY_TOKEN) console.log("Token temporal de escritura (no compartir)", token);
   if (ais) look();
   if (process.env.QUAY_FOLDER) {
     console.log(`Carpeta vigilada ${process.env.QUAY_FOLDER}`);

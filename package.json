@@ -27,10 +27,13 @@
   "type": "module",
   "dependencies": {
     "papaparse": "^5.7.2",
+    "pg": "^8.23.1",
     "three": "^0.180.0"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
+    "@electric-sql/pglite": "^0.6.3",
+    "@electric-sql/pglite-socket": "^0.3.4",
     "@types/node": "24.19.5",
     "typescript": "7.1.2",
     "vite": "8.4.5"

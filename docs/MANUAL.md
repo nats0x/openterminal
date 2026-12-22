@@ -37,8 +37,7 @@ En la aplicación instalada usa el listado de escalas de tu terminal, si lo hay.
 
 En la demo los movimientos se calculan a partir de la simulación, así que la misma franja da siempre el mismo resultado con el mismo plano. Los datos de fuera se guardan de verdad:
 
-- El conector local anota cada cambio de una orden en `history.db`.
-- El servidor guarda las posiciones externas durante siete días.
+- El conector anota cada cambio de una orden en PostgreSQL.
 
 ## Tren
 
@@ -109,7 +108,7 @@ curl -fsS http://127.0.0.1:8788/api/jobs \
   -H 'Content-Type: text/csv' --data-binary @examples/example.csv
 ```
 
-También admite JSON y EDIFACT. Si una orden ya existe, se sustituye entera. Un lote con errores se rechaza completo. Las órdenes viven en memoria, con un máximo de 20.000. Cuando no caben más, salen las que están en estado Completada o Anulada. El histórico queda en disco.
+También admite JSON y EDIFACT. Si una orden ya existe, se sustituye entera. Un lote con errores se rechaza completo. Las órdenes viven en memoria, con un máximo de 20.000. Cuando no caben más, salen las que están en estado Completada o Anulada. El histórico queda en PostgreSQL.
 
 ### Leer la base de datos del TOS
 
@@ -123,9 +122,8 @@ También admite JSON y EDIFACT. Si una orden ya existe, se sustituye entera. Un 
 | `QUAY_TOKEN` | Token fijo de escritura |
 | `QUAY_FOLDER` | Carpeta vigilada |
 | `QUAY_MAPPING` | Archivo exportado con **Exportar mapeo**, o carpeta con varios. En ese caso se usa el que encaja con las columnas de cada archivo |
-| `QUAY_TOS_DB` | Copia de las órdenes en un archivo SQLite, para pruebas sin servidor. Usa la consulta de `server/tos.sql` |
 | `QUAY_AIS`, `QUAY_AIS_KEY`, `QUAY_ENDS`, `TZ` | Posición real de los barcos. Están en [BARCOS.md](BARCOS.md) |
-| `OPENTERMINAL_HISTORY` | Ruta del histórico, `history.db` si no se indica |
+| `PGHOST`, `PGDATABASE`, `PGUSER`, `PGPASSWORD` | Base de PostgreSQL del histórico. Sin `PGDATABASE`, el conector funciona pero no guarda el histórico |
 
 El conector solo escucha en el propio equipo. No lo publiques en internet.
 
@@ -137,7 +135,7 @@ Sin conectar nada salen los barcos simulados, marcados como tales. Para ver los 
 
 ## Posiciones en vivo y servidor
 
-`server/live.py` da la hora, reparte las posiciones de equipos externos y guarda su histórico. La instalación está en [server/INSTALAR.md](../server/INSTALAR.md).
+`server/live.py` da la hora y reparte las posiciones de equipos externos. La instalación está en [server/INSTALAR.md](../server/INSTALAR.md).
 
 Las posiciones entran por un socket local, en metros desde el centro del muelle. X crece hacia la derecha del plano y Z hacia el agua.
 

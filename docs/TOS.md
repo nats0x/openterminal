@@ -128,5 +128,4 @@ No se ha encontrado documentación pública sobre las versiones de los mensajes,
 - Cuando no caben más, salen de la lista las órdenes en estado Completada o Anulada, escrito así. Los contenedores de un BAPLIE no tienen estado y se quedan hasta reiniciar el conector.
 - Al reiniciar el conector, la lista empieza vacía y el histórico se conserva. Para recuperar las órdenes, copia de nuevo en la carpeta los últimos archivos de `leidos`.
 - El histórico enseña hasta 20.000 cambios por consulta, los más recientes.
-- La carpeta no se puede usar a la vez que `QUAY_TOS_DB`.
 - El conector solo escucha en el propio equipo.

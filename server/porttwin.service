@@ -1,12 +1,10 @@
 [Unit]
-Description=OpenTerminal, posiciones en vivo e histórico
+Description=OpenTerminal, posiciones en vivo
 After=network.target
 [Service]
 User=porttwin
 Group=porttwin
 RuntimeDirectory=porttwin
-StateDirectory=porttwin
-StateDirectoryMode=0700
 Environment=TWIN_ORIGINS=https://openterminal.eu,https://www.openterminal.eu,https://terminal.infrastructure365.com
 WorkingDirectory=/opt/porttwin
 ExecStart=/usr/bin/python3 -B live.py
