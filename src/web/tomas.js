@@ -33,7 +33,7 @@ const journey = [
   ],
   [
     0.66,
-    [lift + 82, lift + 107],
+    [lift + 89, lift + 107],
     (e) => (t, u) => {
       const { x, z } = e.lanes[2].cargo.get(cycle).position;
       return {
@@ -101,7 +101,7 @@ export const tomas = {
     44,
   ),
   tren(e, u) {
-    const t = mix(300, 360, u),
+    const t = mix(60, 125, u),
       c = e.railCrane(t);
     return {
       t,
