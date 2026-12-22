@@ -1,6 +1,17 @@
 import * as T from "three";
 import { driveCargo } from "../model/drive.ts";
-import { along, locoPose, railCargo, railCrane, trains, wagonPose, wagonX } from "../model/rail.ts";
+import {
+  along,
+  crossovers,
+  locoPose,
+  railCargo,
+  railCrane,
+  roundPoint,
+  sideTrack,
+  trains,
+  wagonPose,
+  wagonX,
+} from "../model/rail.ts";
 import { crate, palettes } from "./containers.js";
 import { portal } from "./gantry.js";
 import { asphalt, concrete } from "./ground.js";
@@ -20,6 +31,7 @@ import {
   yellow,
 } from "./kit.js";
 import { addLight } from "./light.js";
+import { engines } from "./locos.js";
 import { G } from "./plan.js";
 import { lamps, scene } from "./stage.js";
 
@@ -28,35 +40,56 @@ const gauge = 1.67 / 2,
   ballast = 0x6f6a63,
   sleeper = 0x9a968c;
 
+// Ballast, rails and sleepers between two distances of a line given as a function.
+function lay(point, from, to, step) {
+  const n = Math.max(1, Math.ceil((to - from) / step));
+  for (let i = 0; i < n; i++) {
+    const p = point(from + ((to - from) * i) / n),
+      q = point(from + ((to - from) * (i + 1)) / n),
+      length = Math.hypot(p.x - q.x, p.z - q.z) + 0.05,
+      x = (p.x + q.x) / 2,
+      z = (p.z + q.z) / 2,
+      angle = Math.atan2(-(q.z - p.z), q.x - p.x);
+    const part = (off, y, h, w, c) => {
+      box(x + off * Math.sin(angle), y, z + off * Math.cos(angle), length, h, w, c).rotation.y =
+        angle;
+    };
+    part(0, 0.1, 0.2, 3.1, ballast);
+    for (const e of [-gauge, gauge]) part(e, 0.36, 0.14, 0.12, steel);
+    const ties = Math.max(1, Math.round(length / 1.6));
+    for (let k = 0; k < ties; k++) {
+      const f = (k + 0.5) / ties;
+      box(p.x + (q.x - p.x) * f, 0.24, p.z + (q.z - p.z) * f, 0.32, 0.12, 2.5, sleeper).rotation.y =
+        angle;
+    }
+  }
+}
 function tracks(r) {
   const S = G.shore,
-    C = G.city;
+    C = G.city,
+    straight = Math.abs(r.curve.x - r.end);
   for (let k = 0; k < r.tracks; k++) {
-    const straight = Math.abs(r.curve.x - r.end),
-      arc = (r.radius[k] * Math.PI) / 2,
-      total = straight + arc + r.curve.z - r.tunnel;
-    const piece = (a, b) => {
-      const p = along(r, k, a),
-        q = along(r, k, b),
-        length = Math.hypot(p.x - q.x, p.z - q.z) + 0.05,
-        x = (p.x + q.x) / 2,
-        z = (p.z + q.z) / 2,
-        angle = Math.atan2(-(q.z - p.z), q.x - p.x);
-      const lay = (off, y, h, w, c) => {
-        box(x + off * Math.sin(angle), y, z + off * Math.cos(angle), length, h, w, c).rotation.y =
-          angle;
-      };
-      lay(0, 0.1, 0.2, 3.1, ballast);
-      for (const e of [-gauge, gauge]) lay(e, 0.36, 0.14, 0.12, steel);
-    };
-    piece(-2, straight);
-    const steps = 16;
-    for (let i = 0; i < steps; i++)
-      piece(straight + (arc * i) / steps, straight + (arc * (i + 1)) / steps);
-    piece(straight + arc, total);
-    for (let u = 0; u < total; u += 1.6) {
-      const p = along(r, k, u);
-      box(p.x, 0.24, p.z, 0.32, 0.12, 2.5, sleeper).rotation.y = p.angle;
+    const arc = (r.radius[k] * Math.PI) / 2,
+      line = (u) => along(r, k, u);
+    lay(line, -2, straight, 1e9);
+    lay(line, straight, straight + arc, 4);
+    lay(line, straight + arc, straight + arc + r.curve.z - r.tunnel, 1e9);
+    // Crossovers that the engine takes to run round its wagons
+    const round = (u) => roundPoint(r, k, u),
+      [near, far] = crossovers(r, k);
+    lay(round, ...near, 2.5);
+    lay(round, ...far, 2.5);
+    if (r.spur) {
+      const side = (u) => along(r, sideTrack(k), u);
+      lay(side, near[1], straight, 1e9);
+      lay(side, straight, far[0] - 4, 4);
+      lay(side, far[0] - 4, far[0], 4);
+    }
+    for (const u of [near[0], far[1]]) {
+      const p = round(u);
+      // Turnout motor beside the rails
+      const across = u === near[0] ? [0, 2.2] : [2.2, 0];
+      box(p.x + across[0], 0.45, p.z + across[1], 0.8, 0.45, 0.8, yellow);
     }
     // Buffer stop
     const x = r.end - r.dir * 0.6,
@@ -130,27 +163,6 @@ function apronOf(r) {
   for (const e of [-6, 6]) box(a + r.dir * 14 + e, 2.6, back - 3.1, 0.2, 5.2, 0.2, steel);
 }
 
-function locomotive() {
-  const cab = 0xffffff;
-  box(0, 1.35, 0, 18.6, 0.5, 2.8, dark);
-  box(-0.4, 2.75, 0, 12.4, 2.4, 2.1, cab);
-  box(-0.4, 4, 0, 12.2, 0.16, 1.9, steel);
-  box(6.9, 3.05, 0, 2.6, 3, 2.85, cab);
-  box(6.9, 3.6, 0, 2.66, 1.05, 2.9, 0x173240);
-  box(6.9, 4.6, 0, 2.9, 0.2, 3, steel);
-  box(-7.6, 2.4, 0, 1.6, 1.7, 2, cab);
-  for (const x of [-5, -3, -1, 1, 3])
-    for (const z of [-1.07, 1.07]) box(x, 2.8, z, 1.5, 1.5, 0.08, dark);
-  for (const d of [-1, 1]) {
-    box(d * 9.1, 1.35, 0, 0.4, 0.95, 2.85, yellow);
-    for (const z of [-0.85, 0.85])
-      box(d * 9.45, 1.4, z, 0.45, 0.45, 0.45, dark, null, cylinder).rotation.z = Math.PI / 2;
-    for (const z of [-1.4, 1.4]) box(0, 2.5, z, 13, 0.06, 0.06, yellow);
-    box(d * 5.8, 0.85, 0, 4.4, 0.55, 2.2, 0x2a353b);
-    wheels(d * 5.8, [-1.5, 0, 1.5], 0.95);
-  }
-  return bake();
-}
 function wheels(x, list, size) {
   for (const w of list)
     for (const z of [-gauge, gauge])
@@ -190,11 +202,15 @@ function build(r) {
   tracks(r);
   apronOf(r);
   flush();
-  const locos = instanced(locomotive(), tinted, 3),
+  // Two draws per model: the painted body and its livery. Trains take turns with them.
+  const locos = engines((x, list, size) => wheels(x, list, size)).map((e) => [
+      instanced(e.body, tinted, 3),
+      instanced(e.livery, e.map, 3),
+    ]),
     wagons = instanced(wagon(), tinted, 3 * r.wagons),
     crates = crate.clone().scale(12.12, 2.62, 2.44),
     boxes = palettes.map((m) => instanced(crates, m, 6 * r.wagons + 20));
-  for (let i = 0; i < 3; i++) locos.setColorAt(i, new T.Color([0xc8372d, 0x1c6f8f, 0x2f7d57][i]));
+  const engineMeshes = locos.flat();
   for (let i = 0; i < 3 * r.wagons; i++)
     wagons.setColorAt(i, new T.Color([0x8a4a35, 0x4e626d][Math.floor(i / 3) % 2]));
   const crane = new T.InstancedMesh(portal(r.legs, true), tinted, 1);
@@ -212,13 +228,14 @@ function build(r) {
     update(t, manual) {
       const list = manual ? [] : trains(r, t);
       const rows = manual
-        ? r.trackZ.map((_, k) => ({ turn: k, track: k, shift: 0, loading: false }))
+        ? r.trackZ.map((_, k) => ({ turn: k, track: k, shift: 0, loading: false, s: Infinity }))
         : list;
+      for (const m of engineMeshes) m.count = 0;
       rows.forEach((train, k) => {
-        place(locos, k, locoPose(r, train));
+        const pose = locoPose(r, train);
+        for (const m of locos[Math.abs(train.turn) % locos.length]) place(m, m.count++, pose);
         for (let i = 0; i < r.wagons; i++) place(wagons, k * r.wagons + i, wagonPose(r, train, i));
       });
-      locos.count = rows.length;
       wagons.count = rows.length * r.wagons;
       system.cargo = manual ? driveCargo(manual) : railCargo(r, t);
       const counts = boxes.map(() => 0);
@@ -232,7 +249,7 @@ function build(r) {
         m.count = counts[k];
         m.boundingSphere = null;
       });
-      for (const m of [locos, wagons, ...boxes]) m.instanceMatrix.needsUpdate = true;
+      for (const m of [...engineMeshes, wagons, ...boxes]) m.instanceMatrix.needsUpdate = true;
       const c = manual ? { ...manual, locked: manual.load !== null } : railCrane(r, t);
       system.crane = c;
       place(crane, 0, { x: c.x, z: 0, angle: 0 });

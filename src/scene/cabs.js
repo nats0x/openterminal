@@ -1,0 +1,508 @@
+import * as T from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { bake, box, cylinder, dark, paint, steel } from "./kit.js";
+
+// Solid with a constant side profile, given as [x, y] corners and centred on Z.
+export function prism(points, width) {
+  const g = new T.ExtrudeGeometry(new T.Shape(points.map((p) => new T.Vector2(...p))), {
+    depth: width,
+    bevelEnabled: false,
+  }).translate(0, 0, -width / 2);
+  g.setIndex([...Array(g.attributes.position.count).keys()]);
+  return g;
+}
+// Vertical strip that follows a profile. u runs along Z and v from bottom to top.
+export function wrapFront(points, width, facing, off = 0.02) {
+  const total = points.slice(1).reduce((a, p, i) => a + Math.hypot(...sub(p, points[i])), 0),
+    position = [],
+    normal = [],
+    uv = [];
+  let at = 0;
+  for (let i = 1; i < points.length; i++) {
+    const [a, b] = [points[i - 1], points[i]],
+      [dx, dy] = sub(b, a),
+      len = Math.hypot(dx, dy),
+      n = [(facing * dy) / len, (-facing * dx) / len, 0];
+    const corner = (p, side, v) => {
+      position.push(p[0] + n[0] * off, p[1] + n[1] * off, (side * width) / 2);
+      normal.push(...n);
+      // Seen from outside, the text reads from left to right.
+      uv.push(0.5 - (facing * side) / 2, v);
+    };
+    const v0 = at / total,
+      v1 = (at + len) / total,
+      l = facing;
+    for (const [p, side, v] of [
+      [a, l, v0],
+      [a, -l, v0],
+      [b, -l, v1],
+      [a, l, v0],
+      [b, -l, v1],
+      [b, l, v1],
+    ])
+      corner(p, side, v);
+    at += len;
+  }
+  return attributes(position, normal, uv);
+}
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1]];
+function attributes(position, normal, uv) {
+  const g = new T.BufferGeometry();
+  for (const [name, list, size] of [
+    ["position", position, 3],
+    ["normal", normal, 3],
+    ["uv", uv, 2],
+  ])
+    g.setAttribute(name, new T.Float32BufferAttribute(list, size));
+  return g;
+}
+// Both sides of a body, as flat panels.
+export function sidePanels(x0, x1, y0, y1, z) {
+  const panel = (d) =>
+    new T.PlaneGeometry(x1 - x0, y1 - y0)
+      .rotateY(d < 0 ? Math.PI : 0)
+      .translate((x0 + x1) / 2, (y0 + y1) / 2, d * z)
+      .toNonIndexed();
+  return [panel(1), panel(-1)];
+}
+// Put each geometry on its own vertical band of a shared texture.
+export function atlas(parts) {
+  return mergeGeometries(
+    parts.map(([g, u0, u1, v0 = 0, v1 = 1]) => {
+      const uv = g.attributes.uv;
+      for (let i = 0; i < uv.count; i++)
+        uv.setXY(i, u0 + (u1 - u0) * uv.getX(i), v0 + (v1 - v0) * uv.getY(i));
+      return g;
+    }),
+  );
+}
+export function decal(w, h, draw) {
+  const m = paint(w, h, draw);
+  m.alphaTest = 0.5;
+  m.roughness = 0.5;
+  return m;
+}
+
+const black = "#141b21",
+  glass = "#1b3340",
+  chrome = "#c3ccd1",
+  light = "#fff6d0";
+// Six makes seen on Spanish roads. front goes from the bumper to the roof, in metres
+// from the kingpin. The body keeps the outline used by the traffic model.
+const makes = [
+  {
+    name: "VOLVO",
+    front: [
+      [-4.52, 0.5],
+      [-4.52, 2.15],
+      [-4.2, 3.25],
+      [-3.75, 3.62],
+      [-2.5, 3.98],
+    ],
+    glass: [2.15, 3.2],
+    face(g) {
+      g.fillStyle = black;
+      g.fillRect(0.32, 0.95, 1.82, 1.0);
+      g.fillStyle = "#39454d";
+      for (let y = 1.0; y < 1.9; y += 0.13) g.fillRect(0.38, y, 1.7, 0.05);
+      line(g, 0.4, 1.0, 2.06, 1.9, 0.08, chrome);
+      disc(g, 1.23, 1.45, 0.17, chrome);
+      disc(g, 1.23, 1.45, 0.11, black);
+      word(g, "VOLVO", 1.23, 2.06, 0.17, 0.8, black);
+      for (const d of [-1, 1]) {
+        poly(
+          g,
+          [
+            [1.23 + d * 0.95, 0.95],
+            [1.23 + d * 1.18, 0.95],
+            [1.23 + d * 1.18, 1.5],
+            [1.23 + d * 1.02, 1.25],
+          ],
+          light,
+        );
+        line(g, 1.23 + d * 1.0, 1.28, 1.23 + d * 1.18, 1.56, 0.05, "#ffffff");
+      }
+    },
+  },
+  {
+    name: "SCANIA",
+    front: [
+      [-4.52, 0.5],
+      [-4.52, 2.3],
+      [-4.32, 3.3],
+      [-4.18, 3.42],
+      [-3.2, 3.92],
+      [-2.5, 3.98],
+    ],
+    glass: [2.3, 3.25],
+    visor: [-4.42, 3.42],
+    face(g) {
+      g.fillStyle = black;
+      poly(
+        g,
+        [
+          [0.42, 2.0],
+          [2.04, 2.0],
+          [1.9, 0.75],
+          [0.56, 0.75],
+        ],
+        black,
+      );
+      g.fillStyle = "#4a575f";
+      for (const y of [0.95, 1.2, 1.45, 1.7]) g.fillRect(0.5, y, 1.46, 0.07);
+      word(g, "SCANIA", 1.23, 2.14, 0.2, 1.15, chrome);
+      for (const d of [-1, 1])
+        poly(
+          g,
+          [
+            [1.23 + d * 0.78, 0.85],
+            [1.23 + d * 1.17, 0.9],
+            [1.23 + d * 1.17, 1.32],
+            [1.23 + d * 0.86, 1.2],
+          ],
+          light,
+        );
+    },
+  },
+  {
+    name: "Mercedes-Benz",
+    front: [
+      [-4.4, 0.5],
+      [-4.53, 0.95],
+      [-4.5, 2.1],
+      [-4.1, 3.3],
+      [-3.6, 3.72],
+      [-2.5, 3.95],
+    ],
+    glass: [2.12, 3.25],
+    face(g) {
+      poly(
+        g,
+        [
+          [0.3, 1.95],
+          [2.16, 1.95],
+          [1.95, 1.0],
+          [0.51, 1.0],
+        ],
+        black,
+      );
+      g.fillStyle = chrome;
+      for (const y of [1.12, 1.34, 1.56, 1.78]) g.fillRect(0.5, y, 1.46, 0.045);
+      disc(g, 1.23, 1.5, 0.3, chrome);
+      disc(g, 1.23, 1.5, 0.25, black);
+      for (let k = 0; k < 3; k++) {
+        const a = Math.PI / 2 + (k * 2 * Math.PI) / 3;
+        line(g, 1.23, 1.5, 1.23 + 0.27 * Math.cos(a), 1.5 + 0.27 * Math.sin(a), 0.05, chrome);
+      }
+      for (const d of [-1, 1])
+        poly(
+          g,
+          [
+            [1.23 + d * 0.82, 0.62],
+            [1.23 + d * 1.18, 0.7],
+            [1.23 + d * 1.18, 1.12],
+            [1.23 + d * 0.92, 0.95],
+          ],
+          light,
+        );
+    },
+  },
+  {
+    name: "MAN",
+    front: [
+      [-4.52, 0.5],
+      [-4.52, 2.0],
+      [-4.25, 3.2],
+      [-3.9, 3.5],
+      [-2.5, 3.85],
+    ],
+    glass: [2.12, 3.15],
+    face(g) {
+      g.fillStyle = black;
+      g.fillRect(0.1, 1.68, 2.26, 0.38);
+      word(g, "MAN", 1.23, 1.87, 0.27, 0.8, chrome);
+      poly(
+        g,
+        [
+          [0.4, 1.62],
+          [2.06, 1.62],
+          [1.86, 0.8],
+          [0.6, 0.8],
+        ],
+        black,
+      );
+      g.fillStyle = "#4a575f";
+      for (const y of [0.92, 1.12, 1.32, 1.5]) g.fillRect(0.6, y, 1.26, 0.05);
+      for (const d of [-1, 1])
+        poly(
+          g,
+          [
+            [1.23 + d * 0.88, 0.9],
+            [1.23 + d * 1.2, 0.98],
+            [1.23 + d * 1.2, 1.35],
+            [1.23 + d * 0.98, 1.12],
+          ],
+          light,
+        );
+    },
+  },
+  {
+    name: "IVECO",
+    front: [
+      [-4.45, 0.5],
+      [-4.52, 1.1],
+      [-4.44, 2.1],
+      [-4.0, 3.3],
+      [-3.5, 3.62],
+      [-2.5, 3.8],
+    ],
+    glass: [2.14, 3.2],
+    face(g) {
+      word(g, "IVECO", 1.23, 1.97, 0.24, 0.95, black);
+      g.fillStyle = black;
+      g.fillRect(0.45, 1.42, 1.56, 0.36);
+      g.fillRect(0.55, 0.72, 1.36, 0.56);
+      g.fillStyle = "#4a575f";
+      for (let x = 0.52; x < 1.95; x += 0.14) g.fillRect(x, 1.45, 0.05, 0.3);
+      for (const d of [-1, 1]) {
+        poly(
+          g,
+          [
+            [1.23 + d * 0.8, 1.0],
+            [1.23 + d * 1.2, 1.1],
+            [1.23 + d * 1.2, 1.5],
+            [1.23 + d * 1.05, 1.42],
+          ],
+          light,
+        );
+      }
+    },
+  },
+  {
+    name: "RENAULT",
+    front: [
+      [-4.4, 0.5],
+      [-4.52, 0.9],
+      [-4.36, 2.2],
+      [-3.86, 3.4],
+      [-3.4, 3.72],
+      [-2.5, 3.98],
+    ],
+    glass: [2.2, 3.3],
+    face(g) {
+      g.fillStyle = black;
+      g.fillRect(0.06, 1.72, 2.34, 0.4);
+      poly(
+        g,
+        [
+          [0.3, 1.72],
+          [2.16, 1.72],
+          [1.8, 0.75],
+          [0.66, 0.75],
+        ],
+        black,
+      );
+      word(g, "RENAULT", 1.23, 1.92, 0.19, 1.0, chrome);
+      poly(
+        g,
+        [
+          [1.23, 1.65],
+          [1.4, 1.35],
+          [1.23, 1.05],
+          [1.06, 1.35],
+        ],
+        chrome,
+      );
+      poly(
+        g,
+        [
+          [1.23, 1.5],
+          [1.32, 1.35],
+          [1.23, 1.2],
+          [1.14, 1.35],
+        ],
+        black,
+      );
+      for (const d of [-1, 1])
+        poly(
+          g,
+          [
+            [1.23 + d * 0.78, 1.1],
+            [1.23 + d * 1.2, 1.3],
+            [1.23 + d * 1.2, 1.62],
+            [1.23 + d * 1.02, 1.45],
+          ],
+          light,
+        );
+    },
+  },
+];
+function poly(g, points, color) {
+  g.fillStyle = color;
+  g.beginPath();
+  for (const p of points) g.lineTo(...p);
+  g.fill();
+}
+function disc(g, x, y, r, color) {
+  g.fillStyle = color;
+  g.beginPath();
+  g.arc(x, y, r, 0, 7);
+  g.fill();
+}
+function line(g, x0, y0, x1, y1, w, color) {
+  g.strokeStyle = color;
+  g.lineWidth = w;
+  g.beginPath();
+  g.moveTo(x0, y0);
+  g.lineTo(x1, y1);
+  g.stroke();
+}
+// The canvas is in metres with Y up, so the text is turned back.
+export function word(g, text, x, y, h, max, color, font = "Arial") {
+  g.save();
+  g.translate(x, y);
+  g.scale(h / 100, -h / 100);
+  g.fillStyle = color;
+  g.font = `900 130px ${font}`;
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.fillText(text, 0, 6, (max * 100) / h);
+  g.restore();
+}
+// Draw in metres inside a region of the canvas.
+export function region(g, [x, y, w, h], [x0, y0, x1, y1], draw) {
+  g.save();
+  g.beginPath();
+  g.rect(x, y, w, h);
+  g.clip();
+  g.translate(x, y + h);
+  g.scale(w / (x1 - x0), -h / (y1 - y0));
+  g.translate(-x0, -y0);
+  draw(g);
+  g.restore();
+}
+
+const back = -1.7,
+  width = 2.46;
+function cab({ front, visor, glass: [low] }) {
+  box(-2, 1, 0, 5, 0.44, 2.36, dark);
+  box(
+    0,
+    0,
+    0,
+    1,
+    1,
+    1,
+    0xffffff,
+    null,
+    prism([...front, [back, front.at(-1)[1]], [back, 0.5]], width),
+  );
+  // Side deflectors, fuel tank, exhaust and air lines behind the cab
+  for (const s of [-1, 1]) {
+    box(back + 0.3, 2.35, s * 1.2, 0.6, 2.5, 0.05, 0xffffff);
+    box(-1, 0.8, s * 1.02, 1.05, 0.6, 0.42, steel);
+    // Mirrors
+    box(front[0][0] + 0.34, 2.75, s * 1.4, 0.16, 0.72, 0.22, dark);
+    box(front[0][0] + 0.34, 3.05, s * 1.3, 0.08, 0.06, 0.2, dark);
+  }
+  box(back + 0.12, 1.9, 0, 0.12, 0.9, 0.9, dark);
+  box(0.05, 1.27, 0, 1.1, 0.12, 0.95, steel, null, cylinder);
+  if (visor) box(visor[0], visor[1], 0, 0.36, 0.07, 2.36, dark);
+  box(front[0][0] + 0.06, low - 0.04, 0, 0.1, 0.05, 1.9, dark);
+  for (const s of [-1, 1])
+    for (const x of [-3.45, -0.7, 0.55]) {
+      box(x, 0.66, s * 1.08, 1.15, 0.42, 1.15, 0x121c25, null, cylinder).rotation.x = Math.PI / 2;
+      box(x, 0.66, s * 1.31, 0.59, 0.07, 0.59, steel, null, cylinder).rotation.x = Math.PI / 2;
+    }
+  return bake();
+}
+function badge({ name, front, glass: [low, high], face }) {
+  const length = front.slice(1).reduce((a, p, i) => a + Math.hypot(...sub(p, front[i])), 0),
+    top = front.at(-1)[1];
+  // Height along the strip of a real height.
+  const strip = (y) => {
+    let s = 0;
+    for (let i = 1; i < front.length; i++) {
+      const [a, b] = [front[i - 1], front[i]],
+        len = Math.hypot(...sub(b, a));
+      if (y <= b[1]) return s + (len * (y - a[1])) / (b[1] - a[1]);
+      s += len;
+    }
+    return s;
+  };
+  const edge = (y) => {
+    const i = Math.max(
+        1,
+        front.findIndex((p) => p[1] >= y),
+      ),
+      [a, b] = [front[i - 1], front[i]];
+    return a[0] + ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]);
+  };
+  const map = decal(512, 384, (g) => {
+    region(g, [0, 0, 254, 384], [0, 0, width, length], () => {
+      g.save();
+      // The strip starts at the bumper, 0.5 m above the road.
+      g.translate(0, -0.5);
+      g.fillStyle = "#2b363d";
+      g.fillRect(0, 0.5, width, 0.2);
+      face(g);
+      g.restore();
+      const [a, b] = [strip(low), strip(high)];
+      poly(
+        g,
+        [
+          [0.1, a],
+          [2.36, a],
+          [2.28, b],
+          [0.18, b],
+        ],
+        glass,
+      );
+      poly(
+        g,
+        [
+          [0.3, a + 0.1],
+          [1.1, a + 0.1],
+          [1.35, b - 0.08],
+          [0.6, b - 0.08],
+        ],
+        "#35586a",
+      );
+      line(g, 0.5, a + 0.03, 1.15, a + 0.2, 0.03, black);
+      line(g, 1.4, a + 0.03, 2.05, a + 0.2, 0.03, black);
+      g.fillStyle = "#e8edee";
+      g.fillRect(0.95, 0.06, 0.56, 0.12);
+    });
+    region(g, [258, 0, 254, 384], [-4.6, 0.5, back, top], () => {
+      const x = edge(low + 0.05) + 0.22;
+      poly(
+        g,
+        [
+          [x, low + 0.05],
+          [-2.95, low + 0.05],
+          [-2.95, high],
+          [edge(high) + 0.18, high],
+        ],
+        glass,
+      );
+      g.fillStyle = "#0006";
+      line(g, -2.85, 0.95, -2.85, high + 0.1, 0.025, black);
+      line(g, edge(1.6) + 0.12, 0.95, edge(1.6) + 0.12, low, 0.025, black);
+      line(g, -3.2, low - 0.2, -2.95, low - 0.2, 0.06, black);
+      g.fillStyle = "#2b363d";
+      g.fillRect(-4.5, 0.5, 2.9, 0.18);
+      g.fillStyle = "#2b363d";
+      g.beginPath();
+      g.arc(-3.45, 0.66, 0.68, 0, 7);
+      g.fill();
+    });
+  });
+  const parts = [[wrapFront(front, width, -1), 0, 254 / 512]];
+  // u grows towards +X on the +Z side and towards -X on the other one.
+  const [near, far] = sidePanels(-4.6, back, 0.5, top, width / 2 + 0.03);
+  parts.push([near, 258 / 512, 1], [far, 1, 258 / 512]);
+  const lettering = atlas(parts);
+  lettering.name = name;
+  return { geometry: lettering, map };
+}
+export const cabs = makes.map((m) => ({ name: m.name, body: cab(m), ...badge(m) }));

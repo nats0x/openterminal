@@ -3,49 +3,38 @@ import { gateUnit } from "../model/history.ts";
 import { code, stationRtg, yardAt } from "../model/sim.js";
 import { stationTrucks } from "../model/traffic.js";
 
-const dark = 0x203445,
-  tire = 0x121c25,
+const tire = 0x121c25,
   ivory = 0xe6eced,
   red = 0xd84232,
-  steel = 0x677c88,
-  paintwork = 0xffffff; // replaced by the colour of each instance
+  steel = 0x677c88;
 export const truckColors = [ivory, red, 0x18989d, 0x2074bb, 0xf5b123];
-export function vehicle({ box, cylinder, bake }) {
+export function trailer({ box, cylinder, bake }) {
   box(0, 1.26, 0, 12.7, 0.38, 2.52, steel);
   for (const s of [-1, 1]) box(6.39, 1.17, s, 0.14, 0.21, 0.4, red);
-  const wheels = (list) => {
-    for (const s of [-1, 1])
-      for (const x of list) {
-        box(x, 0.66, s * 1.08, 1.15, 0.42, 1.15, tire, null, cylinder).rotation.x = Math.PI / 2;
-        box(x, 0.66, s * 1.31, 0.59, 0.07, 0.59, steel, null, cylinder).rotation.x = Math.PI / 2;
-      }
-  };
-  wheels([3, 4.25, 5.5]);
-  const trailer = bake();
-  // Measured from the kingpin.
-  box(-2, 1, 0, 5, 0.44, 2.36, dark);
-  box(-3.1, 2.09, 0, 2.8, 2.95, 2.48, paintwork);
-  box(-3.3, 2.8, 0, 2.48, 1.12, 2.52, 0x193848);
-  box(-3.1, 3.55, 0, 2.8, 0.34, 2.55, paintwork);
-  box(-3.5, 3.84, 0, 1.5, 0.25, 1.94, ivory);
-  box(-4.53, 1.33, 0, 0.1, 0.79, 1.5, dark);
-  for (const s of [-1, 1]) {
-    box(-4.48, 1, s * 0.99, 0.2, 0.29, 0.43, 0xffffbf);
-    box(-4, 2.8, s * 1.38, 0.22, 0.52, 0.18, dark);
-  }
-  wheels([-3.45, -0.7, 0.55]);
-  return { trailer, cab: bake() };
+  for (const s of [-1, 1])
+    for (const x of [3, 4.25, 5.5]) {
+      box(x, 0.66, s * 1.08, 1.15, 0.42, 1.15, tire, null, cylinder).rotation.x = Math.PI / 2;
+      box(x, 0.66, s * 1.31, 0.59, 0.07, 0.59, steel, null, cylinder).rotation.x = Math.PI / 2;
+    }
+  return bake();
 }
-// All trucks share two draw calls.
-export function fleet({ scene, tinted, parts, count }) {
-  const meshes = [parts.trailer, parts.cab].map((geo) => {
-    const m = new T.InstancedMesh(geo, tinted, count);
+// One draw call for the trailers and two for each make: cab and glass, grille and name.
+// An instance has the same index in all of them, and stays hidden in the other makes.
+export function fleet({ scene, tinted, trailer, cabs, count }) {
+  const add = (geometry, material) => {
+    const m = new T.InstancedMesh(geometry, material, count);
     m.castShadow = m.receiveShadow = true;
     m.frustumCulled = false;
     m.instanceMatrix.setUsage(T.DynamicDrawUsage);
     scene.add(m);
     return m;
-  });
+  };
+  const trailers = add(trailer, tinted),
+    bodies = cabs.map((c) => add(c.body, tinted)),
+    badges = cabs.map((c) => add(c.geometry, c.map));
+  for (const m of badges) m.castShadow = false;
+  const meshes = [trailers, ...bodies],
+    all = [...meshes, ...badges];
   const o = new T.Object3D(),
     colour = new T.Color(),
     hidden = new T.Matrix4().makeScale(0, 0, 0),
@@ -58,26 +47,28 @@ export function fleet({ scene, tinted, parts, count }) {
       const i = used++;
       owners.push(owner);
       for (const m of meshes) m.setColorAt(i, colour.setHex(color));
-      this.set(i, null);
+      for (const m of all) m.setMatrixAt(i, hidden);
       return i;
     },
     set(i, p) {
+      const k = i % cabs.length;
       if (!p) {
-        for (const m of meshes) m.setMatrixAt(i, hidden);
+        for (const m of [trailers, bodies[k], badges[k]]) m.setMatrixAt(i, hidden);
         return;
       }
       o.position.set(p.x, 0, p.z);
       o.rotation.y = p.angle;
       o.updateMatrix();
-      meshes[0].setMatrixAt(i, o.matrix);
+      trailers.setMatrixAt(i, o.matrix);
       o.position.x -= 5 * Math.cos(p.angle);
       o.position.z += 5 * Math.sin(p.angle);
       o.rotation.y += p.hitch || 0;
       o.updateMatrix();
-      meshes[1].setMatrixAt(i, o.matrix);
+      bodies[k].setMatrixAt(i, o.matrix);
+      badges[k].setMatrixAt(i, o.matrix);
     },
     commit() {
-      for (const m of meshes) {
+      for (const m of all) {
         m.count = used;
         m.instanceMatrix.needsUpdate = true;
         m.boundingSphere = null;

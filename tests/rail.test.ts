@@ -4,12 +4,16 @@ import { drive, driveCargo, startDrive, toggleLock } from "../src/model/drive.ts
 import { preset, terminal } from "../src/model/layout.js";
 import {
   along,
+  locoAhead,
+  locoPose,
   type RailSite,
   railCargo,
   railCrane,
   trainPeriod,
   trains,
   type Unit,
+  wagonPose,
+  workSeconds,
 } from "../src/model/rail.ts";
 
 const site = (tracks: number) => terminal({ ...preset(), rail: tracks }).rail as RailSite;
@@ -38,6 +42,90 @@ for (const tracks of [1, 2, 3])
       before = now;
     }
   });
+
+// Plans of several sizes, so that short trains are covered too.
+const sites = [1, 2, 3].flatMap((tracks) =>
+  [260, 420, 620, 900].flatMap((quay) => {
+    const r = terminal({ ...preset(), quay, cols: [1], ships: [], rail: tracks }).rail as RailSite;
+    return r ? [r] : [];
+  }),
+);
+// Sample points along a body, and the gap between two of them.
+const body = (p: { x: number; z: number; angle: number }, length: number) =>
+  [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1].map((k) => [
+    p.x + (Math.cos(p.angle) * k * length) / 2,
+    p.z - (Math.sin(p.angle) * k * length) / 2,
+  ]);
+const gap = (a: number[][], b: number[][]) =>
+  Math.min(...a.flatMap(([x, z]) => b.map(([u, v]) => Math.hypot(x - u, z - v))));
+
+test("La locomotora da la vuelta sin saltos y sin tocar ningún vagón", () => {
+  assert.ok(sites.length >= 6);
+  for (const r of sites) {
+    const where = `${r.tracks} vías, ${r.wagons} vagones`,
+      period = trainPeriod(r),
+      dt = 0.25,
+      last = new Map<number, { x: number; z: number; angle: number }>();
+    for (let t = 6 * period; t < (6 + r.tracks + 1) * period; t += dt) {
+      const list = trains(r, t);
+      const wagons = list.flatMap((n) =>
+        Array.from({ length: r.wagons }, (_, i) => body(wagonPose(r, n, i), 13.6)),
+      );
+      const locos = list.map((n) => ({ n, p: locoPose(r, n) }));
+      for (const { n, p } of locos) {
+        const old = last.get(n.turn);
+        if (old) {
+          assert.ok(
+            Math.hypot(p.x - old.x, p.z - old.z) < (n.shift ? 24 : 9) * dt,
+            `${where}: salto en ${t}`,
+          );
+          assert.ok(
+            Math.abs(p.angle - old.angle) < (n.shift ? 0.6 : 0.3) * dt,
+            `${where}: giro en ${t}`,
+          );
+        }
+        last.set(n.turn, p);
+        const own = body(p, 21);
+        for (const w of wagons) assert.ok(gap(own, w) > 0.8, `${where}: choque en ${t}`);
+        for (const o of locos)
+          if (o.n !== n) assert.ok(gap(own, body(o.p, 21)) > 3.4, `${where}: locos en ${t}`);
+      }
+    }
+  }
+});
+
+test("El tren llega y sale siempre con la locomotora delante", () => {
+  for (const r of sites) {
+    const period = trainPeriod(r),
+      work = workSeconds(r),
+      far = (s: number) => {
+        const n = trains(r, 6 * period + s).find((q) => q.turn === 6);
+        assert.ok(n);
+        const p = locoPose(r, n),
+          first = wagonPose(r, n, 0),
+          end = wagonPose(r, n, r.wagons - 1);
+        return {
+          p,
+          a: Math.hypot(p.x - first.x, p.z - first.z),
+          b: Math.hypot(p.x - end.x, p.z - end.z),
+          n,
+        };
+      };
+    for (const s of [-60, -20, 0]) {
+      const { a, b, n } = far(s);
+      assert.ok(a < b && Math.abs(a - 18.3) < 1.5, `llegada ${s}: ${a}`);
+      assert.equal(locoAhead(r, n), false);
+    }
+    for (const s of [work - 5, work + 20, work + 60]) {
+      const { a, b, n } = far(s);
+      assert.ok(b < a && Math.abs(b - 18.3) < 1.5, `salida ${s}: ${b}`);
+      assert.equal(locoAhead(r, n), true);
+    }
+    // The departing engine is the end of the train nearest to the tunnel.
+    const { p, n } = far(work + 40);
+    assert.ok(p.z < wagonPose(r, n, r.wagons - 1).z);
+  }
+});
 
 test("La vía es continua hasta el túnel", () => {
   const r = site(3);
