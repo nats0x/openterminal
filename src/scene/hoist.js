@@ -18,7 +18,7 @@ function stsTrolley() {
   box(0, -2.5, 2.9, 2.5, 0.16, 2.3, dark);
   return bake();
 }
-const heads = [trolley(), stsTrolley()];
+const heads = [trolley(), stsTrolley(), trolley(false)];
 const spreaders = [false, true].map((locked) => {
   // Telescopic frame, end beams, twistlocks and headblock
   box(0, 1.72, 0, 6.4, 0.5, 1.5, yellow);
@@ -38,8 +38,8 @@ const spreaders = [false, true].map((locked) => {
 });
 for (const a of [-1.3, 1.3]) for (const b of [-0.4, 0.4]) box(a, -0.5, b, 0.07, 1, 0.07, dark);
 const cables = bake();
-function hoist(height) {
-  const parts = [heads[height > 25 ? 1 : 0], spreaders[0], cables].map((geo) => {
+function hoist(height, cab = true) {
+  const parts = [heads[height > 25 ? 1 : cab ? 0 : 2], spreaders[0], cables].map((geo) => {
     const m = new T.Mesh(geo, tinted);
     m.castShadow = true;
     scene.add(m);

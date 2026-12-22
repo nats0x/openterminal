@@ -287,12 +287,7 @@ export function cargoAt(t, lane, crane, cycle) {
   const s = load ? 134 - a : a,
     r = load ? 209 - b - turnsOf(lane) * cycleSeconds : b;
   const step = (v, i) => ends.slice(...i).filter((e) => v >= e).length;
-  const stack = (k, y) => ({
-      x: block.x,
-      y,
-      z: block.lane - block.dir * k,
-      angle: 0,
-    }),
+  const stack = (k, y) => ({ ...block.at(block.x, block.lane - block.dir * k), y }),
     ship = (z, y) => ({ x: crane.x, y, z, angle: 0 });
   // With loading, the crane part comes last.
   const atShip = s < 73,

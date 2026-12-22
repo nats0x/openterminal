@@ -25,7 +25,7 @@ export function entrance({
     asphalt = 0x354858,
     teal = 0x119689;
   const { x: gx, portal: P, fence: F, lanes, width: W } = G.gate,
-    rearEdge = G.rear - G.R / 2,
+    rearEdge = G.rear - G.rearWidth / 2,
     w = W / 2;
   const gates = [],
     go = new T.MeshBasicMaterial({ color: 0x42ff9b }),
@@ -59,10 +59,18 @@ export function entrance({
     for (let z = start + 3; z < rearEdge - 3; z += 9) strip(gx + d * 2 * off, z, 0.18, 4);
     for (const k of [1, 3]) arrow(gx + d * k * off, mid, d < 0 ? 0 : Math.PI);
     // The mouth is wider than the crossing painted on the rear road.
-    box(gx + d * (0.75 * R + 0.5), 0.13, G.rear - R / 4, R / 2 + 3, 0.05, R / 2 - 0.4, asphalt);
+    box(
+      gx + d * (0.75 * R + 0.5),
+      0.13,
+      G.rear - G.rearWidth / 4,
+      R / 2 + 3,
+      0.05,
+      G.rearWidth / 2 - 0.4,
+      asphalt,
+    );
   }
   strip(gx - 2 * off, rearEdge - 1.2, R - 1.4, 0.5);
-  strip(gx + R + 2.6, G.rear - off, 0.5, R / 2 - 1.4);
+  strip(gx + R + 2.6, G.rear - G.rearWidth / 4, 0.5, G.rearWidth / 2 - 1.4);
   // Portal that reads plates and containers before the booths.
   const reader = P - 42,
     a0 = gx - 4,
@@ -142,9 +150,8 @@ export function entrance({
       face < 0 ? Math.PI : 0,
     );
   // Offices on each side, when the plot is wide enough.
-  for (const d of [-1, 1]) {
+  for (const d of G.offices) {
     const x = gx + d * (w + 38);
-    if (Math.abs(x) + 34 > G.half) continue;
     box(x, 0.18, P, 61, 0.35, 55, 0xb3bfc0);
     box(x, 7.65, P, 43, 15, 24, white);
     for (let floor = 0; floor < 4; floor++) {

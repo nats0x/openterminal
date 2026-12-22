@@ -1,52 +1,75 @@
-import { rowsPerBlock } from "../model/layout.js";
 import { place } from "../model/motion.js";
 import { container, storage } from "./containers.js";
 import { asphalt, R } from "./ground.js";
-import { box, cylinder, dark, flush, random, steel, strip, yellow } from "./kit.js";
+import { box, cylinder, dark, flush, group, random, steel, strip, yellow } from "./kit.js";
 import { addLight } from "./light.js";
-import { G, layout } from "./plan.js";
+import { G } from "./plan.js";
 import { lamps, scene } from "./stage.js";
 import { arrow } from "./surroundings.js";
 
-const gantries = [],
-  parked = [];
-for (const b of G.blocks) {
-  const w = b.x1 - b.x0,
-    _seam = b.dir < 0 ? b.top : b.bottom;
-  if (b.use === "apron") {
-    // Open apron with truck bays on both sides of a drive aisle
-    box(b.cx, 0.03, b.cz, w + 10, 0.07, 32, 0xc9d0cd);
-    for (const d of [-1, 1]) {
-      const n = Math.floor((w - 6) / 20);
-      for (let i = 0; i <= n; i++) strip(b.cx + (i - n / 2) * 20, b.cz + d * 10, 0.2, 10, 0x2f4a5c);
-      for (const e of [6, 10.6])
-        for (let i = 0; i < n; i++)
-          if ((i * 5 + d + e * 10) % 3 < 1.2)
-            parked.push([b.cx + (i - n / 2 + 0.5) * 20, b.cz + d * (e + 1), d]);
-      arrow(b.cx - d * 20, b.cz + d * 2, (d * Math.PI) / 2, 0x2f4a5c);
+const gantries = G.blocks;
+// Everything on the ground of a block goes in its own frame, so a turned one is drawn turned.
+for (const turn of [0, 1]) {
+  const blocks = G.blocks.filter((b) => b.turn === turn);
+  if (!blocks.length) continue;
+  for (const b of blocks) {
+    const w = b.x1 - b.x0,
+      u = (b.x0 + b.x1) / 2,
+      span = w + 8,
+      rows = 3 * b.rows,
+      far = 6.6 + rows, // from the truck lane to the second row of legs
+      auto = b.mode === "auto";
+    box(u, 0.02, b.lane + b.dir * (5 + rows / 2), span, 0.05, rows + 0.6, 0x707c81);
+    for (const z of [6, -far]) {
+      box(u, 0.03, b.lane - b.dir * z, span, 0.06, 2.4, 0xb4bab5);
+      if (auto) box(u, 0.12, b.lane - b.dir * z, span, 0.12, 0.16, dark);
     }
-    addLight(b.cx, b.cz, 44);
-    continue;
+    // The lane reaches the street at both ends.
+    const edge = (end, side) => (b.open ? end.u - side * (end.road.width / 2) : null),
+      a0 = edge(b.lo, -1) ?? b.x0 - 8.5,
+      a1 = edge(b.hi, 1) ?? b.x1 + 8.5;
+    box((a0 + a1) / 2, 0.03, b.lane, a1 - a0, 0.06, 5.4, asphalt);
+    for (const d of [-1, 1]) strip(u, b.lane + d * 2.3, span, 0.16, yellow);
+    for (let x = b.x0 + 20; x < b.x1 - 10; x += 60)
+      arrow(x, b.lane, (b.heading * Math.PI) / 2, yellow);
+    for (const x of b.bays)
+      for (const e of [-6.5, 6.5])
+        strip(x + e, b.lane + b.dir * (5 + rows / 2), 0.1, rows, 0xcfd6d3);
+    if (auto) {
+      // Nobody walks into an automatic block: fence on three sides, open to the truck lane.
+      const back = b.lane + b.dir * (far + 1.6),
+        front = b.lane + b.dir * 3.4,
+        n = Math.round(span / 6);
+      const post = (x, z) => box(x, 1.1, z, 0.12, 2.2, 0.12, steel);
+      for (let i = 0; i <= n; i++) post(b.x0 - 4 + (i * span) / n, back);
+      for (const x of [b.x0 - 4, b.x1 + 4])
+        for (let i = 0; i < 6; i++) post(x, front + ((back - front) * i) / 6);
+      for (const y of [0.7, 1.4, 2.1]) {
+        box(u, y, back, span, 0.06, 0.06, yellow);
+        for (const x of [b.x0 - 4, b.x1 + 4])
+          box(x, y, (front + back) / 2, 0.06, 0.06, Math.abs(back - front), yellow);
+      }
+    }
   }
-  const span = w + 8;
-  box(b.cx, 0.02, b.lane + b.dir * 12.5, span, 0.05, 15.6, 0x707c81);
-  for (const z of [6, -21.6]) box(b.cx, 0.03, b.lane - b.dir * z, span, 0.06, 2.4, 0xb4bab5);
-  box(b.cx, 0.03, b.lane, w + 17, 0.06, 5.4, asphalt);
-  for (const d of [-1, 1]) strip(b.cx, b.lane + d * 2.3, span, 0.16, yellow);
-  for (let x = b.x0 + 20; x < b.x1 - 10; x += 60)
-    arrow(x, b.lane, (b.heading * Math.PI) / 2, yellow);
-  for (const x of b.bays)
-    for (const e of [-6.5, 6.5]) strip(x + e, b.lane + b.dir * 12.5, 0.1, 15, 0xcfd6d3);
-  gantries.push(b);
+  const frame = turn ? group() : scene;
+  if (turn) frame.rotation.y = Math.PI / 2;
+  flush(frame);
   // Stacks. Three full tiers under the working bay keep every move on solid support.
-  for (const [i, x] of b.bays.entries())
-    for (let k = 0; k < rowsPerBlock; k++) {
-      // The RTG handles the third tier of its working bay and of the first two rows it visits.
-      const work = i === b.rtgBay || (k < 2 && b.stops.some((dx) => Math.abs(b.x + dx - x) < 1)),
-        levels = work ? 2 : Math.max(1, Math.round(b.tiers * (0.35 + 0.65 * random())));
-      for (let l = 0; l < levels; l++)
-        container(x, 1.38 + l * 2.64, b.rowZ(k), undefined, null, b.name.trim());
-    }
+  for (const b of blocks)
+    for (const [i, x] of b.bays.entries())
+      for (let k = 0; k < b.rows; k++) {
+        // The RTG handles the third tier of its working bay and of the first two rows it visits.
+        const work =
+            (i === b.rtgBay && k < 5) ||
+            (k < 2 && b.stops.some((dx) => Math.abs(b.x + dx - x) < 1)),
+          levels = work ? 2 : Math.max(1, Math.round(b.tiers * (0.35 + 0.65 * random()))),
+          p = b.at(x, b.rowZ(k));
+        for (let l = 0; l < levels; l++) {
+          const m = container(p.x, 1.38 + l * 2.64, p.z, undefined, null, b.name.trim());
+          m.rotation.y = p.angle;
+          m.userData.cargo.angle = p.angle;
+        }
+      }
 }
 flush(scene, storage);
 // High masts stand on the strip between back-to-back blocks and along the apron.
@@ -57,27 +80,31 @@ function mast(x, z, h, radius) {
   for (const d of [-1, 1]) box(x + d * 1.15, h - 0.39, z, 1.7, 0.58, 1.14, lamps);
   addLight(x, z, radius, false, 1, h);
 }
-for (let c = 0; c < layout.cols.length; c++) {
-  const a = G.aisles[c] + R / 2 + 5,
-    b = G.aisles[c + 1] - R / 2 - 5,
-    n = Math.max(1, Math.round((b - a) / 52));
-  for (const [k, row] of G.rows.entries()) {
-    const last = k === G.rows.length - 1;
-    if (k % 2 && !last) continue;
-    if (k % 2 && last) continue;
-    // An unpaired last row takes its masts on the inland edge.
-    const inset = last ? 5 : 0;
-    for (let i = 0; i <= n; i++)
-      mast(a + inset + ((b - a - 2 * inset) * i) / n, row.top + (last ? 0.6 : 0), 30, 56);
+// Two blocks back to back share theirs. The blocks on the quay get another line in front.
+const masts = [];
+function line(b, v, h, radius, inset = 0) {
+  const a = b.x0 - 4 + inset,
+    long = b.x1 - b.x0 + 8 - 2 * inset,
+    n = Math.max(1, Math.round(long / 52));
+  for (let i = 0; i <= n; i++) {
+    const { x, z } = b.at(a + (long * i) / n, v);
+    if (masts.some((m) => Math.hypot(m[0] - x, m[1] - z) < 14)) continue;
+    masts.push([x, z]);
+    mast(x, z, h, radius);
   }
-  for (let i = 0; i < n; i++) mast(a + ((b - a) * (i + 0.5)) / n, G.rows[0].bottom - 0.6, 26, 44);
+}
+for (const b of G.blocks) {
+  const back = b.dir < 0 ? b.top : b.bottom,
+    front = b.dir < 0 ? b.bottom : b.top;
+  line(b, back, 30, 56);
+  if (!b.turn && front > G.apronZ - R / 2 - 6) line(b, front - 0.6, 26, 44, 20);
 }
 // Crossings away from the masts get their own pool.
-for (const x of G.aisles) for (const z of G.roadsZ) addLight(x, z, 40, false, 0.75);
+for (const r of G.roads.h) for (const c of r.cross) addLight(c.at, r.at, 40, false, 0.75);
 for (const c of G.cranes) {
   const { x, z } = place(c.ship.frame, c.x, -10);
   addLight(x, z, 34, false, 1);
 }
 flush();
 
-export { gantries, parked };
+export { gantries };

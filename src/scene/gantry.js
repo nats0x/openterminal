@@ -100,7 +100,7 @@ export function portal(sides, onRails = false) {
   return bake();
 }
 // Trolley of the portal cranes: it rides on both girders, 2.35 m above the origin.
-export function trolley() {
+export function trolley(cab = true) {
   for (const d of [-1, 1]) {
     box(d * 7.4, 2.75, 0, 0.55, 0.65, 5.2, dark);
     for (const z of [-2, 2])
@@ -116,6 +116,11 @@ export function trolley() {
     box(d * 4, 1.7, 0, 0.18, 2.5, 0.18, steel);
   }
   box(5.3, 3.9, 1.2, 1.8, 1.5, 1.2, cabinet);
+  if (!cab) {
+    // Cameras and floodlights in place of the operator
+    for (const d of [-1, 1]) box(d * 5.4, 1.9, 1.6, 0.5, 0.5, 0.7, dark);
+    return bake();
+  }
   // Operator's cab, hung clear of the load
   box(4.6, 1.5, 3.3, 0.16, 2.8, 0.16, steel);
   box(6.2, 1.5, 3.3, 0.16, 2.8, 0.16, steel);

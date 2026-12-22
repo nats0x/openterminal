@@ -138,12 +138,11 @@ function showFocus() {
 }
 // Seen from the side of the block that has fewer rows in front
 const facing = () => {
-  const b =
-    !inspected?.carrier &&
-    G.blocks.find(
-      (b) => chosen.x > b.x0 && chosen.x < b.x1 && chosen.z > b.top && chosen.z < b.bottom,
-    );
-  return b && Math.abs(chosen.z - b.rowZ(0)) > 6.5 ? b.dir : b ? -b.dir : 1;
+  const b = !inspected?.carrier && G.blocks.find((b) => b.name.trim() === inspected?.area);
+  if (!b) return V(15, 17, 30);
+  const row = Math.abs((b.turn ? chosen.x : chosen.z) - b.lane) - 6.5,
+    d = row > 1.5 * (b.rows - 1) ? b.dir : -b.dir;
+  return V(15, 17, 30 * d).applyAxisAngle(V(0, 1, 0), b.frame.angle);
 };
 const followBox = () =>
   follow({
@@ -153,7 +152,7 @@ const followBox = () =>
     },
     detail: () => $("#stage").textContent,
     at: () => chosen,
-    offset: V(15, 17, 30 * facing()),
+    offset: facing(),
     over: true,
   });
 const followRtg = (block) =>
@@ -167,8 +166,13 @@ const followRtg = (block) =>
       if (s) return `${phrase(s.state.stage)} · ${t("{n} en cola", { n: s.waiting })}`;
       return l ? t("Trabaja con la STS {id}", { id: l.id }) : t("Ordenando el bloque");
     },
-    at: () => V(block.craneX, 5, block.lane + block.dir * 6),
-    offset: V(46, 31, -block.dir * 60).multiplyScalar(wide()),
+    at: () => {
+      const p = block.at(block.craneX, block.lane + block.dir * 6);
+      return V(p.x, 5, p.z);
+    },
+    offset: V(46, 31, -block.dir * 60)
+      .applyAxisAngle(V(0, 1, 0), block.frame.angle)
+      .multiplyScalar(wide()),
   });
 function followSts(index) {
   const { x, ship } = G.cranes[index],
@@ -619,7 +623,7 @@ const nameOf = ({ kind, index, block, vessel }) =>
     rail: () => t("Terminal de tren"),
     ship: () => vessel.ship.vessel,
   })[kind]();
-const turnOf = (load) => load.rotation?.y || load.carrier?.pose?.angle || 0;
+const turnOf = (load) => load.rotation?.y || load.angle || load.carrier?.pose?.angle || 0;
 function showInventory(item) {
   const { position: p, n, area, tier, vessel } = item;
   text(
@@ -836,7 +840,7 @@ function animate(now) {
   }
   trucks.commit();
   for (const b of bollards) b.hide = focus?.kind !== "sts" && focus?.kind !== "ship";
-  for (const b of G.blocks) b.tag.hide = view !== "above" || innerWidth < 800;
+  for (const b of [...G.blocks, ...G.zones]) b.tag.hide = view !== "above" || innerWidth < 800;
   if (inspected) showInventory(inspected);
   const load = inspected || lanes[selected]?.load || { position: chosen };
   chosen.copy(load.position);
@@ -950,10 +954,11 @@ for (const button of all("#reset,[data-panel]")) button.addEventListener("click"
 
 function locations() {
   return [
-    ...G.blocks.map((b) => ({
-      name: b.name.trim(),
-      point: V(b.x, 5, b.rowZ(2)),
-    })),
+    ...G.blocks.map((b) => {
+      const { x, z } = b.at(b.x, b.rowZ(2));
+      return { name: b.name.trim(), point: V(x, 5, z) };
+    }),
+    ...G.zones.map((o) => ({ name: o.name.trim(), point: V(o.x, 5, o.z) })),
     { name: "GATE", point: V(G.gate.x, 4, G.gate.portal) },
     ...port.berths.flatMap((b) =>
       [...new Set(b.ships)].map((s) => {

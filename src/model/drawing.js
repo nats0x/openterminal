@@ -91,7 +91,8 @@ export function pieces(G) {
       out.push({ kind: "rail", name: t("las vías"), box });
   return out;
 }
-export const clear = (G, box) => !pieces(G).some((p) => overlap(p.box, box));
+export const clear = (G, box, except = []) =>
+  !pieces(G).some((p) => !except.includes(p.kind) && overlap(p.box, box));
 
 // What is wrong with a drawing. The ones with `stop` have to be solved before the 3D view.
 export function problems(G) {
@@ -140,7 +141,8 @@ export function problems(G) {
   }))
     for (const [index, { name }] of items.entries()) {
       const code = name.trim().toUpperCase();
-      if (names.has(code)) say({ kind, index }, t("El nombre {a} está repetido", { a: name }), true);
+      if (names.has(code))
+        say({ kind, index }, t("El nombre {a} está repetido", { a: name }), true);
       names.add(code);
     }
   return list.sort((a, b) => b.stop - a.stop);

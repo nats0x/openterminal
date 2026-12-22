@@ -742,8 +742,7 @@ export function dispatch(G) {
     options.push([300, options[0][1]]);
     // One block in three takes doubles, which use the booth in line with the road. Next to the
     // rear road there is no room for their way out.
-    if (G.plan.duo && !(n % 3) && fits(G, b) && b.wz - G.rear > 30)
-      options.unshift([150, 0, true]);
+    if (G.plan.duo && !(n % 3) && fits(G, b) && b.wz - G.rear > 30) options.unshift([150, 0, true]);
     for (const [period, lane, double] of options) {
       const trip = gateTrip(G, b, lane, period, double);
       if (!trip) break;

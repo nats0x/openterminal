@@ -16,7 +16,7 @@ const mod = (n, k) => ((n % k) + k) % k;
 export function portCalls(G, traffic) {
   const taken = new Set([
       ...G.berths.map((b) => b.vessel.toUpperCase()),
-      ...G.blocks.map((b) => b.name.trim().toUpperCase()),
+      ...[...G.blocks, ...G.zones].map((b) => b.name.trim().toUpperCase()),
     ]),
     codes = new Set(),
     pool = fleets.flatMap((list, line) => list.map((s) => ({ ...s, line })));

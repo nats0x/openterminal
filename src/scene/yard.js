@@ -161,10 +161,10 @@ export function yardSystem({
     };
     const loads = Array.from({ length: boxes * rigs.length }, make),
       placed = Array.from({ length: 5 }, make);
-    const point = tag(`RTG-${id}`, block.x, 21, block.lane, "rtg");
+    const point = tag(`RTG-${id}`, block.wx, 21, block.wz, "rtg");
     const wrap = (n, k) => ((n % k) + k) % k,
       rigOf = (turn) => rigs[wrap(Math.floor(turn / boxes), rigs.length)],
-      along = block.heading > 0 ? Math.PI : 0;
+      along = block.frame.angle + (block.heading > 0 ? Math.PI : 0);
     function put(mesh, turn, x, y, z, angle, area, tier, truck) {
       const n = gateUnit(turn, i);
       // The trailers with a generator bring reefers.
@@ -180,7 +180,7 @@ export function yardSystem({
       Object.assign(mesh.userData.details, { n, area, tier, truck });
       return mesh;
     }
-    const station = { ...plan, id, point, rigs, x: block.x, z: block.lane };
+    const station = { ...plan, id, point, rigs, x: block.wx, z: block.wz };
     station.update = (t) => {
       const e = t + plan.phase,
         state = yardAt(e, plan.period);
@@ -188,7 +188,9 @@ export function yardSystem({
       const { s, slot, cycle, locked, height, trolley } = state;
       const crane = stationRtg(e, plan.period, block.stops);
       machines.get(block)(crane);
-      point.pos.x = block.x + crane.dx;
+      const over = block.at(block.x + crane.dx, block.lane);
+      point.pos.x = over.x;
+      point.pos.z = over.z;
       if (crane.away) state.stage = "Reordenando";
       for (const m of [...loads, ...placed]) m.visible = false;
       for (const r of rigs) trucks.set(r, null);
@@ -204,7 +206,7 @@ export function yardSystem({
       for (const { turn, own, pose } of full) {
         if (own >= 15) continue;
         const k = wrap(turn, loads.length);
-        const near = Math.abs(pose.z - block.lane) < 0.5;
+        const near = Math.abs((block.turn ? pose.x : pose.z) - block.lane) < 0.5;
         if (turn > cycle && near && !(turn % boxes)) station.waiting++;
         put(
           loads[k],
@@ -219,21 +221,24 @@ export function yardSystem({
         );
         if (turn === cycle) station.load = loads[k];
       }
+      const spot = block.at(block.x, block.lane + block.dir * (locked ? trolley : 18.5 - 3 * slot));
       if (s >= 15)
         station.load = put(
           placed[slot],
           cycle,
-          block.x,
+          spot.x,
           locked ? height : 6.66,
-          block.lane + block.dir * (locked ? trolley : 18.5 - 3 * slot),
+          spot.z,
           along,
           locked ? `RTG-${id}` : id,
           3,
           locked,
         );
       if (storage.visible)
-        for (let k = 0; k < slot; k++)
-          put(placed[k], cycle - slot + k, block.x, 6.66, block.rowZ(4 - k), along, id, 3);
+        for (let k = 0; k < slot; k++) {
+          const { x, z } = block.at(block.x, block.rowZ(4 - k));
+          put(placed[k], cycle - slot + k, x, 6.66, z, along, id, 3);
+        }
       station.number = station.load ? code(station.load.userData.details.n) : "";
       station.line = station.load ? station.load.userData.details.n % 8 : 0;
     };

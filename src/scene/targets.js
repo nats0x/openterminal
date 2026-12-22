@@ -38,7 +38,10 @@ const now = () => [
   ...gantries.map((block) => ({
     kind: "rtg",
     block,
-    boxes: portal(block.craneX, [block.lane - block.dir * 6, block.lane + block.dir * 21.6]),
+    boxes: portal(block.craneX, [
+      block.lane - block.dir * 6,
+      block.lane + block.dir * (6.6 + 3 * block.rows),
+    ]).map((b) => boxIn(block.frame, b)),
   })),
   ...(railway ? [{ kind: "rail", boxes: portal(railway.crane.x, G.rail.legs) }] : []),
 ];

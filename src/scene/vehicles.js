@@ -1,5 +1,4 @@
 import { entrance } from "./access.js";
-import { parked } from "./blocks.js";
 import { cabs } from "./cabs.js";
 import { corner, half } from "./ground.js";
 import { beam, box, cylinder, flush, group, sign, strip, surface, tinted } from "./kit.js";
@@ -13,6 +12,7 @@ import { arrow } from "./surroundings.js";
 import { tractors } from "./tractors.js";
 import { carts, dolly, semis, steered } from "./trailers.js";
 import { fleet, roadColors, truckColors } from "./yard.js";
+import { parked } from "./zones.js";
 
 const trucks = fleet({
   scene,

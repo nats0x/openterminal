@@ -154,7 +154,7 @@ if (G.side) {
   craneLane(29, len - 10);
   // Its road ends at the first and last links with the terminal grid.
   const { R, off } = G,
-    links = G.roadsZ.map((z) => -z).filter((x) => x < len - 12),
+    links = G.side.links,
     a = links[0] - R / 2,
     b = Math.max(links.at(-1) + R / 2, len - 24);
   box((a + b) / 2, 0.04, -28, b - a, 0.08, 13, asphalt);
@@ -220,8 +220,8 @@ for (const [i, c] of G.cranes.entries()) {
     tag: tag(`STS-${id}`, top.x, 55, top.z),
   });
 }
-for (const b of G.blocks)
-  b.tag = tag(b.name.trim(), b.cx, b.use === "apron" ? 6 : 21, b.cz, "block");
+for (const b of G.blocks) b.tag = tag(b.name.trim(), b.cx, 21, b.cz, "block");
+for (const z of G.zones) z.tag = tag(z.name.trim(), z.x, z.h + 3, z.z, "block");
 flush();
 
 export { lanes };

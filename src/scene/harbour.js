@@ -221,7 +221,7 @@ export function harbour({
 
   // Service belt between the yard and the fence, repeated along the free width.
   const belt = (d) => {
-    const edge = rail?.dir === d ? rail.bottom - 3 : G.rear - G.R / 2 - 6;
+    const edge = G.inland(d) - 3;
     return [(edge + F + 8) / 2, edge - F - 8];
   };
   const office = G.gate.width / 2 + 72;
@@ -231,7 +231,8 @@ export function harbour({
       a = mz - depth / 2,
       b = mz + depth / 2;
     let end = G.gate.width / 2 + 3;
-    if (Math.abs(gx + d * (G.gate.width / 2 + 38)) + 34 <= G.half) {
+    if (depth < 24) continue;
+    if (G.offices.includes(d)) {
       gardens(gx + d * (G.gate.width / 2 + 38), G.gate.portal + 29, b);
       end = office - 3;
     }

@@ -1,4 +1,4 @@
-import { blockDepth, checkShape, network, problems, reaches } from "./drawing.js";
+import { blockDepth, checkShape, clear, network, pieces, problems, reaches } from "./drawing.js";
 import { pick } from "./fleet.js";
 import { railSite } from "./rail.ts";
 
@@ -380,9 +380,7 @@ function sideBerth(plan, side, spare) {
       sideBollard(Math.max(0, Math.floor((stern - 15) / 20))),
       sideBollard(Math.min(Math.floor((side.length - 5.6) / 20), Math.ceil((bow + 5) / 20))),
     ],
-    taken = [...plan.ships, ...plan.blocks, ...plan.zones].map((s) =>
-      s.name.trim().toUpperCase(),
-    ),
+    taken = [...plan.ships, ...plan.blocks, ...plan.zones].map((s) => s.name.trim().toUpperCase()),
     line = 1,
     name = pick(line, length, new Set(taken)) ?? "Buque del Muelle 2";
   return {
@@ -467,9 +465,7 @@ export function draw(p) {
     ...(p.duo !== undefined && { duo: p.duo }),
     ships: p.ships,
     roads: [
-      ...roadsZ
-        .slice(1)
-        .map((z) => ({ z, from: aisles[0], to: aisles.at(-1), width: R })),
+      ...roadsZ.slice(1).map((z) => ({ z, from: aisles[0], to: aisles.at(-1), width: R })),
       ...aisles.map((x) => ({ x, from: rear, to: apronZ, width: R })),
     ],
     blocks,
@@ -649,7 +645,7 @@ export function terminal(measured) {
     dir: plan.rail.dir,
     city,
   });
-  return {
+  const G = {
     plan,
     rail,
     R,
@@ -667,6 +663,7 @@ export function terminal(measured) {
     shore,
     city,
     blocks,
+    zones: plan.zones,
     bollards,
     berths,
     cranes,
@@ -675,4 +672,21 @@ export function terminal(measured) {
     // Total area behind the quay, in hectares.
     area: (plan.quay * -fence) / 1e4,
   };
+  // Offices beside the gate, where the drawing leaves room for them.
+  G.offices = [-1, 1].filter((d) => {
+    const x = gx + d * (gate.width / 2 + 38);
+    return (
+      Math.abs(x) + 34 <= half && clear(G, [x - 32, portal - 55, x + 32, portal + 32], ["gate"])
+    );
+  });
+  // Where the yard ends on each side of the gate. The service belt starts there.
+  G.inland = (d) =>
+    Math.min(
+      rear - last.width / 2 - 3,
+      ...pieces(G)
+        .filter((p) => !["gate", "rail"].includes(p.kind) && d * (p.box[d < 0 ? 0 : 2] - gx) > 0)
+        .map((p) => p.box[1] - 3),
+      ...(rail?.dir === d ? [rail.bottom] : []),
+    );
+  return G;
 }
