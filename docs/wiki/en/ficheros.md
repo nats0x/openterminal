@@ -1,6 +1,6 @@
 # EDIFACT, CSV and JSON files
 
-OpenTerminal reads four EDIFACT messages, and lists in CSV or JSON. In the installed application they arrive through a folder or are opened by hand in **Connect TOS**.
+OpenTerminal reads four EDIFACT messages, and lists in CSV or JSON. In the installed application they arrive through a folder or are opened by hand in **Moves > Import**.
 
 ## EDIFACT messages
 
@@ -60,6 +60,13 @@ Origins and destinations are written as in your TOS. How to read a position is i
 | `quay` | Quay, Berth, Pier, Muelle |
 | `bollardFrom`, `bollardTo` | Bolardo inicio, Bolardo fin |
 | `length` | LOA, Length, Eslora |
+| `etb` | Estimated berthing, Atraque |
+| `ata`, `atd` | Actual arrival, Actual departure, Llegada real, Salida real |
+| `voyageIn`, `voyageOut` | Inbound voyage, Outbound voyage, Viaje entrada |
+| `service` | Service code, Servicio |
+| `status` | Visit status, Estado |
+| `cranes` | Assigned cranes, Grúas |
+| `discharge`, `load` | Discharge moves, Load moves, Descarga, Carga |
 
 You need the ETA and a column that identifies the ship. The IMO number is best, because it never changes.
 
@@ -82,7 +89,7 @@ Each list of calls replaces the previous one, so it must be complete.
 
 The usual names in Spanish and English are recognised. For the rest:
 
-1. Open one of your files in **Connect TOS**.
+1. Open one of your files in **Moves > Import**.
 2. Choose which column holds each item.
 3. Export the mapping and keep the template.
 

@@ -29,7 +29,7 @@ El 3D lo dibuja tu ordenador. Si va a tirones, activa la aceleración gráfica d
 | **Diseñar** | Cambiar el plano de la terminal. Está en [Diseñar la terminal](disenar.md) |
 | **Ajustes** | Cámara, luz y etiquetas |
 
-La aplicación instalada añade **Conectar TOS** y la **Lista de barcos**. La demo no los trae.
+La aplicación instalada añade **Poner en marcha** y la **Lista de barcos**. La demo no los trae.
 
 ## Qué es real y qué no
 

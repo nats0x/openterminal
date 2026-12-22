@@ -32,7 +32,7 @@ Check that graphics acceleration is on in your browser. In **Settings** you can 
 
 ## What happens to the files I open?
 
-Files you open by hand in **Connect TOS** do not leave your computer. Those in the folder stay on the terminal's server.
+Files you open by hand in **Moves > Import** do not leave your computer. Those in the folder stay on the terminal's server.
 
 ## Does it use cookies?
 

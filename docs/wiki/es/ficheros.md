@@ -1,6 +1,6 @@
 # Ficheros EDIFACT, CSV y JSON
 
-OpenTerminal lee cuatro mensajes EDIFACT y listados en CSV o JSON. En la aplicación instalada llegan por una carpeta o se abren a mano en **Conectar TOS**.
+OpenTerminal lee cuatro mensajes EDIFACT y listados en CSV o JSON. En la aplicación instalada llegan por una carpeta o se abren a mano en **Movimientos > Importar**.
 
 ## Mensajes EDIFACT
 
@@ -60,6 +60,13 @@ Los nombres de origen y destino se escriben como en tu TOS. Cómo se lee una pos
 | `quay` | Muelle, Quay, Berth |
 | `bollardFrom`, `bollardTo` | Bolardo inicio, Bolardo fin |
 | `length` | Eslora, LOA |
+| `etb` | Atraque, Hora atraque, Estimated berthing |
+| `ata`, `atd` | Llegada real, Salida real, Actual arrival, Actual departure |
+| `voyageIn`, `voyageOut` | Viaje entrada, Viaje salida, Inbound voyage |
+| `service` | Servicio, Service code |
+| `status` | Estado, Visit status |
+| `cranes` | Grúas, Assigned cranes |
+| `discharge`, `load` | Descarga, Carga, Discharge moves, Load moves |
 
 Hace falta la ETA y una columna que identifique al barco. Lo mejor es el IMO, que no cambia nunca.
 
@@ -82,7 +89,7 @@ Cada listado de escalas sustituye al anterior, así que tiene que venir completo
 
 Se reconocen los nombres más habituales en español e inglés. Para los demás:
 
-1. Abre un fichero tuyo en **Conectar TOS**.
+1. Abre un fichero tuyo en **Movimientos > Importar**.
 2. Elige qué columna corresponde a cada dato.
 3. Pulsa **Exportar mapeo** y guarda la plantilla.
 

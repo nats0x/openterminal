@@ -29,7 +29,7 @@ Your computer draws the 3D. If it stutters, turn on graphics acceleration in the
 | **Design** | Change the layout of the terminal. See [Designing the terminal](disenar.md) |
 | **Settings** | Camera, light and labels |
 
-The installed application adds **Connect TOS** and the **Vessel list**. The demo does not have them.
+The installed application adds **Set up** and the **Vessel list**. The demo does not have them.
 
 ## What is real and what is not
 

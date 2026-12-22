@@ -32,7 +32,7 @@ Mira que el navegador tenga activada la aceleración gráfica. En **Ajustes** pu
 
 ## ¿Qué pasa con los ficheros que abro?
 
-Los que abres a mano en **Conectar TOS** no salen de tu equipo. Los de la carpeta se quedan en el servidor de la terminal.
+Los que abres a mano en **Movimientos > Importar** no salen de tu equipo. Los de la carpeta se quedan en el servidor de la terminal.
 
 ## ¿Usa cookies?
 
