@@ -1,6 +1,9 @@
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { addLight, lit } from "./light.js";
+import { addLight } from "./light.js";
+import { depot, gardens, groves, plot, shoreside, verge } from "./precinct.js";
+import { relief } from "./relief.js";
+import { label } from "./signage.js";
 // Everything outside the terminal. Positions follow the plot, so the avenue, the
 // bridge and the city line up with the gate for any terminal size.
 export function harbour({
@@ -100,7 +103,7 @@ export function harbour({
   };
   for (let x = left; x < right; x += 3.4) if (Math.abs(x - gx) > 13 && !onTrack(x)) rubble(x, S);
   for (let z = S; z < -40; z += 3.4) {
-    rubble(left + (z > F ? 14 : 0), z);
+    if (z > F + 40) rubble(left + 14, z);
     if (!G.side || z < -G.side.length) rubble(right - (z > F ? 14 + side : 0), z);
   }
 
@@ -138,31 +141,16 @@ export function harbour({
         depth = 38,
         y = z + 39;
       box(x, -0.02, y - 5, w + 8, 0.12, depth + 22, 0xa3adae);
-      if (i % 3 === 2) {
-        for (const [dx, dz] of [
-          [-15, -8],
-          [8, -8],
-          [-15, 12],
-          [8, 12],
-        ]) {
-          box(x + dx, 6, y + dz, 17, 12, 17, ivory, null, cylinder);
-          box(x + dx, 12.3, y + dz, 17.4, 0.7, 17.4, grey, null, cylinder);
-          box(x + dx, 9.5, y + dz, 17.2, 1.1, 17.2, verm, null, cylinder);
-        }
-        continue;
-      }
-      const wall = [0xc9d1d2, 0xb7c4c9, 0xd6d3c8][i % 3];
-      box(x, 5.5, y, w, 11, depth, wall);
-      box(x, 11.3, y, w + 1, 0.8, depth + 1, i % 2 ? teal : 0x6f8290);
-      box(x, 9.4, y - depth / 2 - 0.1, w, 1.2, 0.3, i % 2 ? teal : navy);
-      for (let k = -w / 2 + 6; k < w / 2 - 3; k += 7.5) {
-        box(x + k, 2.6, y - depth / 2 - 0.2, 4.4, 5, 0.3, grey);
-        box(x + k, 6.2, y - depth / 2 - 1, 5, 0.25, 2.2, navy);
-        box(x + k, 5.97, y - depth / 2 - 0.5, 1.2, 0.25, 0.3, lamps);
-        for (let q = -14; q <= 14; q += 7) box(x + k, 11.78, y + q, 5.2, 0.16, 3.6, 0x35526b);
-      }
+      depot(i, x, y, w, depth, lamps);
       addLight(x, y - depth / 2 - 6, 30, false, 0.7);
     }
+  }
+  // Plots on the shore side of the same road.
+  {
+    let i = 0;
+    for (const d of [1, -1])
+      for (let x = gx + d * 66; x > left + 34 && x < right - 34; x += d * 70, i++)
+        if (!onTrack(x, 34)) shoreside(i, x, (S + front) / 2 + 2);
   }
   for (let z = S + 12; z < top - 4; z += 30) {
     if (Math.abs(z - cross) < 12) continue;
@@ -173,7 +161,7 @@ export function harbour({
       if (Math.abs(z - cross) < 13) continue;
       if (z > top - 10) continue;
       tree(gx + d * 17, z);
-      if (z < front - 14) tree(gx + d * 25, z + 5);
+      if (z < front - 14 && z < S + 6) tree(gx + d * 25, z + 5);
     }
   for (let x = left + 12; x < right - 8; x += 13)
     if (!near(x) && !onTrack(x, 8)) {
@@ -187,8 +175,12 @@ export function harbour({
     box(x, 7.7, z, 13.6, 0.36, 0.36, grey);
     const turn = d > 0 ? Math.PI : 0;
     for (const u of [-5, 0, 5]) box(x + u, 8.2, z - d * 0.14, 0.2, 3.9, 0.24, grey);
-    sign(text, x, 8.9, z - d * 0.3, 12.4, 2.1, 0x0b5aa5, 0xffffff, turn);
-    sign(sub, x, 6.9, z - d * 0.3, 12.4, 1.3, 0xffffff, 0x123752, turn);
+    const blue = { back: 0x0b5aa5, accent: 0x0b5aa5, turn };
+    label(text, d > 0 ? "anchor" : "truck", x, 8.8, z - d * 0.3, 13, 1.6, blue);
+    label(sub, d > 0 ? "truck" : "anchor", x, 6.95, z - d * 0.3, 13, 1.4, {
+      ...blue,
+      back: 0x123752,
+    });
     for (const u of [-5, 0, 5]) box(x + u, 10.1, z - d * 0.5, 0.12, 0.12, 0.9, grey);
     box(x, 10.15, z - d * 0.9, 11, 0.14, 0.3, lamps);
   }
@@ -222,6 +214,8 @@ export function harbour({
   ])
     if (Math.abs(z - cross) > 12) arrow(gx - d * 4.4, z, d > 0 ? 0 : Math.PI);
 
+  groves(gx, G.gate.width / 2, G.gate.portal, F, front);
+
   // Service belt between the yard and the fence, repeated along the free width.
   const belt = (d) => {
     const edge = rail?.dir === d ? rail.bottom - 3 : G.rear - G.R / 2 - 6;
@@ -229,47 +223,34 @@ export function harbour({
   };
   const office = G.gate.width / 2 + 72;
   let slot = 0;
-  for (const d of [-1, 1])
+  for (const d of [-1, 1]) {
+    const [mz, depth] = belt(d),
+      a = mz - depth / 2,
+      b = mz + depth / 2;
+    let end = G.gate.width / 2 + 3;
+    if (Math.abs(gx + d * (G.gate.width / 2 + 38)) + 34 <= G.half) {
+      gardens(gx + d * (G.gate.width / 2 + 38), G.gate.portal + 29, b);
+      end = office - 3;
+    }
     for (let x = gx + d * (office + 38); Math.abs(x) + 36 < G.half; x += d * 76, slot++) {
       if (onTrack(x, rail.radius[0] + 34)) break;
-      const kind = slot % 4,
-        [mz, depth] = belt(d);
-      box(x, 0.03, mz, 70, 0.08, depth, kind === 3 ? 0x7f9a72 : 0x808d92);
-      if (kind === 0) {
-        // Maintenance workshop
-        box(x, 6.5, mz - 26, 56, 13, 34, 0xc3ccce);
-        box(x, 13.4, mz - 26, 57, 0.8, 35, verm);
-        for (let k = -20; k <= 20; k += 10) {
-          box(x + k, 4.4, mz - 8.8, 7.6, 8.6, 0.3, grey);
-          box(x + k, 9.6, mz - 8.85, 1.4, 0.3, 0.4, lamps);
-          strip(x + k + 5, mz + 6, 0.2, 18, 0xffbd29);
-        }
-        sign("TALLER", x, 11.5, mz - 8.96, 14, 1.9, navy, 0xffffff);
-      } else if (kind === 1) {
-        // Truck park
-        for (const e of [-1, 1])
-          for (let k = -30; k <= 30; k += 5) strip(x + k, mz + e * 32, 0.2, 20);
-        for (const u of [-0.6, 0.6]) strip(x, mz + u, 60, 0.18, 0xffbd29);
-      } else if (kind === 2) {
-        // Substation and washing bay
-        for (let k = -2; k <= 2; k++) {
-          box(x + k * 9, 2, mz - 30, 5, 4, 6, 0x9fb0b3);
-          box(x + k * 9, 5.2, mz - 30, 0.4, 2.5, 0.4, grey);
-        }
-        box(x, 6.4, mz - 30, 42, 0.12, 0.12, grey);
-        box(x, 3.4, mz + 16, 40, 6.8, 16, 0xdde3e2);
-        box(x, 7, mz + 16, 41, 0.6, 17, teal);
-        for (let k = -15; k <= 15; k += 10) box(x + k, 2.8, mz + 24.1, 6.6, 5.4, 0.2, navy);
-        sign("LAVADO", x, 5.9, mz + 24.2, 9, 1.1, teal, 0xffffff);
-      } else
-        for (let k = 0; k < 16; k++)
-          tree(x - 28 + (k % 8) * 8 + rand() * 3, mz - 30 + Math.floor(k / 8) * 52 + rand() * 10);
+      plot(slot, x, a, b);
+      end = Math.abs(x - gx) + 35;
       for (const u of [-24, 24]) {
         box(x + u, 7, mz, 0.3, 14, 0.3, grey, null, cylinder);
         box(x + u, 14, mz, 2.4, 0.3, 0.7, lamps);
         addLight(x + u, mz, 52, false, 0.85, 14);
       }
     }
+    // Up to the fence or the railway curve.
+    const limit =
+      rail?.dir === d ? d * (trackX[d < 0 ? 1 : 0] - gx) - 3 : d * (d * G.half - gx) - 3;
+    verge(
+      ...[gx + d * (end + 3), gx + d * limit].sort((p, q) => p - q),
+      a,
+      end + 3 < limit ? b : a,
+    );
+  }
 
   // Cable-stayed bridge from the shore to the city.
   const zb = (S + C) / 2,
@@ -302,7 +283,8 @@ export function harbour({
     cx = gx * 0.4,
     x0 = cx - wide / 2;
   box(cx, -2.1, C - deep / 2, wide, 4.2, deep, 0x8b9a90);
-  for (let x = x0; x < x0 + wide; x += 9) if (Math.abs(x - gx) > 12 && !onTrack(x)) rubble(x, C);
+  for (let x = x0; x < x0 + wide; x += 9)
+    if (Math.abs(x - gx) > 12 && !onTrack(x) && x > left - 70) rubble(x, C);
   const block = 62,
     street = 14,
     rowDepth = 50;
@@ -370,7 +352,17 @@ export function harbour({
     parts[style].push(geo);
   }
   const tones = [0xe8e2d4, 0xd9cdb8, 0xc9d3d6, 0xe3d2c0, 0xb9c6cc, 0xdcdcd4];
-  for (const [bx] of cols)
+  // The railway tunnel runs under a planted ridge, so nothing is built on top.
+  for (const [bx] of cols) {
+    if (onTrack(bx, block / 2 + 13)) {
+      for (const z of rowsZ)
+        for (let k = 0; k < 8; k++) {
+          const x = bx - 28 + rand() * 56;
+          if (!onTrack(x, 17)) tree(x, z - 20 + rand() * 40);
+        }
+      box(bx, 0.03, C - deep / 2 - 10, block + 2, 0.1, deep - 30, grass);
+      continue;
+    }
     for (const [r, z] of rowsZ.entries()) {
       if (rand() < 0.1) {
         box(bx, 0.05, z, block - 2, 0.12, rowDepth, grass);
@@ -403,45 +395,24 @@ export function harbour({
           box(lx + rand() * 4 - 2, h + 1.1, lz, w * 0.35, 2.2, 5, 0x9aa4a5);
         }
     }
+  }
   parts.forEach((list, k) => {
     if (!list.length) return;
     const m = new T.Mesh(mergeGeometries(list), windows[k]);
     m.receiveShadow = false;
     scene.add(m);
   });
-  // Hills close the horizon behind the city.
-  const hills = new T.PlaneGeometry(wide * 1.25, 420, 90, 12);
-  hills.rotateX(-Math.PI / 2);
-  const hp = hills.attributes.position,
-    hc = new Float32Array(hp.count * 3),
-    low = new T.Color(0x7d9672),
-    high = new T.Color(0x8a968f),
-    c = new T.Color();
-  for (let i = 0; i < hp.count; i++) {
-    const x = hp.getX(i),
-      z = hp.getZ(i),
-      u = (210 - z) / 420;
-    const ridge =
-      0.55 +
-      0.25 * Math.sin(x * 0.0061 + 1) +
-      0.14 * Math.sin(x * 0.0173) +
-      0.09 * Math.sin(x * 0.041 + z * 0.02);
-    const edge = Math.min(1, (wide * 0.625 - Math.abs(x)) / 160);
-    const y =
-      128 * ridge * Math.sin(Math.min(1, u * 1.35) * Math.PI * 0.5) ** 1.6 * edge +
-      (u > 0.02 ? 5 * Math.sin(x * 0.09 + z * 0.07) * u : 0);
-    hp.setY(i, y - 1);
-    c.copy(low).lerp(high, Math.min(1, y / 120));
-    hc.set([c.r, c.g, c.b], i * 3);
-  }
-  hills.setAttribute("color", new T.BufferAttribute(hc, 3));
-  hills.computeVertexNormals();
-  const range = new T.Mesh(
-    hills,
-    lit(new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true })),
-  );
-  range.position.set(cx, 0, C - deep - 200);
-  scene.add(range);
+  relief({
+    F,
+    S,
+    C,
+    left,
+    x0,
+    x1: x0 + wide,
+    back: C - deep,
+    front,
+    corridor: trackX && [trackX[0] + 1.6, trackX[1] - 1.6],
+  });
   flush();
   // Straight offshore breakwater, with open water at both ends.
   const entrance = Math.max(416, G.half + 106) + 66,
