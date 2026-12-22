@@ -9,9 +9,11 @@
 
 **Simulador 3D de terminales de contenedores en el navegador**
 
+**Beta.** Está en desarrollo: puede fallar y cambiar de una versión a otra.
+
 [Web](https://openterminal.eu) · [Abrir la demo](https://demo.openterminal.eu/) · [Manual](docs/MANUAL.md) · [Conectar un TOS](docs/MANUAL.md#conectar-un-tos)
 
-<img src="docs/img/llegada.webp" width="800" alt="Un portacontenedores entra en el puerto con dos remolcadores y atraca bajo las grúas de muelle">
+<img src="docs/img/llegada.webp" width="800" alt="Un portacontenedores se acerca al muelle con dos remolcadores y las grúas esperan con la pluma levantada">
 
 </div>
 
@@ -24,7 +26,7 @@
 
 No sustituye al TOS ni controla máquinas. La interfaz está en español e inglés.
 
-> **In English:** OpenTerminal is a browser-based 3D simulator of a container terminal: vessels, STS and yard cranes, trucks, gate and rail. You draw your own layout, and it reads COPRAR, COARRI, CODECO, BAPLIE, CSV and JSON files from a terminal operating system (TOS). The interface is available in English and Spanish.
+> **In English (beta):** OpenTerminal is a browser-based 3D simulator of a container terminal: vessels, STS and yard cranes, trucks, gate and rail. You draw your own layout, and it reads COPRAR, COARRI, CODECO, BAPLIE, CSV and JSON files from a terminal operating system (TOS). The interface is available in English and Spanish.
 
 ## Dibuja tu terminal
 
@@ -34,12 +36,12 @@ Dibuja calles, bloques, edificios, buques y vías sobre el plano, con los metros
 
 ## Mírala trabajar
 
-<img src="docs/img/gruas.webp" width="800" alt="Las grúas de muelle descargan un buque sobre camiones">
+<img src="docs/img/gruas.webp" width="800" alt="Una grúa de muelle baja un contenedor a un camión">
 
 <table>
 <tr>
-<td width="50%"><img src="docs/img/tren.webp" alt="La locomotora se suelta, rodea los vagones y se engancha por el otro extremo"><br><b>Tren.</b> La grúa puede ir sola o la llevas tú.</td>
-<td width="50%"><img src="docs/img/noche.webp" alt="La terminal pasa del atardecer a la noche y se encienden las farolas"><br><b>Día y noche</b></td>
+<td width="50%"><img src="docs/img/tren.webp" alt="La grúa del tren carga un contenedor en un vagón"><br><b>Tren.</b> La grúa puede ir sola o la llevas tú.</td>
+<td width="50%"><img src="docs/img/noche.webp" alt="La terminal de noche, con los barcos atracados"><br><b>Día y noche</b></td>
 </tr>
 <tr>
 <td><img src="docs/img/historico.jpg" alt="Panel del histórico con la lista de movimientos"><br><b>Histórico</b> de 24 horas</td>
@@ -85,6 +87,10 @@ npm run dev
 | `tests` | Pruebas del modelo y del conector |
 
 Lo que está hecho y lo que falta se apunta en [docs/ESTADO.md](docs/ESTADO.md).
+
+## Colabora
+
+OpenTerminal está en beta y se agradece la ayuda: código, conocimiento de operaciones, traducciones o pruebas con ficheros de un TOS. Abre una [incidencia](https://github.com/nats0x/openterminal/issues) o escribe a [hello@openterminal.eu](mailto:hello@openterminal.eu). No adjuntes ficheros con datos reales de tu terminal.
 
 ## Licencia y créditos
 

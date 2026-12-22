@@ -2,15 +2,9 @@
 
 A 22 de diciembre de 2026. La web pública está en https://openterminal.eu.
 
-## Ramas
+OpenTerminal está en **beta**.
 
-| Rama | Contenido |
-| --- | --- |
-| `main` | La versión 1.1.0, publicada el 22 de diciembre de 2026 (etiqueta `v1.1.0`) |
-| `proxima` | Lo anterior más la carpeta vigilada del TOS, las plantillas por TOS y el límite de 20.000 órdenes. Sin publicar |
-| `barcos-reales` | `proxima` más los barcos reales por AIS. Sin publicar |
-
-## Qué trajo la 1.1.0
+## Qué hay en la 1.1.0
 
 - Farolas en los viales.
 - Buques basados en clases reales, con naviera en el casco y plano de carga propio.
@@ -21,6 +15,16 @@ A 22 de diciembre de 2026. La web pública está en https://openterminal.eu.
 - Entorno nuevo: montaña, cabo con faro, explanadas con uso, Autoridad Portuaria y letreros con icono.
 - Menú con cuatro opciones (cinco en la app). La cámara va a lo que se pulsa (grúa, barco, camión, tren o puerta) y lo sigue. Encuadres nuevos, logo OT (la T es la grúa y la O, el contenedor) y favicon.
 - Buques que zarpan y atracan con remolcadores y con toda su carga. Los remolcadores tienen su pontón en el costado oeste.
+
+## Qué se ha añadido después
+
+Está en `main` y en la demo, sin etiqueta de versión todavía.
+
+- Editor de planos: calles, bloques, edificios, buques y vías, con sus metros y m². Cada bloque puede ser manual, semiautomático o automático.
+- Interfaz, web y wiki en español e inglés.
+- Berthing, buscador de contenedores y tres buques con un plan de atraques semanal.
+- Las plumas de las STS suben para que el buque entre o salga. Los tirantes se pliegan junto a la pluma.
+- Lectura directa de la base de datos del TOS, también PostgreSQL. Solo lee.
 
 ## Integración con un TOS
 
