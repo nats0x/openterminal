@@ -1,5 +1,6 @@
 import { entrance } from "./access.js";
 import { parked } from "./blocks.js";
+import { cabs } from "./cabs.js";
 import { half } from "./ground.js";
 import { bake, beam, box, cylinder, flush, group, sign, strip, surface, tinted } from "./kit.js";
 import { bakeLights, glows } from "./light.js";
@@ -8,12 +9,13 @@ import "./rail.js";
 import { G, layout, traffic } from "./plan.js";
 import { lamps, scene } from "./stage.js";
 import { arrow } from "./surroundings.js";
-import { fleet, truckColors, vehicle } from "./yard.js";
+import { fleet, trailer, truckColors } from "./yard.js";
 
 const trucks = fleet({
   scene,
   tinted,
-  parts: vehicle({ box, cylinder, bake }),
+  trailer: trailer({ box, cylinder, bake }),
+  cabs,
   count: parked.length + [...lanes, ...traffic.stations].reduce((a, l) => a + l.trucks, 0),
 });
 for (const [x, z, d] of parked)
