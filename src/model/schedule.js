@@ -1,0 +1,131 @@
+// List of port calls from a TOS or a port authority. Every list replaces the previous one.
+import { choose, guess } from "./adapter.js";
+
+export const callAliases = {
+  vessel: ["vesselname", "ship", "shipname", "buque", "barco", "nombrebuque", "vaixellnom"],
+  imo: ["imonumber", "imono", "numeroimo", "imolloyds", "lloyds"],
+  mmsi: ["mmsinumber"],
+  callsign: ["indicativo", "distintivo", "radiocallsign", "senaldellamada"],
+  eta: [
+    "llegada",
+    "llegadaprevista",
+    "horallegada",
+    "fechallegada",
+    "estimatedarrival",
+    "estimatedtimeofarrival",
+    "etautc",
+  ],
+  etd: [
+    "salida",
+    "salidaprevista",
+    "horasalida",
+    "fechasalida",
+    "estimateddeparture",
+    "estimatedtimeofdeparture",
+    "etdutc",
+  ],
+  quay: [
+    "muelle",
+    "berth",
+    "berthcode",
+    "berthname",
+    "quayname",
+    "pier",
+    "mollcodi",
+    "dockpositioncode",
+  ],
+  bollardFrom: ["bolardoinicio", "bolardoinicial", "bolardodesde", "frombollard", "startbollard"],
+  bollardTo: ["bolardofin", "bolardofinal", "bolardohasta", "tobollard", "endbollard"],
+  length: [
+    "eslora",
+    "esloram",
+    "esloremetres",
+    "eslorametres",
+    "loa",
+    "loam",
+    "vessellengthm",
+    "vessellength",
+    "shiplength",
+  ],
+};
+export const callFields = Object.keys(callAliases);
+const names = ["imo", "mmsi", "callsign", "vessel"];
+
+// Columns of a list of calls, or nothing when the file is a list of orders. The templates of
+// calls have the arrival and no container.
+export const isCalls = (map) => Boolean(map?.eta && !map.container && names.some((f) => map[f]));
+export function callMap(headers, templates = []) {
+  const own = choose(
+    headers,
+    templates.filter((t) => isCalls(t.map)),
+    callFields,
+  );
+  if (own) return own;
+  if (guess(headers).container) return;
+  const map = guess(headers, callAliases);
+  if (isCalls(map)) return map;
+}
+
+// Rule for the hours: one with its zone keeps it, one in a UTC column is UTC, and any other
+// one is local time of the terminal. The day always goes before the month.
+export function readTime(text, column = "") {
+  const s = text.trim().toUpperCase();
+  let m = s.match(
+    /^(\d{4})-?(\d\d)-?(\d\d)[T ]?(\d\d):?(\d\d)(?::?\d\d(?:[.,]\d+)?)? ?(Z|UTC|GMT|[+-]\d\d:?\d\d)?$/,
+  );
+  if (!m) {
+    m = s.match(
+      /^(\d\d?)[/.-](\d\d?)[/.-](\d{4}|\d\d) +(\d\d?):(\d\d)(?::\d\d)? ?(Z|UTC|GMT|[+-]\d\d:?\d\d)?$/,
+    );
+    if (m) m = [m[0], m[3].padStart(4, "20"), m[2], m[1], ...m.slice(4)];
+  }
+  if (!m) return Number.NaN;
+  const [y, mo, d, h, mi] = m.slice(1, 6).map(Number),
+    zone = m[6] || (/utc|gmt/i.test(column) ? "Z" : ""),
+    utc = new Date(Date.UTC(y, mo - 1, d, h, mi));
+  if (utc.getUTCMonth() !== mo - 1 || utc.getUTCDate() !== d || h > 23 || mi > 59)
+    return Number.NaN;
+  if (!zone) return new Date(y, mo - 1, d, h, mi).getTime() / 1000;
+  const [, sign, hours, minutes] = zone.match(/([+-])(\d\d):?(\d\d)/) ?? [];
+  return utc / 1000 - (sign ? (sign === "-" ? -1 : 1) * (hours * 3600 + minutes * 60) : 0);
+}
+// The last figure of an IMO number checks the other six.
+export const validImo = (n) =>
+  /^\d{7}$/.test(n) &&
+  [...n].slice(0, 6).reduce((s, c, i) => s + c * (7 - i), 0) % 10 === Number(n[6]);
+
+export function readCalls({ rows }, map) {
+  const calls = new Map();
+  for (const [i, r] of rows.entries()) {
+    const fail = (why) => {
+      throw Error(`Escala del registro ${i + 1}: ${why}`);
+    };
+    let call = {};
+    for (const f of callFields) {
+      const v = map[f] && Object.hasOwn(r, map[f]) ? (r[map[f]] ?? "") : "";
+      if (!["number", "string"].includes(typeof v) || String(v).length > 120)
+        fail("hay un dato no válido.");
+      call[f] = String(v).trim();
+    }
+    call.imo = call.imo.replace(/^IMO\s*/i, "");
+    // Lists write zero, or a number of their own, when they do not have the IMO.
+    if (call.imo && !validImo(call.imo)) {
+      if (Number(call.imo) !== 0) call.note = `El IMO ${call.imo} del listado no es válido.`;
+      call.imo = "";
+    }
+    if (!/^\d{9}$/.test(call.mmsi)) call.mmsi = "";
+    if (!names.some((f) => call[f])) fail("falta el buque.");
+    for (const f of ["eta", "etd"]) {
+      const t = call[f] ? readTime(call[f], map[f]) : null;
+      if (Number.isNaN(t)) fail(`no se entiende la hora «${call[f]}».`);
+      call[f] = t;
+    }
+    const metres = Number(call.length.replace(",", "."));
+    call.length = metres > 0 && metres < 500 ? metres : null;
+    const { vessel, ...rest } = call,
+      number = call.imo || call.mmsi || call.callsign;
+    call = { ...rest, name: vessel || number, id: `${number || vessel}@${call.eta ?? ""}` };
+    calls.set(call.id, call);
+  }
+  return [...calls.values()];
+}

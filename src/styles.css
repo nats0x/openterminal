@@ -527,6 +527,126 @@ td button {
   display: none;
 }
 
+/* Ships: what each one is doing. It stays next to the scene when both fit. */
+#fleet {
+  width: min(400px, calc(100vw - 16px));
+}
+#fleetZone {
+  flex: 1;
+}
+#fleetSource.bad {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--sink);
+  color: var(--ink);
+  font-weight: 600;
+}
+#fleetRows h3 {
+  margin: 16px 0 4px;
+  color: var(--soft);
+  font-size: 14px;
+  font-weight: 600;
+}
+#fleetRows ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#fleetRows li {
+  border-top: 1px solid var(--line);
+}
+#fleetRows button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 10px;
+  width: 100%;
+  padding: 10px 8px;
+  border-radius: 0;
+  background: none;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  white-space: normal;
+}
+#fleetRows button:hover {
+  background: var(--sink);
+}
+#fleetRows .name {
+  grid-area: 1 / 1;
+  font-size: 17px;
+  font-weight: 640;
+  overflow-wrap: anywhere;
+}
+#fleetRows .state {
+  grid-area: 1 / 2;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  font-weight: 600;
+}
+#fleetRows .times {
+  grid-area: 2 / 1;
+}
+#fleetRows .late {
+  grid-area: 2 / 2;
+  font-weight: 600;
+  text-align: right;
+}
+#fleetRows :is(.where, .warn) {
+  grid-column: 1 / -1;
+  color: var(--soft);
+}
+#fleetRows .alert {
+  padding-left: 14px;
+  background: var(--sink);
+  box-shadow: inset 4px 0 var(--accent);
+}
+#fleetRows .alert .warn,
+#fleetRows .late.bad {
+  color: var(--ink);
+  font-weight: 700;
+}
+#fleetRows :is(.late, .warn) svg {
+  margin-right: 5px;
+  stroke: var(--accent);
+  vertical-align: -3px;
+}
+#fleetRows span:empty {
+  display: none;
+}
+#fleetRows .over {
+  color: var(--soft);
+}
+/* Warnings are seen with the panel closed too. */
+.alerting:is([data-panel="fleet"], #menuButton)::after {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.real #ships {
+  padding: 8px 12px;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.real :is(#card:not(.static), #speed) {
+  display: none;
+}
+@media (min-width: 1181px) {
+  body:has(#fleet:not([hidden])) .tools {
+    right: calc(416px + var(--gap));
+  }
+  body:has(#fleet:not([hidden])) #ships {
+    left: calc(50% - 204px);
+  }
+  /* The panel already lists the simulated ships. */
+  body:not(.real):has(#fleet:not([hidden])) #ships {
+    display: none;
+  }
+}
+
 /* Past movements */
 #history {
   width: min(880px, calc(100vw - 16px));
@@ -684,6 +804,21 @@ td button {
   }
 }
 
+/* The installed app has two more buttons, so the views go next to the brand. */
+@media (min-width: 1181px) and (max-width: 1620px) {
+  header:has([data-panel="fleet"]:not([hidden])) ~ nav {
+    left: 215px;
+    transform: none;
+  }
+  header:has([data-panel="fleet"]:not([hidden])):has(#update:not([hidden])) .wordmark {
+    display: none;
+  }
+}
+@media (max-width: 1320px) {
+  header:has([data-panel="fleet"]:not([hidden])) #clock {
+    display: none;
+  }
+}
 @media (max-width: 1180px) {
   #clock {
     display: none;

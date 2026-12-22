@@ -21,6 +21,7 @@ export function harbour({
   strip,
   windows,
   software,
+  real,
 }) {
   let seed = 762;
   const rand = () => {
@@ -413,6 +414,8 @@ export function harbour({
     corridor: trackX && [trackX[0] + 1.6, trackX[1] - 1.6],
   });
   flush();
+  // Real ships need the water free: this breakwater is not on their map.
+  if (real) return (_, camera) => sky.position.copy(camera.position);
   // Straight offshore breakwater, with open water at both ends.
   const entrance = Math.max(416, G.half + 106) + 66,
     tip = 276,

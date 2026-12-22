@@ -3,7 +3,7 @@ import { G, port, scale } from "./plan.js";
 import { scene, skyLight } from "./stage.js";
 
 // Outline of every ship on the water: centre and half sizes. Unused ones stay far away.
-const count = port.berths.length * 2,
+const count = port.berths.length * 2 || 8,
   hulls = Array.from({ length: count }, () => new T.Vector4(1e5, 1e5, 1, 1));
 
 // Distance to the terminal, whose walls darken the water by day and light it at night.
@@ -44,7 +44,7 @@ scene.add(water);
 function updateWake(vessels) {
   let i = 0;
   for (const { pose, ship } of vessels) {
-    if (!pose) continue;
+    if (!pose || i === count) continue;
     const { stern, bow, beam, centre } = ship.design;
     hulls[i++].set(
       (stern + bow) / 2 + pose.x,

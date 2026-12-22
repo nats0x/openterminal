@@ -1,6 +1,7 @@
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { notice, timer } from "../ui/dom.js";
+import { fleet, real } from "../ui/live.js";
 import { G, scale } from "./plan.js";
 
 const scene = new T.Scene(),
@@ -32,7 +33,7 @@ ctrl.maxPolarAngle = 1.56;
 ctrl.enableDamping = true;
 ctrl.dampingFactor = 0.16;
 ctrl.minTargetRadius = 0;
-ctrl.maxTargetRadius = 880 * scale;
+ctrl.maxTargetRadius = (real ? 1500 : 880) * scale;
 ctrl.minDistance = 10;
 ctrl.maxDistance = 1250 * scale;
 ctrl.screenSpacePanning = false;
@@ -58,12 +59,13 @@ const skyLight = {
   warmth: { value: 0 },
   sunlight: { value: new T.Vector3() },
 };
+const zone = fleet?.zone ?? "Europe/Madrid";
 const localTime = new Intl.DateTimeFormat("es-ES", {
-  timeZone: "Europe/Madrid",
+  timeZone: zone,
   hourCycle: "h23",
   hour: "2-digit",
   minute: "2-digit",
   second: "2-digit",
 });
 
-export { ambient, cam, ctrl, lamps, localTime, r, scene, skyLight, software, sun, V };
+export { ambient, cam, ctrl, lamps, localTime, r, scene, skyLight, software, sun, V, zone };

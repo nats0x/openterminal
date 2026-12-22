@@ -31,6 +31,7 @@
       <span id="clock" title="Hora de Madrid"></span>
             <button id="menuButton" data-icon="menu" aria-controls="menu" aria-expanded="false">Menú</button>
       <div id="menu">
+        <button data-app data-panel="fleet" data-icon="ship" title="Llegadas, salidas y posición de cada barco">Barcos</button>
         <button data-panel="editor" data-icon="edit" title="Cambiar las medidas y el reparto de la terminal">Diseñar</button>
         <button data-app data-panel="tos" data-icon="plug" title="Abrir un archivo de tu TOS">Conectar TOS</button>
         <button data-panel="jobs" data-icon="list" title="Trabajos en curso y archivo importado">Órdenes</button>
@@ -151,6 +152,20 @@
       ><button id="plus" data-icon="plus" title="Acercar"></button
       ><button id="full" data-icon="full" title="Pantalla completa"></button>
     </div>
+    <aside id="fleet" data-app hidden>
+      <div class="row">
+        <h2>Barcos</h2>
+        <small id="fleetZone"></small>
+        <button data-close aria-label="Cerrar barcos">Cerrar ×</button>
+      </div>
+      <p id="fleetSource" role="status"></p>
+      <div id="fleetRows"></div>
+      <p id="fleetEmpty" hidden>No hay barcos esperados.</p>
+      <p id="fleetNote">
+        «Por posición» es una estimación en línea recta y a la velocidad
+        actual. No sirve para navegar.
+      </p>
+    </aside>
     <aside id="tos" data-app hidden>
       <div class="row">
         <h2>Conectar TOS</h2>
