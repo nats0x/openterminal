@@ -1,7 +1,7 @@
 import "./styles.css";
 import * as T from "three";
 import { berthText } from "./model/adapter.js";
-import { callOf, currentCall, shipAt, shipOf } from "./model/calls.js";
+import { callOf, currentCall, shipAt, shipOf, visit } from "./model/calls.js";
 import { laneUnit } from "./model/history.ts";
 import {
   batchSize,
@@ -331,7 +331,10 @@ function updateButtons(t) {
   for (const berth of port.berths) {
     const call = currentCall(port, berth, t),
       { vessel, line } = shipOf(berth, call);
-    text(berth.button, vessel + states[shipAt(port, berth, call, t).state]);
+    text(
+      berth.button,
+      `${visit(berth, call)} · ${vessel}${states[shipAt(port, berth, call, t).state]}`,
+    );
     berth.button.style.setProperty("--ship", hex(colors[line]));
   }
 }

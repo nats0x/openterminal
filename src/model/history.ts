@@ -1,4 +1,4 @@
-import { callOf, type portCalls, shipOf } from "./calls.js";
+import { callOf, type portCalls, shipOf, visit } from "./calls.js";
 import type { terminal } from "./layout.js";
 import { isLoading, moveSeconds, type RailSite, railUnit, trainPeriod } from "./rail.ts";
 import { code, cycleSeconds, jobAt, lines } from "./sim.js";
@@ -114,7 +114,7 @@ export function movements(
             t: at,
             kind: "Buque",
             text,
-            unit: ship.vessel,
+            unit: `${visit(b, call)} · ${ship.vessel}`,
             operator: lines[ship.line],
             equipment: "Remolcadores",
             from: origin,

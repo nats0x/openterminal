@@ -1,5 +1,6 @@
 // Port calls. Ships come in from the west, work one batch per crane and leave to the east,
 // so they never meet head-on. Everything is a function of time.
+import { codeOf, fleets, pick, voyage } from "./fleet.js";
 import { batchSize, cargoAt, clocks, cycleSeconds } from "./sim.js";
 import { halfBreadth, shipDesign } from "./stowage.js";
 
@@ -11,16 +12,6 @@ const accel = 0.08,
   settle = 25, // from the last line ashore to the first crane move
   work = settle + cycleSeconds + batchSize * cycleSeconds + 25;
 
-const fleets = [
-  ["Vistula Maersk", "Madrid Maersk", "Volga Maersk", "Munich Maersk"],
-  ["MSC Oscar", "MSC Zoe", "MSC Sandra", "MSC Marina"],
-  ["Berlin Express", "Dublin Express", "Manila Express", "Santos Express"],
-  ["ONE Innovation", "ONE Infinity", "ONE Integrity", "ONE Triumph"],
-  ["Ever Given", "Ever Ace", "Ever Golden", "Ever Bliss"],
-  ["CMA CGM Tage", "CMA CGM Loire", "CMA CGM Rhone", "CMA CGM Thames"],
-  ["COSCO Shipping Rose", "COSCO Pride", "COSCO Hope", "COSCO Faith"],
-  ["OOCL Shenzhen", "OOCL Spain", "OOCL Hong Kong", "OOCL Piraeus"],
-];
 const mod = (n, k) => ((n % k) + k) % k;
 const smooth = (u) => {
   const x = Math.min(1, Math.max(0, u));
@@ -38,14 +29,21 @@ export function portCalls(G, traffic) {
     ...G.berths.map((b) => b.vessel.toUpperCase()),
     ...G.blocks.map((b) => b.name.trim().toUpperCase()),
   ]);
-  const rename = (line) => {
-    const free = fleets[line].find((n) => !taken.has(n.toUpperCase()));
-    let name = free;
+  const rename = (line, length) => {
+    let name = pick(line, length, taken);
     for (let n = 2; !name; n++)
-      if (!taken.has(`${fleets[line][0]} ${n}`.toUpperCase())) name = `${fleets[line][0]} ${n}`;
+      if (!taken.has(`${fleets[line][0].name} ${n}`.toUpperCase()))
+        name = `${fleets[line][0].name} ${n}`;
     taken.add(name.toUpperCase());
     return name;
   };
+  const codes = new Set(),
+    code = (name) => {
+      const c = codeOf(name, codes);
+      codes.add(c);
+      return c;
+    },
+    planned = G.berths.map((b) => code(b.vessel));
   // Neighbours take turns: while one half of the berths changes ships, the other half works.
   // The ships of a half move in step and keep their distances.
   const halves = [0, 1].map((h) => G.berths.filter((_, i) => i % 2 === h)).filter((l) => l.length);
@@ -74,8 +72,8 @@ export function portCalls(G, traffic) {
     ready: i % 2 ? period / 2 : 0,
     ships: Array.from({ length: variants }, (_, v) => {
       const line = mod(ship.line + 3 * v, 8),
-        name = v ? rename(line) : ship.name,
-        own = { ...ship, name, vessel: name.trim(), line };
+        name = v ? rename(line, ship.length) : ship.name,
+        own = { ...ship, name, vessel: name.trim(), line, code: v ? code(name) : planned[i] };
       return Object.assign(own, { design: shipDesign(own) });
     }),
   }));
@@ -91,6 +89,9 @@ export function portCalls(G, traffic) {
   return { ...schedule, traffic: { ...traffic, cranes } };
 }
 export const shipOf = (berth, call) => berth.ships[mod(call, variants)];
+// Code and voyage of a call, as in the berth plan. The voyage goes up each time the ship returns.
+export const visit = (berth, call) =>
+  `${shipOf(berth, call).code} ${voyage(Math.floor(call / variants))}`;
 // Call that a crane cycle belongs to. Off cycles belong to the call they follow.
 export const callOf = (cycle, { first, every }) => Math.floor((cycle - first) / every);
 

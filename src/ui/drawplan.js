@@ -1,3 +1,4 @@
+import { codeOf } from "../model/fleet.js";
 import { crossovers, roundPoint } from "../model/rail.ts";
 import { colors } from "../model/sim.js";
 
@@ -122,6 +123,7 @@ export function drawPlan(g, G, { px = 1, selected = {}, land = 60, dimensions = 
       room = Math.max(left, right);
     label(name, left > right ? b.x0 + left / 2 : b.x1 - right / 2, z + 8.6, room, 15, "#fff", 12);
   }
+  const codes = new Set();
   for (const s of G.berths) {
     const on = selected.kind === "ships" && selected.name === s.name,
       { stern, bow } = s,
@@ -162,7 +164,9 @@ export function drawPlan(g, G, { px = 1, selected = {}, land = 60, dimensions = 
       half = Math.min(17, s.beamM * 0.42);
     const say = (t) =>
       label(t, s.stern + s.length / 2 - 8, 9 + half * 1.5, s.length - 40, half * 1.1, color, 12);
-    say(`${s.vessel}, ${s.length} m`) || say(`${s.length} m`);
+    const code = codeOf(s.vessel, codes);
+    codes.add(code);
+    say(`${code} · ${s.vessel}, ${s.length} m`) || say(`${code}, ${s.length} m`) || say(code);
   }
   if (!dimensions) return;
   // Dimensions of the site: quay below, depth on the left
