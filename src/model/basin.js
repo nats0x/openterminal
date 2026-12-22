@@ -1,8 +1,7 @@
 // Muelle 2, round the corner. Its ship comes along the fairway like the others, turns to port
 // with two tugs beyond the corner and goes alongside with the bow inland. To leave, two other
 // tugs pull it off, swing it in the basin and it goes out to the east, clear of the fairway.
-import { channel, place, sail, shift, smooth, tugHome, tugLength } from "./motion.js";
-import { halfBreadth } from "./stowage.js";
+import { accel, channel, place, sail, shift, smooth } from "./motion.js";
 
 const radius = 130, // of the turn
   creep = 2.2, // m/s, with the tugs made fast
@@ -22,6 +21,8 @@ function centred(d, x, z, angle) {
 // Seconds before mooring at which the turn starts.
 const turnAt = (d) =>
   shift.in - overlap + (2 * (middle(d) - radius + channel)) / creep + round / creep;
+// The same when, on its way in, it still makes that speed.
+export const creepsAt = (d, speed) => turnAt(d) + hold + (speed - creep) / accel;
 // Fraction turned after a share s of the way, with a soft start and end.
 const soft = 0.3;
 function ease(s) {
@@ -68,41 +69,4 @@ export function basinPose(far, frame, d, u, w) {
   const back = left - leg - round;
   if (back > far + x) return null;
   return { state, ...centred(d, x - back, channel, angle) };
-}
-
-// Four tugs: two bring ships in from the fairway, two take them out from the basin. near gives
-// the last call to have berthed in so many seconds: u from its berthing and w from its departure.
-const crossing = 130;
-export function basinTugs(far, frame, near) {
-  const list = [];
-  const pair = ({ design: d, u, w }, close, homes) => {
-    const ship = basinPose(far, frame, d, u, w) ?? frame;
-    for (const [i, side] of [-1, 1].entries()) {
-      const along = middle(d) + side * 0.26 * (d.bow - d.stern),
-        // They back off square to the hull before they turn away.
-        off = halfBreadth(d, along) + tugLength / 2 + 1 + 240 * close * (1 - close),
-        at = place(ship, along, d.centre + off),
-        [x, z] = homes[i],
-        // They set out across the fairway first.
-        lead = u < 0 ? close ** 3 : close;
-      list.push({
-        x: x + (at.x - x) * lead,
-        z: z + (at.z - z) * close,
-        angle: ship.angle * smooth(2 * close),
-        close,
-      });
-    }
-  };
-  const turn = turnAt(near(0).design),
-    inward = near(turn + hold + 60),
-    outward = near(0);
-  pair(inward, smooth((inward.u + turn + 25) / hold) - smooth((inward.u - 12) / crossing), [
-    [frame.x - 35, tugHome + 20],
-    [frame.x + 10, tugHome + 20],
-  ]);
-  pair(outward, smooth((outward.w + 65) / 60) - smooth((outward.w - 172) / 60), [
-    [frame.x + 150, 20],
-    [frame.x + 185, 20],
-  ]);
-  return list;
 }

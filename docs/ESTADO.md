@@ -19,7 +19,7 @@ A 22 de diciembre de 2026. La web pública está en https://openterminal.eu.
 - Web nueva con el plano interactivo y Plano 2D con el mismo dibujo.
 - Seis cabinas de camión, locomotoras 333.3 y 335, y maniobra de la locomotora para salir en cabeza.
 - Entorno nuevo: montaña, cabo con faro, explanadas con uso, Autoridad Portuaria y letreros con icono.
-- Buques que zarpan y atracan con remolcadores y con toda su carga.
+- Buques que zarpan y atracan con remolcadores y con toda su carga. Los remolcadores tienen su pontón en el costado oeste.
 - Barra con ocho vistas, encuadres nuevos, logo OT (la T es la grúa y la O, el contenedor) y favicon.
 
 ## Integración con un TOS

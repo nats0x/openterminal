@@ -1,0 +1,207 @@
+// Tugs. Two of them work and another two stay moored: all belong to a pontoon on the west side
+// of the terminal, where no ship goes. For each manoeuvre the pair sails with the time needed to
+// meet the ship and comes back when it is over. Everything is a function of time.
+import { creepsAt } from "./basin.js";
+import { accel, place, shift, smooth, tugLength } from "./motion.js";
+import { halfBreadth } from "./stowage.js";
+
+const quarter = Math.PI / 2,
+  speed = 5.6, // m/s
+  pickup = 0.1, // m/s²
+  bend = 25, // radius of the turns, m
+  loop = 22, // of the one before the pontoon
+  lane = 95, // line of the way along the quay, outside the moored ships
+  aside = 7, // metres sideways to leave the pontoon, or to come alongside
+  sideways = 20, // seconds of it
+  gap = 30, // from the hull to a tug that sails along with the ship
+  touch = tugLength / 2 + 1, // the same with the bow against it
+  slow = 2.7, // m/s when it starts to come alongside a ship that does not move
+  close = 30, // seconds of it
+  escort = 60; // and with the ship under way
+
+// The pontoon, from z0 to z1, and the moorings on both sides. The tugs look to the south, so that
+// they sail ahead.
+export function tugBase(half) {
+  const x = -half - 17.5;
+  return { x, wide: 4, z0: -58, z1: -2, out: x - 7.6, inner: x + 7.6, z: [-14, -44] };
+}
+// Seconds to cover a distance between two speeds, and the distance covered at each moment.
+function ride(length, v0, v1) {
+  const top = Math.min(speed, Math.sqrt(pickup * length + (v0 * v0 + v1 * v1) / 2)),
+    up = (top - v0) / pickup,
+    down = (top - v1) / pickup,
+    even = (length - ((v0 + top) * up + (top + v1) * down) / 2) / top,
+    time = up + even + down;
+  return {
+    time,
+    at(t) {
+      if (t < up) return t * (v0 + (pickup * t) / 2);
+      const left = time - t;
+      if (left < down) return length - left * (v1 + (pickup * left) / 2);
+      return (up * (v0 + top)) / 2 + top * (t - up);
+    },
+  };
+}
+// Track made of straight legs and turns. Headings grow to port and 0 is east.
+function track(x, z, heading) {
+  const legs = [];
+  let length = 0;
+  const add = (size, at) => {
+    legs.push({ from: length, at });
+    length += size;
+    ({ x, z, heading } = at(size));
+  };
+  return {
+    ahead(d) {
+      const [a, b, h] = [x, z, heading];
+      add(d, (s) => ({ x: a + s * Math.cos(h), z: b - s * Math.sin(h), heading: h }));
+      return this;
+    },
+    // Quarter turns, to port when they are positive
+    turn(quarters, r = bend) {
+      const d = Math.sign(quarters),
+        h = heading,
+        [a, b] = [x - d * r * Math.sin(h), z - d * r * Math.cos(h)];
+      add(Math.abs(quarters) * quarter * r, (s) => {
+        const now = h + (d * s) / r;
+        return { x: a + d * r * Math.sin(now), z: b + d * r * Math.cos(now), heading: now };
+      });
+      return this;
+    },
+    get length() {
+      return length;
+    },
+    at(s) {
+      const leg = legs.findLast((l) => l.from <= s) ?? legs[0];
+      return leg.at(s - leg.from);
+    },
+  };
+}
+// Distance covered while the speed goes softly from 0 to v in a time, t seconds after the start
+const glide = (t, time, v) => {
+  const u = t / time;
+  return v * time * u ** 4 * (u * u - 3 * u + 2.5);
+};
+
+// One manoeuvre: `ship` gives the pose of the ship at each time from its hour, at which it makes
+// fast or lets go. The result gives the two tugs that work.
+export function mission(half, { frame, design: d, ship, leaving }) {
+  const base = tugBase(half),
+    exit = base.out - aside,
+    middle = (d.stern + d.bow) / 2,
+    side = Boolean(frame.angle),
+    // The one astern first
+    places = [-1, 1].map((e) => {
+      const along = middle + e * 0.26 * (d.bow - d.stern);
+      return { along, hull: d.centre + halfBreadth(d, along) };
+    });
+  // Pose next to the ship. turn: quarters from its own course, 1 with the bow against the hull.
+  const beside = (t, { along, hull }, off, turn, ahead = 0) => {
+    const pose = ship(t);
+    return {
+      ...place(pose, along + ahead, hull + off),
+      heading: pose.angle + turn * quarter,
+    };
+  };
+  // It meets a ship that comes in when both make the same speed.
+  const meets = leaving ? -20 - close : -(side ? creepsAt(d, speed) : shift.in + speed / accel),
+    fast = leaving ? -20 : meets + escort,
+    free = leaving ? (side ? 172 : shift.out + 2) : 12,
+    gone = free + close;
+  // Metres from the hull before coming alongside and after casting off. Next to a ship at
+  // Muelle 1 they are those of the way along the quay.
+  const [near, far] = [leaving, !leaving].map((along) =>
+    places.map(({ hull }) => (along && !side ? lane - hull : gap)),
+  );
+  const goals = places.map((p, i) =>
+    beside(meets, p, near[i], 0, leaving ? -glide(close, close, slow) : 0),
+  );
+  // They cross the fairway well ahead of the ship. When they meet it far enough to the east they
+  // go there straight away, and otherwise they go west towards it and turn back.
+  const east = goals[0].x - exit - bend,
+    there = ship(meets - (east + quarter * bend + 20) / speed),
+    straight = leaving || (east > 0 && !(there?.x + d.bow > exit - 40)),
+    back = Math.min(exit - bend - 80, goals[0].x - 40);
+  const first = ({ x, z: row }, z) => {
+    const way = track(exit, z, -quarter);
+    if (leaving && side)
+      return way
+        .ahead(lane - bend - z)
+        .turn(1)
+        .ahead(x - exit - 2 * bend)
+        .turn(1)
+        .ahead(lane - bend - row);
+    if (straight)
+      return way
+        .ahead(row - bend - z)
+        .turn(1)
+        .ahead(x - exit - bend);
+    return way
+      .ahead(row + bend - z)
+      .turn(-1)
+      .ahead(exit - bend - back)
+      .turn(-2)
+      .ahead(x - back);
+  };
+  const last = (p, i, z) => {
+    const from = beside(free, p, far[i], 2, -glide(close, close, slow)),
+      way = track(from.x, from.z, side && !leaving ? -quarter : Math.PI),
+      north = exit - 2 * loop,
+      top = base.z[1] - 14;
+    let { x, z: row } = from;
+    if (side) {
+      if (leaving) {
+        way.turn(1);
+        x -= bend;
+        row += bend;
+      }
+      way.ahead(lane - bend - row).turn(-1);
+      x -= bend;
+      row = lane;
+    }
+    return way
+      .ahead(x - bend - north)
+      .turn(-1)
+      .ahead(row - bend - top)
+      .turn(-2, loop)
+      .ahead(z - top);
+  };
+  // The first to sail is the one of the bow, and the first to come back that of the stern. They
+  // take the mooring at the front, so that none has to pass by the other.
+  const tugs = places.map((p, i) => {
+    const out = first(goals[i], base.z[1 - i]),
+      home = last(p, i, base.z[i]),
+      [go, come] = [ride(out.length, 0, leaving ? slow : speed), ride(home.length, slow, 0)];
+    return { p, i, out, home, go, come, start: meets - go.time, end: gone + come.time };
+  });
+  const pose = ({ p, i, out, home, go, come, start, end }, t) => {
+    if (t <= start) return { ...out.at(0), x: base.out };
+    if (t >= end) return { ...home.at(home.length), x: base.out };
+    if (t < meets) {
+      const at = out.at(go.at(t - start));
+      return { ...at, x: at.x + aside * (1 - smooth((t - start) / sideways)) };
+    }
+    if (t < fast) {
+      const k = smooth((fast - t) / (fast - meets)),
+        ahead = leaving ? -glide(fast - t, close, slow) : 0;
+      return beside(t, p, touch + (near[i] - touch) * k, 1 - k, ahead);
+    }
+    if (t < free) return beside(t, p, touch, 1);
+    if (t < gone) {
+      const k = smooth((t - free) / close);
+      return beside(free, p, touch + (far[i] - touch) * k, 1 + k, -glide(t - free, close, slow));
+    }
+    const at = home.at(come.at(t - gone));
+    return { ...at, x: at.x + aside * smooth(1 - (end - t) / sideways) };
+  };
+  return (t) => tugs.map((v) => pose(v, t));
+}
+// The four at a moment of a manoeuvre, as frames whose bow looks to -Z when the angle is 0.
+export function fleetAt(half, work, t) {
+  const { inner, z } = tugBase(half);
+  return [...work(t), ...z.map((v) => ({ x: inner, z: v, heading: -quarter }))].map((p) => ({
+    x: p.x,
+    z: p.z,
+    angle: p.heading - quarter,
+  }));
+}
