@@ -1,16 +1,15 @@
 # Instalar OpenTerminal en Linux y conectarlo al TOS
 
-Para el departamento de informática de la terminal. Los pasos están probados en un Debian 13 limpio, salvo el de PostgreSQL, con una base de datos inventada que imita las tablas de N4. **Todavía no se ha probado con ningún TOS real.**
+Para el departamento de informática de la terminal. Los pasos de instalación se probaron en un Debian 13 limpio, salvo el de PostgreSQL y el de **Poner en marcha**, que es posterior, con una base de datos inventada que imita las tablas de N4. **Todavía no se ha probado con ningún TOS real.**
 
 ## Cómo queda montado
 
 ```text
-TOS ── archivos ──────────► carpeta ─┐
-TOS ── base, solo lectura ► puente ──┴► conector ► nginx, HTTPS ► navegadores
+TOS ── base, solo lectura ─┐
+TOS ── archivos ► carpeta ─┴► conector ► nginx, HTTPS ► navegadores
 ```
 
-- El **conector** guarda la lista de órdenes y sirve la página. Solo escucha en el propio servidor. Anota los cambios en **PostgreSQL**.
-- El **puente** es opcional. Lee la base del TOS cada minuto y entrega la lista al conector.
+- El **conector** lee el TOS, guarda la lista de órdenes y sirve la página. Solo escucha en el propio servidor. Anota los cambios en **PostgreSQL**.
 - **nginx** da acceso a los demás equipos, con HTTPS y contraseña.
 
 OpenTerminal no escribe en el TOS. Sirve para consultar. No lo uses para autorizar izados ni para mandar sobre máquinas.
@@ -73,16 +72,12 @@ umask 077
 cat > /etc/openterminal/openterminal.env <<FIN
 PORT=8788
 QUAY_TOKEN=$(openssl rand -hex 24)
-QUAY_FOLDER=/srv/openterminal/tos
 PGHOST=/var/run/postgresql
 PGDATABASE=openterminal
 PGUSER=openterminal
-TZ=Europe/Madrid
 FIN
 umask 022
 ```
-
-`TZ` es la zona horaria de la terminal. Si está mal, las escalas salen a otra hora.
 
 ### 5. Arrancar
 
@@ -93,17 +88,13 @@ systemctl enable --now openterminal
 systemctl status openterminal
 ```
 
-### 6. Comprobar con un archivo de ejemplo
+El conector crea la clave de instalación, que hace falta en el último paso. Está en un fichero que solo puede leer él:
 
 ```sh
-install -o openterminal -g openterminal -m 640 /opt/openterminal/examples/example.csv /srv/openterminal/tos/
-sleep 25
-curl -s -H "X-Quay-Client: viewer" http://127.0.0.1:8788/api/jobs
+cat /var/lib/openterminal/clave-instalacion
 ```
 
-Salen dos órdenes que empiezan por `DEMO`. El archivo pasa a `/srv/openterminal/tos/leidos`. Para quitarlas, `systemctl restart openterminal`.
-
-### 7. Dar acceso a los puestos
+### 6. Dar acceso a los puestos
 
 ```sh
 install -d -m 750 -g www-data /etc/nginx/openterminal
@@ -123,31 +114,55 @@ systemctl reload-or-restart nginx
 
 En el archivo cambia `terminal3d.ejemplo.local` por tu nombre, en los dos sitios. Abre en el cortafuegos solo los puertos 80 y 443, y solo para la red de la terminal. No publiques el servidor en internet.
 
-### 8. El plano de tu terminal
+### 7. Poner en marcha
 
-1. En un puesto, abre la página, entra en **Diseñar** y pon las medidas de la terminal.
-2. Ponle a cada bloque **el mismo nombre que usa el TOS**. Sin eso, una orden no se puede situar.
-3. Pulsa **Exportar JSON** y copia el archivo al servidor con el nombre `plano.json`:
+Abre la página desde un puesto. La primera vez sale **Poner en marcha**, que pide la clave de instalación y sigue seis pasos: plano y zona horaria, conexión, órdenes, atraques, nombres y comprobación. Lo que se guarda vale para todos los puestos.
 
-```sh
-install -m 640 -g openterminal plano.json /etc/openterminal/plano.json
-echo QUAY_PLAN=/etc/openterminal/plano.json >> /etc/openterminal/openterminal.env
-systemctl restart openterminal
-```
-
-Lo verán todos los puestos que no tengan un plano propio guardado en su navegador.
+La guía de cada paso está en la wiki, en [Conectar un TOS](https://openterminal.eu/wiki/tos/). Lo que hay que preparar en el servidor está en el apartado siguiente.
 
 ## Conectar el TOS
 
-Empieza por archivos. Es lo que menos permisos pide y enseña si los nombres de los bloques cuadran. Pasa a la base de datos cuando los archivos lleguen tarde o no traigan la posición del patio.
+Todo esto se elige en **Poner en marcha**. Aquí está lo que tiene que hacer el departamento de informática.
 
-| Camino | Cuándo | Guía |
+| Camino | Cuándo | Qué preparar |
 | --- | --- | --- |
-| Archivos en una carpeta | El TOS ya exporta EDIFACT, CSV o JSON | [TOS.md](TOS.md) |
-| Puente a la base de datos | Hace falta la posición del patio al minuto | Aquí, más abajo |
+| Base de datos | Hace falta la posición del patio al minuto | Un usuario de solo lectura y, según el motor, un controlador |
+| Archivos en una carpeta | El TOS ya exporta EDIFACT, CSV o JSON | La carpeta y los envíos. Está en [TOS.md](TOS.md) |
 | Envío por HTTP | Ya hay un programa de integración propio | `POST /api/jobs`, desde el propio servidor, con `Authorization: Bearer` y el `QUAY_TOKEN` |
 
-Usa un solo camino para las órdenes. El puente sustituye la lista entera en cada vuelta y borraría las que lleguen por la carpeta. `POST /api/jobs?full` hace lo mismo.
+Usa un solo camino para las órdenes. La lectura de la base sustituye la lista entera en cada vuelta y borraría las que lleguen por otro lado. `POST /api/jobs?full` hace lo mismo.
+
+### El usuario de solo lectura
+
+El asistente escribe el SQL para crearlo, con permiso `SELECT` solo sobre las tablas o vistas que se van a leer. Quien administra el TOS lo revisa y lo ejecuta, a ser posible en una **réplica** y no en la base de producción. El nombre es libre y la contraseña la pone cada terminal.
+
+Al probar la conexión, el asistente avisa si ese usuario puede escribir. OpenTerminal no lo hace en ningún caso: solo admite una sentencia `SELECT` o `WITH`, con límite de tiempo y de filas. En PostgreSQL, Oracle y MySQL la lanza además en una transacción de solo lectura. SQL Server no las tiene, así que ahí la transacción se deshace siempre.
+
+### El controlador de la base
+
+Para PostgreSQL no hace falta instalar nada. Las demás necesitan un paquete: `oracledb` para Oracle, `mssql` para SQL Server o `mysql2` para MySQL y MariaDB.
+
+```sh
+cd /opt/openterminal
+npm install --omit=dev --no-save oracledb
+```
+
+Si el servidor no sale a internet, hazlo en otro equipo con el mismo paquete descomprimido y copia la carpeta `node_modules`. Después, `systemctl restart openterminal`.
+
+### La carpeta
+
+El servicio solo puede escribir en `/srv/openterminal/tos`. Si usas otra, dale permiso con `systemctl edit openterminal`:
+
+```ini
+[Service]
+ReadWritePaths=/ruta/de/la/carpeta
+```
+
+Para probar sin el TOS, copia ahí un archivo de ejemplo antes de llegar al tercer paso:
+
+```sh
+install -o openterminal -g openterminal -m 640 /opt/openterminal/examples/example.csv /srv/openterminal/tos/
+```
 
 ### Qué datos hacen falta
 
@@ -157,12 +172,12 @@ Usa un solo camino para las órdenes. El puente sustituye la lista entera en cad
 | `container` | Sí | `MSCU1234566`. Cuatro letras y siete cifras |
 | `origin`, `destination` | Sí | `A0304`, `Puerta` o el nombre del barco |
 | `type` | No | `Descarga`, `Carga`, `Entrada`, `Salida`, `Patio` |
-| `status` | No | `Pendiente`, `Completada`, `Anulada` |
+| `status` | No | `Pendiente`, `Asignada`, `En curso`, `Completada`, `Anulada` |
 | `equipment`, `line`, `vessel` | No | `STS03`, `MSC`, `Barcelona Express` |
 
-En las escalas hacen falta `eta` y `vessel`. Mejor si vienen también `imo`, `etd` y `quay`.
+En las escalas hacen falta `vessel` y `eta`. Para dibujarlas en el plan de atraques, también `etd`, `quay`, `bollardFrom` y `bollardTo`. Se aprovechan además `imo`, `mmsi`, `callsign`, `length`, `etb`, `ata`, `atd`, `voyageIn`, `voyageOut`, `service`, `status`, `cranes`, `discharge` y `load`.
 
-La posición se sitúa por el principio del texto. Con un bloque llamado `A03` valen `A03`, `A03-008-03-04` y `A03.08.03`. Si tras el nombre no hay separador, tiene que haber un cambio entre letra y cifra: `1A0304` cae en el bloque `1A`, pero `A030803` no cae en `A03`. En ese caso, separa el bloque en la consulta.
+Las columnas y los valores pueden llamarse de otra manera. En el asistente se elige qué columna es cada dato y qué es en el plano cada grúa, bloque, muelle, bolardo, estado y tipo del TOS.
 
 ### Qué tablas mirar en Navis N4
 
@@ -179,11 +194,11 @@ Estos nombres salen de consultas publicadas por terceros, no de Kaleris: [nest-n
 | Barco y muelle | `vsl_vessel_visit_details`, `vsl_vessels`, `vsl_vessel_berthings`, `argo_quay` | `vessel_gkey`, `name`, `quay`, `id` |
 | Naviera y equipo | `ref_bizunit_scoped`, `xps_che` | `id`, `full_name` |
 
-Con eso están hechas `server/sql/n4-ordenes.sql` y `server/sql/n4-escalas.sql`. Revisa tres cosas con quien administre N4:
+Con eso están hechas las consultas de N4 que ofrece el asistente, `server/sql/n4-ordenes.sql` y `server/sql/n4-escalas.sql`. Revisa tres cosas con quien administre N4:
 
 1. La posición planificada y los movimientos de puerta. La consulta usa `inv_wi.pos_slot` y los tipos `RECV` y `DLVR`, y esos nombres no aparecen en las fuentes consultadas.
 2. Si `inv_wi` conserva las órdenes terminadas. Si es así, hay que excluirlas. Compara el total con la pantalla de N4.
-3. En qué hora guarda las fechas la base. El puente las toma como hora local de la terminal.
+3. En qué hora guarda las fechas la base. OpenTerminal las toma como hora local de la terminal.
 
 Si Kaleris lleva vuestro N4 en la nube, puede que no haya acceso a la base. En ese caso pide exportaciones o su API.
 
@@ -193,10 +208,11 @@ No se ha encontrado ninguna descripción pública de sus tablas. No las adivines
 
 ```sql
 ot_ordenes (id, type, container, origin, destination, equipment, status, line, vessel)
-ot_escalas (vessel, imo, eta, etd, quay)
+ot_escalas (vessel, imo, mmsi, eta, etb, ata, etd, atd, quay, bollardFrom, bollardTo,
+            length, voyageIn, voyageOut, service, status, cranes, discharge, load)
 ```
 
-`ot_ordenes` tiene que dar las órdenes pendientes y las terminadas en la última media hora. Las consultas ya están en `server/sql/vista-ordenes.sql` y `server/sql/vista-escalas.sql`.
+Las columnas que no tengáis se quitan. `ot_ordenes` tiene que dar las órdenes pendientes y las terminadas en la última media hora. El asistente enseña un `CREATE VIEW` para rellenar.
 
 Si la base es Oracle y te toca buscar a ti, empieza por las columnas con nombre de contenedor, bloque o bahía:
 
@@ -208,17 +224,12 @@ ORDER BY owner, table_name;
 
 OPUS Terminal M [ofrece](https://www.cyberlogitec.com/en/sub/insight/article_view.php?idx=351) REST, SOAP, colas de mensajes y FTP. Si es la vuestra, pregunta primero por eso.
 
-### Poner en marcha el puente
+### Sin el asistente
 
-1. Pide un usuario que solo pueda leer esas tablas o vistas, a ser posible en una **réplica** y no en la base de producción.
-2. Para PostgreSQL no hace falta instalar nada. Para las demás, instala su conector: `oracledb` para Oracle, `mssql` para SQL Server o `mysql2` para MySQL y MariaDB.
+Quien prefiera ficheros de configuración puede dejar el plano, la zona horaria y la carpeta en `/etc/openterminal/openterminal.env`, con `QUAY_PLAN`, `TZ` y `QUAY_FOLDER`, y leer la base con el servicio `openterminal-puente`. Lo guardado en el asistente manda sobre `QUAY_PLAN` y `TZ`. No uses a la vez el puente y una base conectada desde el asistente: si pasas al asistente, para antes el puente con `systemctl disable --now openterminal-puente`.
 
-   ```sh
-   cd /opt/openterminal
-   npm install --omit=dev --no-save oracledb
-   ```
-
-   Si el servidor no sale a internet, hazlo en otro equipo con el mismo paquete descomprimido y copia la carpeta `node_modules`.
+1. Crea el usuario de solo lectura, como se explica arriba.
+2. Instala el controlador si la base no es PostgreSQL.
 3. Copia las consultas y adáptalas:
 
    ```sh
@@ -234,7 +245,7 @@ OPUS Terminal M [ofrece](https://www.cyberlogitec.com/en/sub/insight/article_vie
    TOS_DB=postgres
    TOS_HOST=replica-tos.ejemplo.local
    TOS_NAME=tos
-   TOS_USER=ot_lectura
+   TOS_USER=openterminal_lectura
    TOS_PASSWORD='cambia-esto'
    TOS_ORDERS=/etc/openterminal/ordenes.sql
    TOS_CALLS=/etc/openterminal/escalas.sql
@@ -262,15 +273,19 @@ OPUS Terminal M [ofrece](https://www.cyberlogitec.com/en/sub/insight/article_vie
    systemctl enable --now openterminal-puente
    ```
 
-El puente se ha ejecutado contra PostgreSQL 17 y MariaDB, con datos inventados. Las conexiones a Oracle y a SQL Server están escritas, pero **sin probar**. La de Oracle no va cifrada.
+Las consultas de N4 para copiar son las mismas que ofrece el asistente.
+
+### Qué se ha probado
+
+La lectura se ha ejecutado contra PostgreSQL y MariaDB, con datos inventados. Las conexiones a Oracle y a SQL Server están escritas, pero **sin probar**.
 
 ## Para que funcione bien
 
-- **Una réplica, no producción.** Si no la hay, mide la consulta con quien administre la base antes de dejarla fija. Si tarda más de un par de segundos, sube `TOS_EVERY`.
-- **Los nombres de los bloques, lo primero.** Es lo que más fallos da. Saca la lista de bloques del TOS y compárala con el plano.
+- **Una réplica, no producción.** Si no la hay, mide la consulta con quien administre la base antes de dejarla fija. Si tarda más de un par de segundos, sube **Leer cada** en el segundo paso.
+- **Los nombres, lo primero.** Es lo que más fallos da. En el quinto paso no dejes ningún bloque ni grúa sin emparejar.
 - **Incluye lo terminado hace poco.** Una orden que desaparece sin pasar por `Completada` no queda en el histórico como hecha.
 - **Una semana en paralelo.** Compara cada turno diez órdenes al azar con la pantalla del TOS antes de enseñarlo en la sala de control.
-- **Vigila la hora del último envío.** Sale en **Conectar TOS**, en **Conexión automática**. Si el TOS se cae, se queda la última lista, no una vacía.
+- **Vigila la hora de la última lectura.** Sale en **Poner en marcha**, en el paso **Comprobar**. Si el TOS se cae, se queda la última lista, no una vacía.
 - **Un responsable a cada lado.** Una persona del TOS que avise antes de cambiar columnas o de actualizar, y otra que cuide este servidor.
 
 ## Mantenimiento
@@ -278,7 +293,7 @@ El puente se ha ejecutado contra PostgreSQL 17 y MariaDB, con datos inventados. 
 **Ver qué pasa**
 
 ```sh
-journalctl -u openterminal -u openterminal-puente -f
+journalctl -u openterminal -f
 ```
 
 **Copia del histórico.** Se puede hacer con el servicio en marcha:
@@ -288,9 +303,9 @@ install -d -m 700 /var/backups/openterminal
 runuser -u postgres -- pg_dump -Fc openterminal > /var/backups/openterminal/$(date +%F).dump
 ```
 
-Guarda también `/etc/openterminal`. Lleva contraseñas, así que cífrala. El histórico no se borra solo: vigila lo que ocupa.
+Guarda también `/etc/openterminal` y `/var/lib/openterminal`, donde están los ajustes del asistente. Llevan contraseñas, así que cifra la copia. El histórico no se borra solo: vigila lo que ocupa.
 
-**Actualizar.** Descomprime la versión nueva al lado, repite el `npm install` si instalaste el conector de otra base, y cambia el enlace:
+**Actualizar.** Descomprime la versión nueva al lado, repite el `npm install` si instalaste el controlador de otra base, y cambia el enlace:
 
 ```sh
 tar xzf openterminal-1.2.0.tar.gz -C /opt
@@ -305,10 +320,11 @@ systemctl restart openterminal
 | Qué pasa | Por qué |
 | --- | --- |
 | `Host no permitido` | Falta en nginx la línea `proxy_set_header Host 127.0.0.1:8788` |
-| Error 500 al entrar y `Permission denied` en el registro de nginx | nginx no puede leer el archivo de contraseñas. Repite los permisos del paso 7 |
-| La lista está vacía tras reiniciar | Es normal con la carpeta: la lista está en memoria. Con el puente vuelve en la primera lectura |
-| No se reconoce el origen ni el destino | El bloque del plano no se llama igual que en el TOS |
+| Error 500 al entrar y `Permission denied` en el registro de nginx | nginx no puede leer el archivo de contraseñas. Repite los permisos del paso 6 |
+| La lista está vacía tras reiniciar | Es normal con la carpeta: la lista está en memoria. Con la base vuelve en la primera lectura |
+| No se reconoce el origen ni el destino | Su bloque está sin emparejar en el quinto paso |
 | Un archivo acaba en `errores` | Al lado hay un `.txt` con el motivo |
-| `connect ECONNREFUSED` en el puente | No llega a la base. Mira el puerto y el cortafuegos |
-| Las escalas salen a otra hora | `TZ` no es la zona de la terminal, o la base guarda en UTC |
+| No sale **Poner en marcha** o no acepta la clave | Mira en el registro si el conector puede escribir en `/var/lib/openterminal`. En nginx tienen que estar los dos bloques de `/api/setup` |
+| Nadie responde en la base | Mira el puerto y el cortafuegos |
+| Las escalas salen a otra hora | La zona horaria del primer paso no es la de la terminal, o la base guarda en UTC |
 | El 3D va a tirones | El puesto no tiene aceleración gráfica activa en el navegador |

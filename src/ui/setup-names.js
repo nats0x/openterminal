@@ -133,7 +133,7 @@ export function namesStep({ draft, api, plan }) {
           "td",
           {},
           el("b", { textContent: one.key }),
-          el("small", { textContent: ` ×${one.count}` }),
+          el("small", { textContent: `×${one.count}` }),
         ),
         el(
           "td",

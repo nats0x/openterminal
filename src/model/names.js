@@ -154,6 +154,8 @@ function split(text, how) {
     if (how[k]) out.push(s.slice(at, at + how[k]));
     at += how[k];
   }
+  // REEFER-3 is as long as A030804, but it has no bay.
+  if (how.bay && !/\d/.test(out[1])) return null;
   return out;
 }
 // The way that fits most of the positions, when they do not fit as they come.
@@ -262,6 +264,8 @@ export function translator({ tables = {}, rules = {}, position } = {}, plan) {
     if (aboard.includes(first)) return answer(itsShip, first);
     const there = findPlace(text, places);
     if (there) return answer(text, label(there.name));
+    const all = same(areas, text); // a-03
+    if (all) return answer(all);
     const to = area(first);
     if (to === itsShip || to === gate) return answer(to, first);
     if (to !== undefined)

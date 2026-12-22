@@ -592,7 +592,7 @@ export function setup(layout, open) {
           line(
             t("Escalas leídas"),
             calls.total,
-            calls.skipped && t("{n} con un dato que no se entiende.", { n: calls.skipped }),
+            calls.skipped > 0 && t("{n} con un dato que no se entiende.", { n: calls.skipped }),
           ),
           line(
             t("Con sitio en el muelle"),

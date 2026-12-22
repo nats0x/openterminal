@@ -1,27 +1,183 @@
 # Connecting a TOS
 
-The TOS leaves its exports in a folder and OpenTerminal loads them by itself. OpenTerminal does not write to the TOS.
+OpenTerminal reads the work orders and the calls from your TOS and shows them with the names of your plan. It can read its database or the files it leaves in a folder. It never writes to the TOS.
 
-It has been tested with sample files and not yet with a real TOS. The connection belongs to the installed application: the demo does not have it.
+You prepare it from the browser, in **Set up**. It is only in the [installed application](instalar.md): the demo does not have it. It has been tested with invented data and not yet with a real TOS.
 
 ## What you see
 
 - Orders appear in **Moves**, on the **TOS** tab, with their status.
-- Click an order to mark its place on the layout.
-- The list of calls fills in the [berth plan](atraques.md).
+- Click an order to mark its place on the plan.
+- Calls fill in the [berth plan](atraques.md): times, bollards, voyage, service, cranes and expected moves.
 - Changes to each order are kept in the [log](movimientos.md).
 
 The cranes and trucks in 3D do not follow those orders. Their movement is simulated.
 
-## What to ask the TOS administrator for
+## Before you start
 
-Automatic copies of these files, every time they change:
+| What | Who has it |
+| --- | --- |
+| The installation key | Whoever installed OpenTerminal. The connector writes it the first time it starts and keeps it in `/var/lib/openterminal/clave-instalacion` |
+| The plan of the terminal, or its measurements | Operations |
+| Server, port and name of the TOS database | Whoever manages the TOS |
+| A read-only user in that database | Created by whoever manages the TOS, with the SQL that the assistant gives |
+
+If you are going to use files, instead of the last two you need a folder on the server that the TOS can reach.
+
+## The six steps
+
+**Set up** opens by itself the first time, and then it is in the menu. Each step is saved when you press **Next**, so you can leave it halfway and go on another day. Nothing changes for the other computers until you press **Start**.
+
+1. **Your terminal.** The name, the time zone and the plan. You can draw it there or open the JSON you exported from [Design](disenar.md).
+2. **Connection.** The database or the folder. **Test connection** tells whether it can be reached, whether the password is right and whether the user can write.
+3. **Work orders.** Which query or file they come from and which column is each value. You see a few real rows next to it.
+4. **Berths.** The same with the calls. If you do not have them, you can skip this step.
+5. **Names.** What each name of the TOS is on the plan.
+6. **Check.** How many orders and calls have been read, how many can be placed and what is missing. If it adds up, **Start**.
+
+You can come back later and change any step. Until you press **Save the changes**, the previous settings keep working.
+
+## The read-only user
+
+Ask whoever manages the TOS for a user that can only read, if possible on a replica instead of the production database. The name is up to you: the assistant suggests `openterminal_lectura`. Each terminal sets its own password, and there is a button to generate a strong one.
+
+The assistant writes the SQL with your data. This is what it gives for reading two views, `ot_ordenes` and `ot_escalas`.
+
+### PostgreSQL
+
+```
+CREATE ROLE "openterminal_lectura" LOGIN PASSWORD 'PASSWORD' CONNECTION LIMIT 5;
+ALTER ROLE "openterminal_lectura" SET default_transaction_read_only = on;
+GRANT CONNECT ON DATABASE "tos" TO "openterminal_lectura";
+GRANT USAGE ON SCHEMA public TO "openterminal_lectura";
+GRANT SELECT ON
+  public.ot_ordenes,
+  public.ot_escalas
+  TO "openterminal_lectura";
+```
+
+### Oracle
+
+`TOS` is the owner of the tables.
+
+```
+CREATE USER openterminal_lectura IDENTIFIED BY "PASSWORD";
+GRANT CREATE SESSION TO openterminal_lectura;
+GRANT SELECT ON TOS.ot_ordenes TO openterminal_lectura;
+GRANT SELECT ON TOS.ot_escalas TO openterminal_lectura;
+```
+
+### SQL Server
+
+```
+CREATE LOGIN [openterminal_lectura] WITH PASSWORD = 'PASSWORD';
+USE [tos];
+CREATE USER [openterminal_lectura] FOR LOGIN [openterminal_lectura] WITH DEFAULT_SCHEMA = [dbo];
+GRANT SELECT ON dbo.ot_ordenes TO [openterminal_lectura];
+GRANT SELECT ON dbo.ot_escalas TO [openterminal_lectura];
+```
+
+### MySQL and MariaDB
+
+Better if you change the `%` to the address of the OpenTerminal server.
+
+```
+CREATE USER 'openterminal_lectura'@'%' IDENTIFIED BY 'PASSWORD';
+GRANT SELECT ON `tos`.ot_ordenes TO 'openterminal_lectura'@'%';
+GRANT SELECT ON `tos`.ot_escalas TO 'openterminal_lectura'@'%';
+```
+
+### What happens to the password
+
+It is kept on the server, in a file that only the connector can read. It does not go back to the browser or appear in the log. If you change the server, the database or the user, it has to be entered again.
+
+Besides the permission of the database, OpenTerminal only takes queries that start with `SELECT` or `WITH`, and runs them with a limit of time and of rows.
+
+## What data are read
+
+### Work orders
+
+| Value | Needed | Example |
+| --- | --- | --- |
+| Order | Yes | `WI-884213`. It cannot change or be repeated |
+| Container | Yes | `MSCU1234566` |
+| Origin and destination | Yes | `A030804`, `GATE 1` or the name of the vessel |
+| Type | No | `DSCH`, `LOAD`, `RECV`, `DLVR`, `YARD` |
+| Status | No | `PLANNED`, `WORKING`, `COMPLETE` |
+| Equipment | No | `QC-3` |
+| Shipping line and vessel | No | `MSC`, `ROSA DEL VENTO` |
+
+Ask for the pending orders and also those finished in the last half hour. An order that disappears without being completed is not kept as done in the log.
+
+### Calls
+
+| Value | Needed | What it is for |
+| --- | --- | --- |
+| Vessel and ETA | Yes | So the vessel is in the list |
+| ETD, quay and both bollards | To draw it | Its place in the berth plan |
+| ETB, ATA and ATD | No | The expected berthing and the actual times, which take precedence over the expected ones |
+| IMO, MMSI and call sign | No | Finding the vessel by [AIS](barcos.md) |
+| Length | No | Drawing the vessel to its size |
+| Inbound and outbound voyages, service and status | No | The details of the call |
+| Assigned cranes | No | The details of the call. Several go in the same column, separated by commas |
+| Discharge and load moves | No | The details of the call |
+
+Times without a zone are taken as local time of the terminal. The accepted formats are in [Files](ficheros.md).
+
+### Which tables they come from
+
+- **Two views.** This is the cleanest and works for any TOS. Whoever manages it creates them, with the column names that the assistant shows in **What the view must be like**.
+- **Navis N4.** There is a query to start from. The table names come from projects published by third parties, not from Kaleris, and have not been tested on a real N4. Review it with whoever manages yours.
+- **Another query.** The one you write, as long as it only reads.
+
+## Names
+
+The same crane can come as `STS03`, `QC-3`, `CRANE 03`, `GT3` or `PORTAINER 3`. The assistant lists every name that comes from the TOS and suggests which one it is on the plan. To do so it ignores capitals, hyphens, spaces, leading zeros and the usual prefixes.
+
+| In the TOS | On the plan |
+| --- | --- |
+| `QC-3`, `CRANE 03`, `GT3` | `STS-03` |
+| `YC A03` | `RTG-A03` |
+| `A3`, `a-03` | `A03` |
+| `GATE 1`, `GARITA` | `Puerta`, the gate |
+| `BERTH 1` | `Muelle 1`, quay 1 |
+| `12` | `B12` |
+| `DSCH` | Discharge |
+| `DISPATCHED` | Assigned |
+
+Review above all what is **not matched**. You can choose by hand what it is or leave it as it comes. Terminal tractors are not on the plan, so they keep their name.
+
+The names apply to everything that comes in: the database, the folder and what is sent by HTTP. In the list, hover over a changed name to see how the TOS writes it.
+
+### Changing many with a rule
+
+When there are many similar names, write how they are in the TOS and how they should end up:
+
+| In the TOS | On the plan | Result |
+| --- | --- | --- |
+| `QC{n}` | `STS-{n:2}` | `QC3` becomes `STS-03` |
+| `ITV {n}` | `TT-{n:3}` | `ITV 7` becomes `TT-007` |
+| `Z{n}{x}` | `{x}{n:2}` | `Z3A` becomes `A03` |
+
+`{n}` is a number and `{x}` any text. If you need two of each, there are `{m}` and `{y}`. `{n:2}` writes the number with two digits. Below the rule you see which names it changes.
+
+If a name is in the table and also fits a rule, the table wins.
+
+### Yard positions
+
+Many TOS write the position all together. In **How positions are split** you say how many letters and digits belong to each part. `A030804`, with 3, 2, 1 and 1, is block `A03`, bay `08`, row `0` and tier `4`.
+
+If they come with separators, such as `Y-A03-08-0-4`, the parts are counted: one is skipped and the next is the block.
+
+## With files instead of the database
+
+In the second step choose **Folder with files** and enter the path of the folder on the server. Ask the TOS administrator for automatic copies of these files, every time they change:
 
 1. COARRI and CODECO, in EDIFACT D.95B or D.00B.
 2. The COPRAR messages sent by the shipping lines, in D.95B or D.00B.
 3. The BAPLIE of each call, in D.95B (2.2) or D.13B (3.1).
-4. A list of orders in CSV or JSON, with order number, container, origin and destination. Better if it also has type, equipment, status, shipping line and ship.
-5. A complete list of calls in CSV or JSON, with ship, IMO, MMSI, ETA, ETD, quay and bollards.
+4. A list of orders in CSV or JSON.
+5. A complete list of calls in CSV or JSON.
 
 You do not need all of them. Each file adds something:
 
@@ -36,32 +192,43 @@ You do not need all of them. Each file adds something:
 
 EDIFACT messages do not carry the position in the yard. To see moves between blocks you need the list of orders. The fields and limits are in [Files](ficheros.md).
 
-## Block names
+Leave a sample list in the folder before the third step, so you can choose the columns.
 
-Each block on the layout must have the same name as in the TOS. Otherwise the order is listed but cannot be placed.
+## Depending on your TOS
 
-The position is matched by the start of the text. With a block called `A03`, all of `A03`, `A03-008-03-04` and `A03.08.03` are valid.
+### Navis N4 (Kaleris)
 
-## Navis N4 (Kaleris)
-
-- Ask for outbound COARRI, CODECO and BAPLIE, a copy of the COPRAR messages received and a list of orders.
-- N4 exports its lists to CSV or Excel. Choose CSV: Excel workbooks are not read.
-- Columns change from list to list. Save the [template](ficheros.md#if-your-columns-have-other-names) with one of your own files and do not change them afterwards.
+- With the database, start from the N4 query in the assistant.
+- With files, ask for outbound COARRI, CODECO and BAPLIE, a copy of the COPRAR messages received and a list of orders.
+- N4 exports its lists to CSV or Excel. Choose CSV: Excel workbooks are not read. Columns change from list to list, so do not change them once you have chosen them.
 - Message 322 belongs to another standard, ANSI X12, and is not read.
+- If Kaleris runs your N4 in the cloud, there may be no access to the database. In that case, files.
 
-## OPUS Terminal (CyberLogitec)
+### OPUS Terminal (CyberLogitec)
 
-- Ask for the four EDIFACT messages and the list of orders in CSV.
+- There is no public documentation of its tables or of the columns in its lists. Ask your administrator or CyberLogitec for the two views.
+- With files, ask for the four EDIFACT messages and the list of orders in CSV.
 - OPUS Terminal M, the version for multipurpose terminals, has scheduled FTP transfers. Ask whether they can leave the files in the folder.
-- There is no public documentation of the columns in its lists. Ask your administrator or CyberLogitec.
 
-## CATOS (Total Soft Bank)
+### CATOS (Total Soft Bank)
 
-- Ask for the four EDIFACT messages and the list of orders in CSV.
-- There is no public documentation of the message versions or the columns. Ask your administrator or Total Soft Bank.
+- There is no public documentation of its tables either. Ask your administrator or Total Soft Bank for the two views.
+- With files, ask for the four EDIFACT messages and the list of orders in CSV.
 
-## Reading the database
+## Common problems
 
-If the files arrive late or lack the yard position, OpenTerminal can read a PostgreSQL, Oracle, SQL Server, MySQL or MariaDB database with a read-only user. A replica is better than the production database.
+| What happens | What to look at |
+| --- | --- |
+| Nothing answers at that port, or it does not reply | The port, and the firewall between the OpenTerminal server and the TOS |
+| The user or the password is not correct | On MySQL, also the address it is allowed to connect from |
+| The database does not accept encryption | Have it enabled, or clear **Encrypt the connection** if the network is trusted |
+| The certificate cannot be checked | If it is your own, tick **Accept its certificate without checking it** |
+| The driver is missing | Oracle, SQL Server and MySQL need one more package. The assistant gives the command to install it |
+| A table is missing, or there is no permission | That the SQL of the user was run in full and on the right database. In Oracle, that the table goes after its owner |
+| The query takes too long | Ask for a lighter view or a replica, or raise **Read every** |
+| Calls appear at another time | The time zone of the first step, or that the database keeps the times in UTC |
+| An order cannot be placed | Its block is not matched in **Names**, or positions are split wrongly |
+| A call is not drawn in the plan | It lacks the ETD, the quay or a bollard |
+| The installation key is lost | It is in `/var/lib/openterminal/clave-instalacion`. If you delete that file and restart, the connector makes another |
 
-It has been tested with PostgreSQL and MariaDB, using invented data. Oracle and SQL Server are untested. To set it up, write to [hello@openterminal.eu](mailto:hello@openterminal.eu).
+It has been tested against PostgreSQL and MariaDB, with invented data. The connections to Oracle and SQL Server are written, but untested. If you get stuck, write to [hello@openterminal.eu](mailto:hello@openterminal.eu).

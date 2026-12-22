@@ -1226,8 +1226,15 @@ aside .zoom button:not([data-icon="down"], td button) {
 #setup .steps > .sheet {
   display: flex;
   flex-direction: column;
+  padding: 0;
   overflow: auto;
   background: none;
+}
+/* Asking for the key, before there are steps */
+#setup ol[hidden] + .sheet {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: min(480px, 100%);
 }
 #setup form {
   flex: 1;
@@ -1381,6 +1388,7 @@ aside .zoom button:not([data-icon="down"], td button) {
 }
 #setup td small {
   display: inline-block;
+  margin-left: 6px;
 }
 #setup td select {
   max-width: 320px;
@@ -1390,7 +1398,7 @@ aside .zoom button:not([data-icon="down"], td button) {
 }
 #setup td:last-child small {
   display: block;
-  margin-top: 3px;
+  margin: 3px 0 0;
 }
 #setup details {
   padding-top: 12px;

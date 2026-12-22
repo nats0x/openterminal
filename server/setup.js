@@ -397,7 +397,7 @@ const actions = {
     for (const j of jobs) {
       const ends = [j.origin, j.destination].map((v) => own.place(v, j.vessel, ships));
       if (ends.some((e) => findPlace(e.to, spots))) placed++;
-      else for (const e of ends) if (!e.ok) lost.set(e.to, (lost.get(e.to) ?? 0) + 1);
+      for (const e of ends) if (!e.ok) lost.set(e.to, (lost.get(e.to) ?? 0) + 1);
     }
     const calls = read.calls.map((c) => own.call(c)),
       atQuay = calls.filter((c) => {

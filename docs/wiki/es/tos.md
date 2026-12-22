@@ -1,27 +1,183 @@
 # Conectar un TOS
 
-El TOS deja sus exportaciones en una carpeta y OpenTerminal las carga por su cuenta. OpenTerminal no escribe en el TOS.
+OpenTerminal lee las órdenes de trabajo y las escalas de tu TOS y las enseña con los nombres de tu plano. Puede leer su base de datos o los ficheros que deje en una carpeta. Nunca escribe en el TOS.
 
-Está probado con ficheros de ejemplo y todavía no con un TOS real. La conexión es de la aplicación instalada: la demo no la trae.
+Se prepara desde el navegador, en **Poner en marcha**. Solo está en la [aplicación instalada](instalar.md): la demo no lo trae. Se ha probado con datos inventados y todavía no con un TOS real.
 
 ## Qué se ve
 
 - Las órdenes salen en **Movimientos**, en la pestaña **TOS**, con su estado.
 - Al pulsar una orden se marca en el plano dónde está.
-- El listado de escalas llena el [plan de atraques](atraques.md).
+- Las escalas llenan el [plan de atraques](atraques.md): horas, bolardos, viaje, servicio, grúas y movimientos previstos.
 - Los cambios de cada orden quedan en el [histórico](movimientos.md).
 
 Las grúas y los camiones del 3D no siguen esas órdenes. Su movimiento es simulado.
 
-## Qué pedir al administrador del TOS
+## Antes de empezar
 
-Copias automáticas de estos ficheros, cada vez que cambien:
+| Qué | Quién lo tiene |
+| --- | --- |
+| La clave de instalación | Quien haya instalado OpenTerminal. El conector la escribe al arrancar por primera vez y la guarda en `/var/lib/openterminal/clave-instalacion` |
+| El plano de la terminal, o sus medidas | Operaciones |
+| Servidor, puerto y nombre de la base del TOS | Quien administra el TOS |
+| Un usuario de solo lectura en esa base | Lo crea quien administra el TOS, con el SQL que da el asistente |
+
+Si vas a usar ficheros, en vez de los dos últimos hace falta una carpeta del servidor a la que llegue el TOS.
+
+## Los seis pasos
+
+**Poner en marcha** se abre solo la primera vez, y después está en el menú. Cada paso se guarda al pulsar **Siguiente**, así que puedes dejarlo a medias y seguir otro día. Nada cambia para los demás puestos hasta que pulsas **Empezar**.
+
+1. **Tu terminal.** El nombre, la zona horaria y el plano. Puedes dibujarlo ahí mismo o abrir el JSON que hayas exportado desde [Diseñar](disenar.md).
+2. **Conexión.** La base de datos o la carpeta. **Probar conexión** dice si se llega, si la contraseña vale y si el usuario puede escribir.
+3. **Órdenes de trabajo.** De qué consulta o fichero salen y qué columna es cada dato. Se ven unas filas reales al lado.
+4. **Atraques.** Lo mismo con las escalas. Si no las tienes, este paso se puede saltar.
+5. **Nombres.** Qué es en el plano cada nombre del TOS.
+6. **Comprobar.** Cuántas órdenes y escalas se han leído, cuántas se sitúan y qué falta. Si cuadra, **Empezar**.
+
+Más adelante puedes volver y cambiar cualquier paso. Hasta que pulses **Guardar los cambios**, sigue funcionando lo de antes.
+
+## El usuario de solo lectura
+
+Pide a quien administra el TOS un usuario que solo pueda leer, y a ser posible en una réplica en vez de en la base de producción. El nombre es libre: el asistente propone `openterminal_lectura`. La contraseña la pone cada terminal, y hay un botón para generar una fuerte.
+
+El asistente escribe el SQL con tus datos. Estos son los que salen para leer dos vistas, `ot_ordenes` y `ot_escalas`.
+
+### PostgreSQL
+
+```
+CREATE ROLE "openterminal_lectura" LOGIN PASSWORD 'CONTRASEÑA' CONNECTION LIMIT 5;
+ALTER ROLE "openterminal_lectura" SET default_transaction_read_only = on;
+GRANT CONNECT ON DATABASE "tos" TO "openterminal_lectura";
+GRANT USAGE ON SCHEMA public TO "openterminal_lectura";
+GRANT SELECT ON
+  public.ot_ordenes,
+  public.ot_escalas
+  TO "openterminal_lectura";
+```
+
+### Oracle
+
+`TOS` es el dueño de las tablas.
+
+```
+CREATE USER openterminal_lectura IDENTIFIED BY "CONTRASEÑA";
+GRANT CREATE SESSION TO openterminal_lectura;
+GRANT SELECT ON TOS.ot_ordenes TO openterminal_lectura;
+GRANT SELECT ON TOS.ot_escalas TO openterminal_lectura;
+```
+
+### SQL Server
+
+```
+CREATE LOGIN [openterminal_lectura] WITH PASSWORD = 'CONTRASEÑA';
+USE [tos];
+CREATE USER [openterminal_lectura] FOR LOGIN [openterminal_lectura] WITH DEFAULT_SCHEMA = [dbo];
+GRANT SELECT ON dbo.ot_ordenes TO [openterminal_lectura];
+GRANT SELECT ON dbo.ot_escalas TO [openterminal_lectura];
+```
+
+### MySQL y MariaDB
+
+Mejor si cambias el `%` por la dirección del servidor de OpenTerminal.
+
+```
+CREATE USER 'openterminal_lectura'@'%' IDENTIFIED BY 'CONTRASEÑA';
+GRANT SELECT ON `tos`.ot_ordenes TO 'openterminal_lectura'@'%';
+GRANT SELECT ON `tos`.ot_escalas TO 'openterminal_lectura'@'%';
+```
+
+### Qué se hace con la contraseña
+
+Se guarda en el servidor, en un fichero que solo puede leer el conector. No vuelve al navegador ni sale en el registro. Si cambias el servidor, la base o el usuario, hay que escribirla otra vez.
+
+Además del permiso de la base, OpenTerminal solo admite consultas que empiecen por `SELECT` o `WITH`, y las lanza con límite de tiempo y de filas.
+
+## Qué datos se leen
+
+### Órdenes de trabajo
+
+| Dato | Hace falta | Ejemplo |
+| --- | --- | --- |
+| Orden | Sí | `WI-884213`. No puede cambiar ni repetirse |
+| Contenedor | Sí | `MSCU1234566` |
+| Origen y destino | Sí | `A030804`, `GATE 1` o el nombre del buque |
+| Tipo | No | `DSCH`, `LOAD`, `RECV`, `DLVR`, `YARD` |
+| Estado | No | `PLANNED`, `WORKING`, `COMPLETE` |
+| Equipo | No | `QC-3` |
+| Naviera y buque | No | `MSC`, `ROSA DEL VENTO` |
+
+Pide las órdenes pendientes y también las terminadas en la última media hora. Una orden que desaparece sin pasar por completada no queda como hecha en el histórico.
+
+### Escalas
+
+| Dato | Hace falta | Para qué sirve |
+| --- | --- | --- |
+| Buque y ETA | Sí | Que el barco salga en la lista |
+| ETD, muelle y los dos bolardos | Para dibujarlo | Su sitio en el plan de atraques |
+| ETB, ATA y ATD | No | El atraque previsto y las horas reales, que mandan sobre las previstas |
+| IMO, MMSI e indicativo | No | Encontrar el barco por [AIS](barcos.md) |
+| Eslora | No | Dibujar el barco a su medida |
+| Viajes de entrada y salida, servicio y estado | No | La ficha de la escala |
+| Grúas asignadas | No | La ficha de la escala. Varias van en la misma columna, separadas por comas |
+| Movimientos de descarga y de carga | No | La ficha de la escala |
+
+Las horas sin zona se toman como hora local de la terminal. Los formatos admitidos están en [Ficheros](ficheros.md).
+
+### De qué tablas salen
+
+- **Dos vistas.** Es lo más limpio y vale para cualquier TOS. Las crea quien lo administra, con los nombres de columna que enseña el asistente en **Cómo tiene que ser la vista**.
+- **Navis N4.** Hay una consulta de partida. Los nombres de tabla salen de proyectos publicados por terceros, no de Kaleris, y no se han probado en un N4 real. Revísala con quien administre el tuyo.
+- **Otra consulta.** La que escribas, si solo lee.
+
+## Los nombres
+
+Una misma grúa puede venir como `STS03`, `QC-3`, `CRANE 03`, `GT3` o `PORTAINER 3`. El asistente lista todos los nombres que llegan del TOS y propone cuál es cada uno en el plano. Para eso no mira mayúsculas, guiones, espacios, ceros a la izquierda ni los prefijos de siempre.
+
+| En el TOS | En el plano |
+| --- | --- |
+| `QC-3`, `CRANE 03`, `GT3` | `STS-03` |
+| `YC A03` | `RTG-A03` |
+| `A3`, `a-03` | `A03` |
+| `GATE 1`, `GARITA` | `Puerta` |
+| `BERTH 1` | `Muelle 1` |
+| `12` | `B12` |
+| `DSCH` | `Descarga` |
+| `DISPATCHED` | `Asignada` |
+
+Revisa sobre todo lo que salga **sin emparejar**. Puedes elegir a mano a qué corresponde o dejarlo como viene. Las tractoras no están en el plano, así que se quedan con su nombre.
+
+Los nombres valen para todo lo que entra: la base, la carpeta y lo que se envíe por HTTP. En la lista, al pasar por encima de un nombre cambiado, se ve cómo lo escribe el TOS.
+
+### Cambiar muchos con una regla
+
+Cuando hay muchos nombres parecidos, escribe cómo son en el TOS y cómo tienen que quedar:
+
+| En el TOS | En el plano | Resultado |
+| --- | --- | --- |
+| `QC{n}` | `STS-{n:2}` | `QC3` pasa a `STS-03` |
+| `ITV {n}` | `TT-{n:3}` | `ITV 7` pasa a `TT-007` |
+| `Z{n}{x}` | `{x}{n:2}` | `Z3A` pasa a `A03` |
+
+`{n}` es un número y `{x}` cualquier texto. Si necesitas dos de cada, están `{m}` y `{y}`. `{n:2}` escribe el número con dos cifras. Debajo de la regla se ve qué nombres cambia.
+
+Si un nombre está en la tabla y además encaja en una regla, vale el de la tabla.
+
+### Posiciones del patio
+
+Muchos TOS escriben la posición de un tirón. En **Cómo se parten las posiciones** se dice cuántas letras y cifras son de cada parte. `A030804`, con 3, 2, 1 y 1, es el bloque `A03`, bahía `08`, fila `0` y altura `4`.
+
+Si vienen con separadores, como `Y-A03-08-0-4`, se cuentan los trozos: se salta uno y el siguiente es el bloque.
+
+## Con ficheros en vez de la base
+
+En el segundo paso elige **Carpeta con ficheros** y escribe la ruta de la carpeta en el servidor. Pide al administrador del TOS copias automáticas de estos ficheros, cada vez que cambien:
 
 1. COARRI y CODECO, en EDIFACT D.95B o D.00B.
 2. Los COPRAR que envían las navieras, en D.95B o D.00B.
 3. El BAPLIE de cada escala, en D.95B (2.2) o D.13B (3.1).
-4. Un listado de órdenes en CSV o JSON, con número de orden, contenedor, origen y destino. Mejor si trae también tipo, equipo, estado, naviera y buque.
-5. Un listado completo de escalas en CSV o JSON, con buque, IMO, MMSI, ETA, ETD, muelle y bolardos.
+4. Un listado de órdenes en CSV o JSON.
+5. Un listado completo de escalas en CSV o JSON.
 
 No hace falta todo. Cada fichero aporta una parte:
 
@@ -36,32 +192,43 @@ No hace falta todo. Cada fichero aporta una parte:
 
 Los mensajes EDIFACT no traen la posición en el patio. Para ver los movimientos entre bloques hace falta el listado de órdenes. Los campos y los límites están en [Ficheros](ficheros.md).
 
-## Los nombres de los bloques
+Deja un listado de muestra en la carpeta antes de llegar al tercer paso, para poder elegir las columnas.
 
-Cada bloque del plano tiene que llamarse igual que en el TOS. Si no, la orden sale en la lista y no se puede situar.
+## Según tu TOS
 
-La posición se busca por el principio del texto. Con un bloque llamado `A03` valen `A03`, `A03-008-03-04` y `A03.08.03`.
+### Navis N4 (Kaleris)
 
-## Navis N4 (Kaleris)
-
-- Pide COARRI, CODECO y BAPLIE de salida, copia de los COPRAR recibidos y una lista de órdenes.
-- N4 exporta sus listas a CSV o a Excel. Elige CSV: los libros de Excel no se leen.
-- Las columnas cambian con cada lista. Guarda la [plantilla](ficheros.md#si-tus-columnas-se-llaman-de-otra-manera) con un fichero tuyo y no las cambies después.
+- Con la base, empieza por la consulta de N4 del asistente.
+- Con ficheros, pide COARRI, CODECO y BAPLIE de salida, copia de los COPRAR recibidos y una lista de órdenes.
+- N4 exporta sus listas a CSV o a Excel. Elige CSV: los libros de Excel no se leen. Las columnas cambian con cada lista, así que no las cambies después de elegirlas.
 - El mensaje 322 es de otra norma, ANSI X12, y no se lee.
+- Si Kaleris lleva vuestro N4 en la nube, puede que no haya acceso a la base. Entonces, ficheros.
 
-## OPUS Terminal (CyberLogitec)
+### OPUS Terminal (CyberLogitec)
 
-- Pide los cuatro mensajes EDIFACT y la lista de órdenes en CSV.
+- No hay documentación pública de sus tablas ni de las columnas de sus listados. Pide las dos vistas a tu administrador o a CyberLogitec.
+- Con ficheros, pide los cuatro mensajes EDIFACT y la lista de órdenes en CSV.
 - OPUS Terminal M, la versión para terminales polivalentes, tiene envíos programados por FTP. Pregunta si sirven para dejar los ficheros en la carpeta.
-- No hay documentación pública de las columnas de sus listados. Pregúntalo a tu administrador o a CyberLogitec.
 
-## CATOS (Total Soft Bank)
+### CATOS (Total Soft Bank)
 
-- Pide los cuatro mensajes EDIFACT y la lista de órdenes en CSV.
-- No hay documentación pública de las versiones de los mensajes ni de las columnas. Pregúntalo a tu administrador o a Total Soft Bank.
+- Tampoco hay documentación pública de sus tablas. Pide las dos vistas a tu administrador o a Total Soft Bank.
+- Con ficheros, pide los cuatro mensajes EDIFACT y la lista de órdenes en CSV.
 
-## Leer la base de datos
+## Problemas frecuentes
 
-Si los ficheros llegan tarde o no traen la posición del patio, OpenTerminal puede leer una base PostgreSQL, Oracle, SQL Server, MySQL o MariaDB con un usuario de solo lectura. Mejor si es una réplica y no la base de producción.
+| Qué pasa | Qué mirar |
+| --- | --- |
+| Nadie responde en ese puerto, o no contesta | El puerto, y el cortafuegos entre el servidor de OpenTerminal y el del TOS |
+| El usuario o la contraseña no son correctos | En MySQL, también la dirección desde la que se le deja entrar |
+| La base no acepta el cifrado | Que lo activen, o quitar **Cifrar la conexión** si la red es de confianza |
+| El certificado no se puede comprobar | Si es de vuestra entidad, marca **Aceptar su certificado sin comprobarlo** |
+| Falta el controlador | Oracle, SQL Server y MySQL necesitan un paquete más. El asistente dice la orden para instalarlo |
+| Falta una tabla, o no hay permiso | Que el SQL del usuario se ejecutó entero y en la base correcta. En Oracle, que la tabla lleve delante su dueño |
+| La consulta tarda demasiado | Pide una vista más ligera o una réplica, o sube **Leer cada** |
+| Las escalas salen a otra hora | La zona horaria del primer paso, o que la base guarde las horas en UTC |
+| Una orden no se sitúa | Su bloque está sin emparejar en **Nombres**, o las posiciones se parten mal |
+| Una escala no se dibuja en el plan | Le falta la ETD, el muelle o un bolardo |
+| Se ha perdido la clave de instalación | Está en `/var/lib/openterminal/clave-instalacion`. Si borras ese fichero y reinicias, el conector crea otra |
 
-Se ha probado con PostgreSQL y MariaDB, con datos inventados. Oracle y SQL Server están sin probar. Para prepararlo, escribe a [hello@openterminal.eu](mailto:hello@openterminal.eu).
+Se ha probado contra PostgreSQL y MariaDB, con datos inventados. Las conexiones a Oracle y a SQL Server están escritas, pero sin probar. Si te atascas, escribe a [hello@openterminal.eu](mailto:hello@openterminal.eu).

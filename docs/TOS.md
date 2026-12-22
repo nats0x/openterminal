@@ -1,21 +1,14 @@
 # Conectar tu TOS
 
-El TOS deja sus exportaciones en una carpeta y OpenTerminal las carga por su cuenta. OpenTerminal no entra en el TOS ni escribe en él. Por ahora no se ha probado con ningún TOS real, solo con archivos ficticios.
+El TOS deja sus exportaciones en una carpeta y OpenTerminal las carga por su cuenta. OpenTerminal no escribe en el TOS. Por ahora no se ha probado con ningún TOS real, solo con archivos ficticios.
 
 Para instalarlo en un servidor Linux, dar acceso a otros puestos o leer la base de datos del TOS, sigue [LINUX.md](LINUX.md).
 
 ## Puesta en marcha
 
 1. Crea una carpeta a la que llegue el TOS. Puede ser local, compartida en red o el destino de un FTP. OpenTerminal necesita permiso para leer y mover archivos en ella.
-2. Arranca el conector con esa carpeta:
-
-   ```sh
-   npm run build
-   QUAY_FOLDER=/ruta/de/la/carpeta npm start
-   ```
-
-   En PowerShell, `$env:QUAY_FOLDER = "D:\tos"; npm start`.
-3. Abre `http://127.0.0.1:8788` y copia en la carpeta `examples/example.csv`. En unos segundos aparecen dos órdenes en **Órdenes de trabajo**, pestaña **TOS**.
+2. Copia en ella un listado de órdenes de muestra. Sirve `examples/example.csv`.
+3. Arranca el conector con `npm run build` y `npm start`, abre `http://127.0.0.1:8788` y entra en **Poner en marcha** con la clave que sale en la consola. En **Conexión** elige **Carpeta con ficheros** y sigue los pasos: ahí se dice qué columna es cada dato y qué es en el plano cada nombre del TOS.
 4. Envía al administrador del TOS el texto del apartado siguiente.
 
 ## Qué pedir al administrador del TOS
@@ -26,7 +19,7 @@ Para instalarlo en un servidor Linux, dar acceso a otros puestos o leer la base 
 > 2. Copia de los COPRAR que envían las navieras, en D.95B o D.00B.
 > 3. BAPLIE de cada escala, en D.95B (2.2) o D.13B (3.1).
 > 4. Un listado de órdenes de trabajo en CSV o JSON, con número de orden, contenedor, posición de origen y posición de destino. Si es posible, también tipo de movimiento, equipo, estado, naviera y buque.
-> 5. Un listado completo de escalas en CSV o JSON, cada vez que cambie, con buque, IMO, MMSI, ETA, ETD y muelle.
+> 5. Un listado completo de escalas en CSV o JSON, cada vez que cambie, con buque, IMO, MMSI, ETA, ETD, muelle y bolardos inicial y final.
 >
 > Los archivos se mueven a otra carpeta después de leerlos, así que tienen que ser copias. Si la subida puede pararse más de 10 segundos, subid cada archivo con la extensión `.part` y quitádsela al terminar.
 
@@ -60,7 +53,7 @@ Si un archivo tiene un error, no se carga ninguna de sus órdenes. Corrígelo y 
 
 | Motivo | Qué hacer |
 | --- | --- |
-| Asigna orden, contenedor, origen y destino | Falta la plantilla de columnas. Está en el apartado siguiente. Si es un listado de escalas, mira [BARCOS.md](BARCOS.md) |
+| Asigna orden, contenedor, origen y destino | Faltan columnas por elegir. Está en el apartado siguiente. Si es un listado de escalas, mira [BARCOS.md](BARCOS.md) |
 | No se entiende la hora | Una escala trae una hora con otro formato. Los admitidos están en [BARCOS.md](BARCOS.md) |
 | Encajan varias plantillas | Deja solo una de las que se nombran |
 | No es un archivo de texto | Es un libro de Excel. Expórtalo como CSV |
@@ -72,9 +65,11 @@ Se ignoran las subcarpetas, los enlaces simbólicos, los archivos vacíos y los 
 
 ## Si tu CSV o tu JSON tiene otras columnas
 
-OpenTerminal reconoce los nombres de columna más habituales en español e inglés. Si no reconoce los tuyos, guarda una plantilla:
+OpenTerminal reconoce los nombres de columna más habituales en español e inglés. Los demás se eligen en **Poner en marcha**, con un archivo de muestra en la carpeta.
 
-1. En **Conectar TOS**, abre un archivo de tu TOS y elige qué columna corresponde a cada dato.
+Si arrancas el conector con variables en vez de con el asistente, guarda una plantilla:
+
+1. En **Movimientos**, pulsa **Importar**, abre un archivo de tu TOS y elige qué columna corresponde a cada dato.
 2. Pulsa **Exportar mapeo**. Se descarga `mapping.json`.
 3. Guárdalo en una carpeta de plantillas con el nombre que quieras, por ejemplo `ordenes-n4.json`.
 4. Arranca el conector con las dos carpetas:

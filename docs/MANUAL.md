@@ -54,7 +54,11 @@ En el móvil están los mismos mandos en pantalla. **Ver desde la cabina** acerc
 
 ## Conectar un TOS
 
-En **Conectar TOS** puedes cargar un CSV, un JSON o un mensaje EDIFACT. Con CSV y JSON puedes elegir qué columna corresponde a cada dato. El archivo se queda en la pestaña del navegador. `examples/example.csv` sirve de prueba. Las órdenes importadas se ven en la lista y en el mapa, y no mueven las grúas de la demo.
+En la aplicación instalada, **Poner en marcha** guía los seis pasos: plano, conexión con la base o la carpeta del TOS, órdenes, atraques, nombres y comprobación. Se abre solo la primera vez y pide la clave que escribe el conector al arrancar. Cada paso está explicado en la [wiki](wiki/es/tos.md).
+
+### Importar un archivo suelto
+
+En **Movimientos**, **Importar** carga un CSV, un JSON o un mensaje EDIFACT. Con CSV y JSON puedes elegir qué columna corresponde a cada dato. El archivo se queda en la pestaña del navegador. `examples/example.csv` sirve de prueba. Las órdenes importadas se ven en la lista y en el mapa, y no mueven las grúas de la demo.
 
 Son obligatorios `id`, `container`, `origin` y `destination`. Son opcionales `type`, `operator`, `equipment`, `status`, `stage` y los datos de atraque:
 
@@ -108,11 +112,11 @@ curl -fsS http://127.0.0.1:8788/api/jobs \
   -H 'Content-Type: text/csv' --data-binary @examples/example.csv
 ```
 
-También admite JSON y EDIFACT. Si una orden ya existe, se sustituye entera. Un lote con errores se rechaza completo. Las órdenes viven en memoria, con un máximo de 20.000. Cuando no caben más, salen las que están en estado Completada o Anulada. El histórico queda en PostgreSQL.
+También admite JSON y EDIFACT. Si una orden ya existe, se sustituye entera. Un lote con errores se rechaza completo. Los nombres del TOS se cambian por los del plano, como los que llegan de la base o de la carpeta. Las órdenes viven en memoria, con un máximo de 20.000. Cuando no caben más, salen las que están en estado Completada o Anulada. El histórico queda en PostgreSQL.
 
 ### Leer la base de datos del TOS
 
-`server/bridge.js` consulta la base cada minuto con un usuario de solo lectura. Funciona con PostgreSQL, Oracle, SQL Server, MySQL y MariaDB. Está explicado paso a paso en [LINUX.md](LINUX.md#poner-en-marcha-el-puente).
+La lee el conector con un usuario de solo lectura, preparado en **Poner en marcha**. También se puede hacer con variables y `server/bridge.js`. Las dos formas están en [LINUX.md](LINUX.md#conectar-el-tos).
 
 ### Variables del conector
 
@@ -121,6 +125,7 @@ También admite JSON y EDIFACT. Si una orden ya existe, se sustituye entera. Un 
 | `PORT` | Puerto, 8788 si no se indica |
 | `QUAY_TOKEN` | Token fijo de escritura |
 | `QUAY_FOLDER` | Carpeta vigilada |
+| `QUAY_STATE` | Carpeta donde se guarda lo de **Poner en marcha**: ajustes, plano, contraseña del TOS y clave de instalación. Con el servicio de Linux es `/var/lib/openterminal`; si no, `.openterminal` en la carpeta del usuario |
 | `QUAY_MAPPING` | Archivo exportado con **Exportar mapeo**, o carpeta con varios. En ese caso se usa el que encaja con las columnas de cada archivo |
 | `QUAY_AIS`, `QUAY_AIS_KEY`, `QUAY_ENDS`, `TZ` | Posición real de los barcos. Están en [BARCOS.md](BARCOS.md) |
 | `PGHOST`, `PGDATABASE`, `PGUSER`, `PGPASSWORD` | Base de PostgreSQL del histórico. Sin `PGDATABASE`, el conector funciona pero no guarda el histórico |

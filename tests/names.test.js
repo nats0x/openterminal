@@ -73,6 +73,9 @@ test("Bloques, puerta y buque de la orden", () => {
 test("Un texto seguido se parte en bloque, bahía, fila y altura", () => {
   const own = translator({ position: chars }, plan);
   assert.equal(own.place("A030804").to, "A03-08-0-4");
+  assert.equal(translator({}, plan).place("a-03").to, "A03");
+  // As long as a position, but with no bay.
+  assert.equal(own.place("REEFER-3").to, "REEFER-3");
   assert.equal(own.place("Z990804").ok, false);
   assert.equal(own.place("Z990804").key, "Z99");
   // Another length is not a position of that kind.
