@@ -33,7 +33,7 @@ import { updateIdle } from "./scene/rtg.js";
 import { highlight, outline, pickables, preview, stations } from "./scene/selection.js";
 import { aboard, updateShips, vessels } from "./scene/ships.js";
 import { cam, ctrl, r, scene, skyLight, software, V, zone } from "./scene/stage.js";
-import { lanes } from "./scene/sts.js";
+import { lanes, updateBooms } from "./scene/sts.js";
 import { animateHarbour } from "./scene/surroundings.js";
 import { targetAt } from "./scene/targets.js";
 import { updateTugs } from "./scene/tugs.js";
@@ -730,7 +730,8 @@ const stowText = ({ bay }, { row, tier, load, tonnes }) =>
   });
 let prev = 0;
 function animate(now) {
-  if (now - prev < (software ? 125 : 24)) return;
+  // Nothing moves behind the drawing board, which covers the screen.
+  if (now - prev < (software ? 125 : 24) || (prev && !$("#editor").hidden)) return;
   const dt = Math.min(0.2, (now - prev) / 1000);
   prev = now;
   prevFrame = true;
@@ -748,6 +749,7 @@ function animate(now) {
   updateReal(Date.now() / 1000, dt, Boolean(clock.window));
   updateWake(real ? realAfloat : vessels);
   updateTugs(t);
+  updateBooms(t);
   updateButtons(t);
   updateBoard(t);
   for (const s of stations) {

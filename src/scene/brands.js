@@ -105,6 +105,22 @@ export function shipMark(g, brand, funnel, width, height) {
   }
 }
 
+// The OOCL lettering stretched to a canvas. It returns its own proportion.
+export function oocl(g, width, height, ink) {
+  const [x, y, w, h] = [3, 3.5, 178, 50.5];
+  g.scale(width / w, height / h);
+  g.translate(-x, -y);
+  g.fillStyle = ink;
+  for (const [, d] of shapes.oocl) g.fill(new Path2D(d), "evenodd");
+  return w / h;
+}
+// Stamens of its plum blossom, centred
+export function blossom(g, ink) {
+  g.translate(-74.2, -28.6);
+  g.fillStyle = ink;
+  g.fill(new Path2D(shapes.oocl[1][1]), "evenodd");
+}
+
 // Renfe Mercancías, w wide and centred on x, y, on a canvas in metres with Y up.
 export function renfeMark(g, x, y, w, ink) {
   const k = w / 2904;

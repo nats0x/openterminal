@@ -184,6 +184,17 @@ export function shipAt(port, berth, call, t) {
   const x = sail(w - shift.out);
   return x > port.far ? null : pose("leaving", x, 1);
 }
+// How far the booms of a berth are raised, from 0 to 1. They go down once the ship is made fast
+// and up again after the last container, well before it lets go.
+const lifting = 240, // seconds
+  secured = 60, // from the last line ashore
+  clearance = 300; // before the first line is let go
+export function boomAt(berth, t) {
+  const { etb, etd } = timesOf(berth, lastCall(berth, t)),
+    lowered = smooth((t - etb - secured) / lifting),
+    raised = smooth((t - etd + clearance + lifting) / lifting);
+  return 1 - lowered + raised;
+}
 // The ship of a berth in sight, if any. Two calls are always hours apart.
 export function shipsAt(port, berth, t) {
   const call = lastCall(berth, t);

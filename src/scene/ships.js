@@ -5,7 +5,7 @@ import { breadthAt, deckY, funnelParts, hullForm } from "../model/hull.js";
 import { boxIn, place } from "../model/motion.js";
 import { colors, lines } from "../model/sim.js";
 import { bay, halfBreadth, tier, topOf } from "../model/stowage.js";
-import { mark, shipMark } from "./brands.js";
+import { blossom, mark, oocl, shipMark } from "./brands.js";
 import { container, palettes, storage } from "./containers.js";
 import { decals, hull, sheet } from "./hull.js";
 import { beam, box, cylinder, dark, flush, group, orange, paint, steel, white } from "./kit.js";
@@ -25,7 +25,7 @@ const fleets = [
   { hull: colors[4], funnel: white, cap: colors[4], name: "EVERGREEN", lash: 0xb3afa0 },
   { hull: colors[5], funnel: colors[5], name: "CMA CGM", lash: 0xcdc6b5 },
   { hull: colors[6], funnel: colors[6], name: "COSCO SHIPPING", lash: 0xb4252d },
-  { hull: colors[7], funnel: sand, name: "OOCL", text: 0xc8202c, lash: 0x8f979c },
+  { hull: colors[7], funnel: sand, name: "OOCL", text: 0xe11e2e, lash: 0x8f979c },
 ];
 // Port of registry on the stern, in the same order.
 const registry = [
@@ -225,16 +225,14 @@ function emblem(g, line, w, h) {
     g.fill();
   } else if (line === 7) {
     middle();
-    g.fillStyle = "#c8202c";
+    g.fillStyle = "#e11e2e";
     for (let k = 0; k < 5; k++) {
       g.beginPath();
       g.arc(...[Math.sin, (a) => -Math.cos(a)].map((f) => 48 * f((k * Math.PI) / 2.5)), 42, 0, 7);
       g.fill();
     }
-    g.fillStyle = hex(sand);
-    g.beginPath();
-    g.arc(0, 0, 17, 0, 7);
-    g.fill();
+    g.scale(6.4, 6.4);
+    blossom(g, hex(sand));
   } else if (line === 1) {
     middle();
     g.scale(1.9, 1.9);
@@ -265,6 +263,10 @@ function lettering(d, ship, fleet) {
       if (fleet.plain) return;
       if (!fleet.name) {
         shipMark(g, ship.line === 2 ? "hl" : "maersk", false, w, h);
+        return;
+      }
+      if (ship.line === 7) {
+        ratio = oocl(g, w, h, text);
         return;
       }
       g.font = "900 176px Arial";

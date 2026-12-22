@@ -26,7 +26,7 @@ export async function escena(plan) {
     { updateIdle },
     { highlight, outline, preview, stations },
     { updateShips, vessels },
-    { lanes },
+    { lanes, updateBooms },
     { animateHarbour },
     { updateTugs },
     { animateEntrance, trucks },
@@ -68,6 +68,7 @@ export async function escena(plan) {
     updateShips(at);
     updateWake(vessels);
     updateTugs(at);
+    updateBooms(at);
     for (const s of stations) s.update(at);
     for (const [i, l] of lanes.entries()) updateLane(l, i, at, -1);
     trucks.commit();

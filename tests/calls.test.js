@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  boomAt,
   callOf,
   callsBetween,
   currentCall,
@@ -431,6 +432,25 @@ test("La STS solo sale sobre el agua con el buque amarrado y se mueve sin saltos
           assert.ok(near, `STS sin buque en ${t.toFixed(1)}`);
         }
         a = m;
+      }
+    }
+});
+
+test("Las plumas suben para que el buque entre y salga, y bajan para trabajar", () => {
+  for (const berth of P.berths)
+    for (const [from, to] of next(P, berth, 2).flatMap((c) => around(c, hour))) {
+      let last = null;
+      for (let t = from; t < to; t += 0.5) {
+        const up = boomAt(berth, t);
+        assert.ok(up >= 0 && up <= 1);
+        if (last !== null) assert.ok(Math.abs(up - last) < 0.005, `salto en ${t}`);
+        last = up;
+        if (shipsAt(P, berth, t).some((s) => s.state !== "moored"))
+          assert.equal(up, 1, `pluma bajada con el buque en marcha en ${t}`);
+        for (const { l } of lanes.filter((v) => v.berth === berth)) {
+          const m = stsAt(clocks(t, l).sts, l.calls);
+          if (m.crane > -9.9 || m.locked) assert.equal(up, 0, `trabaja con la pluma alta en ${t}`);
+        }
       }
     }
 });
