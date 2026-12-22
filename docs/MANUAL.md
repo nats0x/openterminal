@@ -10,7 +10,7 @@ El detalle de cada parte. Para empezar, basta con el [README](../README.md).
 
 ## Configurar tu terminal
 
-Abre **Plano 2D** y escribe las medidas. Las calles, el puente, las farolas, las señales y el vallado se colocan solos según la superficie.
+Abre **Diseñar** y escribe las medidas. Las calles, el puente, las farolas, las señales y el vallado se colocan solos según la superficie.
 
 | Medida | Límites |
 | --- | --- |

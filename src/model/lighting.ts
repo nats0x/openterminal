@@ -7,7 +7,7 @@ type Terminal = {
   blocks: { col: number; lane: number; use: string }[];
 };
 const spacing = 30,
-  kerb = 0.5; // the poles stand on the 1 m strip between road and block
+  kerb = 0.8; // the poles stand on the 1 m strip between road and block
 
 // Evenly spaced positions between two corners.
 function spread(a: number, b: number) {
@@ -29,13 +29,22 @@ export function roadLamps(G: Terminal): Lamp[] {
     const d = i === G.aisles.length - 1 ? -1 : 1,
       col = d > 0 ? i : i - 1;
     const lanes = G.blocks.filter((b) => b.col === col && b.use === "stack").map((b) => b.lane);
-    for (let k = 1; k < G.roadsZ.length; k++)
-      for (const at of spread(G.roadsZ[k] + G.R / 2, G.roadsZ[k - 1] - G.R / 2)) {
-        // Trucks swing through the block entrances, so the pole moves clear of them.
-        const lane = lanes.find((l) => Math.abs(l - at) < 11);
-        const z = lane === undefined ? at : lane + Math.sign(at - lane || 1) * 11;
+    for (let k = 1; k < G.roadsZ.length; k++) {
+      const [from, to] = [G.roadsZ[k] + G.R / 2, G.roadsZ[k - 1] - G.R / 2];
+      for (const at of spread(from, to)) {
+        // Trucks swing through the block entrances, wider the narrower the road. The pole
+        // moves clear of them, to the other side when it would end up in the crossing.
+        const clear = Math.max(11, 27 - G.R),
+          lane = lanes.find((l) => Math.abs(l - at) < clear);
+        let z = at;
+        if (lane !== undefined) {
+          const side = Math.sign(at - lane || 1);
+          z = lane + side * clear;
+          if (z < from || z > to) z = lane - side * clear;
+        }
         out.push({ x: x + d * edge, z, dx: -d, dz: 0 });
       }
+    }
   }
   return out;
 }

@@ -12,7 +12,7 @@ Dibujas el muelle, los bloques y la puerta, y la ves trabajar en el navegador.
 
 [Web](https://openterminal.eu) · [Demo](https://openterminal.eu/demo/) · [Manual](docs/MANUAL.md) · [Conectar un TOS](docs/MANUAL.md#conectar-un-tos)
 
-<img src="docs/img/llegada.gif" width="800" alt="Un portacontenedores entra en el puerto con dos remolcadores y atraca bajo las grúas de muelle">
+<img src="docs/img/llegada.webp" width="800" alt="Un portacontenedores entra en el puerto con dos remolcadores y atraca bajo las grúas de muelle">
 
 </div>
 
@@ -26,12 +26,12 @@ Escribe el largo del muelle, las filas, los buques y las vías. Las calles, las 
 
 Los buques atracan con su carga y zarpan cuando terminan. Las grúas de muelle, las de patio, los camiones y el tren se coordinan sin chocar.
 
-<img src="docs/img/gruas.gif" width="800" alt="Las grúas de muelle descargan un buque sobre camiones">
+<img src="docs/img/gruas.webp" width="800" alt="Las grúas de muelle descargan un buque sobre camiones">
 
 <table>
 <tr>
-<td width="50%"><img src="docs/img/tren.gif" alt="La locomotora se suelta, rodea los vagones y se engancha por el otro extremo"><br><b>Tren.</b> La locomotora rodea los vagones para salir en cabeza. La grúa puedes llevarla tú.</td>
-<td width="50%"><img src="docs/img/noche.gif" alt="La terminal pasa del atardecer a la noche y se encienden las farolas"><br><b>Día y noche.</b> La luz sigue la hora de Madrid o la que elijas.</td>
+<td width="50%"><img src="docs/img/tren.webp" alt="La locomotora se suelta, rodea los vagones y se engancha por el otro extremo"><br><b>Tren.</b> La locomotora rodea los vagones para salir en cabeza. La grúa puedes llevarla tú.</td>
+<td width="50%"><img src="docs/img/noche.webp" alt="La terminal pasa del atardecer a la noche y se encienden las farolas"><br><b>Día y noche.</b> La luz sigue la hora de Madrid o la que elijas.</td>
 </tr>
 <tr>
 <td><img src="docs/img/historico.jpg" alt="Panel del histórico con la lista de movimientos"><br><b>Histórico.</b> Busca un movimiento de las últimas 24 horas y vuelve a verlo en 3D.</td>
@@ -43,7 +43,10 @@ En la demo, los buques, las escalas y los movimientos son inventados. Las órden
 
 ## Empezar
 
-**Para usarlo:** descarga `OpenTerminal.html` y ábrelo con doble clic. No se instala y funciona sin conexión.
+**Para usarlo**, elige una de estas dos formas. Las dos funcionan sin conexión:
+
+- **Aplicación:** abre la [demo](https://openterminal.eu/demo/) en Chrome o Edge y pulsa el icono de instalar de la barra de direcciones.
+- **Archivo:** descarga `OpenTerminal.html` y ábrelo con doble clic.
 
 **Para trabajar con el código** hace falta Node.js 24 o superior:
 
@@ -64,7 +67,8 @@ npm run dev
 
 ## Actualizaciones
 
-Al abrirse con conexión, la copia descargada consulta el número de versión en openterminal.eu. Si hay una nueva, aparece **Descargar versión** en la cabecera. Descárgala, sustituye el archivo y listo.
+- **Aplicación instalada:** se actualiza sola al abrirla con conexión.
+- **Archivo descargado:** si hay una versión nueva, muestra **Descargar versión** en la cabecera. Descárgala y sustituye el archivo.
 
 Para sacar una versión, sigue [server/INSTALAR.md](server/INSTALAR.md#avisar-de-versiones-nuevas).
 

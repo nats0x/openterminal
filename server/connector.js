@@ -52,7 +52,12 @@ if (process.env.QUAY_TOS_DB) {
   snapshot = () => {
     const current = version.get().data_version;
     if (previous === current) return;
-    const records = query.all();
+    const found = query.all(),
+      records = found.slice(-2000);
+    if (found.length > 2000)
+      console.warn(
+        `TOS · se cargan 2000 de ${found.length} órdenes. Filtra las terminadas en tos.sql.`,
+      );
     const rows = records.length ? normalise(parseInput(JSON.stringify(records)), profile) : [];
     const present = new Set(rows.map((row) => row.id));
     for (const id of jobs.keys()) if (!present.has(id)) jobs.delete(id);
@@ -130,8 +135,11 @@ createServer(async (req, res) => {
     const input = parseInput(body),
       // EDIFACT already has its fields, so the column mapping does not apply.
       rows = normalise(input, input.format ? undefined : profile);
-    if (rows.filter((j) => !jobs.has(j.id)).length + jobs.size > 2000)
-      return send(409, { error: "Capacidad de la demo agotada" });
+    const full = () => rows.filter((j) => !jobs.has(j.id)).length + jobs.size > 2000;
+    // Finished orders make room for new ones. They stay in the history.
+    if (full())
+      for (const [id, j] of jobs) if (/^(completada|anulada)$/i.test(j.status)) jobs.delete(id);
+    if (full()) return send(409, { error: "Capacidad de la demo agotada" });
     for (const row of rows) store(row);
     send(200, { accepted: rows.length, skipped: input.skipped, revision: ++revision });
   } catch (e) {

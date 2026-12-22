@@ -12,6 +12,7 @@ const [script, style] = [".js", ".css"].map((ext) => {
 if (/<\/script/i.test(script)) throw Error("El código no se puede incrustar");
 const licences = ["three-license.txt", "papa-license.txt"].map(read).join("\n");
 const page = read("index.html")
+  .replace(/\s*<link rel="manifest"[^>]*>/, "")
   .replace(/\s*<link rel="stylesheet"[^>]*>/, () => `\n<style>${style}</style>`)
   .replace(/\s*<script type="module"[^>]*><\/script>/, "")
   .replace("</body>", () => `<script type="module">/*${licences}*/\n${script}</script>\n</body>`);

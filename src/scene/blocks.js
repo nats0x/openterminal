@@ -65,7 +65,9 @@ for (let c = 0; c < layout.cols.length; c++) {
     if (k % 2 && !last) continue;
     if (k % 2 && last) continue;
     // An unpaired last row takes its masts on the inland edge.
-    for (let i = 0; i <= n; i++) mast(a + ((b - a) * i) / n, row.top + (last ? 0.6 : 0), 30, 56);
+    const inset = last ? 5 : 0;
+    for (let i = 0; i <= n; i++)
+      mast(a + inset + ((b - a - 2 * inset) * i) / n, row.top + (last ? 0.6 : 0), 30, 56);
   }
   for (let i = 0; i < n; i++) mast(a + ((b - a) * (i + 0.5)) / n, G.rows[0].bottom - 0.6, 26, 44);
 }

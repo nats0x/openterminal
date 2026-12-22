@@ -8,7 +8,10 @@ En tu equipo, `npm ci && npm run site`. Copia el contenido de `site/` a la carpe
 
 ### Avisar de versiones nuevas
 
-No hace falta otro servidor. Junto a la web van `OpenTerminal.html`, que es la descarga, y `version.json`, con el número de versión. Cada copia descargada lee ese número al abrirse y avisa si es mayor que el suyo.
+No hace falta otro servidor. Junto a la web van `OpenTerminal.html`, que es la descarga, y `version.json`, con el número de versión.
+
+- **La demo y la aplicación instalada** cargan siempre la última versión al abrirse con conexión. Si alguien la deja abierta, ve **Actualizar a** en la cabecera al volver a ella.
+- **El archivo descargado** lee el número al abrirse y muestra **Descargar versión** si es mayor que el suyo.
 
 1. Sube el número en `package.json` con `npm version minor --no-git-tag-version`.
 2. Ejecuta `npm run site` y copia `site/` como siempre, con `version.json` en último lugar. Así nadie recibe el aviso antes de que esté la descarga.
@@ -42,7 +45,7 @@ systemctl status porttwin
 curl -s "https://openterminal.eu/history?from=$(($(date +%s)-60))&to=$(date +%s)"
 ```
 
-La segunda orden debe responder `{"tracks": {}}` si todavía no hay equipos enviando posiciones. En el visor, Vista muestra `reloj del servidor`.
+La segunda orden debe responder `{"tracks": {}, "step": 5}` si todavía no hay equipos enviando posiciones. En el visor, **Luz y capas** muestra `reloj del servidor`.
 
 ## Antes de usar datos reales
 

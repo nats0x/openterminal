@@ -256,14 +256,15 @@ function trip(points, stops, loop, fast = () => false) {
 const cycle = 150,
   booth = 3, // plate and container are read on the move, the driver only confirms
   maxStations = 24;
-// Quay loop: crane, block, waiting place and back to the crane.
-function craneLoop(G, c) {
+// Quay loop: crane, block, waiting place and back to the crane. Yields the same loop with
+// the spare time shared out in other ways, for when two trucks of the crane would meet.
+function* craneLoops(G, c) {
   const b = c.block,
     zs = [...G.roadsZ, b.lane].sort((x, y) => x - y),
     E = [1, 0];
   const same = G.cranes.filter((o) => o.ship === c.ship).map((o) => o.x),
     enter = Math.min(...same) - 22,
-    leave = Math.max(...same) + 14;
+    leave = Math.max(...same) + 19;
   const lane = apronZ + G.off;
   const a = G.aisles.find((x) => x >= leave + 36),
     d = G.aisles.findLast((x) => x <= enter - 36);
@@ -305,23 +306,22 @@ function craneLoop(G, c) {
     out = t.travel(S, Y),
     clear = t.travel(Y, W),
     home = t.travel(W, S);
-  if (!c.loading) {
-    const trucks = Math.ceil((out + 16 + clear + home + 20) / cycle),
-      wait = trucks * cycle - 20 - out - 16 - clear - home;
-    const plan = t.schedule(S, [0, 16, wait]);
-    return { trucks, delay: out - 20, start: 75, at: plan.at };
+  // Seconds of a turn without the spare time. Up to 110 s of it fit at the first stop.
+  const busy = clear + home + out + (c.loading ? 40 : 36),
+    trucks = Math.ceil(busy / cycle),
+    slack = trucks * cycle - busy,
+    least = Math.max(0, slack - 110);
+  for (const share of c.loading ? [0, 0.25, 0.5, 0.75, 1] : [1, 0.75, 0.5, 0.25, 0]) {
+    const wait = least + (slack - least) * share;
+    yield c.loading
+      ? {
+          trucks,
+          delay: clear + wait + home - 20,
+          start: 55,
+          at: t.schedule(Y, [15, 0, wait]).at,
+        }
+      : { trucks, delay: out - 20, start: 75, at: t.schedule(S, [0, 16, wait]).at };
   }
-  const base = clear + home + 15 + out,
-    trucks = Math.ceil((base + 25) / cycle),
-    slack = trucks * cycle - 25 - base,
-    wait = Math.max(0, slack - 110);
-  const plan = t.schedule(Y, [15, 0, wait]);
-  return {
-    trucks,
-    delay: clear + wait + home - 20,
-    start: 55,
-    at: plan.at,
-  };
 }
 // Road trucks: from the city to the block and back through the gate.
 function gateTrip(G, b, lane, period) {
@@ -516,10 +516,13 @@ export function dispatch(G) {
   const active = G.cranes.filter((c) => c.on);
   const cranes = G.cranes.map((c) => {
     if (!c.on) return null;
-    const lane = { ...craneLoop(G, c), phase: 0 },
-      hint = (active.indexOf(c) * cycle) / active.length;
-    lane.phase = place((t) => craneTrucks(lane, t), hint, cycle);
-    return lane.phase === null ? null : lane;
+    const hint = (active.indexOf(c) * cycle) / active.length;
+    for (const loop of craneLoops(G, c)) {
+      const lane = { ...loop, phase: 0 };
+      lane.phase = place((t) => craneTrucks(lane, t), hint, cycle);
+      if (lane.phase !== null) return lane;
+    }
+    return null;
   });
   const stations = [];
   let full = 0;
