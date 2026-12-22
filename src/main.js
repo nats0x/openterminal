@@ -90,18 +90,18 @@ const extent = Math.max(layout.quay / 620, -fenceZ / 424);
 function viewpoint(i) {
   const g = G.gate,
     yard = stations[yardIndex];
-  if (i === 0) return [240 * extent, 215 * extent, 520 * extent, 25, 0, fenceZ * 0.27];
+  if (i === 0) return [200 * extent, 200 * extent, 437 * extent, 0, 0, -153 * extent];
   if (i === 1) {
     const x = lanes[Math.max(0, selected)].x;
-    return [x + 32, 23, 41, x + 5, 21, -8];
+    return [x + 58, 34, 58, x, 18, -4];
   }
   if (i === 2) {
     const x = Math.min(half * 0.7, 210);
     return [x, 120, -10, x * 0.2, 0, G.rear * 0.62];
   }
   if (i === 3) {
-    // Straight down, far enough to see the whole plot
-    const h = -G.shore + 90,
+    // Straight down, far enough to see the whole plot between the header and the view bar
+    const h = (-G.shore + 90) / Math.max(0.5, 1 - 150 / innerHeight),
       w = layout.quay + (G.side ? 130 : 60),
       z = (G.shore + 60) / 2,
       tan = Math.tan((cam.fov * Math.PI) / 360);
@@ -109,9 +109,10 @@ function viewpoint(i) {
   }
   if (i === 4 && yard) {
     const { x, dir, lane } = yard.block;
-    return [x + 38, 30, lane - dir * 44, x, 5, lane + dir * 6];
+    return [x + 46, 36, lane - dir * 54, x, 5, lane + dir * 6];
   }
-  if (i === 6) return [-G.half * 0.3, 143, -300, 0, 11, 71];
+  // Low over the water, off the bow of the ships
+  if (i === 6) return [G.half * 0.45, 30, 215, -G.half * 0.12, 14, -30];
   if (i === 7) {
     const x = railway.crane.x;
     return [x - G.rail.dir * 46, 40, G.rail.legs[1] - 62, x, 6, G.rail.trackZ[0] + 4];
@@ -134,13 +135,23 @@ function setView(i) {
   const dest = V(a, b, c),
     offset = V(x, y, z)
       .sub(dest)
-      .multiplyScalar(i === 3 ? 1 : Math.max(1, Math.min(1.75, 1.25 / cam.aspect)));
+      .multiplyScalar(i === 3 || i === 6 ? 1 : Math.max(1, Math.min(1.75, 1.25 / cam.aspect)));
+  // On a tall screen the whole plan needs more height than the usual zoom limit.
+  ctrl.maxDistance = Math.max(ctrl.maxDistance, offset.length() * 1.05);
+  if (cam.far < ctrl.maxDistance * 1.2) {
+    cam.far = ctrl.maxDistance * 1.2;
+    cam.updateProjectionMatrix();
+  }
   if (!prevFrame) {
     ctrl.target.copy(dest);
     cam.position.copy(dest).add(offset);
     ctrl.update();
   } else glide(dest, offset);
-  all("nav button").forEach((el) => el.classList.toggle("active", Number(el.dataset.view) === i));
+  all("nav button").forEach((el) => {
+    const on = Number(el.dataset.view) === i;
+    el.classList.toggle("active", on);
+    el.setAttribute("aria-pressed", String(on));
+  });
 }
 setView(0);
 for (const [i, s] of stations.entries()) $("#rtgSelect").add(new Option(`RTG ${s.id}`, i));
@@ -410,6 +421,7 @@ function showInventory(item) {
   text($("#unit"), `X ${p.x.toFixed(1)} · Z ${p.z.toFixed(1)}`);
 }
 $("#railView").hidden = !railway;
+$("#rtgView").hidden = !stations.length;
 const rail = railPanel((manual) => {
   if (view !== 7) return;
   const c = manual ? rail.state || railway.crane : railway.crane;

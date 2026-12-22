@@ -184,13 +184,6 @@ p {
 #follow.active {
   background: #0d7368;
 }
-nav {
-  bottom: 18px;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 5px;
-  gap: 3px;
-}
 .tools {
   right: 16px;
   bottom: 18px;
@@ -381,11 +374,6 @@ input[type="text"] {
   border-radius: 8px;
 }
 @media (max-width: 940px) {
-  nav {
-    left: auto;
-    right: 77px;
-    transform: none;
-  }
   #clock,
   .optional {
     display: none;
@@ -408,8 +396,7 @@ input[type="text"] {
     height: 32px;
     margin-right: 0;
   }
-  .wide,
-  nav span {
+  .wide {
     display: none;
   }
   .pill,
@@ -425,12 +412,6 @@ input[type="text"] {
   h2 {
     font-size: 18px;
     margin: 4px 0;
-  }
-  nav {
-    bottom: 8px;
-    left: 8px;
-    right: auto;
-    padding: 3px;
   }
   .tools {
     bottom: 8px;
@@ -735,26 +716,7 @@ header strong {
   padding: 7px 3px;
   font-weight: bold;
 }
-@media (max-width: 1180px) {
-  nav {
-    left: auto;
-    right: 84px;
-    transform: none;
-  }
-}
-@media (max-width: 930px) {
-  nav span {
-    display: none;
-  }
-}
 @media (max-width: 720px) {
-  nav {
-    right: auto;
-    left: 8px;
-  }
-  nav button {
-    padding: 9px 6px;
-  }
   #queuePanel {
     top: 70px;
     width: 244px;
@@ -767,14 +729,6 @@ header strong {
   }
   #editor label {
     max-width: 100%;
-  }
-}
-@media (max-width: 370px) {
-  nav button {
-    padding: 9px 4px;
-  }
-  nav {
-    gap: 0;
   }
 }
 #stow {
@@ -804,23 +758,6 @@ header strong {
 #card.static #berth,
 #card.static #stow {
   display: none;
-}
-@media (max-width: 1010px) {
-  nav span {
-    display: none;
-  }
-}
-@media (max-width: 390px) {
-  nav button {
-    font-size: 11px;
-    padding: 8px 4px;
-  }
-  nav button svg {
-    width: 15px;
-  }
-  nav {
-    gap: 0;
-  }
 }
 header,
 nav,
@@ -1244,5 +1181,63 @@ header {
 @media (pointer: coarse) {
   #railPad > p {
     display: none;
+  }
+}
+/* View bar: icon over label, so the eight views fit between the card and the tools. */
+nav {
+  bottom: 18px;
+  left: 50%;
+  gap: 2px;
+  padding: 4px;
+  transform: translateX(-50%);
+}
+nav button {
+  flex-direction: column;
+  gap: 3px;
+  min-width: 62px;
+  padding: 7px 6px 6px;
+  font-size: 12px;
+  line-height: 1.2;
+}
+@media (max-width: 1190px) {
+  nav {
+    right: 84px;
+    left: auto;
+    transform: none;
+  }
+}
+@media (max-width: 970px) {
+  section,
+  #planned {
+    bottom: 84px;
+  }
+}
+@media (max-width: 720px) {
+  nav {
+    right: 8px;
+    bottom: 8px;
+    left: 8px;
+    gap: 0;
+    padding: 3px;
+  }
+  nav button {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 7px 0 6px;
+    font-size: 11px;
+  }
+  section,
+  #planned,
+  .tools {
+    bottom: 72px;
+  }
+  .replaying .tools {
+    bottom: 230px;
+  }
+}
+@media (max-width: 340px) {
+  nav button {
+    font-size: 10px;
+    letter-spacing: -0.3px;
   }
 }

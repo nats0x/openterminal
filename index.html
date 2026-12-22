@@ -3,7 +3,11 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <link rel="icon" href="data:," />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2310354e'/%3E%3Cpath fill='%2350ead0' d='M4 10.5 16 5l12 5.5L16 16z'/%3E%3Cpath fill='%23fff' d='M4 13.5 14.5 18.3V27.5L4 22.5z'/%3E%3Cpath fill='%2350ead0' d='M28 13.5 17.5 18.3V27.5L28 22.5z'/%3E%3C/svg%3E"
+    />
     <title>Demo de OpenTerminal, simulador 3D de una terminal de contenedores</title>
     <meta
       name="description"
@@ -105,19 +109,15 @@
         </button>
       </div>
     </section>
-    <nav>
-      <button data-view="0" data-icon="cube" title="General" class="active">
-        <span>General</span></button
-      ><button
-        data-view="1"
-        data-icon="ship"
-        title="Muelle · Detalle de la STS"
-      >
-        <span>Muelle</span></button
-      ><button data-view="2" data-icon="grid" title="Patio">
-        <span>Patio</span></button
-      ><button data-view="5" title="Puerta de acceso">Puerta</button
-      ><button data-view="7" id="railView" title="Terminal ferroviaria">Tren</button>
+    <nav aria-label="Vistas">
+      <button data-view="0" data-icon="cube" title="Toda la terminal">General</button>
+      <button data-view="6" data-icon="sea" title="La terminal desde el agua">Mar</button>
+      <button data-view="1" data-icon="ship" title="Grúa STS y buque">Muelle</button>
+      <button data-view="2" data-icon="grid" title="Bloques de contenedores">Patio</button>
+      <button data-view="4" id="rtgView" data-icon="rtg" title="Grúa de patio y su cola de camiones">RTG</button>
+      <button data-view="5" data-icon="gate" title="Control de acceso de camiones">Puerta</button>
+      <button data-view="7" id="railView" data-icon="train" title="Terminal ferroviaria y su grúa">Tren</button>
+      <button data-view="3" data-icon="map" title="La terminal vista desde arriba">Plano</button>
     </nav>
     <section id="queuePanel" hidden>
       <div id="entryInfo">
@@ -289,10 +289,6 @@
       <div class="row">
         <small>Vista</small
         ><button aria-label="Cerrar vista" id="closeView">×</button>
-      </div>
-      <div class="row">
-        <button data-view="3">Plano</button><button data-view="4">RTG</button
-        ><button data-view="6">Mar</button>
       </div>
       <div class="row">
         <button id="eastView">Muelle lateral</button>
