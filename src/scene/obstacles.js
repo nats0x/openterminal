@@ -1,16 +1,21 @@
 import { gantries } from "./blocks.js";
 import { chase } from "./camera.js";
 import { storage } from "./containers.js";
-import { berths, G } from "./plan.js";
+import { G } from "./plan.js";
+import { designs } from "./ships.js";
 import { cam, ctrl } from "./stage.js";
-import "./ships.js";
 
 // Volumes the follow camera must not enter.
 const solids = [];
 for (const mesh of storage.children)
   for (const { position: p } of mesh.userData.inventory)
     if (p.y > 3.5) solids.push([p.x - 6.1, 0, p.z - 1.3, p.x + 6.1, p.y + 1.3, p.z + 1.3]);
-for (const s of berths) solids.push([s.stern, 0, 8, s.stern + 21, 33, 42]);
+for (const d of designs)
+  for (const [x, top] of [
+    [d.bridge, d.eye + 5],
+    [d.funnel, d.house === "twin" ? 35 : 30],
+  ])
+    solids.push([x - 6, 0, d.centre - d.beam / 2, x + 6, top, d.centre + d.beam / 2]);
 for (const c of G.cranes) {
   solids.push([c.x - 7.5, 31, -30, c.x + 7.5, 38, -18]);
   for (const z of [-17, -2]) solids.push([c.x - 8.7, 33.1, z - 0.7, c.x + 8.7, 34.9, z + 0.7]);
