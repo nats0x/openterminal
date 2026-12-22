@@ -19,9 +19,11 @@ export function trailer({ box, cylinder, bake }) {
   return bake();
 }
 // One draw call for the trailers and two for each make: cab and glass, grille and name.
-// An instance has the same index in all of them, and stays hidden in the other makes.
+// The makes take turns, so truck i is instance floor(i / makes) of its own.
 export function fleet({ scene, tinted, trailer, cabs, count }) {
-  const add = (geometry, material) => {
+  const n = cabs.length,
+    share = Math.ceil(count / n);
+  const add = (geometry, material, count) => {
     const m = new T.InstancedMesh(geometry, material, count);
     m.castShadow = m.receiveShadow = true;
     m.frustumCulled = false;
@@ -29,9 +31,9 @@ export function fleet({ scene, tinted, trailer, cabs, count }) {
     scene.add(m);
     return m;
   };
-  const trailers = add(trailer, tinted),
-    bodies = cabs.map((c) => add(c.body, tinted)),
-    badges = cabs.map((c) => add(c.geometry, c.map));
+  const trailers = add(trailer, tinted, count),
+    bodies = cabs.map((c) => add(c.body, tinted, share)),
+    badges = cabs.map((c) => add(c.geometry, c.map, share));
   for (const m of badges) m.castShadow = false;
   const meshes = [trailers, ...bodies],
     all = [...meshes, ...badges];
@@ -40,36 +42,44 @@ export function fleet({ scene, tinted, trailer, cabs, count }) {
     hidden = new T.Matrix4().makeScale(0, 0, 0),
     owners = [];
   let used = 0;
+  const place = (i, tractor, trailer = tractor) => {
+    const k = i % n,
+      j = (i - k) / n;
+    trailers.setMatrixAt(i, trailer);
+    bodies[k].setMatrixAt(j, tractor);
+    badges[k].setMatrixAt(j, tractor);
+  };
   return {
     meshes,
-    owners,
+    ownerOf(mesh, instance) {
+      const k = bodies.indexOf(mesh);
+      return owners[k < 0 ? instance : instance * n + k];
+    },
     add(owner, color) {
       const i = used++;
       owners.push(owner);
-      for (const m of meshes) m.setColorAt(i, colour.setHex(color));
-      for (const m of all) m.setMatrixAt(i, hidden);
+      trailers.setColorAt(i, colour.setHex(color));
+      bodies[i % n].setColorAt(Math.floor(i / n), colour);
+      place(i, hidden);
       return i;
     },
     set(i, p) {
-      const k = i % cabs.length;
-      if (!p) {
-        for (const m of [trailers, bodies[k], badges[k]]) m.setMatrixAt(i, hidden);
-        return;
-      }
+      if (!p) return place(i, hidden);
       o.position.set(p.x, 0, p.z);
       o.rotation.y = p.angle;
       o.updateMatrix();
-      trailers.setMatrixAt(i, o.matrix);
+      const behind = o.matrix.clone();
       o.position.x -= 5 * Math.cos(p.angle);
       o.position.z += 5 * Math.sin(p.angle);
       o.rotation.y += p.hitch || 0;
       o.updateMatrix();
-      bodies[k].setMatrixAt(i, o.matrix);
-      badges[k].setMatrixAt(i, o.matrix);
+      place(i, o.matrix, behind);
     },
     commit() {
+      trailers.count = used;
+      for (const list of [bodies, badges])
+        for (const [k, m] of list.entries()) m.count = Math.floor((used + n - 1 - k) / n);
       for (const m of all) {
-        m.count = used;
         m.instanceMatrix.needsUpdate = true;
         m.boundingSphere = null;
       }

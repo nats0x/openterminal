@@ -335,7 +335,7 @@ function pick(e) {
   if (!hit) return;
   const { object } = hit;
   if (trucks.meshes.includes(object)) {
-    const owner = trucks.owners[hit.instanceId];
+    const owner = trucks.ownerOf(object, hit.instanceId);
     if (owner?.lane !== undefined) {
       const l = lanes[owner.lane];
       return { lane: owner.lane, cycle: l.track, position: l.load.position };
