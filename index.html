@@ -38,7 +38,7 @@
         <button data-panel="berthing" data-icon="berth" title="Qué barco atraca, dónde y cuándo">Berthing<small>Plan de atraques</small></button>
         <button data-panel="jobs" data-icon="list" title="Trabajos en curso e histórico">Movimientos<small>En curso e histórico</small></button>
         <button data-panel="editor" data-icon="edit" title="Plano de la terminal">Diseñar<small>Plano de la terminal</small></button>
-        <button data-app data-panel="tos" data-icon="plug" title="Abrir un archivo de tu TOS">Conectar TOS<small>Abrir un archivo</small></button>
+        <button data-app data-panel="setup" data-icon="plug" title="Plano, conexión al TOS y nombres">Poner en marcha<small>Plano, TOS y nombres</small></button>
         <button data-panel="layers" data-icon="settings" title="Luz, cámara y etiquetas">Ajustes<small>Luz, cámara y etiquetas</small></button>
       </div>
     </header>
@@ -149,7 +149,7 @@
     </aside>
     <aside id="tos" data-app hidden>
       <div class="row">
-        <h2>Conectar TOS</h2>
+        <h2>Importar órdenes</h2>
         <button id="closeTos">Cerrar ×</button>
       </div>
       <p>
@@ -175,8 +175,7 @@
       <details>
         <summary>Conexión automática</summary>
         <p id="apiStatus">
-          El conector lee los archivos que tu TOS deje en una carpeta. La guía
-          está en docs/TOS.md.
+          El conector lee la base o la carpeta de tu TOS. Se prepara en Poner en marcha.
         </p>
       </details>
     </aside>
@@ -312,6 +311,7 @@
       <p id="feed" data-app></p>
       <p id="credit">OpenTerminal, de <a href="https://github.com/nats0x" target="_blank" rel="noreferrer">nats0x</a></p>
     </aside>
+    <aside id="setup" data-app hidden></aside>
     <aside id="editor" hidden>
       <div class="bar">
         <h2>Dibujar la terminal</h2>

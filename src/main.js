@@ -7,6 +7,7 @@ import { berthText } from "./model/adapter.js";
 import { callOf, currentCall, shipAt, shipOf, timesOf, visit } from "./model/calls.js";
 import { laneUnit } from "./model/history.ts";
 import { place } from "./model/motion.js";
+import { findPlace, gate } from "./model/names.js";
 import {
   clocks,
   code,
@@ -42,6 +43,7 @@ import { updateWake, water } from "./scene/water.js";
 import { berthing } from "./ui/berthing.js";
 import { board } from "./ui/board.js";
 import { clock, tick } from "./ui/clock.js";
+import { connected } from "./ui/connector.js";
 import { $, all, notice, text } from "./ui/dom.js";
 import { editor } from "./ui/editor.js";
 import { dropTracks, loadTracks, serverTime, updateFeed } from "./ui/feed.js";
@@ -50,6 +52,7 @@ import { history } from "./ui/history.js";
 import { integrate } from "./ui/integration.js";
 import { real } from "./ui/live.js";
 import { railPanel } from "./ui/railpanel.js";
+import { setup } from "./ui/setup.js";
 import { bollards, tag, tags } from "./ui/tags.js";
 import { checkUpdate } from "./ui/update.js";
 
@@ -345,6 +348,7 @@ for (const button of all("[data-panel]"))
     if (open && id === "editor") refreshEditor();
     if (open && id === "history") log.open();
     if (open && id === "berthing") berths.open();
+    if (open && id === "setup") assistant.enter();
   };
 function closePanels(keep) {
   all("aside").forEach((e) => (e.hidden ||= !(keep && e.id === "fleet" && beside())));
@@ -671,7 +675,19 @@ if (real) {
   markMenu();
   setView("home");
 }
-const refreshEditor = editor(layout, notice, closePanels);
+const refreshEditor = editor(layout, notice, () => {
+  closePanels();
+  assistant?.back();
+});
+const assistant =
+  !__DEMO__ && connected
+    ? setup(layout, (panel) => {
+        closePanels();
+        if (panel) $(`#${panel}`).hidden = false;
+        if (panel === "editor") refreshEditor();
+        markMenu();
+      })
+    : null;
 for (const [id, name] of Object.entries(languages))
   $("#language").add(new Option(name, id, id === lang, id === lang));
 $("#language").onchange = (e) => setLanguage(e.target.value);
@@ -729,9 +745,10 @@ const stowText = ({ bay }, { row, tier, load, tonnes }) =>
     mass: (load ? "VGM " : "") + tonnes,
   });
 let prev = 0;
+const covered = () => ["#editor", "#setup"].some((id) => !$(id).hidden);
 function animate(now) {
-  // Nothing moves behind the drawing board, which covers the screen.
-  if (now - prev < (software ? 125 : 24) || (prev && !$("#editor").hidden)) return;
+  // Nothing moves behind the drawing board or the assistant, which cover the screen.
+  if (now - prev < (software ? 125 : 24) || (prev && covered())) return;
   const dt = Math.min(0.2, (now - prev) / 1000);
   prev = now;
   prevFrame = true;
@@ -961,7 +978,7 @@ function locations() {
       return { name: b.name.trim(), point: V(x, 5, z) };
     }),
     ...G.zones.map((o) => ({ name: o.name.trim(), point: V(o.x, 5, o.z) })),
-    { name: "GATE", point: V(G.gate.x, 4, G.gate.portal) },
+    ...[gate, "GATE"].map((name) => ({ name, point: V(G.gate.x, 4, G.gate.portal) })),
     ...port.berths.flatMap((b) =>
       [...new Set(b.ships)].map((s) => {
         const { x, z } = place(s.frame, s.x, 25);
@@ -973,20 +990,7 @@ function locations() {
 }
 function locate(job) {
   const places = locations();
-  const ends = [job.origin, job.destination].map((value) =>
-    places.find((l) => {
-      const code = value.toUpperCase(),
-        area = l.name.toUpperCase();
-      if (code === area) return true;
-      // After the name there is a separator, or a change between letters and digits: 1A0304.
-      const last = area.at(-1),
-        next = code[area.length] ?? "",
-        digit = /\d/;
-      return (
-        code.startsWith(area) && (/[-. /_:]/.test(next) || digit.test(last) !== digit.test(next))
-      );
-    }),
-  );
+  const ends = [job.origin, job.destination].map((value) => findPlace(value, places));
   if (!ends.some(Boolean))
     return notice(
       t(

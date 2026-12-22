@@ -92,7 +92,9 @@ export function berthing(show) {
         make(
           "span",
           "",
-          `${t("{n} mov.", { n: c.moves.in + c.moves.out })} · ${c.cranes.length} STS`,
+          [t("{n} mov.", { n: c.moves.in + c.moves.out }), c.cranes && `${c.cranes.length} STS`]
+            .filter(Boolean)
+            .join(" · "),
         ),
       );
     b.append(label);
@@ -112,7 +114,15 @@ export function berthing(show) {
   function draw() {
     const end = start + before + days * day;
     calls = fromList()
-      ? listed(fleet.calls, quays).filter((c) => c.loose || (c.etd > start && c.etb < end))
+      ? listed(fleet.calls, quays)
+          .filter((c) => c.loose || (c.etd > start && c.etb < end))
+          .map((c) => ({
+            ...c,
+            ship: null, // here it is the number of its AIS
+            ...((c.discharge ?? c.load ?? null) !== null && {
+              moves: { in: c.discharge ?? 0, out: c.load ?? 0 },
+            }),
+          }))
       : planned(callsBetween(port, start, end), quays);
     const bad = clashes(calls),
       body = make("div", "body"),
@@ -185,21 +195,38 @@ export function berthing(show) {
     text($("#berthName"), [c.visit, c.ship?.vessel ?? c.name].filter(Boolean).join(" · "));
     text($("#berthState"), state);
     const bollards = c.ship ? [c.ship.bollardFrom, c.ship.bollardTo] : [c.bollardFrom, c.bollardTo];
+    const when = (name, t) => t && [name, `${dayOf(t)}, ${at(t)}`],
+      { asked } = c;
     const data = [
-      [c.ship ? "ETB" : "ETA", `${dayOf(c.etb)}, ${at(c.etb)}`],
-      ["ETD", `${dayOf(c.etd)}, ${at(c.etd)}`],
+      ...(asked
+        ? [
+            when("ETA", c.eta),
+            when("ETB", asked.etb),
+            when("ATA", c.ata),
+            when("ETD", asked.etd),
+            when("ATD", c.atd),
+          ]
+        : [when("ETB", c.etb), when("ETD", c.etd)]),
       [t("Sitio"), `${phrase(q.name)} · ${bollards.join(" – ")}`],
       [t("Eslora"), `${Math.round(c.ship?.length ?? c.length ?? c.to - c.from)} m`],
-      c.cranes && [t("Grúas"), c.cranes.map((n) => `STS ${n}`).join(", ")],
+      asked && c.status && [t("Estado"), c.status],
+      asked && c.service && [t("Servicio"), c.service],
+      asked &&
+        (c.voyageIn || c.voyageOut) && [
+          t("Viaje"),
+          [...new Set([c.voyageIn, c.voyageOut])].filter(Boolean).join(" / "),
+        ],
+      c.cranes && [t("Grúas"), c.cranes.map((n) => (asked ? n : `STS ${n}`)).join(", ")],
       sum && [t("Descarga"), t("{n} mov.", { n: c.moves.in.toLocaleString(locale) })],
       sum && [t("Carga"), t("{n} mov.", { n: c.moves.out.toLocaleString(locale) })],
-      sum && [
-        t("Hechos"),
-        t("{n} de {total}", {
-          n: Math.round(part * sum).toLocaleString(locale),
-          total: sum.toLocaleString(locale),
-        }),
-      ],
+      c.ship &&
+        sum && [
+          t("Hechos"),
+          t("{n} de {total}", {
+            n: Math.round(part * sum).toLocaleString(locale),
+            total: sum.toLocaleString(locale),
+          }),
+        ],
     ].filter(Boolean);
     $("#berthData").replaceChildren(
       ...data.map(([k, v]) => {

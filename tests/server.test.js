@@ -53,7 +53,10 @@ const database = {
   PGUSER: "postgres",
   PGSSLMODE: "disable",
 };
-test.after(() => base.stop());
+test.after(async () => {
+  await base.stop();
+  rmSync(join(tmpdir(), `openterminal-estado-${process.pid}`), { recursive: true, force: true });
+});
 async function start(extra = {}) {
   const port = await freePort(),
     child = spawn(
@@ -67,6 +70,7 @@ async function start(extra = {}) {
           QUAY_MAPPING: "",
           QUAY_FOLDER: "",
           OPENTERMINAL_WEB: `${folder}/`,
+          QUAY_STATE: join(tmpdir(), `openterminal-estado-${process.pid}`),
           ...database,
           ...extra,
         },

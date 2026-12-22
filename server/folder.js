@@ -11,7 +11,7 @@ const ignored = /^[.~]|\.(tmp|temp|part|partial|filepart|crdownload)$|^(desktop\
 
 // A file is complete when it has not changed for `settle` ms. That works on network folders,
 // which do not report changes. Reading does not block the server if the network hangs.
-export async function watch(folder, receive, { every = 2000, settle = 10000 } = {}) {
+export async function watch(folder, receive, { every = 2000, settle = 10000, signal } = {}) {
   let seen = new Map(),
     told = new Set();
 
@@ -70,7 +70,7 @@ export async function watch(folder, receive, { every = 2000, settle = 10000 } = 
         warn(`${name} · No se puede leer o apartar. ${e.message}`),
       );
   }
-  for (;;) {
+  while (!signal?.aborted) {
     const warnings = new Set();
     // The same warning is not repeated on every turn.
     const warn = (text) => {
@@ -79,6 +79,6 @@ export async function watch(folder, receive, { every = 2000, settle = 10000 } = 
     };
     await scan(warn).catch((e) => warn(`No se puede leer la carpeta. ${e.message}`));
     told = warnings;
-    await wait(every, undefined, { ref: false });
+    await wait(every, undefined, { ref: false, signal }).catch(() => {});
   }
 }

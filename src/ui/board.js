@@ -137,7 +137,7 @@ function describe(r, now) {
   const quay = r.quay && phrase(/^\S{1,8}$/.test(r.quay) ? `Muelle ${r.quay}` : r.quay),
     where = [
       r.hull && r.state !== "Atracado" && t("A {distance}", { distance: distance(r.far) }),
-      r.state === "Atracado" && !r.main && t("En otro muelle"),
+      r.state === "Atracado" && r.hull && !r.main && t("En otro muelle"),
       quay || (r.main && t("En el muelle principal")),
       r.bollardFrom && t("Bolardos {from} – {to}", { from: r.bollardFrom, to: r.bollardTo }),
       real && r.hull && t("Posición de {ago}", { ago: ago(r.old) }),

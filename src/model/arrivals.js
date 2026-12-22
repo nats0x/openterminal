@@ -74,6 +74,10 @@ export function status(call, hull, { half, now, ais, stay }) {
   if (call.doubt) warn.push(call.doubt);
   if (!hull) {
     if (call.next) return row("Más adelante");
+    // The list itself may tell that the ship has come or gone.
+    if (call.atd) return row("Zarpó", { over: true, left: call.atd });
+    if (call.ata)
+      return row("Atracado", { arrived: call.ata, late: call.eta ? call.ata - call.eta : null });
     if (!ais) return row("Prevista");
     if (now > (call.etd ?? Infinity) + hour) return row("Sin posición", { over: true });
     // Until an hour before, it may well be out of reach.

@@ -2,9 +2,10 @@
 // reads as it looks. The choice is kept in the browser and the page reloads to apply it.
 import en from "./en.js";
 import plan from "./en-plan.js";
+import setup from "./en-setup.js";
 
 export const languages = { es: "Español", en: "English" };
-const words = { en: { ...en, ...plan } },
+const words = { en: { ...en, ...plan, ...setup } },
   store = "ot3d.lang";
 function choose() {
   const { location, navigator, localStorage } = globalThis;
