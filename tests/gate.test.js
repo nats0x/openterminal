@@ -13,8 +13,8 @@ test("La puerta de la plantilla atiende a todos los bloques libres", () => {
 });
 
 test("Un plano guardado con dos carriles también gana camiones", () => {
-  // The previous version stopped at 240 per hour.
-  const plan = Object.assign(preset(), { gate: { x: 0, lanes: 2 } });
+  // The previous version stopped at 240 per hour. Muelle 2 would take three of the blocks.
+  const plan = Object.assign(preset(), { side: false, gate: { x: 0, lanes: 2 } });
   assert.ok(hourly(dispatch(terminal(validate(repair(plan)))).stations) >= 264);
 });
 

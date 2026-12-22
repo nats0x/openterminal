@@ -1,3 +1,4 @@
+import { boxIn } from "../model/motion.js";
 import { gantries } from "./blocks.js";
 import { chase } from "./camera.js";
 import { storage } from "./containers.js";
@@ -13,13 +14,13 @@ for (const mesh of storage.children)
 // Ships move, and their volumes with them.
 for (const v of vessels) solids.push(...v.solids);
 for (const c of G.cranes) {
-  solids.push([c.x - 7.5, 31, -30, c.x + 7.5, 38, -18]);
-  for (const z of [-17, -2]) solids.push([c.x - 8.7, 33.1, z - 0.7, c.x + 8.7, 34.9, z + 0.7]);
+  const add = (b) => solids.push(boxIn(c.ship.frame, b));
+  add([c.x - 7.5, 31, -30, c.x + 7.5, 38, -18]);
+  for (const z of [-17, -2]) add([c.x - 8.7, 33.1, z - 0.7, c.x + 8.7, 34.9, z + 0.7]);
   for (const d of [-1, 1]) {
-    solids.push([c.x + d * 8 - 0.9, 15.5, -17.5, c.x + d * 8 + 0.9, 16.5, -0.5]);
-    solids.push([c.x + d * 8 - 0.7, 31.6, -32, c.x + d * 8 + 0.7, 35, 48]);
-    for (const z of [-16.5, -2.5])
-      solids.push([c.x + d * 9.4 - 2, 0, z - 1, c.x + d * 9.4 + 2, 33, z + 1]);
+    add([c.x + d * 8 - 0.9, 15.5, -17.5, c.x + d * 8 + 0.9, 16.5, -0.5]);
+    add([c.x + d * 8 - 0.7, 31.6, -32, c.x + d * 8 + 0.7, 35, 48]);
+    for (const z of [-16.5, -2.5]) add([c.x + d * 9.4 - 2, 0, z - 1, c.x + d * 9.4 + 2, 33, z + 1]);
   }
 }
 for (const b of gantries) {

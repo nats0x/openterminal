@@ -32,7 +32,7 @@ A 22 de diciembre de 2026. La web pública está en https://openterminal.eu.
 ## Barcos reales
 
 - La aplicación instalada cuadra el listado de escalas con las posiciones AIS y las enseña en **Barcos** y en el 3D. La guía está en [BARCOS.md](BARCOS.md). La demo pública no lo lleva.
-- Probado con datos reales de Vuosaari, en Helsinki. Falta probarlo con un receptor AIS-catcher de verdad y con una clave de AISHub.
+- Probado con datos reales de Vuosaari, en Helsinki. El lector de Open Waters AIS se ha probado con respuestas reales de Algeciras y Valencia guardadas en disco. Falta probarlo con un receptor AIS-catcher de verdad, con una clave de AISHub y repetir la prueba de Open Waters en enero, sin aisstream.io.
 - Con AIS, el patio, la puerta y el tren siguen simulados y las STS están paradas. Falta moverlas con los datos del TOS.
 - Las escalas y las horas de atraque se pierden al reiniciar el conector.
 

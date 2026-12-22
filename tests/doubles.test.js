@@ -12,6 +12,7 @@ import {
   terminal,
   validate,
 } from "../src/model/layout.js";
+import { place } from "../src/model/motion.js";
 import { cargoAt, cycleSeconds } from "../src/model/sim.js";
 import {
   axles,
@@ -57,8 +58,10 @@ test("El plano guarda los dobles y los planos de antes siguen siendo sencillos",
   assert.equal(sharedPlan(planLink({ ...plan, duo: "sí" })), null);
 });
 
-test("En la plantilla caben: dobles en todas las STS y solo en parte de los de calle", () => {
-  assert.ok(traffic.cranes.every((l) => l.boxes === 2));
+test("En la plantilla caben en todas las STS del Muelle 1 y en parte de los de calle", () => {
+  // The road of Muelle 2 is too narrow.
+  for (const [i, c] of G.cranes.entries())
+    assert.equal(traffic.cranes[i].boxes, c.ship.frame.angle ? 1 : 2);
   const duos = traffic.stations.filter((s) => s.boxes === 2).length;
   assert.ok(duos > 0 && duos < traffic.stations.length / 2, `${duos}`);
   const solo = dispatch(template({}));
@@ -106,8 +109,13 @@ test("Cada contenedor pasa por su plataforma sin saltos, en carga y en descarga"
       let before = null;
       const start = cycle * cycleSeconds - lane.phase;
       for (let t = start; t < start + lane.delay + 2 * cycleSeconds; t += 0.05) {
-        const m = cargoAt(t, lane, c, cycle),
-          p = m.where === "truck" ? trailerOf(lane, craneTrucks(lane, t), cycle) : m;
+        const m = cargoAt(t, lane, c, cycle);
+        const p =
+          m.where === "truck"
+            ? trailerOf(lane, craneTrucks(lane, t), cycle)
+            : m.where === "ship" || m.where === "sts"
+              ? place(c.ship.frame, m.x, m.z)
+              : m;
         if (before) {
           const far = Math.hypot(p.x - before.x, p.z - before.z);
           assert.ok(far < 1, `STS ${i + 1}, ciclo ${cycle}: ${far.toFixed(1)} m, ${m.where}`);
@@ -217,8 +225,11 @@ test("Si no caben se quedan en sencillo y se dice el motivo", () => {
   const narrow = template({ ...both, quay: 620, cols: [1, 1, 1, 1, 1] }),
     plan = dispatch(narrow);
   assert.equal(doubles(plan).length, 0);
-  assert.match(doubleNotes(narrow, plan).join(" "), /0 de 5 STS.*menos de 122 m/);
-  assert.match(doubleNotes(G, traffic).join(" "), /Doble remolque en 5 de 5 STS\. Dúo tráiler en/);
+  assert.match(doubleNotes(narrow, plan).join(" "), /0 de 8 STS.*5: bloque de menos de 122 m/);
+  assert.match(
+    doubleNotes(G, traffic).join(" "),
+    /^Doble remolque en 5 de 8 STS\. En sencillo, 3: .*Muelle 2 .*\. Dúo tráiler en/,
+  );
   assert.deepEqual(doubleNotes(template({}), traffic), []);
 });
 

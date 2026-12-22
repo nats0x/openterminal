@@ -1,29 +1,17 @@
 // Port calls. Ships come in from the west, work one batch per crane and leave to the east,
 // so they never meet head-on. Everything is a function of time.
+import { basinPose, basinTugs, crossing } from "./basin.js";
 import { codeOf, fleets, pick, voyage } from "./fleet.js";
+import { channel, place, sail, shift, smooth, tugHome, tugLength } from "./motion.js";
 import { batchSize, cargoAt, clocks, cycleSeconds } from "./sim.js";
 import { halfBreadth, shipDesign } from "./stowage.js";
 
-export const variants = 3, // ships that take turns at each berth
-  channel = 128, // centre of the fairway, between the moored ships and the breakwater
-  shift = { out: 65, in: 75 }; // seconds of the sideways move with tugs
-const accel = 0.08,
-  cruise = 11,
-  settle = 25, // from the last line ashore to the first crane move
+export { channel, sail, shift, tugHome, tugLength };
+export const variants = 3; // ships that take turns at each berth
+const settle = 25, // from the last line ashore to the first crane move
   work = settle + cycleSeconds + batchSize * cycleSeconds + 25;
 
 const mod = (n, k) => ((n % k) + k) % k;
-const smooth = (u) => {
-  const x = Math.min(1, Math.max(0, u));
-  return x * x * x * (x * (6 * x - 15) + 10);
-};
-// Distance covered t seconds after setting off. Arrivals run it backwards.
-export function sail(t) {
-  if (t <= 0) return 0;
-  const ramp = cruise / accel;
-  return t < ramp ? (accel * t * t) / 2 : (cruise * ramp) / 2 + cruise * (t - ramp);
-}
-
 export function portCalls(G, traffic) {
   const taken = new Set([
     ...G.berths.map((b) => b.vessel.toUpperCase()),
@@ -46,7 +34,9 @@ export function portCalls(G, traffic) {
     planned = G.berths.map((b) => code(b.vessel));
   // Neighbours take turns: while one half of the berths changes ships, the other half works.
   // The ships of a half move in step and keep their distances.
-  const halves = [0, 1].map((h) => G.berths.filter((_, i) => i % 2 === h)).filter((l) => l.length);
+  const halves = [0, 1]
+    .map((h) => G.berths.filter((b, i) => i % 2 === h && !b.frame.angle))
+    .filter((l) => l.length);
   const spread = Math.max(
     ...halves.map((l) => Math.max(...l.map((b) => b.bow)) - Math.min(...l.map((b) => b.stern))),
   );
@@ -78,6 +68,8 @@ export function portCalls(G, traffic) {
     }),
   }));
   const schedule = { berths, every, period, stay, fairway, change, transit, far };
+  const basin = berths.find((b) => b.ship.frame.angle);
+  if (basin) enter(schedule, basin);
   const cranes = traffic.cranes.map((lane, i) => {
     if (!lane) return lane;
     const c = G.cranes[i],
@@ -88,6 +80,67 @@ export function portCalls(G, traffic) {
   });
   return { ...schedule, traffic: { ...traffic, cranes } };
 }
+// The ship of Muelle 2 shares the fairway. It comes in when there is room and, among those
+// times, as far as possible from the other arrivals. Its tugs go home once they can cross.
+const enough = 30;
+function enter(port, basin) {
+  const step = 5,
+    slots = port.period / step;
+  // Everything in the fairway or crossing it, as circles along each hull.
+  const crowd = (berth, t, clear) => {
+    const list = tugsAt(port, berth, t).map((g) => [g.x, g.z, tugLength / 2]);
+    for (const pose of shipsAt(port, berth, t)) {
+      const { stern, bow, beam, centre } = shipOf(berth, pose.call).design;
+      for (let k = -clear; k <= 10 + clear; k++) {
+        const p = place(pose, stern + ((bow - stern) * k) / 10, centre);
+        list.push([p.x, p.z, beam / 2]);
+      }
+    }
+    return list.filter((p) => p[1] > channel - 60);
+  };
+  const others = port.berths.filter((b) => b !== basin),
+    busy = Array.from({ length: slots }, (_, i) => others.flatMap((b) => crowd(b, i * step, 0))),
+    alone = { ...basin, ready: 0, back: port.stay / 2 };
+  // Best start for the moves between two instants, with a taste for some of them.
+  const clearest = (from, to, starts, taste) => {
+    const own = [];
+    for (let u = from; u <= to; u += step) own.push([u / step, crowd(alone, u, 1)]);
+    let best = [Number.NEGATIVE_INFINITY, 0],
+      start = 0;
+    for (const k of starts) {
+      let gap = enough;
+      for (const [i, list] of own) {
+        for (const a of list)
+          for (const b of busy[mod(i + k, slots)])
+            gap = Math.min(gap, Math.hypot(a[0] - b[0], a[1] - b[1]) - a[2] - b[2]);
+        if (gap < best[0]) break;
+      }
+      const like = taste(k * step);
+      if (gap > best[0] || (gap === best[0] && like > best[1])) {
+        best = [gap, like];
+        start = k * step;
+      }
+    }
+    return start;
+  };
+  const range = (n) => Array.from({ length: n / 2 }, (_, i) => 2 * i);
+  basin.ready = clearest(-port.transit - 400, 0, range(slots), (t) =>
+    Math.min(
+      ...others.map((b) => {
+        const d = mod(t - b.ready, port.period);
+        return Math.min(d, port.period - d);
+      }),
+    ),
+  );
+  alone.back = 0;
+  basin.back = clearest(
+    0,
+    crossing,
+    range(port.stay / step / 2).map((k) => k + 2 + basin.ready / step),
+    (t) => -t,
+  );
+  basin.back -= basin.ready;
+}
 export const shipOf = (berth, call) => berth.ships[mod(call, variants)];
 // Code and voyage of a call, as in the berth plan. The voyage goes up each time the ship returns.
 export const visit = (berth, call) =>
@@ -95,11 +148,16 @@ export const visit = (berth, call) =>
 // Call that a crane cycle belongs to. Off cycles belong to the call they follow.
 export const callOf = (cycle, { first, every }) => Math.floor((cycle - first) / every);
 
-// Position of the ship of a given call, measured from its place at the quay.
+// Frame of the ship of a given call. Moored, it is the one of its quay.
 export function shipAt(port, berth, call, t) {
   const u = t - berth.ready - call * port.period,
-    across = channel - shipOf(berth, call).design.centre;
-  const pose = (state, x, side) => ({ call, state, x, z: across * side });
+    { frame } = berth.ship;
+  if (frame.angle) {
+    const pose = basinPose(port, frame, shipOf(berth, call).design, u);
+    return pose && { call, ...pose };
+  }
+  const across = channel - shipOf(berth, call).design.centre;
+  const pose = (state, x, side) => ({ call, state, x, z: across * side, angle: 0 });
   if (u < -shift.in) {
     const x = -sail(-shift.in - u);
     return x < -port.far ? null : pose("arriving", x, 1);
@@ -136,10 +194,9 @@ export function laneCargo(port, lane, t) {
       const cycle = first + call * every + k,
         p = cargoAt(t, lane, lane.crane, cycle);
       if (p.where === "ship" ? !ship : p.where === "block" && call !== turn) continue;
-      if (p.where === "ship") {
-        p.x += ship.x;
-        p.z += ship.z;
-      }
+      // At the quay the crane works in the frame of its berth.
+      if (p.where === "ship") Object.assign(p, place(ship, p.x, p.z));
+      else if (p.where === "sts") Object.assign(p, place(berth.ship.frame, p.x, p.z));
       list.push([cycle, p]);
     }
   }
@@ -147,9 +204,16 @@ export function laneCargo(port, lane, t) {
 }
 
 // Two tugs per berth wait by the breakwater, push the ship in and pull it out.
-export const tugLength = 24.5,
-  tugHome = 210;
 export function tugsAt(port, berth, t) {
+  const { frame } = berth.ship;
+  if (frame.angle)
+    return basinTugs(
+      port,
+      frame,
+      (call) => shipOf(berth, call).design,
+      t - berth.ready,
+      berth.back,
+    );
   const call = Math.floor((t - berth.ready + shift.in + 60) / port.period),
     u = t - berth.ready - call * port.period;
   const along = 0.26 * berth.ship.length,
@@ -164,6 +228,6 @@ export function tugsAt(port, berth, t) {
     const x = middle + side * along,
       off = halfBreadth(design, x) + tugLength / 2 + 1,
       touch = design.centre + (ship?.z ?? 0) + off;
-    return { x, z: tugHome + (touch - tugHome) * close, close };
+    return { x, z: tugHome + (touch - tugHome) * close, angle: 0, close };
   });
 }

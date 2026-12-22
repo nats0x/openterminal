@@ -31,6 +31,8 @@ Dos remolques necesitan calles de 16 m o más y bloques de al menos 122 m. Donde
 
 En el plano puedes pulsar un bloque o un buque para editarlo y arrastrar buques, calles verticales y la puerta. Si una medida no cabe, el editor la ajusta. Hace falta un bloque de contenedores por cada STS y otro para la puerta.
 
+Con **Segundo muelle lateral** la terminal hace esquina y el Muelle 2 recibe sus propios buques. El buque, las grúas y sus bloques salen de los que quedan libres, así que la puerta atiende menos bloques. Hacen falta al menos cuatro filas; con menos, sus grúas quedan paradas.
+
 El plano se guarda en el navegador. **Exportar** crea un archivo JSON para llevarlo a otro equipo. Los planos de la versión anterior se convierten al abrirlos y conservan los nombres y el sentido de las STS.
 
 ## Histórico
