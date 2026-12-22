@@ -20,7 +20,13 @@ const stamp = new Intl.DateTimeFormat("es-ES", {
   second: "2-digit",
 });
 const week = 7 * 24 * 3600;
-const since = () => Number(localStorage.getItem("ot3d.since")) || 0;
+const since = () => {
+  try {
+    return Number(localStorage.getItem("ot3d.since")) || 0;
+  } catch {
+    return 0; // storage blocked by the browser
+  }
+};
 const local = (t) => {
   const d = new Date(t * 1000);
   return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
