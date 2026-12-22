@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -56,6 +56,15 @@ async function start() {
         headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
         body: JSON.stringify(job),
       }),
+    send: (text) =>
+      fetch(`${base}/api/jobs`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${token}`, "content-type": "application/edifact" },
+        body: text,
+      }),
+    jobs: async () =>
+      (await (await fetch(`${base}/api/jobs`, { headers: { "x-quay-client": "viewer" } })).json())
+        .jobs,
     history: (from, to, headers = { "x-quay-client": "viewer" }) =>
       fetch(`${base}/api/history?from=${from}&to=${to}`, { headers }),
     get: (path) => fetch(base + path),
@@ -99,6 +108,18 @@ test("El conector guarda cada cambio de una orden una sola vez, también tras re
     server = await start();
     await server.post({ ...order, status: "Completada" });
     assert.equal((await log(server)).length, 2);
+  });
+
+  await t.test("Un parte COARRI completa la orden que abrió el COPRAR", async () => {
+    const file = (name) =>
+      readFileSync(new URL(`../examples/${name}.edi`, import.meta.url), "utf8");
+    assert.deepEqual((await (await server.send(file("coprar-descarga-d95b"))).json()).accepted, 2);
+    await server.send(file("coarri-descarga-d95b"));
+    const own = (await server.jobs()).filter((j) => j.vessel === "BARCELONA EXPRESS");
+    assert.deepEqual(own.map((j) => j.status).sort(), ["Completada", "Pendiente"]);
+    const cut = await server.send(file("coarri-descarga-d95b").slice(0, 300));
+    assert.equal(cut.status, 400);
+    assert.match((await cut.json()).error, /incompleto/);
   });
 
   await t.test("Rechaza franjas imposibles y peticiones ajenas al visor", async () => {

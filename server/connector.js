@@ -127,11 +127,13 @@ createServer(async (req, res) => {
       body += part;
       if (body.length > 2_000_000) return send(413, { error: "Máximo 2 MB" });
     }
-    const rows = normalise(parseInput(body), profile);
+    const input = parseInput(body),
+      // EDIFACT already has its fields, so the column mapping does not apply.
+      rows = normalise(input, input.format ? undefined : profile);
     if (rows.filter((j) => !jobs.has(j.id)).length + jobs.size > 2000)
       return send(409, { error: "Capacidad de la demo agotada" });
     for (const row of rows) store(row);
-    send(200, { accepted: rows.length, revision: ++revision });
+    send(200, { accepted: rows.length, skipped: input.skipped, revision: ++revision });
   } catch (e) {
     send(400, { error: e.message });
   }

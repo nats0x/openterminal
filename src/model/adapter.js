@@ -1,4 +1,5 @@
 import Papa from "papaparse";
+import { isEdifact, readEdifact } from "./edifact.js";
 export const berthFields = {
   vessel: "Buque",
   vesselLengthM: "Eslora (m)",
@@ -94,8 +95,11 @@ export function guess(headers) {
 export function parseInput(input) {
   const str = input.trim();
   if (str.length > 2_000_000) throw Error("Máximo 2 MB.");
-  let rows;
-  if (/^[[{]/.test(str)) {
+  let rows,
+    format = "",
+    skipped = 0;
+  if (isEdifact(str)) ({ rows, format, skipped } = readEdifact(str));
+  else if (/^[[{]/.test(str)) {
     let data;
     try {
       data = JSON.parse(str);
@@ -128,7 +132,7 @@ export function parseInput(input) {
     throw Error("Se esperan entre 1 y 2000 órdenes en formato tabular.");
   const headers = [...new Set(rows.flatMap((r) => Object.keys(r)))];
   if (!headers.length || headers.length > 100) throw Error("Se esperan entre 1 y 100 columnas.");
-  return { rows, headers };
+  return { rows, headers, format, skipped };
 }
 export function normalise({ rows, headers }, map = guess(headers)) {
   const used = fields.map((f) => map[f]).filter(Boolean);
