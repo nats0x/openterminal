@@ -35,7 +35,7 @@ export function preset() {
     bands: 6,
     cols: [1, 1, 1],
     road: 16,
-    gate: { x: 0, lanes: 2 },
+    gate: { x: 0, lanes: 3 },
     side: true,
     rail: 2,
     queue: 2,

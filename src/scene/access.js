@@ -32,20 +32,47 @@ export function entrance({
   // Plaza with tapers towards the yard and the avenue.
   surface(
     [
-      [gx - G.R / 2, rearEdge],
-      [gx - G.R / 2, P + 66],
+      [gx - G.R, rearEdge],
+      [gx - G.R, P + 62],
       [gx - w, P + 24],
       [gx - w, P - 60],
       [gx - 8, P - 124],
       [gx + 8, P - 124],
       [gx + w, P - 60],
       [gx + w, P + 24],
-      [gx + G.R / 2, P + 66],
-      [gx + G.R / 2, rearEdge],
+      [gx + G.R, P + 62],
+      [gx + G.R, rearEdge],
     ],
     0.05,
     asphalt,
   );
+  // Two lanes each way between the gate and the yard: the outer ones turn right.
+  const { R, off } = G,
+    start = P + 64,
+    long = rearEdge - start,
+    mid = (rearEdge + start) / 2;
+  strip(gx, mid, 0.3, long, 0xf0c245);
+  for (const d of [-1, 1]) {
+    strip(gx + d * (R - 0.4), mid, 0.16, long);
+    for (let z = start + 3; z < rearEdge - 3; z += 9) strip(gx + d * 2 * off, z, 0.18, 4);
+    for (const k of [1, 3]) arrow(gx + d * k * off, mid, d < 0 ? 0 : Math.PI);
+    // The mouth is wider than the crossing painted on the rear road.
+    box(gx + d * (0.75 * R + 0.5), 0.13, G.rear - R / 4, R / 2 + 3, 0.05, R / 2 - 0.4, asphalt);
+  }
+  strip(gx - 2 * off, rearEdge - 1.2, R - 1.4, 0.5);
+  strip(gx + R + 2.6, G.rear - off, 0.5, R / 2 - 1.4);
+  // Portal that reads plates and containers before the booths.
+  const reader = P - 42,
+    a0 = gx - 4,
+    a1 = gx - w + 2;
+  for (const x of [a0, a1]) box(x, 3.4, reader, 0.6, 6.8, 0.6, steel);
+  box((a0 + a1) / 2, 6.9, reader, a0 - a1 + 0.6, 0.7, 0.9, steel);
+  for (let k = 0; k < lanes; k++) {
+    const x = G.gate.lane(1, k);
+    box(x, 6.35, reader - 0.2, 1.4, 0.4, 0.8, navy);
+    box(x, 6.12, reader - 0.2, 1, 0.08, 0.5, lamps);
+  }
+  sign("LECTURA AUTOMÁTICA", (a0 + a1) / 2, 8, reader - 0.3, 12, 1.5, navy, white, Math.PI);
   for (const d of [-1, 1])
     for (let k = 0; k <= lanes; k++) {
       const x = gx - d * (5 + 10 * k);
