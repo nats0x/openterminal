@@ -216,9 +216,8 @@ for (const [i, c] of G.cranes.entries()) {
     x: c.x,
     index: i,
     id,
-    loading: c.loading,
     sts,
-    tag: tag(`STS-${id}${c.loading ? " ↑" : " ↓"}`, top.x, 55, top.z),
+    tag: tag(`STS-${id}`, top.x, 55, top.z),
   });
 }
 for (const b of G.blocks)

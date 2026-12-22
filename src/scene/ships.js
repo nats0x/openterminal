@@ -1,12 +1,12 @@
 import * as T from "three";
-import { shipsAt } from "../model/calls.js";
+import { shipOf, shipsAt } from "../model/calls.js";
 import { fleets as known } from "../model/fleet.js";
 import { breadthAt, deckY, funnelParts, hullForm } from "../model/hull.js";
 import { boxIn, place } from "../model/motion.js";
 import { colors, lines } from "../model/sim.js";
 import { bay, halfBreadth, tier, topOf } from "../model/stowage.js";
 import { mark, shipMark } from "./brands.js";
-import { container, storage } from "./containers.js";
+import { container, palettes, storage } from "./containers.js";
 import { decals, hull, sheet } from "./hull.js";
 import { beam, box, cylinder, dark, flush, group, orange, paint, steel, white } from "./kit.js";
 import { port } from "./plan.js";
@@ -490,45 +490,69 @@ export function build(ship, fleet) {
   flush(body);
   return body;
 }
-// All the ships that take turns are built once. Only the ones in sight are drawn.
-export const vessels = port.berths.flatMap((berth) =>
-  berth.ships.map((ship, turn) => {
-    const d = ship.design,
-      body = build(ship, fleets[ship.line]),
-      cargo = group(body),
-      ropes = group(body);
-    mooring(d, ship);
-    flush(ropes);
-    for (const c of d.load) container(c.x, c.y, c.z, c.line, null, ship.vessel);
-    flush(cargo);
-    const base = volumes(d);
-    return { berth, ship, turn, body, cargo, ropes, base, solids: base.map((b) => [...b]) };
-  }),
-);
+// The ships in sight. Each one is built when it comes and taken down when it has gone.
+export const vessels = [];
+// Their volumes for the follow camera
+export const hulls = [];
+const perShip = 2500; // more containers than any of them has on deck
+function make(berth, ship) {
+  const d = ship.design,
+    body = build(ship, fleets[ship.line]),
+    cargo = group(body),
+    ropes = group(body);
+  mooring(d, ship);
+  flush(ropes);
+  const first = 20000 + perShip * (16 * berth.index + berth.ships.indexOf(ship));
+  for (const [k, c] of d.load.entries())
+    container(c.x, c.y, c.z, c.line, null, ship.vessel, first + k);
+  flush(cargo);
+  const base = volumes(d),
+    solids = base.map((b) => [...b]);
+  hulls.push(...solids);
+  return { ship, body, cargo, ropes, base, solids };
+}
+// Takes a ship off the scene, with all that was made only for it.
+export function dismantle(body) {
+  body.removeFromParent();
+  body.traverse((o) => {
+    if (o.isInstancedMesh) o.dispose();
+    else o.geometry?.dispose();
+    if (o.material?.map && !palettes.includes(o.material)) {
+      o.material.map.dispose();
+      o.material.dispose();
+    }
+  });
+}
 // Where a point of a ship is now, such as a container on board.
 export function aboard({ pose, body }, p) {
   const at = place(pose, p.x, p.z);
   return new T.Vector3(at.x, p.y + body.position.y, at.z);
 }
 export function updateShips(t) {
-  for (const v of vessels) v.pose = null;
+  const seen = new Map();
   for (const berth of port.berths)
-    for (const pose of shipsAt(port, berth, t)) {
-      const n = berth.ships.length;
-      vessels[berth.index * n + (((pose.call % n) + n) % n)].pose = pose;
+    for (const pose of shipsAt(port, berth, t)) seen.set(shipOf(berth, pose.call), { berth, pose });
+  for (const [i, v] of [...vessels.entries()].reverse()) {
+    if (seen.has(v.ship)) continue;
+    v.pose = null;
+    dismantle(v.body);
+    vessels.splice(i, 1);
+    hulls.splice(0, Infinity, ...hulls.filter((b) => !v.solids.includes(b)));
+  }
+  for (const [ship, { berth, pose }] of seen) {
+    let v = vessels.find((o) => o.ship === ship);
+    if (!v) {
+      v = make(berth, ship);
+      vessels.push(v);
     }
-  for (const v of vessels) {
-    const { pose, body } = v;
-    body.visible = !!pose;
+    v.pose = pose;
     v.cargo.visible = storage.visible;
-    const x = pose?.x ?? 1e5,
-      z = pose?.z ?? 0,
-      angle = pose?.angle ?? 0;
-    if (pose) {
-      body.rotation.y = angle;
-      body.position.set(x, pose.state === "moored" ? 0 : 0.06 * Math.sin(t * 0.7 + v.turn), z);
-      v.ropes.visible = pose.state === "moored";
-    }
+    const { x, z, angle } = pose,
+      { body } = v,
+      moored = pose.state === "moored";
+    body.rotation.y = angle;
+    body.position.set(x, moored ? 0 : 0.06 * Math.sin(t * 0.7 + berth.index), z);
+    v.ropes.visible = moored;
     if (v.at === x && v.side === z && v.turned === angle) continue;
     v.at = x;
     v.side = z;

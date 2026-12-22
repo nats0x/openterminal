@@ -20,7 +20,7 @@ function centred(d, x, z, angle) {
   return { x: x - o.x, z: z - o.z, angle };
 }
 // Seconds before mooring at which the turn starts.
-export const turnAt = (d) =>
+const turnAt = (d) =>
   shift.in - overlap + (2 * (middle(d) - radius + channel)) / creep + round / creep;
 // Fraction turned after a share s of the way, with a soft start and end.
 const soft = 0.3;
@@ -31,15 +31,14 @@ function ease(s) {
   return (s < soft ? (s * s) / (2 * soft) : s - soft / 2) / (1 - soft);
 }
 
-// Pose u seconds after mooring, or null out of sight. w counts from the departure.
-export function basinPose(port, frame, d, u) {
-  const w = u - port.stay,
-    line = frame.x + d.centre,
+// Pose u seconds after mooring and w after the departure, or null out of sight, at far metres.
+export function basinPose(far, frame, d, u, w) {
+  const line = frame.x + d.centre,
     z = -middle(d);
   if (u >= 0 && w <= 0) return { state: "moored", ...frame };
   if (w > 0) {
     const ahead = sail(w - 165);
-    if (ahead > port.far) return null;
+    if (ahead > far) return null;
     const angle = (Math.PI / 2) * (1 - smooth((w - 50) / 130));
     return {
       state: "leaving",
@@ -67,26 +66,24 @@ export function basinPose(port, frame, d, u) {
       ...centred(d, x + radius * Math.cos(a), channel - radius + radius * Math.sin(a), angle),
     };
   const back = left - leg - round;
-  if (back > port.far + x) return null;
+  if (back > far + x) return null;
   return { state, ...centred(d, x - back, channel, angle) };
 }
 
-// Four tugs: two bring ships in from the fairway, two take them out from the basin. The first
-// two stand by the moored ship until they can cross the fairway, back seconds after mooring.
-export const crossing = 130;
-export function basinTugs(port, frame, design, t, back = 12) {
-  const turn = turnAt(design(0)),
-    list = [];
-  const pair = (call, close, homes, u) => {
-    const d = design(call),
-      ship = basinPose(port, frame, d, u) ?? frame;
+// Four tugs: two bring ships in from the fairway, two take them out from the basin. near gives
+// the last call to have berthed in so many seconds: u from its berthing and w from its departure.
+const crossing = 130;
+export function basinTugs(far, frame, near) {
+  const list = [];
+  const pair = ({ design: d, u, w }, close, homes) => {
+    const ship = basinPose(far, frame, d, u, w) ?? frame;
     for (const [i, side] of [-1, 1].entries()) {
       const along = middle(d) + side * 0.26 * (d.bow - d.stern),
         // They back off square to the hull before they turn away.
         off = halfBreadth(d, along) + tugLength / 2 + 1 + 240 * close * (1 - close),
         at = place(ship, along, d.centre + off),
         [x, z] = homes[i],
-        // They set out across the fairway first, clear of the tugs of Muelle 1.
+        // They set out across the fairway first.
         lead = u < 0 ? close ** 3 : close;
       list.push({
         x: x + (at.x - x) * lead,
@@ -96,28 +93,16 @@ export function basinTugs(port, frame, design, t, back = 12) {
       });
     }
   };
-  const from = (call) => t - call * port.period,
-    inward = Math.floor((t + turn + hold + 60) / port.period),
-    u = from(inward);
-  pair(
-    inward,
-    smooth((u + turn + 25) / hold) - smooth((u - back) / crossing),
-    [
-      [frame.x - 35, tugHome + 20],
-      [frame.x + 10, tugHome + 20],
-    ],
-    u,
-  );
-  const outward = Math.floor(t / port.period),
-    w = from(outward) - port.stay;
-  pair(
-    outward,
-    smooth((w + 65) / 60) - smooth((w - 172) / 60),
-    [
-      [frame.x + 150, 20],
-      [frame.x + 185, 20],
-    ],
-    from(outward),
-  );
+  const turn = turnAt(near(0).design),
+    inward = near(turn + hold + 60),
+    outward = near(0);
+  pair(inward, smooth((inward.u + turn + 25) / hold) - smooth((inward.u - 12) / crossing), [
+    [frame.x - 35, tugHome + 20],
+    [frame.x + 10, tugHome + 20],
+  ]);
+  pair(outward, smooth((outward.w + 65) / 60) - smooth((outward.w - 172) / 60), [
+    [frame.x + 150, 20],
+    [frame.x + 185, 20],
+  ]);
   return list;
 }

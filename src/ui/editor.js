@@ -144,18 +144,13 @@ export function editor(layout, notice, close) {
         name.textContent = `STS-${String(before + k + 1).padStart(2, "0")}`;
         mode.setAttribute("aria-label", `Trabajo de ${name.textContent}`);
         for (const [t, v] of [
-          ["Descarga", "discharge"],
-          ["Carga", "load"],
+          ["Trabaja", "on"],
           ["Parada", "off"],
         ])
           mode.add(new Option(t, v));
-        mode.value = !c.on ? "off" : c.loading ? "load" : "discharge";
+        mode.value = c.on ? "on" : "off";
         mode.onchange = () =>
-          change((p) => {
-            const crane = p.ships[idx].cranes[k];
-            crane.on = mode.value !== "off";
-            if (crane.on) crane.loading = mode.value === "load";
-          }, false);
+          change((p) => (p.ships[idx].cranes[k].on = mode.value === "on"), false);
         row.append(name, mode);
         box.append(row);
       });

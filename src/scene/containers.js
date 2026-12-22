@@ -160,13 +160,13 @@ const palettes = lines.map((_, i) => skins(i)),
   },
   storage = group();
 let serial = 0;
-function container(x, y, z, i = Math.floor(random() * 8), parent, area) {
+function container(x, y, z, i = Math.floor(random() * 8), parent, area, n) {
   const mesh = box(x, y, z, 12.12, 2.62, 2.44, palettes[i], parent, crate);
   if (!parent) {
     const vessel = z > 0;
     const tier = 1 + Math.round((y - (vessel ? 7.65 : 1.38)) / 2.64);
     mesh.userData.cargo = {
-      n: 8 * (10000 + serial++) + i,
+      n: 8 * (n ?? 10000 + serial++) + i,
       position: mesh.position,
       area,
       tier,

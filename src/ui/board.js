@@ -1,7 +1,7 @@
 // Panel of ships: what each one is doing, how far it is and how late.
 
 import { ago, alongside, distance, drift, groups, sort, status, tardy } from "../model/arrivals.js";
-import { currentCall, shipAt, shipOf } from "../model/calls.js";
+import { currentCall, shipAt, shipOf, timesOf } from "../model/calls.js";
 import { place, within } from "../model/motion.js";
 import { layout, port } from "../scene/plan.js";
 import { zone } from "../scene/stage.js";
@@ -37,8 +37,7 @@ function simulated(t) {
       { ship } = berth;
     return [first, first + 1].map((n) => {
       const { vessel, design: d } = shipOf(berth, n),
-        eta = berth.ready + n * port.period,
-        etd = eta + port.stay,
+        { etb: eta, etd } = timesOf(berth, n),
         [pose, before] = [t, t - 1].map((s) => shipAt(port, berth, n, s)),
         // The panel measures from the middle of the quay of each ship.
         middle = ship.frame.angle ? ship.quayLengthM / 2 : 0,

@@ -1,6 +1,6 @@
 # Nombres y códigos de los buques
 
-`src/model/fleet.js` reúne buques portacontenedores reales de las ocho navieras de la demo, con su eslora y su número IMO. La demo elige para cada escala un buque de la naviera con la eslora más parecida a la del atraque. Las escalas son inventadas.
+`src/model/fleet.js` reúne buques portacontenedores reales de las ocho navieras de la demo, con su eslora y su número IMO. La demo elige para cada escala un buque de la naviera con la eslora más parecida a la del atraque. Las escalas son inventadas. Forman un plan semanal que se repite, con estancias de 9 a 26 horas y un 65-80 % de ocupación por atraque. Lo calcula `src/model/proforma.js` y siempre es el mismo para la misma terminal.
 
 ## Cómo se escribe en planificación
 

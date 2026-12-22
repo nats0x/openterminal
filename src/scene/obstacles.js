@@ -3,7 +3,7 @@ import { gantries } from "./blocks.js";
 import { chase } from "./camera.js";
 import { storage } from "./containers.js";
 import { G } from "./plan.js";
-import { vessels } from "./ships.js";
+import { hulls } from "./ships.js";
 import { cam, ctrl } from "./stage.js";
 
 // Volumes the follow camera must not enter.
@@ -11,8 +11,6 @@ const solids = [];
 for (const mesh of storage.children)
   for (const { position: p } of mesh.userData.inventory)
     if (p.y > 3.5) solids.push([p.x - 6.1, 0, p.z - 1.3, p.x + 6.1, p.y + 1.3, p.z + 1.3]);
-// Ships move, and their volumes with them.
-for (const v of vessels) solids.push(...v.solids);
 for (const c of G.cranes) {
   const add = (b) => solids.push(boxIn(c.ship.frame, b));
   add([c.x - 7.5, 31, -30, c.x + 7.5, 38, -18]);
@@ -36,6 +34,6 @@ for (const b of gantries) {
     solids.push([u - 22, 0, portal - 13, u + 22, 18, portal + 13]);
   }
 }
-const camera = chase(cam, ctrl, solids);
+const camera = chase(cam, ctrl, [solids, hulls]);
 
 export { camera };

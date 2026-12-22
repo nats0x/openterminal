@@ -41,5 +41,6 @@ A 22 de diciembre de 2026. La web pública está en https://openterminal.eu.
 - Rendimiento con buques de 400 m en una tarjeta gráfica real.
 - Las STS no alcanzan todas las filas de los buques más anchos.
 - Los colores de cascos y locomotoras son aproximados.
-- Las amarras y los contenedores del bloque se reponen de golpe entre escalas.
-- Con el relevo de buques, cada STS baja de 24 a unos 13 movimientos por hora de media.
+- Las amarras aparecen y desaparecen de golpe al atracar y al zarpar.
+- Los contenedores de los bloques de camiones de calle se van de golpe cada cinco turnos.
+- Cada escala descarga tantos contenedores como carga, y las STS trabajan toda la estancia en la misma bahía.

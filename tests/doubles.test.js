@@ -130,15 +130,12 @@ test("Las STS mueven lo mismo y el histórico cuadra contenedor a contenedor", (
   const log = (changes) => {
     const site = template(changes),
       port = portCalls(site, dispatch(site));
-    return movements(site, port.traffic, 0, 4 * port.period, port).map((e) => ({
-      ...e,
-      n: port.period,
-    }));
+    // Long enough to see ships leave and others come
+    return movements(site, port.traffic, 0, 24 * 3600, port);
   };
   const one = log({}),
     two = log(both);
   const quay = (l) => l.filter((e) => e.kind === "Descarga" || e.kind === "Carga").length;
-  assert.equal(two[0].n, one[0].n);
   assert.equal(quay(two), quay(one));
   // Each container appears once in every step, and in order.
   const steps = new Map();

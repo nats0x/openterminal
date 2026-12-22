@@ -9,7 +9,7 @@ import { scene } from "./stage.js";
 import { trucks } from "./vehicles.js";
 
 export function updateLane(l, i, t, selected) {
-  const clock = clocks(t, l, l.loading),
+  const clock = clocks(t, l),
     list = laneCargo(port, l, t),
     shown = new Map(list);
   const poses = craneTrucks(l, t);
@@ -59,8 +59,8 @@ export function updateLane(l, i, t, selected) {
     l.hold = false;
   } else if (phase > 0 && phase < 14) l.hold = false;
   l.load = l.cargo.get(l.track);
-  const sts = stsAt(clock.sts, l.loading, l.calls);
+  const sts = stsAt(clock.sts, l.calls);
   l.m = sts;
   l.sts(l.x, sts.crane, sts.hook, sts.locked);
-  machines.get(l.block)(laneRtg(clock.rtg, l.loading, l.block.stops, l.calls));
+  machines.get(l.block)(laneRtg(clock.rtg, l.block.stops, l));
 }

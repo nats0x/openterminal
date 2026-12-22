@@ -2,6 +2,7 @@
 // can jump to any instant. Start times are chosen so that no two trucks meet.
 import { apronZ, quayLane } from "./layout.js";
 import { place as inFrame } from "./motion.js";
+import { jobAt, turnsOf } from "./sim.js";
 export const spacing = 23;
 export const kingpin = 5, // trailer centre to kingpin
   wheelbase = 3.4, // of the tractor, whose rear axle carries the kingpin
@@ -424,29 +425,26 @@ function* craneLoops(G, c, double) {
     clear = t.travel(Y, W),
     home = t.travel(W, S);
   // Seconds of a turn without the spare time. Up to 110 s of it fit at the first stop.
-  const busy = home + out + (c.loading ? 40 : 36) + (2 * extra || clear),
-    trucks = Math.ceil(busy / (cycle * boxes)),
+  // The cranes alternate discharges and loads, so the trucks of a lane carry one kind or the
+  // other: they are an even number, or doubles with one container each way.
+  const busy = home + out + 36 + (2 * extra || clear),
+    trucks = (3 - boxes) * Math.ceil(busy / (2 * cycle)),
     slack = trucks * cycle * boxes - busy,
-    least = Math.max(0, slack - 110),
     second = double ? [cycle - pull] : [],
     leaves = double ? cycle - clear : 0;
-  for (const share of c.loading ? [0, 0.25, 0.5, 0.75, 1] : [1, 0.75, 0.5, 0.25, 0]) {
-    const wait = least + (slack - least) * share;
-    yield c.loading
-      ? {
-          trucks,
-          boxes,
-          delay: (extra || clear) + wait + home - 20,
-          start: 55,
-          at: t.schedule(Y, [15, ...second, 0, leaves + wait]).at,
-        }
-      : {
-          trucks,
-          boxes,
-          delay: extra + out - 20,
-          start: 75,
-          at: t.schedule(S, [0, ...second, 16, leaves + wait]).at,
-        };
+  // A lane that would do with an odd number has time left over, and waits under the RTG too.
+  for (const stand of slack > 210 ? [slack - 210, slack - 170, 110] : [0]) {
+    const least = Math.max(0, slack - stand - 110);
+    for (const share of [1, 0.75, 0.5, 0.25, 0]) {
+      const wait = least + (slack - stand - least) * share;
+      yield {
+        trucks,
+        boxes,
+        delay: extra + out - 20,
+        start: 75,
+        at: t.schedule(S, [0, ...second, 16 + stand, leaves + wait]).at,
+      };
+    }
   }
 }
 // Road trucks: from the city to the block and back through the gate.
@@ -571,13 +569,23 @@ const horizon = 300,
   dt = 0.5,
   bins = horizon / dt,
   cell = 34; // beyond this distance touching() is always false
+// A truck comes from the crane, stops under the RTG and goes back to the crane. Between two
+// ships it has nothing to carry: it is null from the last stop under the RTG until the first.
 export function craneTrucks(lane, t) {
   const every = lane.boxes * cycle,
     span = lane.trucks * every,
     u = t + lane.phase - lane.start;
-  return Array.from({ length: lane.trucks }, (_, k) =>
-    lane.at((((u - k * every) % span) + span) % span),
-  );
+  return Array.from({ length: lane.trucks }, (_, k) => {
+    const turn = Math.floor((u - k * every) / span),
+      s = u - k * every - turn * span,
+      served = (turn * lane.trucks + k) * lane.boxes,
+      // Seconds since it stopped under the RTG
+      under = s + lane.start - lane.delay - 95;
+    const busy =
+      (under < 16 && jobAt(served, lane.calls)) ||
+      (under >= 0 && jobAt(served + turnsOf(lane), lane.calls));
+    return busy ? lane.at(s) : null;
+  });
 }
 // Trailer that carries the container of a crane cycle, given the trucks of its lane.
 export function trailerOf({ trucks, boxes }, poses, cycle) {

@@ -1,14 +1,14 @@
 import "./styles.css";
 import * as T from "three";
 import { berthText } from "./model/adapter.js";
-import { callOf, currentCall, shipAt, shipOf, visit } from "./model/calls.js";
+import { callOf, currentCall, shipAt, shipOf, timesOf, visit } from "./model/calls.js";
 import { laneUnit } from "./model/history.ts";
 import { place } from "./model/motion.js";
 import {
-  batchSize,
   clocks,
   code,
   colors,
+  cycleSeconds,
   flows,
   jobAt,
   jobOrder,
@@ -52,9 +52,19 @@ let inspected = null,
   flight = null,
   pendingHover = null,
   yardIndex = 0,
-  selected = Math.floor(lanes.length / 2),
+  selected = busiest(Date.now() / 1000),
   view = 0,
   prevFrame = false;
+// The lane at work that is nearest to the middle
+function busiest(t) {
+  const middle = Math.floor(lanes.length / 2),
+    works = (l) => Boolean(jobAt(Math.floor(clocks(t, l).sts / cycleSeconds), l.calls));
+  return lanes
+    .map((l, i) => i + (works(l) ? 0 : 1000))
+    .sort((a, b) => Math.abs(a - middle) - Math.abs(b - middle))
+    .map((i) => i % 1000)
+    .concat(0)[0];
+}
 // Centre of the selected container, updated on every frame.
 const chosen = V(0, 0, 0);
 function glide(to, offset) {
@@ -325,6 +335,12 @@ function selectLane(i, track = false) {
   follow(track);
   if (track) focus();
 }
+const hour = new Intl.DateTimeFormat("es-ES", {
+  timeZone: zone,
+  hourCycle: "h23",
+  hour: "2-digit",
+  minute: "2-digit",
+});
 const states = { arriving: " · llegando", leaving: " · zarpando", moored: "" };
 for (const berth of port.berths) {
   const { ship } = berth,
@@ -359,7 +375,10 @@ function updateButtons(t) {
       { vessel, line } = shipOf(berth, call);
     // Where the names do not fit the code is enough: it is how planning names the ship.
     const name = innerWidth < 720 * Math.max(1, port.berths.length - 1) ? "" : ` · ${vessel}`;
-    text(berth.button, visit(berth, call) + name + states[shipAt(port, berth, call, t).state]);
+    const pose = shipAt(port, berth, call, t),
+      next = hour.format(timesOf(berth, call).etb * 1000),
+      state = pose ? states[pose.state] : ` · ${innerWidth < 720 ? "" : "a las "}${next}`;
+    text(berth.button, visit(berth, call) + name + state);
     const title = `${vessel} · ${berth.ship.quay}`;
     if (berth.button.title !== title) berth.button.title = title;
     berth.button.style.setProperty("--ship", hex(colors[line]));
@@ -536,8 +555,10 @@ const berths = berthing((call, moment) => {
     offset = V(away.x - p.x, 120, away.z - p.z);
   glide(V(p.x, 10, p.z), offset.multiplyScalar(Math.max(1, 1.35 / cam.aspect)));
 });
+// Part of the week that a crane has a ship
+const share = ({ list, weekly }) => list.reduce((sum, [, count]) => sum + count, 0) / weekly;
 for (const e of all(".totalRate"))
-  text(e, Math.round((lanes.length * mph * batchSize) / port.every));
+  text(e, Math.round(mph * lanes.reduce((sum, l) => sum + share(l.calls), 0)));
 text(
   $("#rate"),
   `${(real ? G.cranes : lanes).length} STS · ${gantries.length} RTG${railway ? " · 1 grúa de tren" : ""}`,
@@ -647,7 +668,10 @@ function animate(now) {
       l.phase = phase;
       l.waiting = waiting;
       l.served = shipOf(berth, call);
-      l.order = jobOrder({ n, phase, loading: l.loading }, l.id, { ...l.crane, ship: l.served });
+      l.order = jobOrder({ n, phase, loading: jobAt(l.track, l.calls).load }, l.id, {
+        ...l.crane,
+        ship: l.served,
+      });
       if (waiting) Object.assign(l.order, { status: "Pendiente", stage: "Esperando al buque" });
       text(l.berthCell, berthText(l.served));
       fields.forEach((field, k) => text(l.cells[k], l.order[field]));
@@ -656,7 +680,7 @@ function animate(now) {
     l.tag.hide = view === 4 || view === 5 || (view === 3 && innerWidth < 1000 && i !== selected);
     l.tag.el.classList.toggle("selected", selected === i);
     if (i !== selected) continue;
-    const back = stsAt(clocks(t - 0.05, l, l.loading).sts, l.loading, l.calls);
+    const back = stsAt(clocks(t - 0.05, l).sts, l.calls);
     const speed = (v, w) => Math.round((v - w) * 1200);
     const hoisting = speed(l.m.hook, back.hook);
     text(
@@ -667,7 +691,7 @@ function animate(now) {
     text($("#grip"), l.m.locked ? "Con carga" : "En vacío");
     text($("#stsName"), `STS-${l.id}`);
     const order = l.order,
-      job = jobAt(l.track, l.loading, l.calls);
+      job = jobAt(l.track, l.calls);
     text($("#berth"), berthText(l.served));
     text($("#job"), `${order.type} / ${order.id}`);
     text($("#number"), order.container);
@@ -681,7 +705,7 @@ function animate(now) {
         " · Nivel " +
         (80 + job.tier * 2) +
         " · " +
-        (l.loading ? "VGM " : "") +
+        (job.load ? "VGM " : "") +
         job.tonnes +
         " t",
     );
@@ -794,7 +818,7 @@ function locations() {
     })),
     { name: "GATE", point: V(G.gate.x, 4, G.gate.portal) },
     ...port.berths.flatMap((b) =>
-      b.ships.map((s) => {
+      [...new Set(b.ships)].map((s) => {
         const { x, z } = place(s.frame, s.x, 25);
         return { name: s.vessel, point: V(x, 13, z) };
       }),
