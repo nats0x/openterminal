@@ -1232,6 +1232,7 @@ aside .zoom button:not([data-icon="down"], td button) {
 }
 /* Asking for the key, before there are steps */
 #setup ol[hidden] + .sheet {
+  grid-row: 1 / -1;
   grid-column: 1 / -1;
   justify-self: center;
   width: min(480px, 100%);
@@ -1466,13 +1467,13 @@ aside .zoom button:not([data-icon="down"], td button) {
 }
 #setup .foot {
   position: sticky;
-  bottom: 0;
+  bottom: -1px; /* no line of the form shows under it */
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   width: min(820px, 100%);
-  padding: 10px 4px 4px;
+  padding: 10px 4px 5px;
   border-top: 1px solid var(--line);
   background: var(--bg);
 }
@@ -1507,8 +1508,15 @@ aside .zoom button:not([data-icon="down"], td button) {
   #setup :is(.pair, .secret) {
     grid-template-columns: minmax(0, 1fr);
   }
+  #setup .code button {
+    position: static;
+    margin-top: 6px;
+  }
   #setup .rules li {
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
+  }
+  #setup td:not(:has(select)) {
+    white-space: nowrap;
   }
   #setup thead {
     position: static;

@@ -105,6 +105,9 @@ export function setup(layout, open) {
         ),
       ),
     );
+    // On a narrow screen the steps are in a row that does not fit.
+    const here = nav.children[step];
+    nav.scrollLeft = here.offsetLeft - nav.offsetLeft - (nav.clientWidth - here.offsetWidth) / 2;
   }
   function go(i) {
     step = i;

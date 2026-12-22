@@ -36,8 +36,10 @@ import { canWrite, explain, hasDriver, install, query, usable } from "./tos.js";
 
 const { QUAY_FOLDER, QUAY_PLAN, QUAY_MAPPING } = process.env,
   template = (name) => readFileSync(new URL(`sql/${name}.sql`, import.meta.url), "utf8").trim(),
+  bare = (sql) => sql.replace(/^--.*\n/gm, ""),
   templates = {
-    views: { orders: template("vista-ordenes"), calls: template("vista-escalas") },
+    // The assistant already tells which columns the views have.
+    views: { orders: bare(template("vista-ordenes")), calls: bare(template("vista-escalas")) },
     n4: { orders: template("n4-ordenes"), calls: template("n4-escalas") },
   };
 export const maxBody = 300_000;

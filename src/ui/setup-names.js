@@ -15,6 +15,7 @@ import {
 import { button, choice, el, field, para, table } from "./setup-kit.js";
 
 const shown = 150; // rows of a table
+const label = (name) => (name === gate ? t("Puerta") : name);
 const titles = () => ({
   equipment: t("Grúas y equipos"),
   place: t("Bloques y puerta"),
@@ -141,7 +142,7 @@ export function namesStep({ draft, api, plan }) {
           one.kind === "truck" ? el("span", { textContent: one.to }) : picker(domain, one, own),
           domain === "place" &&
             one.text !== one.key &&
-            el("small", { textContent: `${one.text} → ${one.to}` }),
+            el("small", { textContent: `${one.text} → ${label(one.to)}` }),
         ),
       );
     const rows = [];
@@ -322,7 +323,7 @@ export function namesStep({ draft, api, plan }) {
           `${o.text} → ${
             parts.length === filled.length && parts.length
               ? parts.map((p, i) => `${names[filled[i]]} ${p}`).join(", ")
-              : o.to
+              : label(o.to)
           }`,
         );
       }),
