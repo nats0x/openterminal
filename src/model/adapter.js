@@ -1,5 +1,8 @@
 import Papa from "papaparse";
 import { isEdifact, readEdifact } from "./edifact.js";
+// Orders at once and characters per file.
+export const maxOrders = 20000,
+  maxSize = 10_000_000;
 export const berthFields = {
   vessel: "Buque",
   vesselLengthM: "Eslora (m)",
@@ -92,9 +95,32 @@ export function guess(headers) {
     ]),
   );
 }
+// Among the templates whose columns are all in the file, the one that uses the most.
+export function choose(headers, templates) {
+  const columns = (map) => fields.map((f) => map[f] || ""),
+    count = ({ map }) => columns(map).filter(Boolean).length,
+    fits = templates.filter(({ map }) => columns(map).every((h) => !h || headers.includes(h))),
+    most = Math.max(...fits.map(count)),
+    best = fits.filter((t) => count(t) === most);
+  if (new Set(best.map((t) => JSON.stringify(columns(t.map)))).size > 1)
+    throw Error(`Encajan varias plantillas: ${best.map((t) => t.name).join(", ")}. Deja solo una.`);
+  return best[0]?.map;
+}
+// Windows programs often save CSV files in their own encoding and not in UTF-8.
+export function decode(bytes) {
+  let text;
+  try {
+    text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    text = new TextDecoder("windows-1252").decode(bytes);
+  }
+  if (text.includes("\0"))
+    throw Error("No es un archivo de texto. Si es de Excel, guárdalo como CSV.");
+  return text;
+}
 export function parseInput(input) {
   const str = input.trim();
-  if (str.length > 2_000_000) throw Error("Máximo 2 MB.");
+  if (str.length > maxSize) throw Error(`Máximo ${maxSize / 1e6} MB.`);
   let rows,
     format = "",
     skipped = 0;
@@ -111,7 +137,7 @@ export function parseInput(input) {
     const { errors, data } = Papa.parse(str, {
       skipEmptyLines: "greedy",
       delimitersToGuess: [",", ";", "\t", "|"],
-      preview: 2002,
+      preview: maxOrders + 2,
     });
     if (errors.length || !data.length) throw Error("Revisa el delimitador y las comillas del CSV.");
     const headers = data.shift().map((x) => x.trim());
@@ -126,10 +152,10 @@ export function parseInput(input) {
   if (
     !Array.isArray(rows) ||
     !rows.length ||
-    rows.length > 2000 ||
+    rows.length > maxOrders ||
     rows.some((r) => !r || typeof r !== "object" || Array.isArray(r))
   )
-    throw Error("Se esperan entre 1 y 2000 órdenes en formato tabular.");
+    throw Error(`Se esperan entre 1 y ${maxOrders} órdenes en formato tabular.`);
   const headers = [...new Set(rows.flatMap((r) => Object.keys(r)))];
   if (!headers.length || headers.length > 100) throw Error("Se esperan entre 1 y 100 columnas.");
   return { rows, headers, format, skipped };

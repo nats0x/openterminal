@@ -174,7 +174,7 @@
       </div>
       <p>
         Abre un mensaje EDIFACT (COPRAR, COARRI, CODECO o BAPLIE), un CSV o un
-        JSON con hasta 2.000 órdenes. En esta demo usa datos
+        JSON con hasta 20.000 órdenes. En esta demo usa datos
         ficticios. El archivo se procesa en tu navegador y se elimina al
         recargar.
       </p>
@@ -197,10 +197,11 @@
       <details>
         <summary>Conexión automática</summary>
         <p id="apiStatus">
-          El paquete descargable incluye un conector de red local. Inícialo con
-          npm start y envía CSV o JSON a POST /api/jobs con el token del
-          conector. Exporta el mapeo si tus columnas son distintas. Esta demo
-          pública solo admite archivos locales. El ZIP incluye la consulta
+          El paquete descargable incluye un conector local. Carga por su
+          cuenta los archivos que tu TOS deje en una carpeta, y también los
+          recibe en POST /api/jobs con su token. Exporta el mapeo si tus columnas son
+          distintas. La guía está en docs/TOS.md. Esta demo pública solo admite
+          archivos locales. El ZIP incluye la consulta
           tos.sql para obtener el muelle, su longitud, la eslora y los dos
           bolardos por escala.
         </p>

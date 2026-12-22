@@ -1,16 +1,39 @@
 // Local, same-origin connector. It only listens on this computer.
 
 import { randomBytes } from "node:crypto";
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, relative } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
-import { normalise, parseInput } from "../src/model/adapter.js";
+import {
+  choose,
+  maxOrders,
+  maxSize,
+  normalise,
+  parseInput,
+  required,
+} from "../src/model/adapter.js";
+import { watch } from "./folder.js";
 
-const profile = process.env.QUAY_MAPPING
-  ? JSON.parse(readFileSync(process.env.QUAY_MAPPING, "utf8"))
-  : undefined;
+const mapping = process.env.QUAY_MAPPING,
+  several = mapping && statSync(mapping).isDirectory(),
+  profile = mapping && !several ? JSON.parse(readFileSync(mapping, "utf8")) : undefined;
+// A folder holds a template per TOS. It is read each time, so a new one needs no restart.
+function template(headers) {
+  if (!several) return profile;
+  const templates = readdirSync(mapping)
+    .filter((name) => /^[^.].*\.json$/i.test(name))
+    .map((name) => {
+      let map;
+      try {
+        map = JSON.parse(readFileSync(join(mapping, name), "utf8"));
+      } catch {}
+      if (!required.every((f) => map?.[f])) throw Error(`La plantilla ${name} no es válida.`);
+      return { name, map };
+    });
+  return choose(headers, templates);
+}
 const token = process.env.QUAY_TOKEN || randomBytes(24).toString("hex");
 const port = Number(process.env.PORT || 8788);
 const jobs = new Map();
@@ -23,11 +46,36 @@ CREATE INDEX IF NOT EXISTS change_t ON change (t);
 CREATE INDEX IF NOT EXISTS change_id ON change (id, t);`);
 const insert = log.prepare("INSERT INTO change VALUES (?, ?, ?)"),
   latest = log.prepare("SELECT job FROM change WHERE id = ? ORDER BY t DESC LIMIT 1"),
-  between = log.prepare("SELECT t, job FROM change WHERE t >= ? AND t < ? ORDER BY t LIMIT 20000");
-function store(row) {
-  const job = JSON.stringify(row);
-  if (latest.get(row.id)?.job !== job) insert.run(Date.now() / 1000, row.id, job);
-  jobs.set(row.id, row);
+  // The most recent ones, if there are too many.
+  between = log.prepare(
+    "SELECT t, job FROM change WHERE t >= ? AND t < ? ORDER BY t DESC, rowid DESC LIMIT 20000",
+  );
+// All the orders or none.
+function store(rows) {
+  log.exec("BEGIN");
+  try {
+    for (const row of rows) {
+      const job = JSON.stringify(row);
+      if (latest.get(row.id)?.job !== job) insert.run(Date.now() / 1000, row.id, job);
+    }
+    log.exec("COMMIT");
+  } catch (e) {
+    if (log.isTransaction) log.exec("ROLLBACK");
+    throw e;
+  }
+  for (const row of rows) jobs.set(row.id, row);
+}
+function receive(text) {
+  const input = parseInput(text),
+    // EDIFACT already has its fields, so the column mapping does not apply.
+    rows = normalise(input, input.format ? undefined : template(input.headers));
+  if (rows.filter((j) => !jobs.has(j.id)).length + jobs.size > maxOrders)
+    throw Object.assign(
+      Error(`El conector admite ${maxOrders} órdenes a la vez. Reinícialo para vaciar la lista.`),
+      { status: 409 },
+    );
+  store(rows);
+  return { accepted: rows.length, skipped: input.skipped, revision: ++revision };
 }
 const movement = ({ t, job }) => {
   const j = JSON.parse(job);
@@ -45,6 +93,7 @@ const movement = ({ t, job }) => {
 // An optional local SQLite replica is read only and replaces the push feed.
 let snapshot;
 if (process.env.QUAY_TOS_DB) {
+  if (process.env.QUAY_FOLDER) throw Error("Usa QUAY_TOS_DB o QUAY_FOLDER, no las dos.");
   const db = new DatabaseSync(process.env.QUAY_TOS_DB, { readOnly: true });
   const query = db.prepare(readFileSync(new URL("tos.sql", import.meta.url), "utf8"));
   const version = db.prepare("PRAGMA data_version");
@@ -53,10 +102,11 @@ if (process.env.QUAY_TOS_DB) {
     const current = version.get().data_version;
     if (previous === current) return;
     const records = query.all();
-    const rows = records.length ? normalise(parseInput(JSON.stringify(records)), profile) : [];
+    const input = records.length && parseInput(JSON.stringify(records));
+    const rows = input ? normalise(input, template(input.headers)) : [];
     const present = new Set(rows.map((row) => row.id));
+    store(rows);
     for (const id of jobs.keys()) if (!present.has(id)) jobs.delete(id);
-    for (const row of rows) store(row);
     revision++;
     previous = current;
   };
@@ -105,7 +155,7 @@ createServer(async (req, res) => {
     const query = new URL(req.url, "http://localhost").searchParams,
       [from, to] = ["from", "to"].map((k) => Number(query.get(k)));
     if (!(to > from) || to - from > 90000) return send(400, { error: "Franja no válida" });
-    return send(200, { orders: between.all(from, to).map(movement) });
+    return send(200, { orders: between.all(from, to).reverse().map(movement) });
   }
   if (path !== "/api/jobs") return send(404, { error: "Ruta no encontrada" });
   if (req.method === "GET" && req.headers["x-quay-client"] === "viewer") {
@@ -125,21 +175,19 @@ createServer(async (req, res) => {
     req.setEncoding("utf8");
     for await (const part of req) {
       body += part;
-      if (body.length > 2_000_000) return send(413, { error: "Máximo 2 MB" });
+      if (body.length > maxSize) return send(413, { error: `Máximo ${maxSize / 1e6} MB` });
     }
-    const input = parseInput(body),
-      // EDIFACT already has its fields, so the column mapping does not apply.
-      rows = normalise(input, input.format ? undefined : profile);
-    if (rows.filter((j) => !jobs.has(j.id)).length + jobs.size > 2000)
-      return send(409, { error: "Capacidad de la demo agotada" });
-    for (const row of rows) store(row);
-    send(200, { accepted: rows.length, skipped: input.skipped, revision: ++revision });
+    send(200, receive(body));
   } catch (e) {
-    send(400, { error: e.message });
+    send(e.status || 400, { error: e.message });
   }
 }).listen(port, "127.0.0.1", () => {
   console.log(`Visor local http://127.0.0.1:${port}`);
   if (snapshot) console.log("TOS · réplica SQLite de solo lectura");
   else if (!process.env.QUAY_TOKEN)
     console.log("Token temporal de escritura (no compartir)", token);
+  if (process.env.QUAY_FOLDER) {
+    console.log(`Carpeta vigilada ${process.env.QUAY_FOLDER}`);
+    watch(process.env.QUAY_FOLDER, receive);
+  }
 });

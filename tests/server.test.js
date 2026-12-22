@@ -1,11 +1,21 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { setTimeout as wait } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
+import { maxOrders } from "../src/model/adapter.js";
 
 const folder = mkdtempSync(join(tmpdir(), "openterminal-")),
   token = "prueba",
@@ -26,7 +36,7 @@ const freePort = () =>
       probe.close(() => done(port));
     });
   });
-async function start() {
+async function start(extra = {}) {
   const port = await freePort(),
     child = spawn(
       process.execPath,
@@ -38,8 +48,10 @@ async function start() {
           QUAY_TOKEN: token,
           QUAY_TOS_DB: "",
           QUAY_MAPPING: "",
+          QUAY_FOLDER: "",
           OPENTERMINAL_WEB: `${folder}/`,
           OPENTERMINAL_HISTORY: join(folder, "history.db"),
+          ...extra,
         },
         stdio: ["ignore", "pipe", "inherit"],
       },
@@ -131,5 +143,64 @@ test("El conector guarda cada cambio de una orden una sola vez, también tras re
     ])
       assert.equal((await server.history(from, to)).status, 400, `${from} a ${to}`);
     assert.equal((await server.history(0, 10, {})).status, 404);
+  });
+
+  await t.test("La carpeta vigilada carga cada archivo con su plantilla o lo aparta", async () => {
+    await server.stop();
+    const [inbox, templates] = ["entrada", "plantillas"].map((name) => join(folder, name));
+    mkdirSync(inbox);
+    mkdirSync(templates);
+    const put = (name, text) => writeFileSync(join(inbox, name), text),
+      template = (name, map) => writeFileSync(join(templates, name), JSON.stringify(map));
+    template("uno.json", { id: "WI", container: "Caja", origin: "Sale", destination: "Entra" });
+    server = await start({ QUAY_FOLDER: inbox, QUAY_MAPPING: templates });
+    // Added with the connector running.
+    template("dos.json", { id: "Nr", container: "Box", origin: "Von", destination: "Nach" });
+    put("uno.csv", "WI;Caja;Sale;Entra\nU-1;MSCU1234566;A01;A02");
+    put("dos.csv", "Box,Nr,Nach,Von\nMSCU1234567,D-1,B02,B01");
+    put("sin-plantilla.csv", "id;container;origin;destination\nS-1;MSCU1234568;C01;C02");
+    put("a-medias.csv", "WI;Caja;Sale;Entra\nM-1;MSCU1234569;A01;A02\nM-2;MAL;A01;A02");
+    put(
+      "coprar.edi",
+      readFileSync(new URL("../examples/coprar-descarga-d95b.edi", import.meta.url), "utf8"),
+    );
+    const list = (place) =>
+      existsSync(join(inbox, place)) ? readdirSync(join(inbox, place)).sort() : [];
+    for (let i = 0; i < 300 && (list("leidos").length < 4 || list("errores").length < 2); i++)
+      await wait(100);
+    const jobs = await server.jobs(),
+      route = (id) => {
+        const j = jobs.find((job) => job.id === id);
+        return j && [j.container, j.origin, j.destination].join(" ");
+      };
+    assert.equal(route("U-1"), "MSCU1234566 A01 A02");
+    assert.equal(route("D-1"), "MSCU1234567 B01 B02");
+    assert.equal(route("S-1"), "MSCU1234568 C01 C02");
+    assert.equal(jobs.filter((j) => j.vessel === "BARCELONA EXPRESS").length, 2);
+    assert.equal(route("M-1"), undefined);
+    assert.equal(list("errores").length, 2);
+    assert.match(readFileSync(join(inbox, "errores", list("errores")[1]), "utf8"), /Registro 2/);
+  });
+
+  await t.test("Por encima del límite rechaza el lote entero y conserva lo que había", async () => {
+    await server.stop();
+    server = await start();
+    const many = (n, status) =>
+      Array.from({ length: n }, (_, i) => ({
+        ...order,
+        id: `L-${i}`,
+        container: `MSCU${String(i).padStart(7, "0")}`,
+        status,
+      }));
+    assert.equal((await server.post(many(maxOrders + 1, "Pendiente"))).status, 400);
+    assert.equal((await server.post(many(maxOrders, "Pendiente"))).status, 200);
+    const extra = await server.post([{ ...order, id: "L-0", status: "Otra" }, order]);
+    assert.equal(extra.status, 409);
+    const jobs = await server.jobs();
+    assert.equal(jobs.length, maxOrders);
+    assert.equal(jobs[0].status, "Pendiente");
+    // A known order still gets in, and the log keeps the latest changes.
+    assert.equal((await server.post({ ...order, id: "L-0", status: "Última" })).status, 200);
+    assert.equal((await log(server)).at(-1), "Descarga · Última");
   });
 });

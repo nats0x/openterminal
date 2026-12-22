@@ -1,9 +1,11 @@
 import {
   berthFields,
   berthText,
+  decode,
   example,
   fields,
   guess,
+  maxSize,
   normalise,
   parseInput,
   required,
@@ -41,11 +43,17 @@ export function integrate(locate) {
       tos ? "Órdenes importadas" : "Órdenes de trabajo simuladas",
     );
   }
-  function render(jobs, origin) {
-    source = origin;
-    const body = $("#importRows");
-    body.replaceChildren();
-    for (const j of jobs) {
+  // Thousands of rows block the page. More are added on reaching the last one.
+  const batch = 200,
+    more = new IntersectionObserver((seen) => {
+      if (seen.some((e) => e.isIntersecting)) draw(batch);
+    });
+  let listed = [];
+  function draw(count) {
+    const body = $("#importRows"),
+      drawn = body.rows.length;
+    more.disconnect();
+    for (const j of listed.slice(drawn, drawn + count)) {
       const row = body.insertRow();
       fields
         .filter((f) => !Object.hasOwn(berthFields, f))
@@ -63,6 +71,15 @@ export function integrate(locate) {
       berthCell.textContent = berthText(j) || "—";
       row.onclick = () => locate(j);
     }
+    if (body.rows.length < listed.length) more.observe(body.rows[body.rows.length - 1]);
+  }
+  function render(jobs, origin) {
+    source = origin;
+    listed = jobs;
+    const body = $("#importRows"),
+      count = Math.max(batch, body.rows.length);
+    body.replaceChildren();
+    draw(count);
     $("#tosInfo").textContent =
       source +
       " · Pulsa una orden para localizar el destino o el origen. Los movimientos del visor siguen siendo simulados.";
@@ -99,10 +116,10 @@ export function integrate(locate) {
       $("#sample").textContent = "";
     }
   }
-  function load(str) {
+  function load(content) {
     $("#fileForm").hidden = true;
     try {
-      input = parseInput(str);
+      input = parseInput(typeof content === "string" ? content : decode(content));
       const mapping = guess(input.headers);
       $("#columns").replaceChildren();
       fields.forEach((f, i) => {
@@ -128,15 +145,17 @@ export function integrate(locate) {
     const file = e.target.files[0];
     if (!file) return;
     e.target.value = "";
-    if (file.size > 2e6) {
+    if (file.size > maxSize) {
       $("#fileForm").hidden = true;
-      return msg("Máximo 2 MB.", true);
+      return msg(`Máximo ${maxSize / 1e6} MB.`, true);
     }
+    let bytes;
     try {
-      load(await file.text());
+      bytes = await file.arrayBuffer();
     } catch {
-      msg("No se pudo leer el archivo.", true);
+      return msg("No se pudo leer el archivo.", true);
     }
+    load(bytes);
   };
   $("#demo").onclick = () => load(example);
   $("#template").onclick = () => save("OpenTerminal-JobOrders.csv", example);

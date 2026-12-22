@@ -24,8 +24,9 @@ A 22 de diciembre de 2026. La web pública está en https://openterminal.eu.
 ## Integración con un TOS
 
 - No se ha probado con ningún TOS real. BAPLIE solo se ha probado con archivos ficticios.
-- Límites actuales: 2.000 contenedores y 2 MB por archivo.
-- Idea propuesta, sin empezar: una carpeta vigilada con una plantilla por TOS.
+- Límites actuales: 20.000 órdenes a la vez y 10 MB por archivo.
+- El conector carga por su cuenta los archivos de una carpeta, con una plantilla de columnas por TOS. La guía está en [TOS.md](TOS.md).
+- Las órdenes terminadas no se retiran de la lista del conector. Falta decidir cuándo quitarlas.
 
 ## Pendiente de revisar
 
