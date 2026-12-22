@@ -3,7 +3,7 @@
 import { t } from "../i18n/index.js";
 import { reaches } from "./drawing.js";
 import { apronZ, quayLane } from "./layout.js";
-import { place as inFrame } from "./motion.js";
+import { place as inFrame, within } from "./motion.js";
 import { jobAt, turnsOf } from "./sim.js";
 export const spacing = 23;
 export const kingpin = 5, // trailer centre to kingpin
@@ -28,10 +28,13 @@ function route({ h: along, v: across }, extra, from, hIn, to, hOut) {
   // Next place to stop from a point in a direction, or undefined at the end of the street
   const next = (x, z, h) => {
     const [at, u, k, d] = h[0] ? [z, x, 0, h[0]] : [x, z, 1, h[1]],
-      road = (h[0] ? along : across).find((r) => r.at === at && reaches(r, u));
-    if (!road) return;
-    const places = road.cross.map((c) => c.at);
-    for (const p of extra) if (p[1 - k] === at && reaches(road, p[k])) places.push(p[k]);
+      places = [];
+    // Two of them, where one goes on from the end of another
+    for (const road of h[0] ? along : across) {
+      if (road.at !== at || !reaches(road, u)) continue;
+      places.push(...road.cross.map((c) => c.at));
+      for (const p of extra) if (p[1 - k] === at && reaches(road, p[k])) places.push(p[k]);
+    }
     const ahead = places.filter((v) => (v - u) * d > 0).map((v) => v * d);
     return ahead.length ? Math.min(...ahead) * d : undefined;
   };
@@ -368,7 +371,8 @@ const bend = 62,
 const fits = (G, b) =>
     Math.min(G.R, G.rearWidth, b.lo.road.width, b.hi.road.width) >= doubles.road &&
     upstream(b) >= bend,
-  narrow = (c) => c.ship.frame.angle !== 0; // the road of Muelle 2
+  // The road of a side quay. The ones of a chain of quays are as wide as the others.
+  narrow = (G, c) => Boolean(G.side && c.ship.frame.angle);
 const cycle = 150,
   booth = 3, // plate and container are read on the move, the driver only confirms
   maxStations = 24;
@@ -377,50 +381,49 @@ const cycle = 150,
 function* craneLoops(G, c, double) {
   const b = c.block,
     { frame } = c.ship,
-    // Muelle 2 has a narrower road of its own, joined to the streets that reach it.
-    side = frame.angle ? G.side : null,
+    { joints } = G.quays.find((q) => q.name === c.ship.quay),
+    // A side quay has a narrower road of its own, joined to the streets that reach it.
+    side = narrow(G, c) ? G.side : null,
     streets = side ? sideStreets(G) : G.roads,
     keep = lanesOf(streets),
-    E = side ? [0, -1] : [1, 0];
+    inland = Math.sign(frame.angle),
+    E = inland ? [0, -inland] : [1, 0];
   const same = G.cranes.filter((o) => o.ship === c.ship).map((o) => o.x),
     back = double ? coupled : 0, // the last trailer comes out of a turn later
     enter = Math.min(...same) - 22 - back,
     leave = Math.max(...same) + 19;
   const own = side ? 3 : G.off,
     lane = (side ? side.road - side.x : apronZ) + own,
-    joints = side
-      ? side.links
-      : G.roads.h.find((r) => r.at === apronZ && r.index < 0).cross.map((r) => r.at),
-    node = (u) => (side ? [side.road, -u] : [u, apronZ]),
     at = (u, v, r) => {
       const p = inFrame(frame, u, v);
       return [p.x, p.z, r];
     };
-  const a = joints.find((x) => x >= leave + 36),
-    d = joints.findLast((x) => x <= enter + back - 36);
-  if (a === undefined || d === undefined) return;
+  const a = joints.find(({ u }) => u >= leave + 36),
+    d = joints.findLast(({ u }) => u <= enter + back - 36);
+  if (!a || !d) return;
   // Metres to change between the quay lane and the road
-  const glideOut = double ? Math.min(34, a - leave - 12) : 24,
+  const glideOut = double ? Math.min(34, a.u - leave - 12) : 24,
     glideIn = double ? 34 : 24;
   const [from, to] = [mouth(b, b.entry), mouth(b, b.exit)],
     h = b.way,
-    there = route(streets, [from, to], node(a), E, from, h),
-    home = there && route(streets, [from, to], to, h, node(d), E);
+    there = route(streets, [from, to], a.at, E, from, h),
+    home = there && route(streets, [from, to], to, h, d.at, E);
   if (!home) return;
   const under = (u) => mouth(b, { u: b.x + b.heading * u }),
-    end = (u) => ({ x: node(u)[0], z: node(u)[1], h: E, off: own });
+    end = ([x, z]) => ({ x, z, h: E, off: own });
   const legs = [
-    end(leave),
+    end(a.at),
     ...there.map(keep),
     { x: from[0], z: from[1], h, off: 0 },
     ...home.map(keep),
-    end(d),
+    end(d.at),
   ];
   const bends = corners(legs),
-    last = bends.at(-1);
+    [x, z] = bends.at(-1),
+    last = within(frame, { x, z }).x;
   // Without room for that, a double turns from the aisle straight into the quay lane.
-  const direct = double && enter - last[0] < 90;
-  if (direct) last[1] = quayLane;
+  const direct = double && enter - last < 90;
+  if (direct) bends[bends.length - 1] = at(last, quayLane);
   const points = [
     at(c.x + 0.01, quayLane),
     at(leave, quayLane, 14),
@@ -705,17 +708,26 @@ export function dispatch(G) {
     return null;
   }
   const active = G.cranes.filter((c) => c.on);
-  let pairs = G.plan.double ? active.filter((c) => !narrow(c) && fits(G, c.block)) : [];
+  let pairs = G.plan.double ? active.filter((c) => !narrow(G, c) && fits(G, c.block)) : [];
   const lanes = () =>
     G.cranes.map((c) => {
       if (!c.on) return null;
-      const hint = (active.indexOf(c) * cycle) / active.length;
-      for (const double of pairs.includes(c) ? [true, false] : [false])
-        for (const loop of craneLoops(G, c, double)) {
-          const lane = { ...loop, phase: 0 };
-          lane.phase = place((t) => craneTrucks(lane, t), hint, cycle * lane.boxes);
-          if (lane.phase !== null) return lane;
-        }
+      const hint = (active.indexOf(c) * cycle) / active.length,
+        own = c.block;
+      // Around a dock the ways are longer and cross more: with no free slot to its block, the
+      // crane takes another one from the gate.
+      for (const b of G.stretches ? [own, ...G.service] : [own]) {
+        c.block = b;
+        for (const double of pairs.includes(c) ? [true, false] : [false])
+          for (const loop of craneLoops(G, c, double)) {
+            const lane = { ...loop, phase: 0 };
+            lane.phase = place((t) => craneTrucks(lane, t), hint, cycle * lane.boxes);
+            if (lane.phase === null) continue;
+            if (b !== own) G.service.splice(G.service.indexOf(b), 1, own);
+            return lane;
+          }
+      }
+      c.block = own;
       return null;
     });
   let cranes = lanes();
@@ -779,8 +791,8 @@ export function doubleNotes(G, { cranes, stations }) {
   if (double) {
     const active = G.cranes.filter((c) => c.on),
       single = active.filter((c) => cranes[G.cranes.indexOf(c)]?.boxes !== 2),
-      side = single.filter(narrow).length,
-      tight = single.filter((c) => !narrow(c) && !fits(G, c.block)).length,
+      side = single.filter((c) => narrow(G, c)).length,
+      tight = single.filter((c) => !narrow(G, c) && !fits(G, c.block)).length,
       rest = single.length - side - tight;
     notes.push(
       t("Doble remolque en {a} de {b} STS.", {

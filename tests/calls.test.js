@@ -12,7 +12,6 @@ import {
   shipOf,
   shipsAt,
   timesOf,
-  tugLength,
   tugsAt,
   visit,
 } from "../src/model/calls.js";
@@ -24,6 +23,7 @@ import { proforma, week } from "../src/model/proforma.js";
 import { cargoAt, clocks, cycleSeconds, jobAt, laneRtg, spanOf, stsAt } from "../src/model/sim.js";
 import { craneTrucks, dispatch, trailerOf } from "../src/model/traffic.js";
 import { tugBase } from "../src/model/tugs.js";
+import { hullOf, meet, tugOf } from "./outlines.js";
 
 function port(quay, lengths, rest) {
   const p = Object.assign(preset(), { quay }, rest);
@@ -38,39 +38,6 @@ function port(quay, lengths, rest) {
     }));
   const G = terminal(validate(repair(p)));
   return { G, P: portCalls(G, { cranes: G.cranes.map(() => null), stations: [] }) };
-}
-// Convex outlines, as lists of [x, z], and whether two of them meet.
-const outline = (frame, points) =>
-  points.map(([u, v]) => {
-    const p = place(frame, u, v);
-    return [p.x, p.z];
-  });
-const hullOf = (pose, { stern, bow, beam, centre: c }) =>
-  outline(pose, [
-    [stern, c - beam / 2],
-    [bow - 0.5 * beam, c - beam / 2],
-    [bow, c - 2],
-    [bow, c + 2],
-    [bow - 0.5 * beam, c + beam / 2],
-    [stern, c + beam / 2],
-  ]);
-const tugOf = (g) =>
-  outline(g, [
-    [-4.6, -tugLength / 2],
-    [4.6, -tugLength / 2],
-    [4.6, tugLength / 2],
-    [-4.6, tugLength / 2],
-  ]);
-function meet(a, b) {
-  if (Math.hypot(a[0][0] - b[0][0], a[0][1] - b[0][1]) > 900) return false;
-  for (const p of [a, b])
-    for (const [i, [x, z]] of p.entries()) {
-      const [u, w] = p[(i + 1) % p.length],
-        along = (q) => (q[0] - x) * (w - z) - (q[1] - z) * (u - x),
-        [ka, kb] = [a.map(along), b.map(along)];
-      if (Math.max(...ka) < Math.min(...kb) || Math.max(...kb) < Math.min(...ka)) return false;
-    }
-  return true;
 }
 const G = terminal(preset()),
   P = portCalls(G, dispatch(G)),

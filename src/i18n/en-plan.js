@@ -8,6 +8,21 @@ export default {
   "Se pisan: {a} y {b}": "Overlap: {a} and {b}",
   "{a} no tiene calle en los dos extremos": "{a} has no street at both ends",
   "{a} necesita 9 m hasta la calle de su extremo": "{a} needs 9 m to the street at its end",
+  "Encima del agua: {a}": "Over the water: {a}",
+  "El muelle llega hasta la valla": "The quay reaches the fence",
+  "{a} no cabe en {b}": "{a} does not fit in {b}",
+  "Dársena estrecha: a {a} le faltan {n} m para maniobrar":
+    "Narrow dock: {a} needs {n} m more to manoeuvre",
+  "{a} y {b} se tocan en la esquina": "{a} and {b} touch at the corner",
+  "Un muelle saliente necesita {n} m de ancho": "A pier must be {n} m wide",
+  "Cada tramo de muelle debe medir entre {a} y {b} m.":
+    "Each stretch of quay must be between {a} and {b} m long.",
+  "El muelle no puede salirse por los lados de la terminal.":
+    "The quay cannot go out through the sides of the terminal.",
+  "El muelle no puede volver sobre sí mismo.": "The quay cannot turn back over itself.",
+  "Hace falta al menos un tramo donde atracar.": "At least one stretch must take vessels.",
+  "Hay dos muelles con el mismo nombre.": "Two quays have the same name.",
+  "Hay un buque sin muelle.": "There is a vessel without a quay.",
   "La puerta no llega a ninguna calle": "The gate does not reach any street",
   "La puerta necesita 85 m hasta la calle": "The gate needs 85 m to the street",
   "Las vías no caben en ese lado de la puerta": "The tracks do not fit on that side of the gate",

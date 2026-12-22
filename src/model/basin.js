@@ -14,7 +14,7 @@ const middle = (d) => (d.stern + d.bow) / 2,
   // From the berth where it swings, with the stern clear of the booms.
   offing = (d) => (d.bow - d.stern) / 2 + 43;
 // Pose of a ship whose centre is at (x, z).
-function centred(d, x, z, angle) {
+export function centred(d, x, z, angle) {
   const o = place({ x: 0, z: 0, angle }, middle(d), d.centre);
   return { x: x - o.x, z: z - o.z, angle };
 }

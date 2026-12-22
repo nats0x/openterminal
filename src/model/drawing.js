@@ -1,6 +1,10 @@
 // A drawn terminal: streets, blocks, zones, tracks and gate, each one where the user puts it.
 // Everything is square to the quay. Metres, with the quay at Z = 0 and the land on -Z.
 import { t } from "../i18n/index.js";
+import { phrase } from "../i18n/phrase.js";
+import { conflicts, frontLimits, stretches, strip, widthOf } from "./front.js";
+import { misfits } from "./layout.js";
+import { boxIn } from "./motion.js";
 
 export const modes = ["manual", "remote", "auto"];
 export const zoneUses = ["apron", "empties", "building", "parking"];
@@ -26,13 +30,14 @@ const overlap = ([a, b, c, d], [e, f, g, h], by = 0.3) =>
 export const reaches = (r, u) => u > r.from - slack && u < r.to + slack;
 
 // Streets with their crossings. h runs along the quay and v towards the gate; `lo` and `hi`
-// are the ends of the paving, which covers the whole crossing.
-export function network(plan, quayRoad) {
+// are the ends of the paving, which covers the whole crossing. The roads of the quays, which
+// nobody draws, have the indexes -1, -2…
+export function network(plan, quayRoads) {
   const line = (r, index) =>
     r.z === undefined
       ? { axis: "v", at: r.x, from: r.from, to: r.to, width: r.width, index }
       : { axis: "h", at: r.z, from: r.from, to: r.to, width: r.width, index };
-  const all = [line(quayRoad, -1), ...plan.roads.map(line)],
+  const all = [...quayRoads.map((r, k) => line(r, -1 - k)), ...plan.roads.map(line)],
     h = all.filter((r) => r.axis === "h"),
     v = all.filter((r) => r.axis === "v");
   for (const r of all) {
@@ -58,11 +63,37 @@ function railBoxes({ dir, end, curve, trackZ, lineX, bottom }, fence) {
     [Math.min(...far), fence, Math.max(...far), trackZ[0] + 3],
   ];
 }
+// Strip of quay and road along every stretch, and the square of land behind the corners that
+// go into the terminal, where any street may come in.
+function quayBoxes({ stretches: list, R }) {
+  const deep = strip(R),
+    quay = { kind: "quay", name: t("el vial del muelle") };
+  return list.flatMap(({ dir, length, frame }, i) => {
+    const flat = (u0, v0, u1, v1) => {
+        const [x0, , z0, x1, , z1] = boxIn(frame, [u0, 0, v0, u1, 0, v1]);
+        return [x0, z0, x1, z1];
+      },
+      next = list[i + 1]?.dir ?? 0,
+      out = [{ ...quay, axis: dir ? "v" : "h", box: flat(0, -deep, length, 0) }];
+    if (dir > next) out.push({ ...quay, box: flat(length, -deep, length + deep, 0) });
+    if (dir < 0 && !i) out.push({ ...quay, box: flat(-deep, -deep, 0, 0) });
+    return out;
+  });
+}
 // Ground that each piece takes, to keep them apart and to leave the surroundings clear.
 export function pieces(G) {
   const { plan, gate, half, R, rail } = G,
     out = [
-      { kind: "quay", name: t("el vial del muelle"), box: [-half, G.apronZ - R / 2, half + 90, 0] },
+      ...(G.stretches
+        ? quayBoxes(G)
+        : [
+            {
+              kind: "quay",
+              axis: "h",
+              name: t("el vial del muelle"),
+              box: [-half, G.apronZ - R / 2, half + 90, 0],
+            },
+          ]),
       {
         kind: "gate",
         name: t("la puerta"),
@@ -103,7 +134,11 @@ export function problems(G) {
   const say = (piece, text, stop) =>
     list.some((p) => p.kind === piece.kind && p.index === piece.index && p.stop && stop) ||
     list.push({ kind: piece.kind, index: piece.index, text, stop });
-  const site = [-half, gate.fence, half, 0];
+  const site = [-half, gate.fence, half, 0],
+    wet = ([x0, , x1, z1]) =>
+      G.land?.some(([a, , b, z]) => x0 < b - slack && x1 > a + slack && z1 > z + slack);
+  for (const a of all)
+    if (a.kind !== "quay" && wet(a.box)) say(a, t("Encima del agua: {a}", { a: a.name }), true);
   for (const [i, a] of all.entries()) {
     if (!["quay", "gate"].includes(a.kind)) {
       const [x0, z0, x1, z1] = a.box;
@@ -113,8 +148,9 @@ export function problems(G) {
     for (const b of all.slice(i + 1)) {
       if (a.kind === b.kind && a.index === b.index) continue;
       if (a.kind === "roads" && b.kind === "roads" && a.axis !== b.axis) continue;
+      if (a.kind === "quay" && b.kind === "quay") continue;
       // A street may reach the one of the quay, and stop there.
-      if (a.kind === "quay" && b.kind === "roads" && b.axis === "v") continue;
+      if (a.kind === "quay" && b.kind === "roads" && b.axis !== a.axis) continue;
       if (overlap(a.box, b.box)) say(b, t("Se pisan: {a} y {b}", { a: b.name, b: a.name }), true);
     }
   }
@@ -134,15 +170,16 @@ export function problems(G) {
   const idle = G.cranes.filter((c) => c.wanted && !c.block).length;
   if (idle)
     say({ kind: "ships" }, t("{n} STS sin bloque: faltan bloques con calle", { n: idle }), false);
+  if (G.stretches) afloat(G, say);
   // Trucks come to the cranes of a ship from the street before them and leave by the next one.
-  const joints = G.roads.h.find((r) => r.index < 0).cross.map((c) => c.at);
   for (const [index, ship] of plan.ships.entries()) {
-    const own = G.cranes.filter((c) => c.on && c.ship.name === ship.name).map((c) => c.x);
+    const { joints } = G.quays[0].index === undefined ? G.quays[0] : quayOf(G, ship),
+      own = G.cranes.filter((c) => c.on && c.ship.name === ship.name).map((c) => c.x);
     if (
       own.length &&
       !(
-        joints.some((x) => x <= Math.min(...own) - craneRoom) &&
-        joints.some((x) => x >= Math.max(...own) + craneRoom)
+        joints.some(({ u }) => u <= Math.min(...own) - craneRoom) &&
+        joints.some(({ u }) => u >= Math.max(...own) + craneRoom)
       )
     )
       say(
@@ -165,6 +202,34 @@ export function problems(G) {
     }
   return list.sort((a, b) => b.stop - a.stop);
 }
+const quayOf = (G, ship) => G.quays.find((q) => q.index === ship.quay);
+// Ships and cranes that do not fit along a chain of quays, or in the water between them
+function afloat(G, say) {
+  const { plan } = G,
+    ship = (s) => ({ kind: "ships", index: plan.ships.findIndex((o) => o.name === s.name) }),
+    { narrow, corner } = conflicts(G.berths, G.land);
+  if (Math.min(...G.line.map((p) => p[1])) - strip(G.R) < G.gate.fence)
+    say({ kind: "gate" }, t("El muelle llega hasta la valla"), true);
+  for (const s of misfits(plan))
+    say(ship(s), t("{a} no cabe en {b}", { a: s.name, b: phrase(quayOf(G, s).name) }), true);
+  for (const [s, n] of narrow)
+    say(
+      ship(s),
+      t("Dársena estrecha: a {a} le faltan {n} m para maniobrar", { a: s.name, n }),
+      true,
+    );
+  for (const [a, b] of corner)
+    say(ship(b), t("{a} y {b} se tocan en la esquina", { a: a.name, b: b.name }), true);
+  for (const [index, { dir, length }] of G.stretches.entries()) {
+    const [before, after] = [G.stretches[index - 1]?.dir, G.stretches[index + 1]?.dir];
+    if (!dir && before < 0 && after > 0 && length < frontLimits.pier)
+      say(
+        { kind: "front", index },
+        t("Un muelle saliente necesita {n} m de ancho", { n: frontLimits.pier }),
+        true,
+      );
+  }
+}
 // Square metres of each thing, and what it holds
 export function surfaces(G) {
   const { plan } = G,
@@ -174,7 +239,7 @@ export function surfaces(G) {
       0,
     );
   const out = {
-    total: plan.quay * -G.gate.fence + (G.side ? 45 * G.side.length : 0),
+    total: G.land ? 1e4 * G.area : plan.quay * -G.gate.fence + (G.side ? 45 * G.side.length : 0),
     roads: [...G.roads.h, ...G.roads.v].reduce((s, r) => s + size(roadBox(r)), 0) - crossings,
     blocks: Object.fromEntries(modes.map((m) => [m, { count: 0, area: 0, teu: 0 }])),
     zones: Object.fromEntries(zoneUses.map((u) => [u, { count: 0, area: 0 }])),
@@ -194,6 +259,41 @@ export function surfaces(G) {
 }
 export const capacity = (b) => 2 * Math.floor(b.w / 13) * b.rows * b.tiers;
 
+// A quay never turns back over itself: after going inland it runs along the front before
+// coming out again, and it begins and ends at the sides of the terminal.
+function checkFront({ front, quay, side }, fail) {
+  const { stretches: most, length } = frontLimits;
+  if (
+    side ||
+    !Array.isArray(front) ||
+    !front.length ||
+    front.length > most ||
+    !front.every(
+      (s) =>
+        s &&
+        [0, 1, -1].includes(s.dir) &&
+        typeof s.berth === "boolean" &&
+        (s.name === undefined || (typeof s.name === "string" && s.name.length <= 20)),
+    ) ||
+    widthOf(front) !== quay
+  )
+    fail(t("Formato de plano incorrecto."));
+  if (
+    !front.every(
+      (s) => Number.isInteger(s.length) && s.length >= length[0] && s.length <= length[1],
+    )
+  )
+    fail(t("Cada tramo de muelle debe medir entre {a} y {b} m.", { a: length[0], b: length[1] }));
+  if (front[0].dir === 1 || front.at(-1).dir === -1)
+    fail(t("El muelle no puede salirse por los lados de la terminal."));
+  if (front.some((s, i) => i && s.dir * front[i - 1].dir < 0))
+    fail(t("El muelle no puede volver sobre sí mismo."));
+  if (!front.some((s) => s.berth)) fail(t("Hace falta al menos un tramo donde atracar."));
+  const names = stretches(front, 16)
+    .filter((q) => q.berth)
+    .map((q) => q.name.toUpperCase());
+  if (new Set(names).size < names.length) fail(t("Hay dos muelles con el mismo nombre."));
+}
 // Shape and limits of a plan that comes from a file, a link or the browser
 export function checkShape(p) {
   const L = drawLimits,
@@ -216,6 +316,7 @@ export function checkShape(p) {
   if (!whole(p.quay, L.quay))
     fail(t("El muelle debe medir entre {a} y {b} m.", { a: L.quay[0], b: L.quay[1] }));
   if (p.side && !within(p.side, L.side)) fail(wrong);
+  if (p.front !== undefined) checkFront(p, fail);
   if (!within(62 - p.gate.z, L.depth))
     fail(t("El fondo debe medir entre {a} y {b} m.", { a: L.depth[0], b: L.depth[1] }));
   if (!within(p.road, L.width) || !real(p.gate.x) || !whole(p.gate.lanes, [1, 4])) fail(wrong);
