@@ -80,7 +80,7 @@ export function columnsStep(kind, { draft, info, api, say }) {
     sample = null,
     skip = Boolean(own.skip);
   const sql = el("textarea", {
-      rows: 7,
+      rows: 4,
       spellcheck: false,
       value: own.sql || templates[draft.source.reads] || "",
       ariaLabel: t("Consulta"),

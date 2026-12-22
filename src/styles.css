@@ -1228,6 +1228,7 @@ aside .zoom button:not([data-icon="down"], td button) {
   flex-direction: column;
   padding: 0;
   overflow: auto;
+  border-radius: 0;
   background: none;
 }
 /* Asking for the key, before there are steps */
@@ -1308,6 +1309,8 @@ aside .zoom button:not([data-icon="down"], td button) {
     13px / 1.5 ui-monospace,
     monospace;
   resize: vertical;
+  field-sizing: content; /* as tall as the query */
+  max-height: 40vh;
 }
 #setup .check {
   display: flex;

@@ -141,7 +141,7 @@ export function namesStep({ draft, api, plan }) {
           {},
           one.kind === "truck" ? el("span", { textContent: one.to }) : picker(domain, one, own),
           domain === "place" &&
-            one.text !== one.key &&
+            ![one.key, one.to].includes(one.text) &&
             el("small", { textContent: `${one.text} → ${label(one.to)}` }),
         ),
       );
