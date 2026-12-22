@@ -103,9 +103,11 @@ export function harbour({
     ).rotation.set(rand(), rand(), rand());
   };
   for (let x = left; x < right; x += 3.4) if (Math.abs(x - gx) > 13 && !onTrack(x)) rubble(x, S);
+  // Up to where the quay begins on each side, or its first bollards when it is the main one
+  const [west, east] = [G.line[0][1], G.line.at(-1)[1]].map((z) => z || -40);
   for (let z = S; z < -40; z += 3.4) {
-    if (z > F + 40) rubble(left + 14, z);
-    if (!G.side || z < -G.side.length) rubble(right - (z > F ? 14 + side : 0), z);
+    if (z > F + 40 && z < west) rubble(left + 14, z);
+    if (z < east) rubble(right - (z > F ? 14 + side : 0), z);
   }
 
   // Avenue from the bridge to the gate, crossed by the frontage road.
@@ -412,6 +414,7 @@ export function harbour({
     S,
     C,
     left,
+    west: G.west,
     x0,
     x1: x0 + wide,
     back: C - deep,
@@ -423,7 +426,7 @@ export function harbour({
   if (real) return (_, camera) => sky.position.copy(camera.position);
   // Straight offshore breakwater, with open water at both ends.
   const entrance = Math.max(416, G.half + 106) + 66,
-    tip = 276,
+    tip = G.sea?.tip ?? 276,
     extent = Math.max(416, G.half + 106);
   const lanterns = [];
   box(0, -1, tip, extent * 2, 5, 15, grey);
@@ -479,8 +482,9 @@ export function harbour({
     box(x, 24.5, tip, 0.22, 2.5, 0.22, navy);
   }
   // Navigation buoys of the approach.
+  const further = tip - 276;
   for (const x of [entrance - 38, entrance + 38])
-    for (const z of [164, 222, 357]) {
+    for (const z of [164, 222, 357].map((v) => v + further)) {
       box(x, -2.1, z, 2.9, 1.8, 2.9, x > entrance ? teal : verm, null, cylinder);
       box(x, 0.35, z, 0.51, 3.1, 0.51, ivory, null, cylinder);
       box(x, 2, z, 0.86, 0.95, 0.86, x > entrance ? teal : verm, null, cylinder);

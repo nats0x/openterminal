@@ -1,6 +1,17 @@
 import { t } from "../i18n/index.js";
 import { blockDepth, checkShape, clear, network, pieces, problems, reaches } from "./drawing.js";
 import { pick } from "./fleet.js";
+import {
+  abeamOf,
+  apronZ,
+  bollardId,
+  landOf,
+  offing,
+  outline,
+  quayRoads,
+  stretches,
+} from "./front.js";
+import { place, within } from "./motion.js";
 import { railSite } from "./rail.ts";
 
 // Two kinds of plan. The measured one, version 3, holds rows, columns and widths, and
@@ -22,8 +33,8 @@ export const limits = {
 };
 export const uses = { stack: "Contenedores", apron: "Explanada" };
 const blockWidth = [70, 420];
+export const setback = 9; // room at both ends of a block for the trucks to turn
 const pitch = 13, // one 40 ft bay with its walkway
-  setback = 9, // room at both ends of a block for the trucks to turn
   laneInset = 8.8;
 export const rowsPerBlock = 5;
 const clamp = (v, [a, b]) => Math.min(b, Math.max(a, v));
@@ -83,7 +94,8 @@ export function craneColumns(length, n) {
     n === 1 ? 0 : Math.round(-last + (2 * last * k) / (n - 1)) + 0,
   );
 }
-function mooring(p, s) {
+// `first` is the place of B01, from which the bollards follow every 20 m.
+function mooring(first, s) {
   const last = lastColumn(s.length),
     stern = Math.max(s.x - s.length / 2 + 1, s.x + last * 12.8 + 38 - s.length),
     bow = stern + s.length;
@@ -91,13 +103,14 @@ function mooring(p, s) {
     last,
     stern,
     bow,
-    from: Math.floor((stern - 10 + p.quay / 2) / 20),
-    to: Math.ceil((bow + 10 + p.quay / 2) / 20),
+    from: Math.floor((stern - 10 - first) / 20),
+    to: Math.ceil((bow + 10 - first) / 20),
   };
 }
 const bollardCount = (p) => Math.floor(p.quay / 20) + 1;
 const craneMargin = 72; // the trucks join and leave the quay lane beyond the last crane
-const reach = (s) => craneColumns(s.length, s.cranes.length).at(-1) * 12.8 + craneMargin;
+const spread = (s) => craneColumns(s.length, s.cranes.length).at(-1) * 12.8,
+  reach = (s) => spread(s) + craneMargin;
 
 // Bring dependent values back in range after an edit. It never throws.
 export function repair(p) {
@@ -187,22 +200,31 @@ function arrange(p) {
   }
   if (!fits(p) && p.ships.length === 1) p.ships[0].x = 0;
 }
-export function fits(p) {
-  let edge = 0;
-  const half = p.quay / 2;
-  const order = [...p.ships].sort((a, b) => a.x - b.x);
-  return order.every((s) => {
-    const m = mooring(p, s);
-    const ok = m.from >= edge && m.to < bollardCount(p) && Math.abs(s.x) + reach(s) <= half;
-    edge = m.to;
-    return ok;
-  });
+// Ships that do not fit along their quay
+export function misfits(p) {
+  const half = p.quay / 2,
+    lines = p.front && stretches(p.front, p.road),
+    edge = {};
+  return [...p.ships]
+    .sort((a, b) => a.x - b.x)
+    .filter((s) => {
+      const { bollards, lo, hi } = lines?.[s.quay] ?? {},
+        m = mooring(lines ? bollards[0].x : -half, s),
+        ok = lines
+          ? m.to < bollards.length && s.x - spread(s) >= lo && s.x + spread(s) <= hi
+          : m.to < bollardCount(p) && Math.abs(s.x) + reach(s) <= half,
+        free = m.from >= (edge[s.quay] ?? 0);
+      edge[s.quay] = m.to;
+      return !ok || !free;
+    });
 }
+export const fits = (p) => !misfits(p).length;
 const range = (x, [a, b]) => Number.isInteger(x) && x >= a && x <= b;
 const object = (v) => v && typeof v === "object" && !Array.isArray(v);
-function checkShips(p, fail) {
+function checkShips(p, fail, tight = true) {
   if (!range(p.ships.length, limits.ships)) fail(t("El muelle necesita entre uno y ocho buques."));
   for (const s of p.ships) {
+    if (p.front && !p.front[s.quay]?.berth) fail(t("Hay un buque sin muelle."));
     if (!range(s.length, limits.shipLength) || !Number.isInteger(s.x) || !range(s.line, [0, 7]))
       fail(t("Revisa la eslora y la posición de los buques."));
     if (!Array.isArray(s.cranes) || !range(s.cranes.length, [1, maxCranes(s.length)]))
@@ -214,14 +236,16 @@ function checkShips(p, fail) {
     )
       fail(t("Estado de equipo no válido."));
   }
-  if (!fits(p)) fail(t("Los buques o sus STS no caben en el muelle con la separación mínima."));
+  if (tight && !fits(p))
+    fail(t("Los buques o sus STS no caben en el muelle con la separación mínima."));
 }
 function validateDrawing(p) {
   const fail = (msg) => {
     throw Error(msg);
   };
   checkShape(p);
-  checkShips(p, fail);
+  // Along a chain of quays, `problems` says which ship does not fit and where.
+  checkShips(p, fail, !p.front);
   const wrong = problems(terminal(p)).find((o) => o.stop);
   if (wrong) fail(`${wrong.text}.`);
   return p;
@@ -365,13 +389,13 @@ export function readLayout(common) {
   return preset();
 }
 
-export const apronZ = -26,
-  quayLane = -10;
+export { apronZ };
+export const quayLane = -10;
 const mainQuay = { x: 0, z: 0, angle: 0 };
 // Ship and cranes of Muelle 2. They follow from the length of the quay, the links of its road
 // with the yard, where the trucks turn, and the blocks left over. A short quay has none.
 // Bollards of the side quay, every 20 m from its left end.
-export const sideBollard = (i) => ({ id: `B${String(i + 1).padStart(2, "0")}`, x: 5 + 20 * i });
+const sideBollard = (i) => ({ id: bollardId(i), x: 5 + 20 * i });
 function sideBerth(plan, side, spare) {
   const { links } = side,
     from = links[0] + 58, // as craneMargin, on both sides
@@ -479,7 +503,8 @@ export function draw(p) {
     zones,
   };
 }
-const gateWidth = (lanes) => 20 + 20 * lanes;
+export const areaOf = (boxes) => boxes.reduce((s, [a, b, c, d]) => s + (c - a) * (d - b), 0);
+export const gateWidth = (lanes) => 20 + 20 * lanes;
 export const railInset = 22.5; // from the edge of its ground to the first track
 const farthest = 90; // from the end of a block to the street that serves it
 
@@ -551,13 +576,47 @@ function site(b, index, plan, { h, v }) {
     rowZ: (k) => lane + b.dir * (6.5 + 3 * k),
   };
 }
+// Ships at their berths, from one end of the quay to the other
+export function moor(plan, quays) {
+  const berths = [...plan.ships]
+    .sort((a, b) => (plan.front ? a.quay - b.quay : 0) || a.x - b.x)
+    .map((s) => {
+      const quay = plan.front ? quays.find((q) => q.index === s.quay) : quays[0],
+        { bollards, frame } = quay,
+        m = mooring(bollards[0].x, s),
+        [from, to] = [m.from, m.to].map((i) => bollards[clamp(i, [0, bollards.length - 1])]);
+      return {
+        ...s,
+        vessel: s.name.trim(),
+        vesselLengthM: s.length,
+        stern: m.stern,
+        bow: m.bow,
+        lastCol: m.last,
+        quay: quay.name,
+        quayLengthM: quay.length,
+        from,
+        to,
+        bollardFrom: from.id,
+        bollardTo: to.id,
+        columns: craneColumns(s.length, s.cranes.length),
+        beamM: s.length > 300 ? 42 : s.length > 200 ? 37 : 32,
+        frame,
+      };
+    });
+  if (plan.front) for (const b of berths) b.abeam = abeamOf(b, berths);
+  return berths;
+}
 export function terminal(measured) {
   const plan = draw(measured),
     R = plan.road,
     half = plan.quay / 2,
     off = R / 4,
     limit = half - 4 - R / 2, // of the quay road, where the trucks of the cranes come and go
-    roads = network(plan, { z: apronZ, from: -limit, to: limit, width: R }),
+    lines = plan.front && stretches(plan.front, R),
+    roads = network(
+      plan,
+      lines ? quayRoads(plan.front, R) : [{ z: apronZ, from: -limit, to: limit, width: R }],
+    ),
     { lanes } = plan.gate,
     gx = plan.gate.x,
     portal = plan.gate.z,
@@ -578,32 +637,31 @@ export function terminal(measured) {
   const shore = fence - 150,
     city = shore - 270;
   const blocks = plan.blocks.map((b, index) => site(b, index, plan, roads));
-  const bollards = Array.from({ length: bollardCount(plan) }, (_, i) => ({
-    id: `B${String(i + 1).padStart(2, "0")}`,
-    x: i * 20 - half,
-  }));
-  const berths = [...plan.ships]
-    .sort((a, b) => a.x - b.x)
-    .map((s) => {
-      const m = mooring(plan, s);
-      return {
-        ...s,
-        vessel: s.name.trim(),
-        vesselLengthM: s.length,
-        stern: m.stern,
-        bow: m.bow,
-        lastCol: m.last,
-        quay: "Muelle 1",
-        quayLengthM: plan.quay,
-        from: bollards[m.from],
-        to: bollards[m.to],
-        bollardFrom: bollards[m.from].id,
-        bollardTo: bollards[m.to].id,
-        columns: craneColumns(s.length, s.cranes.length),
-        beamM: s.length > 300 ? 42 : s.length > 200 ? 37 : 32,
-        frame: mainQuay,
-      };
-    });
+  // Quays where ships berth. `joints` are the places where other streets reach their road, by
+  // their distance along it.
+  const joints = (k, frame) => {
+    const { axis, at, cross } = [...roads.h, ...roads.v].find((r) => r.index === -1 - k);
+    return cross
+      .map((c) => (axis === "h" ? [c.at, at] : [at, c.at]))
+      .map(([x, z]) => ({ u: within(frame, { x, z }).x, at: [x, z] }))
+      .sort((a, b) => a.u - b.u);
+  };
+  const quays = lines
+    ? lines.filter((q) => q.berth).map((q) => ({ ...q, joints: joints(q.road, q.frame) }))
+    : [
+        {
+          name: "Muelle 1",
+          frame: mainQuay,
+          start: -half,
+          length: plan.quay,
+          bollards: Array.from({ length: bollardCount(plan) }, (_, i) => ({
+            id: bollardId(i),
+            x: i * 20 - half,
+          })),
+          joints: joints(0, mainQuay),
+        },
+      ];
+  const berths = moor(plan, quays);
   const cranesOf = (ship) =>
     ship.cranes.map((c, k) => ({
       ...c,
@@ -621,7 +679,15 @@ export function terminal(measured) {
       c.block = free.shift();
       c.on &&= Boolean(c.block);
     };
-  for (const c of cranes) assign(c, (b) => Math.abs(b.wx - c.x) - 1.2 * b.wz);
+  for (const c of cranes) {
+    const { x, z } = place(c.ship.frame, c.x, 0);
+    assign(
+      c,
+      lines
+        ? (b) => Math.abs(b.wx - x) + Math.abs(b.wz - z)
+        : (b) => Math.abs(b.wx - x) - 1.2 * b.wz,
+    );
+  }
   const length = plan.side;
   const side = plan.side > 0 && {
     x: half + 45,
@@ -637,6 +703,16 @@ export function terminal(measured) {
   const guest = side && sideBerth(plan, side, free.length);
   if (guest) {
     berths.push(guest);
+    quays.push({
+      name: guest.quay,
+      frame: guest.frame,
+      start: 0,
+      length,
+      bollards: Array.from({ length: Math.floor((length - 5.6) / 20) + 1 }, (_, i) =>
+        sideBollard(i),
+      ),
+      joints: side.links.map((u) => ({ u, at: [side.road, -u] })),
+    });
     for (const c of cranesOf(guest)) {
       assign(c, (b) => Math.abs(b.wx - side.x) + Math.abs(b.wz + c.x));
       cranes.push(c);
@@ -652,9 +728,29 @@ export function terminal(measured) {
     dir: plan.rail.dir,
     city,
   });
+  // Corners of the quay, from one end to the other
+  const line = lines
+      ? outline(plan.front)
+      : [
+          [-half, 0],
+          ...(side
+            ? [
+                [side.x, 0],
+                [side.x, -length],
+              ]
+            : []),
+          [half, side ? -length : 0],
+        ],
+    land = lines && landOf(line, fence);
   const G = {
     plan,
     rail,
+    line,
+    land,
+    stretches: lines,
+    quays,
+    sea: lines && offing(berths),
+    west: plan.front?.[0].dir ? 100 : 0, // room for the ships of a quay on the left side
     R,
     off,
     half,
@@ -671,13 +767,13 @@ export function terminal(measured) {
     city,
     blocks,
     zones: plan.zones.map((z) => ({ ...z })),
-    bollards,
+    bollards: quays[0]?.bollards ?? [],
     berths,
     cranes,
     side,
     service: free.sort((a, b) => a.wz - b.wz || a.wx - b.wx),
     // Total area behind the quay, in hectares.
-    area: (plan.quay * -fence) / 1e4,
+    area: (land ? areaOf(land) : plan.quay * -fence) / 1e4,
   };
   // Offices beside the gate, where the drawing leaves room for them.
   G.offices = [-1, 1].filter((d) => {

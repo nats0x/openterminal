@@ -251,6 +251,16 @@ if (G.side) {
   }
   flush(east);
 }
+// Along a chain of quays, each crane stands in the frame of its own.
+for (const { frame, name } of G.stretches ?? []) {
+  const own = [...G.cranes.entries()].filter(([, c]) => c.ship.quay === name);
+  if (!name || !own.length) continue;
+  const g = group();
+  g.position.set(frame.x, 0, frame.z);
+  g.rotation.y = frame.angle;
+  for (const [i, c] of own) buildSTS(c.x, number(i), frame, berthOf(i));
+  flush(g);
+}
 // Cranes. The ones without a slot in the traffic plan stay idle.
 for (const [i, c] of G.cranes.entries()) {
   const id = number(i),
@@ -261,7 +271,7 @@ for (const [i, c] of G.cranes.entries()) {
       const p = place(frame, x, v);
       lift(p.x, p.z, y, locked, frame.angle);
     };
-  if (!frame.angle) buildSTS(c.x, id, frame, berthOf(i));
+  if (!G.stretches && !frame.angle) buildSTS(c.x, id, frame, berthOf(i));
   const plan = traffic.cranes[i];
   if (!plan) {
     sts(c.x, -9, 24, false);

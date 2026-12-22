@@ -1,4 +1,5 @@
 import { locale, t } from "../i18n/index.js";
+import { phrase } from "../i18n/phrase.js";
 import { boxOf, roadBox } from "../model/drawing.js";
 import { codeOf } from "../model/fleet.js";
 import { crossovers, roundPoint } from "../model/rail.ts";
@@ -57,7 +58,12 @@ export function drawPlan(
   g.textBaseline = "middle";
   g.lineCap = "butt";
   rect(-G.half, top, plan.quay, -top, ink.land);
-  rect(-G.half, fence, plan.quay, -fence, ink.yard);
+  if (G.land) {
+    const inner = Math.min(...G.line.map((p) => p[1]));
+    rect(-G.half, inner, plan.quay, -inner, ink.water);
+    rect(-G.half, fence, plan.quay, inner - fence, ink.yard);
+    for (const [a, b, c, d] of G.land) rect(a, b, c - a, d - b, ink.yard);
+  } else rect(-G.half, fence, plan.quay, -fence, ink.yard);
   if (G.side) {
     rect(G.half, -G.side.length, 45, G.side.length, ink.yard);
     // Its road, from the apron to the last link with the yard
@@ -217,6 +223,13 @@ export function drawPlan(
     for (const pin of [s.from, s.to]) rect(pin.x - 1.5, -4, 3, 3, ink.text);
     g.restore();
   }
+  // The stretch of quay that is being changed
+  const shown = selected.kind === "front" && selected.stretch;
+  if (shown) {
+    turn(shown.frame);
+    rect(0, -Math.max(3, 3 * px), shown.length, Math.max(3, 3 * px), ink.mark);
+    g.restore();
+  }
   // Ship-to-shore cranes: legs on the quay and the boom over the ship
   const sts = (x, z0, z1, on) => {
     for (const d of [-7, 7]) rect(x + d - 0.8, z0, 1.6, z1 - z0, on ? ink.crane : "#8b979c");
@@ -256,9 +269,13 @@ export function drawPlan(
   g.lineWidth = 1.25 * px;
   g.beginPath();
   for (const [ax, az, bx, bz] of [
-    [-G.half, gap, G.half, gap],
-    [-G.half, gap - tick, -G.half, gap + tick],
-    [G.half, gap - tick, G.half, gap + tick],
+    ...(G.stretches
+      ? []
+      : [
+          [-G.half, gap, G.half, gap],
+          [-G.half, gap - tick, -G.half, gap + tick],
+          [G.half, gap - tick, G.half, gap + tick],
+        ]),
     [side, 0, side, fence],
     [side - tick, 0, side + tick, 0],
     [side - tick, fence, side + tick, fence],
@@ -268,10 +285,20 @@ export function drawPlan(
   }
   g.stroke();
   g.font = font(14 * px);
-  const quay = `${plan.quay.toLocaleString(locale, { useGrouping: "always" })} m`;
+  const metres = (v) => `${v.toLocaleString(locale, { useGrouping: "always" })} m`;
   g.textAlign = "center";
   g.fillStyle = ink.mark;
-  g.fillText(quay, 0, gap + 15 * px);
+  if (!G.stretches) g.fillText(metres(plan.quay), 0, gap + 15 * px);
+  // Every stretch says its name and its length in the water, beyond the ships.
+  for (const { frame, length, berth, name } of G.stretches ?? []) {
+    turn(frame);
+    const v = berth ? gap : 12 * px,
+      long = metres(length);
+    (berth && label(`${phrase(name)}, ${long}`, length / 2, v, length, 99, ink.mark, 13)) ||
+      label(long, length / 2, v, length, 99, ink.mark, 13);
+    g.restore();
+  }
+  g.font = font(14 * px);
   // Muelle 2 is named beyond its ship.
   const guest = G.berths.find((s) => s.frame.angle);
   if (guest) {

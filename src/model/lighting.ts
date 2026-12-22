@@ -5,6 +5,7 @@ type Street = {
   lo: number;
   hi: number;
   width: number;
+  inland?: number; // side of the land, along a quay
   cross: { at: number; width: number }[];
 };
 type End = { road: Street } | undefined;
@@ -29,7 +30,7 @@ export function roadLamps({ roads, blocks, rear }: Terminal): Lamp[] {
   for (const r of [...roads.h, ...roads.v]) {
     const flat = r.axis === "h",
       // The rear road has the gate road on its far side.
-      d = flat ? (r.at === rear ? 1 : -1) : r.at === east ? -1 : 1,
+      d = flat ? (r.at === rear ? 1 : -1) : (r.inland ?? (r.at === east ? -1 : 1)),
       edge = r.at + d * (r.width / 2 + kerb);
     // Truck lanes that open on that side
     const lanes = blocks

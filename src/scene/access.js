@@ -242,7 +242,8 @@ export function entrance({
   }
   const e = G.half - 1,
     { rail } = G,
-    s = G.side ? -G.side.length : -30;
+    // It ends where a quay begins on that side, or before the crane rails of the main one.
+    [west, s] = [G.line[0][1], G.line.at(-1)[1]].map((z) => z || -30);
   // The fence opens at the gate and where the railway leaves the terminal.
   const cuts = [[gx - w, gx + w]];
   if (rail) cuts.push([Math.min(...rail.lineX) - 3.2, Math.max(...rail.lineX) + 3.2]);
@@ -251,7 +252,7 @@ export function entrance({
     fence(from, F, a - from, 0);
     from = b;
   }
-  fence(-e, F, 0, -F - 30);
+  fence(-e, F, 0, west - F);
   fence(e, F, 0, s - F);
   if (G.side) fence(e, s, 45, 0);
   flush();

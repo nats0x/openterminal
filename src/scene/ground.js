@@ -1,6 +1,6 @@
 import * as T from "three";
 import { slack } from "../model/drawing.js";
-import { box, cylinder, dark, flush, mat, steel, strip, yellow } from "./kit.js";
+import { box, cylinder, dark, flush, group, mat, steel, strip, yellow } from "./kit.js";
 import { G } from "./plan.js";
 import { craneLane, quayside } from "./quay.js";
 import { scene } from "./stage.js";
@@ -13,20 +13,9 @@ const { R, half } = G,
   concrete = 0x8b979c,
   end = G.side ? G.side.x : half;
 // A single solid: two slabs side by side would cast a shadow line along their joint.
-const outline = [
-  [-half, 0],
-  [end, 0],
-  ...(G.side
-    ? [
-        [end, G.side.length],
-        [half, G.side.length],
-      ]
-    : []),
-  [half, -fenceZ],
-  [-half, -fenceZ],
-];
+const outline = [...G.line, [half, fenceZ], [-half, fenceZ]];
 const slab = new T.Mesh(
-  new T.ExtrudeGeometry(new T.Shape(outline.map((p) => new T.Vector2(...p))), {
+  new T.ExtrudeGeometry(new T.Shape(outline.map(([x, z]) => new T.Vector2(x, -z))), {
     depth: 4,
     bevelEnabled: false,
   }),
@@ -36,19 +25,60 @@ slab.rotation.x = -Math.PI / 2;
 slab.position.y = -4;
 slab.castShadow = slab.receiveShadow = true;
 scene.add(slab);
-quayside(end, -1, end + half, {
-  rails: G.side ? 30 : 3,
-  bollards: (end + half) % 20 || 20,
-});
-craneLane(10 - half, G.side ? end - 27 : half - 10);
-if (G.side) {
-  // The lane turns into the one of the side berth.
-  for (const r of [12.9, 17.1])
-    for (const a of [0.26, 0.785, 1.31])
-      strip(end - 25 + r * Math.sin(a), -25 + r * Math.cos(a), 3.6, 0.14, yellow).rotation.y = a;
+// Corner between two quays at (x, z), with the terminal towards -d
+function turning(x, z, d, lane) {
+  // The truck lane goes on along the other one.
+  if (lane)
+    for (const r of [12.9, 17.1])
+      for (const a of [0.26, 0.785, 1.31])
+        strip(
+          x + d * (r * Math.sin(a) - 25),
+          z - 25 + r * Math.cos(a),
+          3.6,
+          0.14,
+          yellow,
+        ).rotation.y = d * a;
   // Roller fender that shields the corner
-  for (const y of [-0.85, -2.05]) box(end, y, 0, 2.6, 1, 2.6, dark, null, cylinder);
-  for (const y of [-0.3, -1.45]) box(end, y, 0, 1.9, 0.2, 1.9, steel, null, cylinder);
+  for (const y of [-0.85, -2.05]) box(x, y, z, 2.6, 1, 2.6, dark, null, cylinder);
+  for (const y of [-0.3, -1.45]) box(x, y, z, 1.9, 0.2, 1.9, steel, null, cylinder);
+}
+if (G.stretches) chain(G.stretches);
+else {
+  quayside(end, -1, end + half, {
+    rails: G.side ? 30 : 3,
+    bollards: (end + half) % 20 || 20,
+  });
+  craneLane(10 - half, G.side ? end - 27 : half - 10);
+  if (G.side) turning(end, 0, 1, true);
+}
+// A chain of quays: every one in its own frame, together with the next ones of its kind.
+function chain(list) {
+  const runs = [];
+  for (const q of list) {
+    const last = runs.at(-1);
+    if (last?.dir === q.dir && last.berth === q.berth) {
+      last.bollards.push(...q.bollards.map((b) => last.length + b.x));
+      last.length += q.length;
+    } else runs.push({ ...q, bollards: q.bollards.map((b) => b.x) });
+  }
+  for (const [i, { dir, berth, length, frame, bollards }] of runs.entries()) {
+    // How the quay begins and ends: at a corner of the land that goes into the water, along
+    // the same line as a stretch without berths, or against the land.
+    const [from, to] = [dir - (runs[i - 1]?.dir ?? dir), (runs[i + 1]?.dir ?? dir) - dir].map(
+      (turn, k) =>
+        turn > 0
+          ? { deck: dir ? 18 : 2, rails: 30, coping: dir ? 0.8 : 0.1, lane: 28 }
+          : { deck: !turn && runs[k ? i + 1 : i - 1] ? 0 : 2, rails: 3, coping: 0.1, lane: 10 },
+    );
+    const g = group();
+    g.position.set(frame.x, 0, frame.z);
+    g.rotation.y = frame.angle;
+    quayside(0, 1, length, { ...from, to, bollards, berth });
+    if (berth) craneLane(from.lane, length - to.lane);
+    flush(g);
+  }
+  for (const [i, { dir, berth, frame }] of runs.entries())
+    if (dir > runs[i - 1]?.dir) turning(frame.x, frame.z, dir ? 1 : -1, berth && runs[i - 1].berth);
 }
 
 // Road grid. Lines and arrows are cut at every crossing and block entrance.

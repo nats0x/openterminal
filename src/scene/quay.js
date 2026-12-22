@@ -32,31 +32,54 @@ function stop(x, z, d) {
 
 // What both berths share, in the frame of each one: X along the quay and the water on +Z.
 // Distances are measured from one end, at `start`, and grow towards d. deck, rails and
-// coping say where each part begins, so that two berths can meet at a corner.
-export function quayside(start, d, length, { deck = 2, rails = 3, coping = 0.1, bollards }) {
+// coping say where each part begins, and `to` how far from the end they stop, so that two berths
+// can meet at a corner. bollards has the distance to the first one or to all of them. Without a
+// `berth` there is only the wall.
+export function quayside(
+  start,
+  d,
+  length,
+  {
+    deck = 2,
+    rails = 3,
+    coping = 0.1,
+    to = { deck: 2, rails: 3, coping: 0.1 },
+    bollards,
+    berth = true,
+  },
+) {
   const at = (s) => start + d * s;
   const run = (from, to, y, z, h, w, c) => box(at((from + to) / 2), y, z, to - from, h, w, c);
-  run(deck, length - 2, 0.01, -10, 0.04, 16, 0x5a666e);
-  for (const z of [-2, -17]) {
-    run(rails - 2.6, length - 0.4, 0.02, z, 0.06, 1.2, 0xb6b8b2);
-    // The rail, in its channel
-    run(rails, length - 3, 0.055, z, 0.02, 0.62, dark);
-    run(rails, length - 3, 0.09, z, 0.12, 0.18, 0xa9b4b9);
-    stop(at(rails), z, -d);
-    stop(at(length - 3), z, d);
-  }
+  if (berth) run(deck, length - to.deck, 0.01, -10, 0.04, 16, 0x5a666e);
+  if (berth && length - rails - to.rails > 30)
+    for (const z of [-2, -17]) {
+      const end = length - to.rails;
+      run(rails - 2.6, end + 2.6, 0.02, z, 0.06, 1.2, 0xb6b8b2);
+      // The rail, in its channel
+      run(rails, end, 0.055, z, 0.02, 0.62, dark);
+      run(rails, end, 0.09, z, 0.12, 0.18, 0xa9b4b9);
+      stop(at(rails), z, -d);
+      stop(at(end), z, d);
+    }
   for (let s = 0; s < length; s += 4)
     run(
       Math.max(s, coping),
-      Math.min(s + 4, length - 0.1),
+      Math.min(s + 4, length - to.coping),
       0.09,
       -0.45,
       0.1,
       0.7,
       s % 8 ? dark : yellow,
     );
+  if (!berth) return;
   for (let s = 4; s < length - 3; s += 8) box(at(s), -1.25, 0.25, 2, 2, 0.8, dark);
-  for (let s = bollards; s < length - 0.6; s += 20) {
+  const all = Array.isArray(bollards)
+    ? bollards
+    : Array.from(
+        { length: Math.ceil((length - 0.6 - bollards) / 20) },
+        (_, i) => bollards + 20 * i,
+      );
+  for (const s of all) {
     box(at(s), 0.42, -0.75, 0.78, 0.85, 0.78, yellow, null, cylinder);
     box(at(s), 0.9, -0.75, 1.14, 0.2, 1.14, dark, null, cylinder);
   }

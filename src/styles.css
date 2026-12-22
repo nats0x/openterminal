@@ -717,7 +717,9 @@ td button {
 }
 #berthGrid .quays p {
   padding: 7px 0 22px;
+  overflow: hidden;
   font-weight: 600;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 #berthGrid .quays small {
@@ -1078,6 +1080,53 @@ aside .zoom button:not([data-icon="down"], td button) {
   align-items: center;
   gap: 8px;
 }
+.quays {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.quays p {
+  margin: 0;
+}
+.shapes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.shapes button {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  padding: 5px 4px 6px;
+  font-size: 13px;
+}
+.sketch {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #b5d9e8;
+}
+.sketch svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.sketch polygon {
+  fill: #fbfaf5;
+}
+.sketch line {
+  stroke: #a01c68;
+  stroke-width: 2.5;
+}
+.stretches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.stretches button {
+  padding: 5px 9px;
+  font-size: 14px;
+}
 #inspector dl {
   display: grid;
   grid-template-columns: 1fr auto;
@@ -1101,6 +1150,9 @@ aside .zoom button:not([data-icon="down"], td button) {
   border: 0;
   font-weight: 450;
   white-space: nowrap;
+}
+.areas th {
+  white-space: normal;
 }
 .areas td {
   padding-left: 10px;

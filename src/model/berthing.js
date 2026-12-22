@@ -1,32 +1,20 @@
 // Berth plan: which stretch of quay each ship takes and for how long. Metres along each quay
 // start at its left end as seen from the water.
-import { sideBollard } from "./layout.js";
-
 const plain = (s) =>
   String(s ?? "")
     .toUpperCase()
     .replace(/[^A-Z0-9]/g, "");
 
-export function quaysOf(G) {
-  const list = [];
-  for (const { ship } of G.cranes)
-    if (!list.some((q) => q.name === ship.quay))
-      list.push({
-        name: ship.quay,
-        length: ship.quayLengthM,
-        start: ship.frame.angle ? 0 : -ship.quayLengthM / 2,
-        bollards: ship.frame.angle
-          ? Array.from({ length: Math.floor((ship.quayLengthM - 5.6) / 20) + 1 }, (_, i) =>
-              sideBollard(i),
-            )
-          : G.bollards,
-      });
-  for (const q of list)
-    q.cranes = G.cranes.flatMap((c, i) =>
-      c.ship.quay === q.name ? [{ id: i + 1, at: c.x - q.start }] : [],
-    );
-  return list.sort((a, b) => a.name.localeCompare(b.name, "es", { numeric: true }));
-}
+export const quaysOf = (G) =>
+  G.quays.map(({ name, length, start, bollards }) => ({
+    name,
+    length,
+    start,
+    bollards,
+    cranes: G.cranes.flatMap((c, i) =>
+      c.ship.quay === name ? [{ id: i + 1, at: c.x - start }] : [],
+    ),
+  }));
 // Calls of the simulated ships.
 export const planned = (calls, quays) =>
   calls.map((c) => {

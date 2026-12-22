@@ -1,11 +1,14 @@
 // Drawing board of the terminal: streets, blocks, zones, ships, tracks and gate, each one
 // drawn with the mouse or the finger and measured while it grows.
 import { locale, t } from "../i18n/index.js";
+import { phrase } from "../i18n/phrase.js";
 import {
   blockBox,
   blockDepth,
   boxOf,
   capacity,
+  checkFront,
+  checkShape,
   drawLimits,
   modes,
   problems,
@@ -14,6 +17,7 @@ import {
   surfaces,
   zoneUses,
 } from "../model/drawing.js";
+import { frontLimits, outline, widthOf } from "../model/front.js";
 import {
   bestColumns,
   draw,
@@ -27,6 +31,8 @@ import {
   terminal,
   validate,
 } from "../model/layout.js";
+import { place as atFrame } from "../model/motion.js";
+import { chained, compose, crew, mirror, reshape, settle, shapes, yard } from "../model/shapes.js";
 import { lines } from "../model/sim.js";
 import { dispatch, doubleNotes } from "../model/traffic.js";
 import { drawPlan, ink, modeInk, zoneInk } from "./drawplan.js";
@@ -43,6 +49,14 @@ export const zoneNames = {
   empties: "Vacíos",
   building: "Edificio",
   parking: "Aparcamiento",
+};
+const shapeNames = {
+  straight: "Recta",
+  corner: "En L",
+  dock: "En U",
+  docks: "Dos U",
+  mixed: "Recta y U",
+  pier: "Espigón",
 };
 const grouped = { useGrouping: "always" };
 const setback = 9, // from the end of a block to the street, for the trucks to turn
@@ -75,8 +89,8 @@ export function editor(layout, notice, close) {
   function edit(fn, log = true) {
     const next = structuredClone(plan),
       before = plan;
-    fn(next);
     try {
+      fn(next);
       set(next);
     } catch (e) {
       set(before);
@@ -91,8 +105,9 @@ export function editor(layout, notice, close) {
     return true;
   }
   function change(fn) {
-    edit(fn);
+    const ok = edit(fn);
     refresh();
+    return ok;
   }
   function step(from, to) {
     if (!from.length) return;
@@ -103,7 +118,38 @@ export function editor(layout, notice, close) {
   }
   const undo = () => step(done, undone),
     redo = () => step(undone, done);
-  const item = () => plan[picked.kind]?.[picked.index];
+  // Stretches of the quay. A plan of the ones without a chain has one or two.
+  function edges() {
+    if (G.stretches) return G.stretches;
+    const far = G.half + (G.side ? 45 : 0);
+    return [
+      { length: far + G.half, frame: { x: -G.half, z: 0, angle: 0 } },
+      ...(G.side ? [{ length: G.side.length, frame: { x: far, z: 0, angle: Math.PI / 2 } }] : []),
+    ].map((q, index) => ({ ...q, index, dir: index, berth: true, name: `Muelle ${index + 1}` }));
+  }
+  const item = () =>
+    picked.kind === "front" ? edges()[picked.index] : plan[picked.kind]?.[picked.index];
+  // A change in the shape of the quay
+  const bend = (fn) => (p) => {
+    Object.assign(p, chained(p));
+    const fresh = reshape(p, fn);
+    checkFront(p);
+    return fresh;
+  };
+  // and what follows it: the yard, laid again if it is in the way, and the ships of the
+  // stretches that are new.
+  function reform(fn, whole) {
+    let laid = false;
+    const ok = change((p) => {
+      const fresh = bend(fn)(p);
+      laid = settle(p);
+      if (whole) crew(p, fresh);
+      if (!p.ships.length) throw Error(t("Hace falta al menos un buque."));
+      checkShape(p);
+    });
+    if (ok && laid) notice(t("Las calles y los bloques se han rehecho para este muelle."));
+    return ok;
+  }
   function pick(kind, index) {
     picked = { kind, index };
     refresh();
@@ -123,6 +169,7 @@ export function editor(layout, notice, close) {
       return change((p) => (p.rail.tracks = 0));
     }
     if (!item()) return;
+    if (kind === "front") return reform((front) => void front.splice(index, 1), true);
     if (kind === "ships" && plan.ships.length === 1)
       return notice(t("Hace falta al menos un buque."));
     picked = { kind: "site" };
@@ -144,8 +191,8 @@ export function editor(layout, notice, close) {
   const size = () => [canvas.clientWidth || 720, canvas.clientHeight || 480];
   function frame() {
     const [w, h] = size(),
-      left = -G.half - 60,
-      right = G.half + (G.side ? 120 : 40),
+      left = -G.half - (plan.front?.[0].dir ? 120 : 60),
+      right = G.half + (G.side || plan.front?.at(-1).dir ? 120 : 40),
       top = G.gate.fence - 40,
       bottom = 92,
       k = Math.min(w / (right - left), h / (bottom - top));
@@ -178,6 +225,11 @@ export function editor(layout, notice, close) {
             ["from", one.x, one.from],
             ["to", one.x, one.to],
           ];
+    if (picked.kind === "front")
+      return [0, one.length].map((u, i) => {
+        const { x, z } = atFrame(one.frame, u, 0);
+        return [i ? "end" : "start", x, z];
+      });
     if (!boxes[picked.kind]) return [];
     const [a, b, c, d] = boxes[picked.kind](one),
       [mx, mz] = [(a + c) / 2, (b + d) / 2];
@@ -205,7 +257,8 @@ export function editor(layout, notice, close) {
     g.fillStyle = ink.water;
     g.fillRect(0, 0, canvas.width, canvas.height);
     g.setTransform(k, 0, 0, k, -view.x * k, -view.z * k);
-    drawPlan(g, G, { px, selected: picked, faults, land: 400 });
+    const stretch = picked.kind === "front" && item();
+    drawPlan(g, G, { px, selected: { ...picked, stretch }, faults, land: 400 });
     // Grid of 10 m, when it can be seen
     if (view.k > 3) {
       g.strokeStyle = "#142d4018";
@@ -268,9 +321,14 @@ export function editor(layout, notice, close) {
       return `${metres(b.w)} × ${metres(deep)} = ${area(b.w * deep)} · ${capacity(b).toLocaleString(locale, grouped)} TEU`;
     },
     zones: (z) => `${metres(z.w)} × ${metres(z.d)} = ${area(z.w * z.d)}`,
+    front: (q) => (q.berth ? `${phrase(q.name)}, ${metres(q.length)}` : metres(q.length)),
   };
   const boxFor = {
     ...boxes,
+    front({ frame, length }) {
+      const [a, b] = [0, length].map((u) => atFrame(frame, u, 0));
+      return [Math.min(a.x, b.x), Math.min(a.z, b.z), Math.max(a.x, b.x), Math.max(a.z, b.z)];
+    },
     roads: (r) =>
       r.x === undefined
         ? [r.from, r.z - r.width / 2, r.to, r.z + r.width / 2]
@@ -373,24 +431,34 @@ export function editor(layout, notice, close) {
     choose("select");
     pick(kind, plan[kind].length - 1);
   }
-  function addShip(x) {
+  // The free place of a ship that is nearest to a point of its quay, with the other ones there
+  function moored(ship, others, x) {
+    if (others.length >= limits.ships[1]) return null;
+    for (let away = 0; away < plan.quay + drawLimits.depth[1]; away += 5)
+      for (const v of [x - away, x + away]) {
+        const one = { ...ship, x: round(v) };
+        if (fits({ ...plan, ships: [...others, one] })) return one;
+      }
+    return null;
+  }
+  function addShip({ x, z }) {
+    const quay = plan.front && nearest(x, z);
     for (const length of [220, 160, 120]) {
-      const at = (v) => ({
-        name: freeName(`${t("Buque")} `),
-        length,
-        x: round(v),
-        line: plan.ships.length % 8,
-        cranes: [{ on: true, loading: false }],
-      });
-      // Where the user points, or the free place that is nearest
-      for (let away = 0; away < plan.quay; away += 5)
-        for (const v of [x - away, x + away]) {
-          const next = { ...plan, ships: [...plan.ships, at(v)] };
-          if (next.ships.length > limits.ships[1] || !fits(next)) continue;
-          change((p) => p.ships.push(at(v)));
-          choose("select");
-          return pick("ships", plan.ships.length - 1);
-        }
+      const ship = moored(
+        {
+          name: freeName(`${t("Buque")} `),
+          length,
+          line: plan.ships.length % 8,
+          cranes: [{ on: true, loading: false }],
+          ...(quay && { quay: quay.index }),
+        },
+        plan.ships,
+        quay ? within(quay.frame, x, z).u : x,
+      );
+      if (!ship) continue;
+      change((p) => p.ships.push(ship));
+      choose("select");
+      return pick("ships", plan.ships.length - 1);
     }
     notice(t("No queda sitio para otro buque. Alarga el muelle o quita uno."));
   }
@@ -418,16 +486,33 @@ export function editor(layout, notice, close) {
   };
   const inside = ([a, b, c, d], x, z, by = 0) =>
     x >= a - by && x <= c + by && z >= b - by && z <= d + by;
+  // A point as seen from a quay: metres along it and out to the water
+  function within({ x, z, angle }, px, pz) {
+    const [c, s] = [Math.cos(angle), Math.sin(angle)];
+    return { u: (px - x) * c - (pz - z) * s, v: (px - x) * s + (pz - z) * c };
+  }
+  // Metres from a point to a stretch
+  const away = ({ frame, length }, x, z) => {
+    const { u, v } = within(frame, x, z);
+    return Math.hypot(u - clamp(u, [0, length]), v);
+  };
+  const craneAt = (ship, u) => G.cranes.some((c) => c.ship === ship && Math.abs(c.x - u) < 11);
+  const nearest = (x, z) =>
+    edges()
+      .filter((q) => q.berth)
+      .sort((a, b) => away(a, x, z) - away(b, x, z))[0];
   function find(x, z) {
-    if (z > -22) {
-      const berth =
-        z > 4
-          ? G.berths.find((s) => !s.frame.angle && x >= s.stern && x <= s.bow)
-          : G.cranes.find((c) => !c.ship.frame.angle && Math.abs(c.x - x) < 11)?.ship;
-      const i = plan.ships.findIndex((s) => s.name === berth?.name);
-      if (i >= 0) return { kind: "ships", index: i };
-      if (z > 0) return null;
-    }
+    const berth = G.berths.find((s) => {
+      const { u, v } = within(s.frame, x, z);
+      return v > 4 && v < 48 ? u >= s.stern && u <= s.bow : v > -22 && v <= 4 && craneAt(s, u);
+    });
+    const ship = plan.ships.findIndex((s) => s.name === berth?.name);
+    if (ship >= 0) return { kind: "ships", index: ship };
+    const edge = edges().find((q) => {
+      const { u, v } = within(q.frame, x, z);
+      return u >= 0 && u <= q.length && v > -20 && v < Math.max(4, 8 / view.k);
+    });
+    if (edge) return { kind: "front", index: edge.index };
     const { gate, rail } = G;
     if (Math.abs(x - gate.x) < gate.width / 2 && Math.abs(z - gate.portal) < 30)
       return { kind: "gate" };
@@ -458,7 +543,7 @@ export function editor(layout, notice, close) {
       drag = { type: "pan", p };
       return;
     }
-    if (tool === "ships") return addShip(p.x);
+    if (tool === "ships") return addShip(p);
     if (tool === "rail") return addRail(p.x, p.z);
     if (tool !== "select") {
       let { x, z } = p;
@@ -482,7 +567,7 @@ export function editor(layout, notice, close) {
         (e.pointerType === "touch" ? 18 : 9),
     );
     if (grip) {
-      drag = { type: "size", grip: grip[0], p, before: plan };
+      drag = { type: "size", grip: grip[0], p, before: plan, view };
       return;
     }
     const hit = find(p.x, p.z);
@@ -557,6 +642,10 @@ export function editor(layout, notice, close) {
     if (!drag.moved && Math.hypot(p.sx - drag.p.sx, p.sy - drag.p.sy) < 4) return;
     drag.moved = true;
     set(drag.before);
+    if (picked.kind === "front") {
+      if (drag.type === "size") stretch(p);
+      return paint();
+    }
     edit((q) => (drag.type === "size" ? resize : move)(q, p.x - drag.p.x, p.z - drag.p.z), false);
     const one = item();
     if (one && boxFor[picked.kind]) {
@@ -565,6 +654,33 @@ export function editor(layout, notice, close) {
     }
     paint();
   };
+  // The end of a stretch follows the pointer and the other one stays where it is on the screen.
+  function stretch(p) {
+    const { frame, length } = item(),
+      end = drag.grip === "end",
+      fixed = () => atFrame(item().frame, end ? 0 : item().length, 0),
+      from = fixed(),
+      [dx, dz] = [p.sx - drag.p.sx, p.sy - drag.p.sy].map((v) => v / view.k),
+      along = dx * Math.cos(frame.angle) - dz * Math.sin(frame.angle);
+    let to = clamp(round(length + (end ? along : -along), 10), frontLimits.length);
+    // As far as the limits of the terminal let it
+    const works = () => {
+      const q = structuredClone(plan);
+      try {
+        bend((front) => void Object.assign(front[picked.index], { length: to }))(q);
+        checkShape(q);
+        set(q);
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    while (Math.abs(to - length) >= 10 && !works()) to -= 10 * Math.sign(to - length);
+    const now = fixed();
+    view = { ...drag.view, x: drag.view.x + now.x - from.x, z: drag.view.z + now.z - from.z };
+    drag.box = boxFor.front(item());
+    drag.said = describe.front(item());
+  }
   function move(q, dx, dz) {
     const { kind, index } = picked,
       one = q[kind]?.[index];
@@ -580,12 +696,14 @@ export function editor(layout, notice, close) {
       q.gate.z = clamp(round(q.gate.z + dz), [62 - drawLimits.depth[1], 62 - drawLimits.depth[0]]);
     } else if (kind === "rail") q.rail.z = round(q.rail.z + dz);
     else if (kind === "ships") {
-      const x = one.x;
-      one.x = round(x + dx);
+      const x = one.x,
+        { angle } = q.front ? edges()[one.quay].frame : { angle: 0 },
+        du = dx * Math.cos(angle) - dz * Math.sin(angle);
+      one.x = round(x + du);
       if (!fits(q)) {
         one.x = x;
-        for (let u = Math.abs(dx); u > 0; u--) {
-          one.x = round(x + Math.sign(dx) * u);
+        for (let u = Math.abs(du); u > 0; u--) {
+          one.x = round(x + Math.sign(du) * u);
           if (fits(q)) return;
         }
         one.x = x;
@@ -652,6 +770,8 @@ export function editor(layout, notice, close) {
     if (was?.moved) {
       done.push(was.before);
       undone = [];
+      // The yard follows its quay once the stretch is let go.
+      if (picked.kind === "front" && reform(() => {})) done.pop();
       refresh();
     } else paint();
   };
@@ -738,7 +858,7 @@ export function editor(layout, notice, close) {
   };
   const label = (text, control, wide) =>
     el("label", { className: wide ? "full" : "" }, el("span", { textContent: text }), control);
-  function number(text, value, [min, max], apply, step = 1) {
+  function number(text, value, [min, max], apply, step = 1, commit = change) {
     const input = el("input", {
       type: "number",
       min,
@@ -751,7 +871,7 @@ export function editor(layout, notice, close) {
       if (!input.value || !Number.isFinite(v)) return refresh();
       const ok = clamp(step >= 1 ? Math.round(v) : v, [min, max]);
       if (ok !== v) notice(t("Valor ajustado al límite de {n}.", { n: ok }));
-      change((p) => apply(p, ok));
+      commit((p) => apply(p, ok));
     };
     return label(text, input);
   }
@@ -762,9 +882,9 @@ export function editor(layout, notice, close) {
     input.onchange = () => apply(input.value);
     return label(text, input, wide);
   }
-  function check(text, value, apply) {
+  function check(text, value, apply, commit = change) {
     const input = el("input", { type: "checkbox", checked: value });
-    input.onchange = () => change((p) => apply(p, input.checked));
+    input.onchange = () => commit((p) => apply(p, input.checked));
     return el("label", { className: "full check" }, input, ` ${text}`);
   }
   function named(one) {
@@ -787,23 +907,83 @@ export function editor(layout, notice, close) {
     );
   const mine = (fn) => (p, v) => fn(p[picked.kind][picked.index], v, p);
 
+  // Seen from above, with the stretches where ships berth in a thicker line
+  function sketch(front) {
+    const points = outline(front),
+      wide = widthOf(front),
+      deep = 260 - Math.min(...points.map((p) => p[1])),
+      k = Math.min(72 / wide, 38 / deep),
+      at = ([x, z]) => `${40 + x * k},${42 + z * k}`,
+      land = [[-wide / 2, -deep], ...points, [wide / 2, -deep]].map(at);
+    const box = el("span", { className: "sketch" });
+    box.innerHTML = `<svg viewBox="0 0 80 48" aria-hidden="true"><polygon points="${land.join(" ")}"/>${front
+      .map((s, i) => s.berth && `<line ${line(points[i], points[i + 1], at)}/>`)
+      .filter(Boolean)
+      .join("")}</svg>`;
+    return box;
+  }
+  const line = (a, b, at) => {
+    const [[x1, y1], [x2, y2]] = [a, b].map((p) => at(p).split(","));
+    return `x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"`;
+  };
+  // Whole terminals to begin with, and the stretches of this one
+  function quaySheet() {
+    const start = (front) => {
+      const { road, gate, rail, queue, double, duo } = plan;
+      load({
+        ...compose(front, {
+          road: Math.min(17, Math.round(road)),
+          lanes: gate.lanes,
+          tracks: rail.tracks,
+          queue,
+        }),
+        double: !!double,
+        duo: !!duo,
+      });
+    };
+    return el(
+      "div",
+      { className: "quays" },
+      el("p", { textContent: t("Empezar con otro muelle:") }),
+      el(
+        "div",
+        { className: "shapes" },
+        ...Object.entries(shapes).map(([k, make]) =>
+          el(
+            "button",
+            { type: "button", onclick: () => start(make()) },
+            sketch(make()),
+            t(shapeNames[k]),
+          ),
+        ),
+      ),
+      el("p", { textContent: t("Tramos del muelle:") }),
+      el(
+        "div",
+        { className: "stretches" },
+        ...edges().map((q) =>
+          button(`${q.berth ? phrase(q.name) : t("Sin atraque")}, ${metres(q.length)}`, () =>
+            pick("front", q.index),
+          ),
+        ),
+      ),
+      button(t("Invertir izquierda y derecha"), () =>
+        change((p) => {
+          Object.assign(p, chained(p));
+          mirror(p);
+        }),
+      ),
+    );
+  }
+
   const sheets = {
     site() {
       const depth = -G.gate.fence;
       return [
         t("Terminal"),
+        quaySheet(),
         grid(
-          number(t("Muelle (m)"), plan.quay, limits.quay, (p, v) => (p.quay = round(v, 10)), 10),
           number(t("Fondo (m)"), depth, drawLimits.depth, (p, v) => (p.gate.z = 62 - v), 10),
-          number(
-            t("Muelle lateral (m)"),
-            plan.side,
-            [0, drawLimits.side[1]],
-            (p, v) => {
-              p.side = v ? Math.max(drawLimits.side[0], v) : 0;
-            },
-            10,
-          ),
           number(t("Calles nuevas (m)"), plan.road, drawLimits.width, (p, v) => (p.road = v)),
           number(t("Cola por grúa"), plan.queue, limits.queue, (p, v) => (p.queue = v)),
           select(
@@ -819,6 +999,70 @@ export function editor(layout, notice, close) {
         ),
         el("p", { id: "trucksInfo", role: "status" }),
         filler(),
+      ];
+    },
+    front() {
+      const q = item(),
+        { index } = picked,
+        all = edges(),
+        turns = [
+          [0, t("A lo largo")],
+          [1, t("Hacia tierra")],
+          [-1, t("Hacia el agua")],
+        ];
+      const own = (fn, whole) => reform((front) => void fn(front[index]), whole),
+        // A quay cannot turn back over itself nor leave through the sides.
+        may = ([dir]) =>
+          !dir ||
+          (all[index - 1]?.dir !== -dir &&
+            all[index + 1]?.dir !== -dir &&
+            (dir > 0 ? index > 0 : index < all.length - 1));
+      const add = (at, piece) => {
+        if (reform((front) => void front.splice(at, 0, piece), true)) pick("front", at);
+      };
+      const name = el("input", {
+        type: "text",
+        maxLength: 20,
+        value: plan.front?.[index].name ?? "",
+        placeholder: phrase(q.name),
+      });
+      name.onchange = () =>
+        own((s) => {
+          s.name = name.value.trim() || undefined;
+        });
+      const next = { length: 300, dir: q.dir ? 0 : 1, berth: true },
+        room = !q.dir && q.length >= 330;
+      return [
+        q.berth ? phrase(q.name) : t("Tramo sin atraque"),
+        grid(
+          q.berth && label(t("Nombre"), name, true),
+          number(t("Largo (m)"), q.length, frontLimits.length, (s, v) => (s.length = v), 10, own),
+          select(t("Dirección"), q.dir, turns.filter(may), (v) => own((s) => (s.dir = +v), true)),
+          check(t("Atracan buques"), q.berth, (s, v) => (s.berth = v), own),
+        ),
+        el(
+          "div",
+          { className: "tabs" },
+          button(t("Añadir antes"), () => add(index, { ...next, dir: q.dir ? 0 : -1 })),
+          button(t("Añadir después"), () => add(index + 1, next)),
+          room &&
+            button(t("Abrir una dársena"), () => {
+              const side = Math.round((q.length - 170) / 20) * 10;
+              reform((front) => {
+                const one = front[index],
+                  wall = { length: 300, berth: true };
+                front.splice(
+                  index,
+                  1,
+                  { ...one, length: side },
+                  { ...wall, dir: 1 },
+                  { length: q.length - 2 * side, dir: 0, berth: false },
+                  { ...wall, dir: -1 },
+                  { ...one, length: side, name: undefined },
+                );
+              }, true);
+            }),
+        ),
       ];
     },
     gate: () => [
@@ -1021,6 +1265,27 @@ export function editor(layout, notice, close) {
         t("Buque"),
         grid(
           named(s),
+          plan.front &&
+            select(
+              t("Muelle"),
+              s.quay,
+              edges()
+                .filter((q) => q.berth)
+                .map((q) => [q.index, phrase(q.name)]),
+              (v) => {
+                const ship = moored(
+                  { ...s, quay: +v },
+                  plan.ships.filter((o) => o !== s),
+                  edges()[v].length / 2,
+                );
+                if (!ship)
+                  notice(t("{a} no cabe en {b}", { a: s.name, b: phrase(edges()[v].name) }));
+                change((p) => {
+                  if (ship) p.ships[picked.index] = ship;
+                });
+              },
+              true,
+            ),
           number(
             t("Eslora (m)"),
             s.length,
@@ -1064,8 +1329,19 @@ export function editor(layout, notice, close) {
       "details",
       {},
       el("summary", { textContent: t("Rellenar el patio") }),
-      grid(label(t("Filas de bloques"), rows), label(t("Columnas"), cols)),
+      grid(label(t("Filas de bloques"), rows), !plan.front && label(t("Columnas"), cols)),
       button(t("Sustituir calles y bloques"), () => {
+        if (plan.front) {
+          const made = yard(plan.front, {
+            road: Math.min(17, Math.round(plan.road)),
+            bands: clamp(Math.round(+rows.value) || 4, limits.bands),
+            lanes: plan.gate.lanes,
+            tracks: plan.rail.tracks,
+          });
+          change((q) => checkShape(Object.assign(q, made)));
+          frame();
+          return paint();
+        }
         const p = preset();
         Object.assign(p, {
           quay: plan.quay,
@@ -1160,7 +1436,8 @@ export function editor(layout, notice, close) {
   }
   function refresh() {
     if (picked.kind === "rail" && !plan.rail.tracks) picked = { kind: "site" };
-    if (Array.isArray(plan[picked.kind]) && !item()) picked = { kind: "site" };
+    if ((picked.kind === "front" || Array.isArray(plan[picked.kind])) && !item())
+      picked = { kind: "site" };
     const kinds =
       tool === "zones" &&
       el(
@@ -1188,7 +1465,7 @@ export function editor(layout, notice, close) {
             "div",
             { className: "tabs" },
             own && button(t("Duplicar"), copy),
-            button(t("Quitar"), remove),
+            (picked.kind !== "front" || edges().length > 1) && button(t("Quitar"), remove),
           ),
         wrongs(),
         el("h3", { textContent: t("Superficies") }),

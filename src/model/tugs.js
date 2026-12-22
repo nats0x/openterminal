@@ -21,8 +21,8 @@ const quarter = Math.PI / 2,
 
 // The pontoon, from z0 to z1, and the moorings on both sides. The tugs look to the south, so that
 // they sail ahead. The coast is nearer the further north it goes, and they turn before it.
-export function tugBase({ half, gate }) {
-  const x = -half - 120,
+export function tugBase({ half, gate, west }) {
+  const x = -half - 120 - west,
     z = Math.max(-114, Math.min(-14, gate.fence / 2 + 88));
   return { x, wide: 4, z0: z - 44, z1: z + 12, out: x - 7.6, inner: x + 7.6, z: [z, z - 30] };
 }
@@ -85,11 +85,16 @@ const glide = (t, time, v) => {
 };
 
 // One manoeuvre: `ship` gives the pose of the ship at each time from its hour, at which it makes
-// fast or lets go. The result gives the two tugs that work.
-export function mission(base, { frame, design: d, ship, leaving }) {
+// fast or lets go. The result gives the two tugs that work. `dock` is how long the ship takes
+// between its berth in a dock and the open water.
+export function mission(base, { frame, design: d, ship, leaving, dock }) {
   const exit = base.out - aside,
     middle = (d.stern + d.bow) / 2,
-    side = Boolean(frame.angle),
+    side = Boolean(dock || frame.angle),
+    // Where the bow looks while the tugs are inside: 1 inland, -1 out to sea, 0 along the quay.
+    // Outside they always work as with a ship that looks inland.
+    looks = dock ? Math.sign(frame.angle) : 1,
+    [came, went] = leaving ? [looks, 1] : [1, looks],
     // The one astern first
     places = [-1, 1].map((e) => {
       const along = middle + e * 0.26 * (d.bow - d.stern);
@@ -104,18 +109,39 @@ export function mission(base, { frame, design: d, ship, leaving }) {
     };
   };
   // It meets a ship that comes in when both make the same speed.
-  const meets = leaving ? -20 - close : -(side ? creepsAt(d, speed) : shift.in + speed / accel),
+  const [slows, clears] = dock
+      ? [dock + speed / accel, dock + 2]
+      : side
+        ? [creepsAt(d, speed), 172]
+        : [shift.in + speed / accel, shift.out + 2],
+    meets = leaving ? -20 - close : -slows,
     fast = leaving ? -20 : meets + escort,
-    free = leaving ? (side ? 172 : shift.out + 2) : 12,
+    free = leaving ? clears : 12,
     gone = free + close;
   // Metres from the hull before coming alongside and after casting off. Next to a ship at
   // Muelle 1 they are those of the way along the quay.
   const [near, far] = [leaving, !leaving].map((along) =>
     places.map(({ hull }) => (along && !side ? lane - hull : gap)),
   );
-  const goals = places.map((p, i) =>
-    beside(meets, p, near[i], 0, leaving ? -glide(close, close, slow) : 0),
-  );
+  // A tug that comes to the ship, s seconds before it pushes, and one that has left it for s. In a
+  // dock both point to its bottom to come in and to the sea to go out. With a ship that lies
+  // across the dock that means straight ahead, and backwards while they turn round.
+  const comes = (p, i, t) => {
+    const s = fast - t,
+      k = smooth(s / (fast - meets)),
+      run = leaving ? glide(s, close, slow) : 0;
+    return came
+      ? beside(t, p, touch + (near[i] - touch) * k, 1 - came * k, -came * run)
+      : beside(t, p, touch + run, 1);
+  };
+  const goes = (p, i, s) => {
+    const k = smooth(s / close),
+      run = glide(s, close, slow);
+    return went
+      ? beside(free, p, touch + (far[i] - touch) * k, 1 + went * k, -went * run)
+      : beside(free, p, touch + run, 1 - 2 * k);
+  };
+  const goals = places.map((p, i) => comes(p, i, meets));
   // They cross the fairway well ahead of the ship. When they meet it far enough to the east they
   // go there straight away, and otherwise they go west towards it and turn back.
   const east = goals[0].x - exit - bend,
@@ -144,12 +170,13 @@ export function mission(base, { frame, design: d, ship, leaving }) {
       .ahead(x - back);
   };
   const last = (p, i, z) => {
-    const from = beside(free, p, far[i], 2, -glide(close, close, slow)),
-      way = track(from.x, from.z, side && !leaving ? -quarter : Math.PI),
+    const from = goes(p, i, close),
+      inside = side && !leaving,
+      way = track(from.x, from.z, inside ? -quarter : Math.PI),
       north = exit - 2 * loop,
       top = base.z[1] - 14;
     let { x, z: row } = from;
-    if (side) {
+    if (inside || (side && !dock)) {
       if (leaving) {
         way.turn(1);
         x -= bend;
@@ -169,8 +196,9 @@ export function mission(base, { frame, design: d, ship, leaving }) {
   // The first to sail is the one of the bow, and the first to come back that of the stern. They
   // take the mooring at the front, so that none has to pass by the other.
   const tugs = places.map((p, i) => {
-    const out = first(goals[i], base.z[1 - i]),
-      home = last(p, i, base.z[i]),
+    // With the bow out to sea, the one astern is the one that goes further in.
+    const out = first(goals[i], base.z[came < 0 ? i : 1 - i]),
+      home = last(p, i, base.z[went < 0 ? 1 - i : i]),
       [go, come] = [ride(out.length, 0, leaving ? slow : speed), ride(home.length, slow, 0)];
     return { p, i, out, home, go, come, start: meets - go.time, end: gone + come.time };
   });
@@ -181,16 +209,9 @@ export function mission(base, { frame, design: d, ship, leaving }) {
       const at = out.at(go.at(t - start));
       return { ...at, x: at.x + aside * (1 - smooth((t - start) / sideways)) };
     }
-    if (t < fast) {
-      const k = smooth((fast - t) / (fast - meets)),
-        ahead = leaving ? -glide(fast - t, close, slow) : 0;
-      return beside(t, p, touch + (near[i] - touch) * k, 1 - k, ahead);
-    }
+    if (t < fast) return comes(p, i, t);
     if (t < free) return beside(t, p, touch, 1);
-    if (t < gone) {
-      const k = smooth((t - free) / close);
-      return beside(free, p, touch + (far[i] - touch) * k, 1 + k, -glide(t - free, close, slow));
-    }
+    if (t < gone) return goes(p, i, t - free);
     const at = home.at(come.at(t - gone));
     return { ...at, x: at.x + aside * smooth(1 - (end - t) / sideways) };
   };

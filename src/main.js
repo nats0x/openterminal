@@ -214,10 +214,11 @@ const followRail = () =>
     at: () => V((rail.state || railway.crane).x, 6, G.rail.trackZ[0] + 4),
     offset: V(-G.rail.dir * 46, 34, G.rail.legs[1] - 66 - G.rail.trackZ[0]).multiplyScalar(wide()),
   });
-// Always from the south-east: from the bow on Muelle 1 and from the stern on Muelle 2.
+// Always from the water: from the bow along the front, and from the stern or the bow on the
+// walls that look east or west.
 const shipOffset = (ship, frame) => {
   const far = ship.length + 32;
-  return (frame.angle ? V(far, 90, 58) : V(58, 90, far)).multiplyScalar(
+  return (frame.angle ? V(Math.sign(frame.angle) * far, 90, 58) : V(58, 90, far)).multiplyScalar(
     Math.max(1, 1.35 / cam.aspect),
   );
 };

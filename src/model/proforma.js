@@ -10,7 +10,8 @@ const slots = week / step,
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)),
   mod = (n, k) => ((n % k) + k) % k;
 
-// berths: [{ length, cranes, main }]. Returns the calls of each one, as seconds of the week.
+// berths: [{ length, cranes, main, slow }]. Nothing else moves half an hour before or after a
+// slow one, whose way in is long. Returns the calls of each one, as seconds of the week.
 export function proforma(berths) {
   let seed = 2166136261;
   for (const v of berths.flatMap((b) => [b.length, b.cranes]))
@@ -28,7 +29,7 @@ export function proforma(berths) {
     for (let s = a; s < b; s++) if (!working.has(mod(s, slots))) return false;
     return true;
   };
-  function attempt({ length, cranes }, relieves) {
+  function attempt({ length, cranes, slow }, relieves) {
     const mean = clamp((9 * length) / (24 * cranes), 22, 44),
       n = Math.round((0.73 * slots) / mean),
       share = 0.69 + 0.07 * random(),
@@ -40,7 +41,8 @@ export function proforma(berths) {
     const parts = stays.map(() => random() ** 2 + 0.1),
       whole = parts.reduce((a, b) => a + b, 0),
       own = new Set(),
-      busy = (s) => taken.has(mod(s, slots)) || own.has(mod(s, slots)),
+      near = slow ? [-1, 0, 1] : [0],
+      busy = (s) => near.some((k) => taken.has(mod(s + k, slots))) || own.has(mod(s, slots)),
       free = (s) => {
         while (busy(s)) s++;
         return s;
@@ -75,7 +77,8 @@ export function proforma(berths) {
     let found = null;
     // Room is never that short. If it were, the second berth would stop relieving the first.
     for (let k = 0; !found; k++) found = attempt(berth, i === second && k < 4000);
-    for (const s of found.own) taken.add(s);
+    for (const s of found.own)
+      for (const k of berth.slow ? [-1, 0, 1] : [0]) taken.add(mod(s + k, slots));
     if (i === first)
       for (const [a, b] of found.calls)
         for (let s = a + 1; s < b - 1; s++) working.add(mod(s, slots));

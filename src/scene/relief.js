@@ -22,8 +22,8 @@ function noise(x, z) {
 const cone = new T.ConeGeometry(0.5, 1, 6),
   roof = new T.ConeGeometry(Math.SQRT1_2, 1, 4).rotateY(Math.PI / 4);
 
-export function relief({ F, S, C, left, x0, x1, back, front, corridor }) {
-  const edge = coast({ F, S, C, left });
+export function relief({ F, S, C, left, west: apart, x0, x1, back, front, corridor }) {
+  const edge = coast({ F, S, C, left, west: apart });
   const inCity = (x, z) => x > x0 && x < x1 && z < C && z > back;
   function height(x, z) {
     if (inCity(x, z)) return -0.6;

@@ -1,7 +1,9 @@
 // Port calls. Ships come in from the west, work their stay with every crane of the berth and
 // leave to the east, one at a time. Everything is a function of time.
 import { basinPose } from "./basin.js";
+import { dockPose, dockTime } from "./dock.js";
 import { codeOf, fleets, voyage } from "./fleet.js";
+import { inDock } from "./front.js";
 import { channel, place, sail, shift, smooth, tugLength } from "./motion.js";
 import { proforma, week } from "./proforma.js";
 import { callOf, cargoAt, clocks, cycleSeconds, jobAt, spanOf } from "./sim.js";
@@ -58,6 +60,8 @@ export function portCalls(G, traffic) {
       length: b.length,
       cranes: Math.max(1, cranesOf(b).length),
       main: !b.frame.angle,
+      // Its tugs are away from their pontoon for more than a quarter of an hour.
+      slow: docked(G.sea ?? {}, b.frame) && dockTime(G.sea.lane, b, { ...b, centre: 0 }) > 510,
     })),
   );
   const berths = G.berths.map((ship, index) => ({
@@ -82,7 +86,14 @@ export function portCalls(G, traffic) {
   });
   // Ships are out of sight beyond the haze, which grows with the terminal.
   const scale = Math.max(1, G.plan.quay / 900, -G.gate.fence / 620);
-  return { berths, base: tugBase(G), far: 1900 * scale + G.half, traffic: { ...traffic, cranes } };
+  const lane = G.sea?.lane; // where the ships of the docks turn
+  return {
+    berths,
+    base: tugBase(G),
+    lane,
+    far: 1900 * scale + G.half,
+    traffic: { ...traffic, cranes },
+  };
 }
 // Times at which a call makes fast and lets go.
 export function timesOf({ plan }, call) {
@@ -162,18 +173,29 @@ function approach(port, berth, call) {
   return ship.approach;
 }
 
+const docked = (port, frame) => port.lane && inDock(frame);
 // Frame of the ship of a given call. Moored, it is the one of its quay.
 export function shipAt(port, berth, call, t) {
   const { etb, etd } = timesOf(berth, call),
     u = t - etb,
     w = t - etd,
     { frame } = berth.ship;
+  if (docked(port, frame)) {
+    const pose = dockPose(port.far, port.lane, berth.ship, shipOf(berth, call).design, u, w);
+    return pose && { call, ...pose };
+  }
   if (frame.angle) {
     const pose = basinPose(port.far, frame, shipOf(berth, call).design, u, w);
     return pose && { call, ...pose };
   }
   const across = channel - shipOf(berth, call).design.centre;
-  const pose = (state, x, side) => ({ call, state, x, z: across * side, angle: 0 });
+  const pose = (state, x, side) => ({
+    call,
+    state,
+    x: frame.x + x,
+    z: across * side,
+    angle: 0,
+  });
   if (u < -shift.in) {
     const x = -sail(-shift.in - u);
     return x < -port.far ? null : pose("arriving", x, 1);
@@ -258,9 +280,12 @@ export function tugsAt(port, t) {
     }
   }
   const { berth, call, at, leaving } = near;
+  const { frame } = berth.ship,
+    { design } = shipOf(berth, call);
   const work = mission(port.base, {
-    frame: berth.ship.frame,
-    design: shipOf(berth, call).design,
+    frame,
+    design,
+    dock: docked(port, frame) && dockTime(port.lane, berth.ship, design),
     ship: (u) => shipAt(port, berth, call, at + u),
     leaving,
   });
