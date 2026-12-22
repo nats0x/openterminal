@@ -103,7 +103,7 @@ export function entrance({
         sign(
           (d > 0 ? "ENTRADA " : "SALIDA ") + (k + 1),
           lx,
-          8.48,
+          8.4,
           P + face * 15.3,
           8.6,
           1.65,
@@ -160,11 +160,13 @@ export function entrance({
     box(x, 16.75, P + 1, 15, 2.4, 12, steel);
     box(x, 4.5, P - 15, 17, 0.55, 7, navy);
     for (const i of [-7, 7]) box(x + i, 2.2, P - 17, 0.32, 4.4, 0.32, white);
+    // Light box that stands clear of the floor slabs, which reach P - 12.95.
+    box(x, 11.4, P - 12.7, 23.5, 3.7, 1.1, white);
     sign(
       d < 0 ? "CONTROL DE ACCESOS" : "OPERACIONES",
       x,
       11.4,
-      P - 12.48,
+      P - 13.27,
       23,
       3.2,
       navy,

@@ -40,7 +40,7 @@ import { dropTracks, loadTracks, serverTime, updateFeed } from "./ui/feed.js";
 import { history } from "./ui/history.js";
 import { integrate } from "./ui/integration.js";
 import { railPanel } from "./ui/railpanel.js";
-import { tag, tags } from "./ui/tags.js";
+import { bollards, tag, tags } from "./ui/tags.js";
 import { checkUpdate } from "./ui/update.js";
 
 let inspected = null,
@@ -130,7 +130,7 @@ function setView(i) {
   $("#labels").classList.toggle("overview", i === 3);
   $("#queuePanel").hidden = i !== 4 && i !== 5;
   $("#railPanel").hidden = i !== 7;
-  $("#card").classList.toggle("fold", i === 3 || i === 4 || i === 5 || i === 7);
+  $("#card").classList.add("fold");
   follow(false);
   const [x, y, z, a, b, c] = viewpoint(i);
   const dest = V(a, b, c),
@@ -614,6 +614,7 @@ function animate(now) {
     bars.forEach((b, k) => b.classList.toggle("done", k <= phase));
   }
   trucks.commit();
+  for (const b of bollards) b.hide = view !== 1;
   for (const b of G.blocks)
     b.tag.hide = (view !== 2 && view !== 3) || (view === 3 && innerWidth < 800);
   if (inspected) showInventory(inspected);

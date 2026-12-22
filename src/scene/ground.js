@@ -1,31 +1,54 @@
-import { box, cylinder, dark, flush, steel, strip, yellow } from "./kit.js";
-import { G, layout } from "./plan.js";
+import * as T from "three";
+import { box, cylinder, dark, flush, mat, steel, strip, yellow } from "./kit.js";
+import { G } from "./plan.js";
+import { craneLane, quayside } from "./quay.js";
+import { scene } from "./stage.js";
 import { arrow } from "./surroundings.js";
 
-// Quay deck, crane rails and fenders
+// Quay deck. With the side berth it runs on to the corner, where both fronts meet.
 const { R, half, off } = G,
   fenceZ = G.gate.fence,
   asphalt = 0x354858,
-  concrete = 0x8b979c;
-box(0, -2, fenceZ / 2, layout.quay, 4, -fenceZ, concrete);
-box(0, 0.01, -10, layout.quay - 4, 0.04, 16, 0x5a666e);
-for (const z of [-2, -17]) {
-  box(0, 0.02, z, layout.quay - 4, 0.06, 1.2, 0xb6b8b2);
-  box(0, 0.06, z, layout.quay - 4, 0.04, 0.16, steel);
+  concrete = 0x8b979c,
+  end = G.side ? G.side.x : half;
+// A single solid: two slabs side by side would cast a shadow line along their joint.
+const outline = [
+  [-half, 0],
+  [end, 0],
+  ...(G.side
+    ? [
+        [end, G.side.length],
+        [half, G.side.length],
+      ]
+    : []),
+  [half, -fenceZ],
+  [-half, -fenceZ],
+];
+const slab = new T.Mesh(
+  new T.ExtrudeGeometry(new T.Shape(outline.map((p) => new T.Vector2(...p))), {
+    depth: 4,
+    bevelEnabled: false,
+  }),
+  mat(concrete),
+);
+slab.rotation.x = -Math.PI / 2;
+slab.position.y = -4;
+slab.castShadow = slab.receiveShadow = true;
+scene.add(slab);
+quayside(end, -1, end + half, {
+  rails: G.side ? 30 : 3,
+  bollards: (end + half) % 20 || 20,
+});
+craneLane(10 - half, G.side ? end - 27 : half - 10);
+if (G.side) {
+  // The lane turns into the one of the side berth.
+  for (const r of [12.9, 17.1])
+    for (const a of [0.26, 0.785, 1.31])
+      strip(end - 25 + r * Math.sin(a), -25 + r * Math.cos(a), 3.6, 0.14, yellow).rotation.y = a;
+  // Roller fender that shields the corner
+  for (const y of [-0.85, -2.05]) box(end, y, 0, 2.6, 1, 2.6, dark, null, cylinder);
+  for (const y of [-0.3, -1.45]) box(end, y, 0, 1.9, 0.2, 1.9, steel, null, cylinder);
 }
-for (let x = 4 - half; x < half - 3; x += 8) {
-  box(x, -1.25, 0.25, 2, 2, 0.8, dark);
-  box(x, 0.09, -0.45, 4, 0.1, 0.7, yellow);
-  box(x + 4, 0.09, -0.45, Math.min(4, 2 * (half - x - 4)), 0.1, 0.7, dark);
-}
-for (const { x } of G.bollards) {
-  if (Math.abs(x) > half - 0.6) continue;
-  box(x, 0.42, -0.75, 0.78, 0.85, 0.78, yellow, null, cylinder);
-  box(x, 0.9, -0.75, 1.14, 0.2, 1.14, dark, null, cylinder);
-}
-// The truck lane under the cranes, dashed on both sides.
-for (let x = 10 - half; x < half - 10; x += 8)
-  for (const d of [-2.1, 2.1]) strip(x, -10 + d, 3.6, 0.14, yellow);
 
 // Road grid. Lines and arrows are cut at every crossing and block entrance.
 function dashes(x0, x1, paintDash) {
