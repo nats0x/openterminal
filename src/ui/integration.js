@@ -1,3 +1,5 @@
+import { locale, t } from "../i18n/index.js";
+import { phrase } from "../i18n/phrase.js";
 import {
   berthFields,
   berthText,
@@ -41,7 +43,7 @@ export function integrate(locate) {
     $("#showSim").classList.toggle("active", !tos);
     $("#jobs table").setAttribute(
       "aria-label",
-      tos ? "Órdenes importadas" : "Órdenes de trabajo simuladas",
+      tos ? t("Órdenes importadas") : t("Órdenes de trabajo simuladas"),
     );
   }
   // Thousands of rows block the page. More are added on reaching the last one.
@@ -65,10 +67,10 @@ export function integrate(locate) {
             const b = document.createElement("button");
             b.textContent = j.id;
             cell.append(b);
-          } else cell.textContent = j[f] || "—";
+          } else cell.textContent = phrase(j[f]) || "—";
         });
       const berthCell = row.insertCell();
-      berthCell.dataset.field = "Atraque";
+      berthCell.dataset.field = t("Atraque");
       berthCell.textContent = berthText(j) || "—";
       row.onclick = () => locate(j);
     }
@@ -82,8 +84,7 @@ export function integrate(locate) {
     body.replaceChildren();
     draw(count);
     $("#tosInfo").textContent =
-      source +
-      " · Pulsa una orden para localizar el destino o el origen. Los movimientos del visor siguen siendo simulados.";
+      `${source} · ${t("Pulsa una orden para localizar el destino o el origen. Los movimientos del visor siguen siendo simulados.")}`;
     $("#showTos").textContent = `TOS (${jobs.length})`;
     $("#showTos").disabled = !jobs.length;
     if (!jobs.length) show(false);
@@ -99,14 +100,19 @@ export function integrate(locate) {
       msg(
         [
           format,
-          `${rows.length} ${rows.length === 1 ? "orden válida" : "órdenes válidas"}`,
-          skipped && `${skipped} sin matrícula de contenedor, no se cargan`,
-          "Vista previa de la primera",
+          `${rows.length} ${rows.length === 1 ? t("orden válida") : t("órdenes válidas")}`,
+          skipped && t("{n} sin matrícula de contenedor, no se cargan", { n: skipped }),
+          t("Vista previa de la primera"),
         ]
           .filter(Boolean)
           .join(" · "),
       );
-      $("#sample").textContent = [a.id, a.container, `${a.origin} → ${a.destination}`, berthText(a)]
+      $("#sample").textContent = [
+        a.id,
+        a.container,
+        `${phrase(a.origin)} → ${phrase(a.destination)}`,
+        berthText(a),
+      ]
         .filter(Boolean)
         .join(" · ");
       $("#apply").disabled = false;
@@ -125,9 +131,9 @@ export function integrate(locate) {
       $("#columns").replaceChildren();
       fields.forEach((f, i) => {
         const label = document.createElement("label");
-        label.textContent = (berthFields[f] || labels[i]) + (required.includes(f) ? " *" : "");
+        label.textContent = (t(berthFields[f]) || labels[i]) + (required.includes(f) ? " *" : "");
         const select = document.createElement("select");
-        select.add(new Option("Sin asignar", ""));
+        select.add(new Option(t("Sin asignar"), ""));
         for (const h of input.headers) select.add(new Option(h, h));
         select.value = input.headers.includes(profile[f]) ? profile[f] : mapping[f];
         select.onchange = check;
@@ -148,13 +154,13 @@ export function integrate(locate) {
     e.target.value = "";
     if (file.size > maxSize) {
       $("#fileForm").hidden = true;
-      return msg(`Máximo ${maxSize / 1e6} MB.`, true);
+      return msg(t("Máximo {n} MB.", { n: maxSize / 1e6 }), true);
     }
     let bytes;
     try {
       bytes = await file.arrayBuffer();
     } catch {
-      return msg("No se pudo leer el archivo.", true);
+      return msg(t("No se pudo leer el archivo."), true);
     }
     load(bytes);
   };
@@ -165,7 +171,7 @@ export function integrate(locate) {
   $("#showSim").onclick = () => show(false);
   $("#apply").onclick = () => {
     viaFile = true;
-    render(rows, "Archivo local");
+    render(rows, t("Archivo local"));
     $("#tos").hidden = true;
     $("#jobs").hidden = false;
     show(true);
@@ -182,7 +188,7 @@ export function integrate(locate) {
     $("#fileForm").hidden = true;
     render([], "");
     $("#clearFile").hidden = true;
-    msg("Archivo retirado.");
+    msg(t("Archivo retirado."));
   };
   $("#closeTos").onclick = () => ($("#tos").hidden = true);
   if (connected) {
@@ -197,19 +203,23 @@ export function integrate(locate) {
         const data = await res.json();
         if (viaFile) return;
         revision = data.revision;
-        render(data.jobs, "Conector");
+        render(data.jobs, t("Conector"));
         $("#apiStatus").textContent = data.at
-          ? `Conector · ${data.jobs.length} órdenes · último envío ${new Date(data.at * 1000).toLocaleTimeString("es")}`
-          : "Conector · todavía sin órdenes";
+          ? t("Conector · {n} órdenes · último envío {time}", {
+              n: data.jobs.length,
+              time: new Date(data.at * 1000).toLocaleTimeString(locale),
+            })
+          : t("Conector · todavía sin órdenes");
       } catch {
         if (revision >= 0) {
           revision = -1;
-          $("#apiStatus").textContent = "Sin conexión · última copia disponible";
-          $("#tosInfo").textContent = "Conexión interrumpida · última copia disponible";
+          $("#apiStatus").textContent = t("Sin conexión · última copia disponible");
+          $("#tosInfo").textContent = t("Conexión interrumpida · última copia disponible");
         }
       }
     }
     poll();
     setInterval(poll, 2000);
   }
+  return () => listed;
 }

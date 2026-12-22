@@ -1,0 +1,226 @@
+// Builds the wiki from docs/wiki/<language>/*.md. A page has the same file name in both
+// languages, so they stay paired, and its links and images also work on GitHub.
+import { existsSync, readFileSync } from "node:fs";
+import { alternates, footer, header, origin, texts } from "./frame.js";
+import { esc, markdown } from "./markdown.js";
+
+const root = new URL("../", import.meta.url);
+// Groups in the order of the index: file and address of each page in English.
+export const groups = [
+  {
+    es: "Uso",
+    en: "Using it",
+    pages: [
+      ["empezar", "getting-started"],
+      ["moverse", "moving-around"],
+      ["disenar", "designing"],
+      ["atraques", "berth-plan"],
+      ["movimientos", "movements"],
+      ["tren", "rail"],
+    ],
+  },
+  {
+    es: "Datos",
+    en: "Data",
+    pages: [
+      ["tos", "tos"],
+      ["ficheros", "files"],
+      ["barcos", "ships"],
+      ["instalar", "installing"],
+    ],
+  },
+  {
+    es: "Consulta",
+    en: "Reference",
+    pages: [
+      ["glosario", "glossary"],
+      ["preguntas", "faq"],
+      ["licencia", "licence"],
+    ],
+  },
+];
+const words = {
+  es: {
+    search: "Buscar en la wiki",
+    index: "Índice",
+    before: "Anterior",
+    after: "Siguiente",
+    none: "Sin resultados.",
+    beta: "OpenTerminal está en beta: puede fallar y cambiar de una versión a otra.",
+    title: "Wiki de OpenTerminal",
+    about:
+      "Cómo se usa OpenTerminal, qué ficheros lee, cómo se conecta con un TOS y un glosario de terminal.",
+  },
+  en: {
+    search: "Search the wiki",
+    index: "Index",
+    before: "Previous",
+    after: "Next",
+    none: "No results.",
+    beta: "OpenTerminal is in beta: it can fail and change from one version to the next.",
+    title: "OpenTerminal wiki",
+    about:
+      "How to use OpenTerminal, which files it reads, how it connects to a TOS and a glossary of terminal terms.",
+  },
+};
+const files = groups.flatMap((g) => g.pages),
+  address = (file, lang) => {
+    const page = files.find(([es]) => es === file);
+    return page && `${texts[lang].wiki}${page[lang === "es" ? 0 : 1]}/`;
+  };
+export const pairOf = (file) => ({ es: address(file, "es"), en: address(file, "en") });
+
+function readPage(file, lang) {
+  const url = new URL(`docs/wiki/${lang}/${file}.md`, root),
+    link = (href) => {
+      const [, name, anchor = ""] = /^([\w-]+)\.md(#.*)?$/.exec(href) ?? [];
+      if (!name) return href;
+      const to = address(name, lang);
+      if (!to) throw Error(`${url.pathname}: no existe la página ${href}`);
+      return to + anchor;
+    },
+    // The pictures are those of the website.
+    image = (src) => {
+      const at = new URL(src, url),
+        web = new URL("web/", root);
+      if (!at.href.startsWith(web.href) || !existsSync(at))
+        throw Error(`${url.pathname}: no está la imagen ${src} en web/`);
+      return at.href.slice(web.href.length - 1);
+    },
+    { html, headings } = markdown(readFileSync(url, "utf8"), { link, image }),
+    [{ title, text }] = headings;
+  return { file, lang, url: address(file, lang), html, headings, title, text: text.trim() };
+}
+const short = (text) => (text.length < 160 ? text : `${text.slice(0, 155).replace(/\s\S*$/, "")}…`);
+
+function layout({ lang, pair, title, description, body }) {
+  return `<!doctype html>
+<html lang="${lang}">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>${esc(title)}</title>
+    <meta name="description" content="${esc(description)}" />
+    ${alternates(lang, pair)}
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:type" content="article" />
+    <meta property="og:locale" content="${lang === "es" ? "es_ES" : "en_GB"}" />
+    <meta property="og:site_name" content="OpenTerminal" />
+    <meta property="og:url" content="${origin}${pair[lang]}" />
+    <meta property="og:title" content="${esc(title)}" />
+    <meta property="og:description" content="${esc(description)}" />
+    <meta property="og:image" content="${origin}/compartir.jpg" />
+    <link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/wiki.css" />
+  </head>
+  <body>
+    ${header(lang, pair)}
+    ${body}
+    ${footer(lang)}
+    <script type="module" src="/search.js"></script>
+  </body>
+</html>
+`;
+}
+const box = (lang) => {
+  const w = words[lang];
+  return `<search><input type="search" id="buscar" placeholder="${w.search}" aria-label="${w.search}" aria-controls="resultados" autocomplete="off" data-index="${texts[lang].wiki}index.json" data-none="${w.none}" /></search>`;
+};
+const results = '<div id="resultados" role="status" hidden></div>';
+
+// Every page of the wiki as [path in the site, content].
+export function wiki() {
+  const out = [];
+  for (const lang of ["es", "en"]) {
+    const w = words[lang],
+      base = texts[lang].wiki,
+      pages = files.map(([file]) => readPage(file, lang)),
+      of = (file) => pages.find((p) => p.file === file);
+    for (const [i, page] of pages.entries()) {
+      const under = page.headings.filter((h) => h.level === 2),
+        inside = under.length
+          ? `<ul>${under.map((h) => `<li><a href="#${h.id}">${esc(h.title)}</a></li>`).join("")}</ul>`
+          : "",
+        index = groups
+          .map(
+            (g) =>
+              `<p>${g[lang]}</p><ul>${g.pages
+                .map(([file]) => {
+                  const here = file === page.file;
+                  return `<li><a href="${of(file).url}"${here ? ' aria-current="page"' : ""}>${esc(of(file).title)}</a>${here ? inside : ""}</li>`;
+                })
+                .join("")}</ul>`,
+          )
+          .join(""),
+        step = (to, name, rel) =>
+          to ? `<a href="${to.url}" rel="${rel}"><span>${name}</span>${esc(to.title)}</a>` : "";
+      out.push([
+        `${page.url.slice(1)}index.html`,
+        layout({
+          lang,
+          pair: pairOf(page.file),
+          title: `${page.title} · ${w.title}`,
+          description: short(page.text || w.about),
+          body: `<div class="wiki">
+      <aside>
+        ${box(lang)}
+        <button class="abre" type="button" popovertarget="indice">${w.index}</button>
+        <nav id="indice" popover aria-label="${w.index}">${index}</nav>
+      </aside>
+      <main>
+        ${results}
+        <article>
+${page.html}
+        </article>
+        <nav class="pasos" aria-label="${w.before} / ${w.after}">${step(pages[i - 1], w.before, "prev")}${step(pages[i + 1], w.after, "next")}</nav>
+      </main>
+    </div>`,
+        }),
+      ]);
+    }
+    out.push([
+      `${base.slice(1)}index.html`,
+      layout({
+        lang,
+        pair: { es: texts.es.wiki, en: texts.en.wiki },
+        title: w.title,
+        description: w.about,
+        body: `<main class="indice">
+      <h1>Wiki</h1>
+      <p>${w.beta}</p>
+      ${box(lang)}
+      ${results}
+      <div class="grupos">${groups
+        .map(
+          (g) =>
+            `<section><h2>${g[lang]}</h2><ul>${g.pages
+              .map(([file]) => {
+                const { url, title, text } = of(file);
+                return `<li><a href="${url}"><b>${esc(title)}</b><span>${esc(text.split(/(?<=\.) /)[0])}</span></a></li>`;
+              })
+              .join("")}</ul></section>`,
+        )
+        .join("")}</div>
+    </main>`,
+      }),
+    ]);
+    // One entry per heading, for the search box.
+    out.push([
+      `${base.slice(1)}index.json`,
+      JSON.stringify(
+        pages.flatMap((p) =>
+          p.headings.map((h) => ({
+            url: p.url + (h.level > 1 ? `#${h.id}` : ""),
+            page: p.title,
+            title: h.title,
+            text: h.text.trim(),
+          })),
+        ),
+      ),
+    ]);
+  }
+  return out;
+}

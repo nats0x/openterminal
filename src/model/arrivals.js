@@ -1,4 +1,5 @@
 // What each expected ship is doing, from its call and its position.
+import { locale, t } from "../i18n/index.js";
 import { match } from "./ais.js";
 import { knot } from "./site.js";
 
@@ -46,16 +47,24 @@ export const span = (seconds) => {
   const m = Math.round(Math.abs(seconds) / minute);
   if (m < 60) return `${m} min`;
   if (m < 48 * 60) return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min`;
-  return `${Math.round(m / 1440)} días`;
+  return t("{n} días", { n: Math.round(m / 1440) });
 };
 export const ago = (seconds) =>
-  seconds < minute ? "hace menos de 1 min" : `hace ${span(seconds)}`;
+  seconds < minute ? t("hace menos de 1 min") : t("hace {time}", { time: span(seconds) });
 export const drift = (seconds) =>
-  Math.abs(seconds) < minute ? "a su hora" : `${span(seconds)} ${seconds > 0 ? "tarde" : "antes"}`;
+  Math.abs(seconds) < minute
+    ? t("a su hora")
+    : seconds > 0
+      ? t("{time} tarde", { time: span(seconds) })
+      : t("{time} antes", { time: span(seconds) });
 export const distance = (metres) =>
   metres < mile
     ? `${Math.round(metres / 10) * 10} m`
-    : `${(metres / mile).toLocaleString("es", { maximumFractionDigits: metres < 10 * mile ? 1 : 0 })} millas`;
+    : t("{n} millas", {
+        n: (metres / mile).toLocaleString(locale, {
+          maximumFractionDigits: metres < 10 * mile ? 1 : 0,
+        }),
+      });
 
 // One row for the panel. `stay` has the hours at the quay that were seen. `ais` tells whether
 // there is a source of positions.
@@ -69,13 +78,13 @@ export function status(call, hull, { half, now, ais, stay }) {
     if (now > (call.etd ?? Infinity) + hour) return row("Sin posición", { over: true });
     // Until an hour before, it may well be out of reach.
     if (now < call.eta - hour) return row("Fuera de alcance");
-    if (!call.doubt) warn.push("No se recibe su posición.");
+    if (!call.doubt) warn.push(t("No se recibe su posición."));
     return row("Sin señal");
   }
   const old = now - hull.t,
     far = away(hull, half),
     seen = { far, old },
-    lost = old > stale && `Sin señal desde ${ago(old)}.`,
+    lost = old > stale && t("Sin señal desde {ago}.", { ago: ago(old) }),
     moving = hull.speed >= knot / 2,
     aside = hull.x - Math.max(-half, Math.min(half, hull.x)),
     closing = hull.vx * aside + hull.vz * hull.z < 0;
@@ -85,7 +94,8 @@ export function status(call, hull, { half, now, ais, stay }) {
   const main = alongside(hull, half);
   if (main || (hull.status === 5 && !moving && far < 5 * mile)) {
     if (lost) warn.push(lost);
-    if (call.etd && now - call.etd >= late) warn.push(`Salida ${span(now - call.etd)} tarde.`);
+    if (call.etd && now - call.etd >= late)
+      warn.push(t("Salida {time} tarde.", { time: span(now - call.etd) }));
     const arrived = (main && stay?.in) || null;
     return row("Atracado", {
       ...seen,

@@ -1,0 +1,31 @@
+# Moving around the terminal
+
+You move the camera with the mouse or your fingers, and it goes by itself to whatever you click.
+
+| What you want to do | With a mouse | On a touch screen |
+| --- | --- | --- |
+| Turn | Drag | Drag with one finger |
+| Pan | Drag with the right button | Drag with two fingers |
+| Zoom | Wheel | Pinch |
+
+The buttons at the bottom right zoom in and out, go back to the general view and switch to full screen.
+
+## Follow a machine or a ship
+
+Click an STS, an RTG, a ship, a truck, the train or the gate. The camera goes there and follows it. Its name and what it is doing appear at the top.
+
+**Exit** or the Escape key go back to the general view.
+
+![The camera follows a quay crane and the card shows the container it is moving](../../../web/img/muelle.jpg)
+
+## Look at a container
+
+Click a container to open its card, with its number, shipping line and place. If it is on the move, the card also shows the order, origin, destination and stage, and the camera follows it.
+
+## Change the speed
+
+The selector at the bottom right speeds the simulation up to 4×, 12× or 60×. At 1× it runs at the current time.
+
+## Camera, light and labels
+
+In **Settings** you can see the terminal from above or from the water, choose dawn, day, dusk or night, and show the equipment labels. You can also hide the containers at rest.

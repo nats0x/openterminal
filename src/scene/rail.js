@@ -1,4 +1,5 @@
 import * as T from "three";
+import { t } from "../i18n/index.js";
 import { driveCargo } from "../model/drive.ts";
 import {
   along,
@@ -160,7 +161,17 @@ function apronOf(r) {
     for (const d of [-1, 1]) box(x + d, 23.65, z, 1.5, 0.4, 1.1, lamps);
     addLight(x, z + 9, 48, false, 1, 24);
   }
-  sign("TERMINAL FERROVIARIA", a + r.dir * 14, 4.6, back - 3.2, 15, 1.7, 0x17303f, white, Math.PI);
+  sign(
+    t("TERMINAL FERROVIARIA"),
+    a + r.dir * 14,
+    4.6,
+    back - 3.2,
+    15,
+    1.7,
+    0x17303f,
+    white,
+    Math.PI,
+  );
   for (const e of [-6, 6]) box(a + r.dir * 14 + e, 2.6, back - 3.1, 0.2, 5.2, 0.2, steel);
 }
 

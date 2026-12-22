@@ -1,5 +1,6 @@
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { locale, t } from "../i18n/index.js";
 import { notice, timer } from "../ui/dom.js";
 import { fleet, real } from "../ui/live.js";
 import { G, scale } from "./plan.js";
@@ -14,7 +15,7 @@ try {
     powerPreference: "high-performance",
   });
 } catch (e) {
-  notice("Activa WebGL 2 para ver la terminal.");
+  notice(t("Activa WebGL 2 para ver la terminal."));
   clearTimeout(timer);
   throw e;
 }
@@ -60,7 +61,7 @@ const skyLight = {
   sunlight: { value: new T.Vector3() },
 };
 const zone = fleet?.zone ?? "Europe/Madrid";
-const localTime = new Intl.DateTimeFormat("es-ES", {
+const localTime = new Intl.DateTimeFormat(locale, {
   timeZone: zone,
   hourCycle: "h23",
   hour: "2-digit",

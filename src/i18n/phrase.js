@@ -1,0 +1,36 @@
+// Texts that are written in Spanish somewhere else: words that are also data, such as the
+// status of an order, and sentences of the connector. They are translated only to show them.
+import { lang, t } from "./index.js";
+
+export const patterns = [
+  // Places of the terminal and of the EDIFACT messages
+  "Muelle {n}",
+  "Bolardos {from} – {to}",
+  "Cola de {block}",
+  "Camión hacia {block}",
+  "Vía {n}",
+  "Celda {cell}",
+  "Buque {cell}",
+  "Tren {id}",
+  "Camión {id}",
+  "Barcaza {id}",
+  "Transporte {id}",
+  // Ship list and AIS of the connector
+  "Hay {n} barcos con {what} de esta escala.",
+  "Coincide {what} de {ship}, pero no {other}.",
+  "El IMO {imo} del listado no es válido.",
+  "Responde con el error {status}.",
+];
+const forms = patterns.map((p) => [
+  p,
+  new RegExp(`^${p.replace(/\./g, "\\.").replace(/\{(\w+)\}/g, "(?<$1>.+)")}$`),
+]);
+export function phrase(text) {
+  if (lang === "es" || !text) return text;
+  for (const [pattern, form] of forms) {
+    const found = text.match(form)?.groups;
+    if (found)
+      return t(pattern, Object.fromEntries(Object.entries(found).map(([k, v]) => [k, t(v)])));
+  }
+  return t(text);
+}

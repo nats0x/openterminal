@@ -49,15 +49,13 @@ h2 {
   text-wrap: balance;
 }
 h1 {
-  max-width: 13ch;
-  font-size: clamp(42px, 6.4vw, 104px);
+  font-size: clamp(42px, 6vw, 92px);
 }
 h2 {
   font-size: clamp(30px, 3.7vw, 58px);
 }
 p,
-dd,
-figcaption span {
+dd {
   color: var(--soft);
 }
 p {
@@ -68,8 +66,7 @@ a {
   color: inherit;
 }
 video,
-img,
-canvas {
+img {
   display: block;
   width: 100%;
 }
@@ -96,17 +93,56 @@ canvas {
 header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: clamp(10px, 2vw, 32px);
   padding: 14px clamp(4px, 1vw, 16px);
 }
 header nav {
-  display: flex;
   align-items: center;
-  gap: clamp(12px, 2vw, 28px);
+  gap: clamp(14px, 2vw, 32px);
+  margin-left: auto;
 }
-header nav a:first-child {
+header nav a {
   padding: 10px 0;
   text-decoration: none;
+}
+header nav a:hover,
+header nav a[aria-current="page"] {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+/* Popovers on small screens and always in sight on the rest. */
+:where([popover]) {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+.idioma {
+  display: flex;
+  gap: 12px;
+  color: var(--soft);
+}
+.idioma [aria-current] {
+  color: var(--ink);
+  font-weight: 640;
+}
+.abre {
+  display: none;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 560;
+  cursor: pointer;
 }
 header .boton {
   min-height: 44px;
@@ -123,6 +159,12 @@ header .boton {
 }
 .marca b {
   font-weight: 740;
+}
+.marca small {
+  color: var(--soft);
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: 0;
 }
 .marca svg {
   width: 30px;
@@ -142,6 +184,16 @@ header .boton {
   height: calc(100svh - 72px - var(--side));
   min-height: 440px;
   aspect-ratio: auto;
+}
+/* Tall and narrow, like the letters painted on a hull. */
+.portada h1 {
+  font-size: min(11vw, 184px);
+  font-stretch: 62%;
+  font-weight: 800;
+  letter-spacing: -0.012em;
+  line-height: 0.84;
+  text-transform: uppercase;
+  word-spacing: 0.05em;
 }
 .portada div {
   position: absolute;
@@ -166,6 +218,12 @@ header .boton {
 section {
   padding-block: clamp(72px, 10vw, 168px);
 }
+/* From the menu, the title stays near the top. */
+#que-hace,
+#tos,
+#contacto {
+  scroll-margin-top: 40px;
+}
 section + section {
   padding-top: 0;
 }
@@ -177,13 +235,57 @@ section + section {
   margin-bottom: clamp(28px, 3.4vw, 56px);
   padding-inline: clamp(4px, 1vw, 16px);
 }
-.tres {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--side);
+.retrasos {
+  padding: clamp(20px, 3.4vw, 56px);
+  border-radius: var(--round);
+  background: #f1f4f5;
 }
-.tres canvas {
-  border-radius: calc(var(--round) * 0.7);
+.retrasos dl {
+  border: 0;
+}
+.retrasos dl div {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+  align-items: center;
+  padding: 0 0 clamp(20px, 2vw, 32px);
+  border: 0;
+}
+.retrasos dt {
+  font-size: clamp(18px, 1.5vw, 23px);
+  line-height: 1.25;
+}
+.retrasos dd {
+  position: relative;
+  color: var(--ink);
+}
+.retrasos i {
+  display: block;
+  height: clamp(52px, 5vw, 76px);
+  border-radius: 12px;
+  background: var(--accent);
+}
+.retrasos b {
+  position: absolute;
+  inset: 0 auto 0 18px;
+  display: flex;
+  align-items: center;
+  font-size: clamp(20px, 2vw, 32px);
+  font-variant-numeric: tabular-nums;
+  font-weight: 680;
+  letter-spacing: -0.02em;
+}
+.escala {
+  display: flex;
+  justify-content: space-between;
+  max-width: none;
+  margin-left: calc(25% + 18px);
+  font-size: 15px;
+}
+/* Each hour is centred on its place. */
+.escala span {
+  display: flex;
+  justify-content: center;
+  width: 0;
+  white-space: nowrap;
 }
 figcaption {
   display: grid;
@@ -193,9 +295,6 @@ figcaption b {
   font-size: 21px;
   font-weight: 600;
   letter-spacing: -0.015em;
-}
-figcaption span {
-  font-variant-numeric: tabular-nums;
 }
 .nota {
   max-width: 100ch;
@@ -252,39 +351,121 @@ dt {
   gap: 32px 48px;
   padding-inline: clamp(4px, 1vw, 16px);
 }
+.vias {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--side);
+}
+.vias > div {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  padding: clamp(24px, 3.4vw, 56px);
+  border-radius: var(--round);
+  background: #f1f4f5;
+}
+.vias h2 {
+  font-size: clamp(28px, 2.9vw, 46px);
+}
+.vias p {
+  margin: 16px 0 28px;
+}
+.vias > div > :last-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: auto 0 0;
+}
+.vias + dl {
+  margin: clamp(28px, 4vw, 64px) clamp(4px, 1vw, 16px) 0;
+}
 .preguntas div {
   grid-template-columns: 1fr;
 }
 .dos p {
   margin: 20px 0 28px;
 }
+.autor {
+  padding-top: clamp(40px, 6vw, 104px);
+}
+.autor h1 {
+  padding-inline: clamp(4px, 1vw, 16px);
+}
+.autor .dos {
+  margin-block: clamp(28px, 4vw, 64px) clamp(48px, 7vw, 112px);
+}
+.autor p {
+  margin: 0 0 20px;
+  color: var(--ink);
+  font-size: clamp(20px, 1.7vw, 26px);
+  line-height: 1.4;
+}
+.autor .media {
+  max-height: 72svh;
+}
 footer {
-  padding: 24px clamp(4px, 1vw, 16px) 40px;
+  margin-top: clamp(56px, 7vw, 112px);
+  padding: 28px clamp(4px, 1vw, 16px) 40px;
   border-top: 1px solid var(--line);
 }
-footer p + p {
-  margin-top: 8px;
+section:last-child {
+  padding-bottom: 0;
+}
+footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 28px;
+  margin-bottom: 16px;
+}
+footer nav a {
+  padding: 6px 0;
 }
 footer p {
   max-width: 100ch;
   font-size: 15px;
 }
-@media (max-width: 420px) {
-  header nav a:first-child {
+@media (min-width: 1041px) {
+  header nav {
+    display: flex;
+  }
+  header nav .demo {
     display: none;
+  }
+}
+@media (max-width: 1040px) {
+  .abre {
+    display: block;
+  }
+  header .boton {
+    margin-left: auto;
+  }
+  header nav:popover-open {
+    position: fixed;
+    inset: 72px var(--side) auto;
+    display: grid;
+    gap: 0;
+    padding: 12px 24px 18px;
+    border-radius: var(--round);
+    background: #fff;
+    box-shadow: 0 18px 60px #0a151d40;
+    font-size: 21px;
+  }
+  header nav > a {
+    padding: 13px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .idioma {
+    gap: 24px;
+    padding-top: 10px;
   }
 }
 @media (max-width: 760px) {
   .titulo,
-  .tres,
   .muestras,
+  .vias,
   .logos,
   .dos {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .tres,
-  .logos {
-    gap: 28px;
   }
   .logos {
     gap: 12px;
@@ -301,5 +482,43 @@ footer p {
   }
   dl div {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .portada h1 {
+    font-size: 14vw;
+  }
+  .retrasos dl div {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .retrasos dt {
+    max-width: 58%;
+  }
+  .retrasos dd {
+    position: static;
+  }
+  .retrasos i {
+    height: 30px;
+    border-radius: 8px;
+  }
+  .retrasos b {
+    inset: 0 0 auto auto;
+    font-size: 18px;
+    line-height: 1.25;
+  }
+  .escala {
+    margin-left: 0;
+  }
+}
+@media (max-width: 520px) {
+  .marca {
+    gap: 8px;
+    font-size: 21px;
+  }
+  header .boton {
+    display: none;
+  }
+  header .abre {
+    margin-left: auto;
   }
 }

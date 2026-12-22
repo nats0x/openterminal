@@ -1,4 +1,6 @@
 import Papa from "papaparse";
+import { t } from "../i18n/index.js";
+import { phrase } from "../i18n/phrase.js";
 import { isEdifact, readEdifact } from "./edifact.js";
 // Orders at once and characters per file.
 export const maxOrders = 20000,
@@ -14,9 +16,9 @@ export const berthFields = {
 export function berthText(j) {
   return [
     j.vessel,
-    j.vesselLengthM && `Eslora ${j.vesselLengthM} m`,
-    j.quayLengthM ? `${j.quay || "Muelle"} (${j.quayLengthM} m)` : j.quay,
-    j.bollardFrom && `Bolardos ${j.bollardFrom} – ${j.bollardTo}`,
+    j.vesselLengthM && t("Eslora {m} m", { m: j.vesselLengthM }),
+    j.quayLengthM ? `${phrase(j.quay || "Muelle")} (${j.quayLengthM} m)` : phrase(j.quay),
+    j.bollardFrom && t("Bolardos {from} – {to}", { from: j.bollardFrom, to: j.bollardTo }),
   ]
     .filter(Boolean)
     .join(" · ");
@@ -115,12 +117,12 @@ export function decode(bytes) {
     text = new TextDecoder("windows-1252").decode(bytes);
   }
   if (text.includes("\0"))
-    throw Error("No es un archivo de texto. Si es de Excel, guárdalo como CSV.");
+    throw Error(t("No es un archivo de texto. Si es de Excel, guárdalo como CSV."));
   return text;
 }
 export function parseInput(input) {
   const str = input.trim();
-  if (str.length > maxSize) throw Error(`Máximo ${maxSize / 1e6} MB.`);
+  if (str.length > maxSize) throw Error(t("Máximo {n} MB.", { n: maxSize / 1e6 }));
   let rows,
     format = "",
     skipped = 0,
@@ -131,7 +133,7 @@ export function parseInput(input) {
     try {
       data = JSON.parse(str);
     } catch {
-      throw Error("JSON incorrecto. Revisa las comillas y las comas.");
+      throw Error(t("JSON incorrecto. Revisa las comillas y las comas."));
     }
     rows = Array.isArray(data)
       ? data
@@ -142,13 +144,14 @@ export function parseInput(input) {
       delimitersToGuess: [",", ";", "\t", "|"],
       preview: maxOrders + 2,
     });
-    if (errors.length || !data.length) throw Error("Revisa el delimitador y las comillas del CSV.");
+    if (errors.length || !data.length)
+      throw Error(t("Revisa el delimitador y las comillas del CSV."));
     const headers = data.shift().map((x) => x.trim());
     if (headers.includes("") || new Set(headers).size !== headers.length)
-      throw Error("Hay cabeceras vacías o repetidas.");
+      throw Error(t("Hay cabeceras vacías o repetidas."));
     rows = data.map((a, i) => {
       if (a.length !== headers.length)
-        throw Error(`Registro ${i + 1} con columnas de más o de menos.`);
+        throw Error(t("Registro {n} con columnas de más o de menos.", { n: i + 1 }));
       return Object.fromEntries(headers.map((h, k) => [h, a[k]]));
     });
   }
@@ -158,40 +161,40 @@ export function parseInput(input) {
     rows.length > maxOrders ||
     rows.some((r) => !r || typeof r !== "object" || Array.isArray(r))
   )
-    throw Error(`Se esperan entre 1 y ${maxOrders} órdenes en formato tabular.`);
+    throw Error(t("Se esperan entre 1 y {n} órdenes en formato tabular.", { n: maxOrders }));
   const headers = [...new Set(rows.flatMap((r) => Object.keys(r)))];
-  if (!headers.length || headers.length > 100) throw Error("Se esperan entre 1 y 100 columnas.");
+  if (!headers.length || headers.length > 100) throw Error(t("Se esperan entre 1 y 100 columnas."));
   return { rows, headers, format, skipped, calls };
 }
 export function normalise({ rows, headers }, map = guess(headers)) {
   const used = fields.map((f) => map[f]).filter(Boolean);
   if (required.some((f) => !map[f]) || used.some((h) => !headers.includes(h)))
-    throw Error("Asigna orden, contenedor, origen y destino, y revisa las columnas.");
-  if (new Set(used).size !== used.length) throw Error("Cada columna solo puede usarse una vez.");
+    throw Error(t("Asigna orden, contenedor, origen y destino, y revisa las columnas."));
+  if (new Set(used).size !== used.length) throw Error(t("Cada columna solo puede usarse una vez."));
   const ids = new Set();
   return rows.map((r, i) => {
     const job = {};
     for (const f of fields) {
       const v = map[f] && Object.hasOwn(r, map[f]) ? (r[map[f]] ?? "") : "";
       if (!["number", "string"].includes(typeof v) || String(v).length > 120)
-        throw Error(`Dato no válido en el registro ${i + 1}.`);
+        throw Error(t("Dato no válido en el registro {n}.", { n: i + 1 }));
       job[f] = String(v).trim();
     }
-    if (required.some((f) => !job[f])) throw Error(`Registro ${i + 1} incompleto.`);
-    if (ids.has(job.id)) throw Error(`Orden duplicada en el registro ${i + 1}.`);
+    if (required.some((f) => !job[f])) throw Error(t("Registro {n} incompleto.", { n: i + 1 }));
+    if (ids.has(job.id)) throw Error(t("Orden duplicada en el registro {n}.", { n: i + 1 }));
     ids.add(job.id);
     job.container = job.container.toUpperCase().replace(/[ -]/g, "");
     if (!/^[A-Z]{4}\d{7}$/.test(job.container))
-      throw Error(`Registro ${i + 1}: se esperan cuatro letras y siete cifras.`);
+      throw Error(t("Registro {n}: se esperan cuatro letras y siete cifras.", { n: i + 1 }));
     for (const field of ["quayLengthM", "vesselLengthM"]) {
       if (!job[field]) continue;
       const metres = job[field].replace(",", ".");
       if (!/^\d+(?:\.\d+)?$/.test(metres) || !(Number(metres) > 0))
-        throw Error(`Registro ${i + 1} · Indica una longitud positiva en metros.`);
+        throw Error(t("Registro {n} · Indica una longitud positiva en metros.", { n: i + 1 }));
       job[field] = String(Number(metres));
     }
     if (Boolean(job.bollardFrom) !== Boolean(job.bollardTo))
-      throw Error(`Registro ${i + 1} · Indica los dos bolardos.`);
+      throw Error(t("Registro {n} · Indica los dos bolardos.", { n: i + 1 }));
     return job;
   });
 }

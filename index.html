@@ -27,6 +27,11 @@
         class="optional"
       ></b>
       <div class="fill"></div>
+      <div id="find" role="search">
+        <button id="findButton" data-icon="search" aria-label="Buscar contenedor"></button>
+        <input type="search" id="findInput" placeholder="Buscar contenedor" aria-label="Buscar contenedor" role="combobox" aria-expanded="false" aria-controls="findList" aria-autocomplete="list" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16" />
+        <ul id="findList" role="listbox" aria-label="Contenedores encontrados" hidden></ul>
+      </div>
       <span id="clock" title="Hora de Madrid"></span>
             <button id="menuButton" data-icon="menu" aria-controls="menu" aria-expanded="false">Menú</button>
       <div id="menu">
@@ -292,7 +297,7 @@
           <option value="19">Atardecer</option>
           <option value="23">Noche</option>
         </select></label
-      >
+      ><label>Idioma <select id="language"></select></label>
       <small>Mostrar</small
       ><label
         ><input id="names" type="checkbox" /> Identificadores de

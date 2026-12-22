@@ -1,3 +1,5 @@
+import { locale, t } from "../i18n/index.js";
+import { phrase } from "../i18n/phrase.js";
 import { density, kinds, maxWindow, movements, search, toCsv } from "../model/history.ts";
 import { G, port, traffic } from "../scene/plan.js";
 import { clock } from "./clock.js";
@@ -13,7 +15,7 @@ const tones = {
   Buque: "#17303f",
 };
 const shown = 300;
-const stamp = new Intl.DateTimeFormat("es-ES", {
+const stamp = new Intl.DateTimeFormat(locale, {
   day: "2-digit",
   month: "short",
   hour: "2-digit",
@@ -37,19 +39,23 @@ export function history({ onReplay, onLive }) {
   let log = [],
     rows = [],
     range = [0, 0];
-  for (const k of kinds) $("#logKind").add(new Option(k, k));
+  for (const k of kinds) $("#logKind").add(new Option(t(k), k));
 
   function load(from, to) {
     const now = Date.now() / 1000,
       first = Math.max(now - week, since());
     let [a, b] = [Math.max(from, first), Math.min(to, now)];
     if (!(b > a)) {
-      const why = first > now - week ? "Con este plano hay histórico" : "Hay histórico";
-      return notice(`${why} desde el ${stamp.format(first * 1000)}.`);
+      const date = stamp.format(first * 1000);
+      return notice(
+        first > now - week
+          ? t("Con este plano hay histórico desde el {date}.", { date })
+          : t("Hay histórico desde el {date}.", { date }),
+      );
     }
     if (b - a > maxWindow) {
       a = b - maxWindow;
-      notice("La franja máxima es de 24 horas.");
+      notice(t("La franja máxima es de 24 horas."));
     }
     range = [a, b];
     $("#logFrom").value = local(a);
@@ -68,7 +74,13 @@ export function history({ onReplay, onLive }) {
       if (!res.ok || !res.headers.get("content-type")?.includes("json")) return;
       const { orders } = await res.json();
       if (range[0] !== a || !orders.length) return;
-      log = [...log, ...orders].sort((p, q) => p.t - q.t);
+      const own = orders.map((o) => ({
+        ...o,
+        text: o.text.split(" · ").map(phrase).join(" · "),
+        from: phrase(o.from),
+        to: phrase(o.to),
+      }));
+      log = [...log, ...own].sort((p, q) => p.t - q.t);
       show();
     } catch {
       // No connector: the simulated log is enough.
@@ -83,32 +95,38 @@ export function history({ onReplay, onLive }) {
       const row = body.insertRow();
       row.tabIndex = 0;
       for (const [name, v] of [
-        ["Hora", stamp.format(e.t * 1000)],
-        ["Movimiento", e.text],
-        ["Contenedor", e.unit],
-        ["Equipo", e.equipment],
-        ["Recorrido", `${e.from} → ${e.to}`],
+        [t("Hora"), stamp.format(e.t * 1000)],
+        [t("Movimiento"), e.text],
+        [t("Contenedor"), e.unit],
+        [t("Equipo"), e.equipment],
+        [t("Recorrido"), `${e.from} → ${e.to}`],
       ]) {
         const cell = row.insertCell();
         cell.dataset.field = name;
         cell.textContent = v;
       }
       row.style.setProperty("--tone", tones[e.kind] || "#50777b");
-      row.title = "Ver este momento en 3D";
+      row.title = t("Ver este momento en 3D");
       row.onclick = () => replay(e.t - 12);
       row.onkeydown = (k) => k.key === "Enter" && replay(e.t - 12);
     }
     const count = (k) => log.filter((e) => e.kind === k).length;
     text(
       $("#logSummary"),
-      `${log.length} movimientos · ${((count("Descarga") + count("Carga")) / hours).toFixed(0)} por hora en muelle · ` +
-        `${count("Puerta")} pasos de puerta${G.rail ? ` · ${count("Tren")} de tren` : ""}`,
+      t("{n} movimientos · {rate} por hora en muelle · {gate} pasos de puerta", {
+        n: log.length,
+        rate: ((count("Descarga") + count("Carga")) / hours).toFixed(0),
+        gate: count("Puerta"),
+      }) + (G.rail ? ` · ${t("{n} de tren", { n: count("Tren") })}` : ""),
     );
     text(
       $("#logCount"),
       rows.length > shown
-        ? `Se muestran los ${shown} más recientes de ${rows.length}. El CSV los lleva todos.`
-        : `${rows.length} resultados`,
+        ? t("Se muestran los {shown} más recientes de {n}. El CSV los lleva todos.", {
+            shown,
+            n: rows.length,
+          })
+        : t("{n} resultados", { n: rows.length }),
     );
     $("#logCsv").disabled = !rows.length;
     draw($("#logChart"), 34);
@@ -142,16 +160,16 @@ export function history({ onReplay, onLive }) {
   }
   // With a title, the window belongs to the berth plan and has no log.
   function replay(at, window = range, title = "") {
-    const t = Math.min(window[1] - 1, Math.max(window[0], at));
-    Object.assign(clock, { time: t, live: false, scale: Number($("#speed").value) || 1 });
+    const time = Math.min(window[1] - 1, Math.max(window[0], at));
+    Object.assign(clock, { time, live: false, scale: Number($("#speed").value) || 1 });
     clock.window = [...window];
-    text($("#replayTitle"), title || "Histórico");
+    text($("#replayTitle"), title || t("Histórico"));
     $("#replayChart").hidden = Boolean(title);
     $("#replay").hidden = false;
     document.body.classList.add("replaying");
     $("#replayAt").min = window[0];
     $("#replayAt").max = window[1];
-    text($("#replayPlay"), "Pausa");
+    text($("#replayPlay"), t("Pausa"));
     if (!title) draw($("#replayChart"), 22);
     onReplay(window, Boolean(title));
   }
@@ -179,7 +197,7 @@ export function history({ onReplay, onLive }) {
   $("#logCsv").onclick = () => {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([toCsv(rows)], { type: "text/csv;charset=utf-8" }));
-    a.download = "OpenTerminal-historico.csv";
+    a.download = t("OpenTerminal-historico.csv");
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
@@ -188,7 +206,7 @@ export function history({ onReplay, onLive }) {
   };
   $("#replayPlay").onclick = () => {
     clock.scale = clock.scale ? 0 : Number($("#speed").value) || 1;
-    text($("#replayPlay"), clock.scale ? "Pausa" : "Seguir");
+    text($("#replayPlay"), clock.scale ? t("Pausa") : t("Seguir"));
   };
   $("#replayLive").onclick = live;
   return {

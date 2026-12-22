@@ -1,0 +1,29 @@
+# Movements and log
+
+**Movements** has two tabs: the work in progress and the log.
+
+## In progress
+
+This is the list of orders being carried out, with their container, origin, destination, equipment and stage. Click a row and the camera goes to that container or crane.
+
+In the installed application, the **TOS** tab shows the orders that come from your system. Click one to mark its destination or its origin on the layout.
+
+## Log
+
+Choose a period of up to 24 hours within the last week. There are buttons for the last hour, 8 hours and 24 hours.
+
+![The log, with its search box and the table of moves](../../../web/img/historico.jpg)
+
+- Search by container, crane, block or ship.
+- Filter by discharge, load, yard, gate, rail or ship.
+- The CSV file has all the results. The screen shows the latest 300.
+
+## See a move again
+
+Click a row and the terminal goes back to that moment in 3D. Use the bar at the bottom to move through the period. **Back to live** returns to the current time.
+
+## Where the data comes from
+
+In the demo the moves are worked out from the simulation. The same period with the same layout always gives the same result.
+
+The installed application also stores every change to an order from your TOS and shows it in the same table. Replaying a period in 3D still shows the simulated movement.

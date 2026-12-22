@@ -205,6 +205,54 @@ header {
 #menuButton {
   display: none;
 }
+#find {
+  position: relative;
+}
+#find input {
+  width: 190px;
+  border-color: transparent;
+  background: var(--sink);
+}
+#findButton {
+  display: none;
+}
+#findList {
+  position: absolute;
+  top: calc(100% + 14px);
+  right: 0;
+  width: 300px;
+  margin: 0;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--bg);
+  list-style: none;
+}
+#findList li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 10px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+#findList b {
+  font-variant-numeric: tabular-nums;
+}
+#findList small {
+  overflow: hidden;
+  color: var(--soft);
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#findList .note {
+  color: var(--soft);
+  cursor: default;
+}
+#findList :is([aria-selected="true"], [role]:hover) {
+  background: var(--sink);
+}
 
 /* Floating pieces */
 section,
@@ -983,9 +1031,34 @@ td button {
   #clock {
     display: none;
   }
-  #menuButton {
+  #menuButton,
+  #findButton {
     display: inline-flex;
+    min-width: 44px;
     min-height: 44px;
+  }
+  #find {
+    position: static;
+  }
+  #find input {
+    display: none;
+  }
+  #find.open input {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0 16px;
+    border-radius: 14px;
+    background: var(--bg);
+    font-size: 17px;
+  }
+  #findList {
+    top: calc(100% + 8px);
+    left: 0;
+    width: auto;
   }
   #menu {
     display: none;

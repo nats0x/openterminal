@@ -1,3 +1,5 @@
+import { lang, t } from "../i18n/index.js";
+import { phrase } from "../i18n/phrase.js";
 import {
   baseTiers,
   deckY,
@@ -90,33 +92,41 @@ const below = (s: DriveState) =>
 // Twistlocks. Returns a message for the operator.
 export function toggleLock(s: DriveState): { ok: boolean; text: string } {
   const p = below(s);
-  if (!p) return { ok: false, text: "El spreader no está alineado." };
+  if (!p) return { ok: false, text: t("El spreader no está alineado.") };
   if (s.load === null) {
-    if (!p.items.length) return { ok: false, text: "Aquí no hay contenedor." };
+    if (!p.items.length) return { ok: false, text: t("Aquí no hay contenedor.") };
     if (Math.abs(s.y + half - top(p)) > reach.y)
-      return { ok: false, text: "Baja hasta apoyar el spreader." };
+      return { ok: false, text: t("Baja hasta apoyar el spreader.") };
     s.load = p.items.pop() as number;
     s.y = top(p) + half;
   } else {
-    if (p.items.length >= p.max) return { ok: false, text: "Aquí no cabe otro contenedor." };
+    if (p.items.length >= p.max) return { ok: false, text: t("Aquí no cabe otro contenedor.") };
     if (Math.abs(s.y - half - top(p)) > reach.y)
-      return { ok: false, text: "Baja hasta apoyar la carga." };
+      return { ok: false, text: t("Baja hasta apoyar la carga.") };
     p.items.push(s.load);
     s.load = null;
     s.y = top(p) - half;
     s.moves++;
   }
   Object.assign(s, { x: p.x, z: p.z, vx: 0, vy: 0, vz: 0 });
-  return { ok: true, text: s.load === null ? `Suelto en ${p.place}` : `Cogido de ${p.place}` };
+  const place = phrase(p.place);
+  return {
+    ok: true,
+    text: s.load === null ? t("Suelto en {place}", { place }) : t("Cogido de {place}", { place }),
+  };
 }
 export function driveStatus(s: DriveState) {
   const p = below(s),
     gap = s.y + (s.load === null ? half : -half) - (p ? top(p) : 0);
-  if (!p) return "Alinea el spreader con un contenedor o un hueco";
-  if (s.load === null && !p.items.length) return `${p.place}: vacío`;
+  if (!p) return t("Alinea el spreader con un contenedor o un hueco");
+  const place = phrase(p.place);
+  if (s.load === null && !p.items.length) return t("{place}: vacío", { place });
   if (gap > reach.y)
-    return `Alineado con ${p.place} · faltan ${gap.toFixed(1).replace(".", ",")} m`;
-  return s.load === null ? "Listo para bloquear" : "Listo para soltar";
+    return t("Alineado con {place} · faltan {gap} m", {
+      place,
+      gap: gap.toFixed(1).replace(".", lang === "es" ? "," : "."),
+    });
+  return s.load === null ? t("Listo para bloquear") : t("Listo para soltar");
 }
 export function driveCargo(s: DriveState): Unit[] {
   const list = s.piles.flatMap((p) =>

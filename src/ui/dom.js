@@ -23,6 +23,7 @@ const icons = {
   train: "M6 3h12v14H6zM6 11h12M9 14h.5M14.5 14h.5M8 17l-3 4M16 17l3 4",
   map: "M3 5l6-3 6 3 6-3v17l-6 3-6-3-6 3z M9 2v17M15 5v17",
   home: "M2 11l10-9 10 9M5 9v12h14V9M10 21v-7h4v7",
+  search: "M4 10.5a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0-13 0 M15.5 15.5L21 21",
   plus: "M4 12h16M12 4v16",
   minus: "M4 12h16",
   full: "M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6",

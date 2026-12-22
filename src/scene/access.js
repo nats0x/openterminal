@@ -1,4 +1,5 @@
 import * as T from "three";
+import { guardRails } from "../model/guardrail.js";
 import { addLight } from "./light.js";
 // Main gate: booths, canopy, offices and fence. Trucks belong to the yard stations.
 export function entrance({
@@ -204,6 +205,24 @@ export function entrance({
     }
     for (const u of [-22, 22]) addLight(x + u, P - 34, 34);
   }
+  // Guard rails: a double-wave beam on short posts, with a bright end facing the traffic
+  for (const line of guardRails(G))
+    for (const [k, [x1, z1]] of line.slice(1).entries()) {
+      const [x0, z0] = line[k],
+        long = Math.hypot(x1 - x0, z1 - z0),
+        n = Math.max(1, Math.round(long / 4));
+      for (let i = k ? 1 : 0; i <= n; i++) {
+        const u = i / n;
+        box(x0 + (x1 - x0) * u, 0.46, z0 + (z1 - z0) * u, 0.14, 0.92, 0.14, steel);
+      }
+      for (const y of [0.55, 0.81]) beam([x0, y, z0], [x1, y, z1], 0.17, 0xc3ccd0);
+      beam([x0, 0.68, z0], [x1, 0.68, z1], 0.12, 0x8d9aa1);
+      for (const [end, x, z] of [
+        [k === 0, x0, z0],
+        [k === line.length - 2, x1, z1],
+      ])
+        if (end) box(x, 0.68, z, 0.36, 0.5, 0.36, amber);
+    }
   function fence(x, z, dx, dz) {
     const len = Math.hypot(dx, dz);
     if (len < 5) return;
