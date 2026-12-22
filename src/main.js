@@ -136,6 +136,13 @@ function showFocus() {
   $("#follow").classList.toggle("active", box);
   $("#follow span").textContent = box ? t("Dejar de seguir") : t("Seguir contenedor");
 }
+// Seen from the side of the block that has fewer rows in front
+const facing = () => {
+  const b =
+    !inspected?.carrier &&
+    G.blocks.find((b) => chosen.x > b.x0 && chosen.x < b.x1 && chosen.z > b.top && chosen.z < b.bottom);
+  return b && Math.abs(chosen.z - b.rowZ(0)) > 6.5 ? b.dir : b ? -b.dir : 1;
+};
 const followBox = () =>
   follow({
     kind: "box",
@@ -144,7 +151,7 @@ const followBox = () =>
     },
     detail: () => $("#stage").textContent,
     at: () => chosen,
-    offset: V(15, 17, 30),
+    offset: V(15, 17, 30 * facing()),
     over: true,
   });
 const followRtg = (block) =>

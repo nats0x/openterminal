@@ -57,10 +57,10 @@ const water = new T.Mesh(
  c=mix(mix(vec3(.012,.035,.07),vec3(.05,.10,.19),fresnel+.35*w.x+.15),c,day);
  // Glitter of the sun, wider the lower it stands
  float shine=max(dot(r,normalize(sunlight+vec3(0.,.02,0.))),0.);
- c+=mix(vec3(1.,.95,.84),vec3(1.,.58,.30),warmth)*step(0.,sunlight.y)*(.9*pow(shine,220.)+.16*pow(shine,24.))*max(day,warmth*.6);
- c+=vec3(.62,.27,.12)*warmth*(.12+fresnel);
+ c+=mix(vec3(1.,.95,.84),vec3(1.,.58,.30),warmth)*step(0.,sunlight.y)*(.9*pow(shine,220.)+.16*pow(shine,24.)*(1.-.8*warmth))*max(day,warmth*.6);
+ c=mix(c,vec3(.80,.47,.32),warmth*(.10+.8*fresnel));
  // Lights of the quay on the water at night
- c+=vec3(.95,.66,.34)*(1.-day)*exp(-wall(v)/60.)*pow(clamp(.42+w.x*1.7,0.,1.),2.)*pow(.5+.5*cos(.13*v.x+5.*w.y),2.);
+ c+=vec3(.80,.55,.29)*pow(1.-day,1.5)*exp(-wall(v)/34.)*pow(clamp(.45+w.x*1.2,0.,1.),2.)*(.35+.65*pow(.5+.5*cos(.13*v.x+3.*w.y),2.));
  c=mix(c,mix(mix(vec3(.10,.185,.31),vec3(.77,.886,.955),day),vec3(.93,.70,.56),warmth*.4),smoothstep(${(480 * scale).toFixed(1)},${(1540 * scale).toFixed(1)},dist));
  gl_FragColor=vec4(c,1.);}`,
   }),
