@@ -1,5 +1,6 @@
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { t } from "../i18n/index.js";
 import { addLight } from "./light.js";
 import { depot, gardens, groves, plot, shoreside, verge } from "./precinct.js";
 import { relief } from "./relief.js";
@@ -187,16 +188,18 @@ export function harbour({
   overhead(
     S + 24,
     1,
-    "TERMINAL DE CONTENEDORES",
+    t("TERMINAL DE CONTENEDORES"),
     `${Math.round((G.gate.portal - S - 24) / 10) * 10} m`,
   );
   overhead(
     top - 10,
     1,
-    `ENTRADA · ${G.gate.lanes}${G.gate.lanes > 1 ? " CARRILES" : " CARRIL"}`,
-    "Prepare la documentación",
+    G.gate.lanes > 1
+      ? t("ENTRADA · {n} CARRILES", { n: G.gate.lanes })
+      : t("ENTRADA · {n} CARRIL", { n: G.gate.lanes }),
+    t("Prepare la documentación"),
   );
-  overhead(top - 26, -1, "CIUDAD · AUTOVÍA", "Gracias por su visita");
+  overhead(top - 26, -1, t("CIUDAD · AUTOVÍA"), t("Gracias por su visita"));
   const disc = (x, z, turn, text) => {
     box(x, 1.4, z, 0.12, 2.8, 0.12, grey, null, cylinder);
     const s = box(x, 3, z, 1.5, 0.1, 1.5, 0xd22f2f, null, cylinder);

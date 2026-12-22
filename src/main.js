@@ -1,5 +1,8 @@
 import "./styles.css";
+import "./i18n/page.js"; // before any module that adds texts
 import * as T from "three";
+import { lang, languages, locale, setLanguage, t } from "./i18n/index.js";
+import { phrase } from "./i18n/phrase.js";
 import { berthText } from "./model/adapter.js";
 import { callOf, currentCall, shipAt, shipOf, timesOf, visit } from "./model/calls.js";
 import { laneUnit } from "./model/history.ts";
@@ -130,7 +133,7 @@ function showFocus() {
   if (focus) text($("#focusName"), focus.name);
   const box = focus?.kind === "box";
   $("#follow").classList.toggle("active", box);
-  $("#follow span").textContent = box ? "Dejar de seguir" : "Seguir contenedor";
+  $("#follow span").textContent = box ? t("Dejar de seguir") : t("Seguir contenedor");
 }
 const followBox = () =>
   follow({
@@ -151,8 +154,8 @@ const followRtg = (block) =>
     detail() {
       const s = stations.find((o) => o.block === block),
         l = lanes.find((o) => o.block === block);
-      if (s) return `${s.state.stage} · ${s.waiting} en cola`;
-      return l ? `Trabaja con la STS ${l.id}` : "Ordenando el bloque";
+      if (s) return `${phrase(s.state.stage)} · ${t("{n} en cola", { n: s.waiting })}`;
+      return l ? t("Trabaja con la STS {id}", { id: l.id }) : t("Ordenando el bloque");
     },
     at: () => V(block.craneX, 5, block.lane + block.dir * 6),
     offset: V(46, 31, -block.dir * 60).multiplyScalar(wide()),
@@ -172,9 +175,9 @@ function followSts(index) {
     name: `STS ${id}`,
     detail() {
       const l = lanes[lane];
-      if (!l) return "Sin trabajo";
-      if (l.waiting) return "Esperando al buque";
-      return `${l.served.vessel} · ${l.m.locked ? "con carga" : "en vacío"}`;
+      if (!l) return t("Sin trabajo");
+      if (l.waiting) return t("Esperando al buque");
+      return `${l.served.vessel} · ${l.m.locked ? t("con carga") : t("en vacío")}`;
     },
     at: () => at,
     offset: V(from.x - to.x, 16, from.z - to.z).multiplyScalar(wide()),
@@ -183,16 +186,16 @@ function followSts(index) {
 const followGate = () =>
   follow({
     kind: "gate",
-    name: "Puerta",
-    detail: () => "Los camiones paran en el control y siguen hasta su bloque",
+    name: t("Puerta"),
+    detail: () => t("Los camiones paran en el control y siguen hasta su bloque"),
     at: () => V(G.gate.x, 4, G.gate.portal + 4),
     offset: V(-46, 30, -108).multiplyScalar(wide()),
   });
 const followRail = () =>
   follow({
     kind: "rail",
-    name: "Terminal de tren",
-    detail: () => `${G.rail.trackZ.length} ${G.rail.trackZ.length > 1 ? "vías" : "vía"}`,
+    name: t("Terminal de tren"),
+    detail: () => `${G.rail.trackZ.length} ${G.rail.trackZ.length > 1 ? t("vías") : t("vía")}`,
     at: () => V((rail.state || railway.crane).x, 6, G.rail.trackZ[0] + 4),
     offset: V(-G.rail.dir * 46, 34, G.rail.legs[1] - 66 - G.rail.trackZ[0]).multiplyScalar(wide()),
   });
@@ -212,8 +215,10 @@ const followShip = (vessel) => {
     vessel,
     name: `${visit(berth, call)} · ${ship.vessel}`,
     detail: () =>
-      ({ arriving: "Llegando", leaving: "Zarpando" })[vessel.pose?.state] ??
-      `Trabajando · sale a las ${hour.format(timesOf(berth, call).etd * 1000)}`,
+      ({ arriving: t("Llegando"), leaving: t("Zarpando") })[vessel.pose?.state] ??
+      t("Trabajando · sale a las {time}", {
+        time: hour.format(timesOf(berth, call).etd * 1000),
+      }),
     at() {
       if (!vessel.pose) return null;
       const { x, z } = place(vessel.pose, (ship.design.stern + ship.design.bow) / 2, 0);
@@ -225,11 +230,11 @@ const followShip = (vessel) => {
 function followTruck({ rig, lane, station }) {
   follow({
     kind: "truck",
-    name: lane === undefined ? "Camión de calle" : "Camión de la terminal",
+    name: lane === undefined ? t("Camión de calle") : t("Camión de la terminal"),
     detail: () =>
       lane === undefined
-        ? `Va a la RTG ${stations[station].id}`
-        : `Trabaja con la STS ${lanes[lane].id}`,
+        ? t("Va a la RTG {id}", { id: stations[station].id })
+        : t("Trabaja con la STS {id}", { id: lanes[lane].id }),
     at() {
       const p = trucks.poseOf(rig);
       return p && V(p.x, 2, p.z);
@@ -299,7 +304,7 @@ $("#full").onclick = () =>
     ? document.exitFullscreen()
     : document.documentElement
         .requestFullscreen()
-        .catch(() => notice("Pantalla completa no disponible"));
+        .catch(() => notice(t("Pantalla completa no disponible")));
 $("#expand").onclick = () => $("#card").classList.toggle("fold");
 $("#follow").onclick = () => (focus?.kind === "box" ? release() : followBox());
 // Turning or zooming keeps the camera on the container. It only cancels a flight.
@@ -378,7 +383,7 @@ for (const [i, l] of [...lanes, ...stations].entries()) {
     return cell;
   });
   l.berthCell = l.row.insertCell();
-  l.berthCell.dataset.field = "Atraque";
+  l.berthCell.dataset.field = t("Atraque");
   l.berthCell.textContent = "—";
   l.row.onclick = () => {
     if (i < lanes.length) {
@@ -401,13 +406,18 @@ function selectLane(i, track = false) {
   if (track) followBox();
   else if (focus) release();
 }
-const hour = new Intl.DateTimeFormat("es-ES", {
+const hour = new Intl.DateTimeFormat(locale, {
   timeZone: zone,
   hourCycle: "h23",
   hour: "2-digit",
   minute: "2-digit",
 });
-const states = { arriving: " · llegando", leaving: " · zarpando", moored: "" };
+const states = {
+  arriving: ` · ${t("llegando")}`,
+  leaving: ` · ${t("zarpando")}`,
+  moored: "",
+  due: `${t("a las")} `,
+};
 for (const berth of port.berths) {
   const { ship } = berth,
     b = document.createElement("button");
@@ -437,9 +447,9 @@ function updateButtons(t) {
     const name = innerWidth < 720 * Math.max(1, port.berths.length - 1) ? "" : ` · ${vessel}`;
     const pose = shipAt(port, berth, call, t),
       next = hour.format(timesOf(berth, call).etb * 1000),
-      state = pose ? states[pose.state] : ` · ${innerWidth < 720 ? "" : "a las "}${next}`;
+      state = pose ? states[pose.state] : ` · ${innerWidth < 720 ? "" : states.due}${next}`;
     text(berth.button, visit(berth, call) + name + state);
-    const title = `${vessel} · ${berth.ship.quay}`;
+    const title = `${vessel} · ${phrase(berth.ship.quay)}`;
     if (berth.button.title !== title) berth.button.title = title;
     berth.button.style.setProperty("--ship", hex(colors[line]));
   }
@@ -555,8 +565,8 @@ const nameOf = ({ kind, index, block, vessel }) =>
   ({
     sts: () => `STS ${String(index + 1).padStart(2, "0")}`,
     rtg: () => `RTG ${block.name.trim()}`,
-    gate: () => "Puerta",
-    rail: () => "Terminal de tren",
+    gate: () => t("Puerta"),
+    rail: () => t("Terminal de tren"),
     ship: () => vessel.ship.vessel,
   })[kind]();
 const turnOf = (load) => load.rotation?.y || load.carrier?.pose?.angle || 0;
@@ -564,11 +574,15 @@ function showInventory(item) {
   const { position: p, n, area, tier, vessel } = item;
   text(
     $("#job"),
-    item.truck ? "Recepción · 40 pies" : vessel ? "A bordo · 40 pies" : "En patio · 40 pies",
+    item.truck
+      ? t("Recepción · 40 pies")
+      : vessel
+        ? t("A bordo · 40 pies")
+        : t("En patio · 40 pies"),
   );
   text($("#number"), code(n));
-  text($("#route"), `${lines[n % 8]} · ${area}`);
-  text($("#stage"), `Nivel ${tier}`);
+  text($("#route"), `${lines[n % 8]} · ${phrase(area)}`);
+  text($("#stage"), t("Nivel {tier}", { tier }));
   text($("#unit"), `X ${p.x.toFixed(1)} · Z ${p.z.toFixed(1)}`);
 }
 const rail = railPanel((manual) => {
@@ -580,7 +594,7 @@ $("#railCab").onclick = () => {
   glide(V(c.x, 2, c.z), V(0.1, 15, 9));
 };
 const updateBoard = board((ship) => {
-  if (!ship.hull) return notice(`No hay posición de ${ship.name}.`);
+  if (!ship.hull) return notice(t("No hay posición de {name}.", { name: ship.name }));
   closePanels(true);
   endPlan();
   setView("home");
@@ -592,15 +606,21 @@ const updateBoard = board((ship) => {
 });
 if (real) {
   document.body.classList.add("real");
-  $("#ships").textContent = "Barcos reales · patio simulado";
-  text($("#lighting option"), `Automática · ${zone.split("/").at(-1).replaceAll("_", " ")}`);
-  $("#clock").title = `Hora de ${zone}`;
-  $("#fleetNote").append(" El patio, las grúas y los camiones son simulados.");
+  $("#ships").textContent = t("Barcos reales · patio simulado");
+  text(
+    $("#lighting option"),
+    t("Automática · {place}", { place: zone.split("/").at(-1).replaceAll("_", " ") }),
+  );
+  $("#clock").title = t("Hora de {zone}", { zone });
+  $("#fleetNote").append(` ${t("El patio, las grúas y los camiones son simulados.")}`);
   $("#fleet").hidden = !beside();
   markMenu();
   setView("home");
 }
 const refreshEditor = editor(layout, notice, closePanels);
+for (const [id, name] of Object.entries(languages))
+  $("#language").add(new Option(name, id, id === lang, id === lang));
+$("#language").onchange = (e) => setLanguage(e.target.value);
 $("#speed").onchange = (e) => {
   clock.scale = Number(e.target.value);
   clock.live = clock.scale === 1 && !clock.window;
@@ -627,7 +647,7 @@ const berths = berthing((call, moment) => {
     closePanels();
   } else {
     const at = { in: etb - 110, work: (etb + etd) / 2, out: etd - 20 }[moment];
-    log.replay(at, [at - 400, at + 900], `Previsto · ${call.visit}`);
+    log.replay(at, [at - 400, at + 900], t("Previsto · {visit}", { visit: call.visit }));
   }
   $("#card").classList.add("fold");
   const p = place(frame, (ship.stern + ship.bow) / 2, 45),
@@ -641,12 +661,19 @@ for (const e of all(".totalRate"))
   text(e, Math.round(mph * lanes.reduce((sum, l) => sum + share(l.calls), 0)));
 text(
   $("#rate"),
-  `${(real ? G.cranes : lanes).length} STS · ${gantries.length} RTG${railway ? " · 1 grúa de tren" : ""}`,
+  `${(real ? G.cranes : lanes).length} STS · ${gantries.length} RTG${railway ? ` · ${t("1 grúa de tren")}` : ""}`,
 );
 {
   const t = Date.now() / 1000;
   lanes.forEach((l, i) => updateLane(l, i, t, selected));
 }
+const stowText = ({ bay }, { row, tier, load, tonnes }) =>
+  t("Bahía {bay} · Fila {row} · Nivel {tier} · {mass} t", {
+    bay: String(bay).padStart(2, "0"),
+    row: ["04", "02", "00"][row],
+    tier: 80 + tier * 2,
+    mass: (load ? "VGM " : "") + tonnes,
+  });
 let prev = 0;
 function animate(now) {
   if (now - prev < (software ? 125 : 24)) return;
@@ -677,14 +704,14 @@ function animate(now) {
       s.lastNumber = s.number;
       const data = [
         `RT-${s.id}-${((o.cycle % 10000) + 10000) % 10000}`,
-        "Recepción",
+        phrase("Recepción"),
         s.number || "—",
         s.number ? lines[s.line] : "—",
-        "Puerta",
+        phrase("Puerta"),
         s.id,
         `RTG-${s.id}`,
-        o.s >= 61 ? "Completada" : "En curso",
-        o.stage,
+        phrase(o.s >= 61 ? "Completada" : "En curso"),
+        phrase(o.stage),
       ];
       s.cells.forEach((c, j) => text(c, data[j]));
     }
@@ -728,6 +755,7 @@ function animate(now) {
         ship: l.served,
       });
       if (waiting) Object.assign(l.order, { status: "Pendiente", stage: "Esperando al buque" });
+      for (const f of ["type", "status", "stage"]) l.order[f] = phrase(l.order[f]);
       text(l.berthCell, berthText(l.served));
       fields.forEach((field, k) => text(l.cells[k], l.order[field]));
     }
@@ -743,7 +771,7 @@ function animate(now) {
       `${(hoisting > 0 ? "↑ " : hoisting < 0 ? "↓ " : "") + Math.abs(hoisting)} m/min`,
     );
     text($("#vTrolley"), `${Math.abs(speed(l.m.crane, back.crane))} m/min`);
-    text($("#grip"), l.m.locked ? "Con carga" : "En vacío");
+    text($("#grip"), phrase(l.m.locked ? "Con carga" : "En vacío"));
     text($("#stsName"), `STS-${l.id}`);
     const order = l.order,
       job = jobAt(l.track, l.calls);
@@ -751,19 +779,7 @@ function animate(now) {
     text($("#job"), `${order.type} / ${order.id}`);
     text($("#number"), order.container);
     text($("#route"), `${order.operator} · ${order.origin} → ${order.destination}`);
-    text(
-      $("#stow"),
-      "Bahía " +
-        String(l.crane.bay).padStart(2, "0") +
-        " · Fila " +
-        ["04", "02", "00"][job.row] +
-        " · Nivel " +
-        (80 + job.tier * 2) +
-        " · " +
-        (job.load ? "VGM " : "") +
-        job.tonnes +
-        " t",
-    );
+    text($("#stow"), stowText(l.crane, job));
     text($("#stage"), order.stage);
     text($("#unit"), order.equipment);
     bars.forEach((b, k) => b.classList.toggle("done", k <= phase));
@@ -809,7 +825,7 @@ function animate(now) {
     hint.hide = !hit?.target && !hit?.vehicle;
     if (!hint.hide) {
       hint.pos.copy((hit.target ?? hit).point);
-      hint.el.textContent = hit.target ? nameOf(hit.target) : "Camión";
+      hint.el.textContent = hit.target ? nameOf(hit.target) : phrase("Camión");
     }
     if (hit?.position) {
       preview.position.copy(hit.position);
@@ -916,7 +932,9 @@ integrate((job) => {
   );
   if (!ends.some(Boolean))
     return notice(
-      "No se reconoce el origen ni el destino. Ponle a un bloque de Diseñar el nombre que usa tu TOS.",
+      t(
+        "No se reconoce el origen ni el destino. Ponle a un bloque de Diseñar el nombre que usa tu TOS.",
+      ),
     );
   closePanels();
   endPlan();
@@ -926,21 +944,21 @@ integrate((job) => {
   $("#planned").hidden = false;
   text($("#plannedId"), `${job.id} · ${job.container}`);
   text($("#plannedBerth"), berthText(job));
-  text($("#plannedRoute"), `${job.origin} → ${job.destination}`);
+  text($("#plannedRoute"), `${phrase(job.origin)} → ${phrase(job.destination)}`);
   text(
     $("#plannedState"),
-    (job.status || "Sin estado") +
+    (phrase(job.status) || t("Sin estado")) +
       " · " +
       (ends[0] && ends[1]
-        ? "Ubicación por zona"
+        ? t("Ubicación por zona")
         : ends[0]
-          ? "Destino sin ubicar"
-          : "Origen sin ubicar"),
+          ? t("Destino sin ubicar")
+          : t("Origen sin ubicar")),
   );
   ends.forEach((place, i) => {
     if (!place) return;
     const pin = pins[i];
-    pin.el.textContent = `${i ? "Destino" : "Origen"} · ${place.name}`;
+    pin.el.textContent = `${i ? t("Destino") : t("Origen")} · ${place.name}`;
     pin.pos.copy(place.point);
     pin.pos.y += 13;
     pin.hide = false;
@@ -975,4 +993,4 @@ integrate((job) => {
   glide(center, V(28, 85, 62).multiplyScalar(factor));
 });
 checkUpdate();
-if (!real) notice("Pulsa una grúa, un barco, un camión o la puerta para seguirlo.");
+if (!real) notice(t("Pulsa una grúa, un barco, un camión o la puerta para seguirlo."));

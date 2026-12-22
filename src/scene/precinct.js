@@ -1,4 +1,5 @@
 import * as T from "three";
+import { t } from "../i18n/index.js";
 import { palettes, crate as shell } from "./containers.js";
 import { beam, box, cylinder, strip, yellow } from "./kit.js";
 import { label } from "./signage.js";
@@ -104,7 +105,7 @@ const kinds = [
     const z = a + 24;
     hall(x, z, 56, 13, 32, 0xc3ccce, verm);
     doors(x, z + 16.1, [-20, -10, 0, 10, 20], 7.6, 8.4, 1);
-    label("TALLER", "wrench", x, 11, z + 16.2, 17, 2.3, { back: navy, accent: verm });
+    label(t("TALLER"), "wrench", x, 11, z + 16.2, 17, 2.3, { back: navy, accent: verm });
     for (const u of [-25, -15, -5, 5, 15, 25]) strip(x + u, z + 28, 0.2, 18, yellow);
     stacker(x - 10, z + 27);
     lorry(x + 10, z + 27, 1, false);
@@ -158,7 +159,7 @@ const kinds = [
     box(x + 22, 3.9, b - 12, 14.6, 0.4, 6.6, teal);
     for (const u of [-4, 0, 4]) box(x + 22 + u, 2.2, b - 8.95, 2.2, 1.3, 0.1, dark);
     for (const u of [-6.6, 6.6]) box(x - 20 + u, 2, b - 6, 0.25, 4, 0.25, grey);
-    label("DEPÓSITO DE VACÍOS", "box", x - 20, 4.4, b - 6, 18, 2.2, {});
+    label(t("DEPÓSITO DE VACÍOS"), "box", x - 20, 4.4, b - 6, 18, 2.2, {});
   },
   // Border inspection hall and scanner
   (x, a, b) => {
@@ -167,7 +168,7 @@ const kinds = [
     doors(x, z + 12.1, [-24, -17, -10, 10, 17, 24], 4.4, 4.8, 1);
     box(x, 2.4, z + 12.2, 9, 4.8, 0.3, dark);
     box(x, 5.4, z + 14, 12, 0.4, 4, 0x3a6f94);
-    label("INSPECCIÓN FRONTERIZA", "search", x, 7.7, z + 12.2, 25, 2.2, { accent: 0x3a6f94 });
+    label(t("INSPECCIÓN FRONTERIZA"), "search", x, 7.7, z + 12.2, 25, 2.2, { accent: 0x3a6f94 });
     for (const u of [-24, -10, 17]) lorry(x + u, z + 22, 1);
     // Drive-through scanner
     const s = b - 26;
@@ -203,7 +204,7 @@ const kinds = [
     box(x, 2, mid, 16, 3.9, 6, pale);
     box(x, 4.1, mid, 17, 0.4, 7, teal);
     for (const u of [-14, -11, 11, 14]) tree(x + u, mid);
-    label("ÁREA DE DESCANSO", "truck", x, 2.9, mid + 3.1, 13, 1.5, {});
+    label(t("ÁREA DE DESCANSO"), "truck", x, 2.9, mid + 3.1, 13, 1.5, {});
   },
   // Substation, washing bay and water tanks
   (x, a, b) => {
@@ -231,7 +232,7 @@ const kinds = [
       box(x + u, 2.8, w + 6.1, 6.6, 5.4, 0.2, dark);
       box(x + u, 2.8, w - 10.1, 6.6, 5.4, 0.2, dark);
     }
-    label("LAVADO", "drop", x, 6.6, w + 6.6, 13, 1.7, { accent: teal });
+    label(t("LAVADO"), "drop", x, 6.6, w + 6.6, 13, 1.7, { accent: teal });
     lorry(x - 5, w - 20, 1);
     lorry(x + 15, w + 13, 1, false);
   },
@@ -240,7 +241,7 @@ const kinds = [
     const z = a + 18;
     hall(x - 6, z, 40, 8.5, 20, 0xb9382c, pale);
     doors(x - 6, z + 10.1, [-14, -5, 4, 13], 6.4, 5.6, 1);
-    label("BOMBEROS DEL PUERTO", "flame", x - 6, 7.1, z + 10.2, 22, 1.9, { accent: 0xb9382c });
+    label(t("BOMBEROS DEL PUERTO"), "flame", x - 6, 7.1, z + 10.2, 22, 1.9, { accent: 0xb9382c });
     box(x + 22, 8, z, 7, 16, 7, pale);
     box(x + 22, 16.4, z, 7.8, 0.8, 7.8, 0xb9382c);
     for (const u of [-14, 4]) {
@@ -309,7 +310,12 @@ export function groves(gx, half, portal, fence, front) {
       }
 }
 // Warehouse or tank farm on the frontage road. The doors face the road (-Z).
-const names = ["LOGÍSTICA MARÍTIMA", "FRÍO PORTUARIO", "ALMACÉN GENERAL", "CONSOLIDACIÓN"];
+const names = [
+  t("LOGÍSTICA MARÍTIMA"),
+  t("FRÍO PORTUARIO"),
+  t("ALMACÉN GENERAL"),
+  t("CONSOLIDACIÓN"),
+];
 export function depot(i, x, y, w, depth, lamps) {
   const face = y - depth / 2,
     d = face - 8;
@@ -330,7 +336,7 @@ export function depot(i, x, y, w, depth, lamps) {
     for (const u of [2, 18]) box(x + u, 2.5, face - 9, 0.4, 5, 0.4, grey);
     box(x - 16, 2.2, face - 8, 14, 4.2, 7, pale);
     box(x - 16, 4.5, face - 8, 14.6, 0.4, 7.6, verm);
-    label("COMBUSTIBLES", "drop", x - 16, 3.3, face - 11.6, 12, 1.4, {
+    label(t("COMBUSTIBLES"), "drop", x - 16, 3.3, face - 11.6, 12, 1.4, {
       accent: verm,
       turn: Math.PI,
     });
@@ -380,7 +386,7 @@ export function shoreside(i, x, z) {
     box(x + 18, 39.4, z - 4, 15, 0.9, 15, pale, null, cylinder);
     box(x + 18, 43, z - 4, 0.3, 7, 0.3, grey);
     box(x + 18, 42, z - 4, 5, 0.6, 0.5, pale);
-    label("AUTORIDAD PORTUARIA", "anchor", x - 4, 10.4, z + 2.6, 24, 2.3, { accent: 0x2b6ca3 });
+    label(t("AUTORIDAD PORTUARIA"), "anchor", x - 4, 10.4, z + 2.6, 24, 2.3, { accent: 0x2b6ca3 });
     for (const u of [-24, -21, -18]) {
       box(x + u, 5, z + 9, 0.16, 10, 0.16, pale);
       box(x + u + 1.3, 8.9, z + 9, 2.4, 1.6, 0.05, [0xc8281f, 0x1f4ea1, 0xf2b61c][(u + 24) / 3]);

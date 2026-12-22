@@ -1,3 +1,5 @@
+import { lang, t } from "../i18n/index.js";
+import { phrase } from "../i18n/phrase.js";
 import { drive, driveStatus, startDrive, toggleLock } from "../model/drive.ts";
 import { railCrane, trains } from "../model/rail.ts";
 import { code } from "../model/sim.js";
@@ -59,32 +61,41 @@ export function railPanel(onChange) {
   addEventListener("keyup", (e) => held.delete(e.code));
   addEventListener("blur", () => held.clear());
 
-  function frame(t, dt) {
+  function frame(time, dt) {
     const s = panel.state;
     if (s) {
       const input = { x: 0, y: 0, z: 0 };
       for (const [axis, d] of held.values()) input[axis] = d;
       drive(s, site, input, dt);
     }
-    railway.update(t, s);
+    railway.update(time, s);
     if ($("#railPanel").hidden) return;
     if (s) {
       text($("#railState"), driveStatus(s));
-      text($("#railLock"), s.load === null ? "Bloquear" : "Soltar");
+      text($("#railLock"), s.load === null ? t("Bloquear") : t("Soltar"));
       text(
         $("#railInfo"),
-        `${s.load === null ? "Sin carga" : code(s.load)} · altura ${(s.y - 1.4).toFixed(1).replace(".", ",")} m · ${s.moves} movimientos`,
+        t("{load} · altura {height} m · {n} movimientos", {
+          load: s.load === null ? t("Sin carga") : code(s.load),
+          height: (s.y - 1.4).toFixed(1).replace(".", lang === "es" ? "," : "."),
+          n: s.moves,
+        }),
       );
       return;
     }
-    const c = railCrane(site, t),
-      now = trains(site, t).find((n) => n.turn === c.turn);
-    text($("#railState"), c.stage);
+    const c = railCrane(site, time),
+      now = trains(site, time).find((n) => n.turn === c.turn);
+    text($("#railState"), phrase(c.stage));
     text(
       $("#railInfo"),
       now
-        ? `Vía ${now.track + 1} · ${now.loading ? "carga" : "descarga"} · ${c.move} de ${site.wagons} vagones`
-        : "Esperando al siguiente tren",
+        ? t("Vía {track} · {work} · {n} de {wagons} vagones", {
+            track: now.track + 1,
+            work: now.loading ? t("carga") : t("descarga"),
+            n: c.move,
+            wagons: site.wagons,
+          })
+        : t("Esperando al siguiente tren"),
     );
   }
   mode(false);

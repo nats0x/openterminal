@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { box, cylinder } from "../scene/kit.js";
 import { scene } from "../scene/stage.js";
 import { clock } from "./clock.js";
@@ -85,22 +86,25 @@ function replayTracks(t) {
 }
 export function updateFeed(now, time) {
   if (tracks) replayTracks(time);
-  const t = tracks ? time : now;
+  const at = tracks ? time : now;
   for (const [key, m] of markers) {
-    if (Math.abs(t - m.ts) > 30) {
+    if (Math.abs(at - m.ts) > 30) {
       untag(m.label);
       scene.remove(m.obj);
       markers.delete(key);
       continue;
     }
-    const stale = !tracks && (!online || t - m.ts > 5);
+    const stale = !tracks && (!online || at - m.ts > 5);
     m.label.el.classList.toggle("stale", stale);
-    text(m.label.el, key + (stale ? " · sin señal" : " · externo"));
+    text(m.label.el, `${key} · ${stale ? t("sin señal") : t("externo")}`);
     m.obj.visible = $("#sensors").checked;
     m.label.hide = !m.obj.visible;
   }
   text(
     $("#feed"),
-    `${markers.size} equipos externos · ${online ? "reloj del servidor" : "sin enlace"}. Las operaciones son simuladas.`,
+    t("{n} equipos externos · {link}. Las operaciones son simuladas.", {
+      n: markers.size,
+      link: online ? t("reloj del servidor") : t("sin enlace"),
+    }),
   );
 }

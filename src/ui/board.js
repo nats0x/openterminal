@@ -1,5 +1,7 @@
 // Panel of ships: what each one is doing, how far it is and how late.
 
+import { locale, t } from "../i18n/index.js";
+import { phrase } from "../i18n/phrase.js";
 import { ago, alongside, distance, drift, groups, sort, status, tardy } from "../model/arrivals.js";
 import { currentCall, shipAt, shipOf, timesOf } from "../model/calls.js";
 import { place, within } from "../model/motion.js";
@@ -19,13 +21,13 @@ const icons = {
 };
 const calendar = "M4 6h16v14H4zM4 10h16M8 3v5M16 3v5",
   warning = "M12 3L2 21h20zM12 10v5M12 18h.5";
-const hour = new Intl.DateTimeFormat("es-ES", {
+const hour = new Intl.DateTimeFormat(locale, {
     timeZone: zone,
     hourCycle: "h23",
     hour: "2-digit",
     minute: "2-digit",
   }),
-  day = new Intl.DateTimeFormat("es-ES", { timeZone: zone, weekday: "short", day: "numeric" });
+  day = new Intl.DateTimeFormat(locale, { timeZone: zone, weekday: "short", day: "numeric" });
 const when = (t, now) =>
   (day.format(t * 1000) === day.format(now * 1000) ? "" : `${day.format(t * 1000)} · `) +
   hour.format(t * 1000);
@@ -57,9 +59,9 @@ function simulated(t) {
       if (hull) hull.speed = Math.hypot(hull.vx, hull.vz);
       const stay = pose?.state === "leaving" ? { left: etd } : null,
         call = { id: `${berth.index}/${n}`, name: vessel, eta, etd };
-      call.quay = `Bolardos ${ship.from.id} – ${ship.to.id}`;
+      call.quay = phrase(`Bolardos ${ship.from.id} – ${ship.to.id}`);
       if (port.berths.some((b) => b.ship.quay !== ship.quay))
-        call.quay = `${ship.quay} · ${call.quay}`;
+        call.quay = `${phrase(ship.quay)} · ${call.quay}`;
       const row = status(call, hull, { half: ship.quayLengthM / 2, now: t, stay });
       // A simulated call is so short that a ship turning in looks like one that has left.
       return pose?.state === "arriving" && row.over
@@ -78,7 +80,7 @@ function received(now) {
   for (const hull of fleet.hulls.values())
     if (!known.has(hull.mmsi) && alongside(hull, half)) {
       const call = { id: hull.mmsi, name: hull.name || `MMSI ${hull.mmsi}` };
-      if (fleet.listed) call.note = "No está en el listado de escalas.";
+      if (fleet.listed) call.note = t("No está en el listado de escalas.");
       rows.push(status(call, hull, { half, now, ais: true, stay: hull.stay }));
     }
   return rows;
@@ -88,45 +90,57 @@ const listed = () => Boolean(fleet && (real || fleet.calls.length));
 
 function source(now) {
   if (!listed())
-    return ["Simulado. Para ver barcos reales hacen falta el listado de escalas y el AIS.", false];
-  if (cut) return ["Sin conexión con el conector. Son los últimos datos recibidos.", true];
+    return [
+      t("Simulado. Para ver barcos reales hacen falta el listado de escalas y el AIS."),
+      false,
+    ];
+  if (cut) return [t("Sin conexión con el conector. Son los últimos datos recibidos."), true];
   const { ais, listed: read } = fleet,
-    list = read ? `Escalas leídas a las ${when(read, now)}.` : "Aún no hay listado de escalas.";
-  if (!ais) return [`${list} Sin AIS: los barcos del 3D son simulados.`, false];
+    list = read
+      ? t("Escalas leídas a las {time}.", { time: when(read, now) })
+      : t("Aún no hay listado de escalas.");
+  if (!ais) return [`${list} ${t("Sin AIS: los barcos del 3D son simulados.")}`, false];
   const { name, credit, error, updated } = ais;
   if (error)
     return [
-      `${name}: ${error} ${updated ? `Últimas posiciones de las ${when(updated, now)}.` : ""} ${list}`,
+      `${name}: ${phrase(error)} ${updated ? t("Últimas posiciones de las {time}.", { time: when(updated, now) }) : ""} ${list}`,
       true,
     ];
   const gap = Math.abs(fleet.site.length - layout.quay);
   if (gap > layout.quay * 0.05)
     return [
-      `El muelle mide ${Math.round(fleet.site.length)} m en el mapa y ${layout.quay} m en el plano. Cambia el plano en Diseñar o revisa QUAY_ENDS.`,
+      t(
+        "El muelle mide {map} m en el mapa y {plan} m en el plano. Cambia el plano en Diseñar o revisa QUAY_ENDS.",
+        { map: Math.round(fleet.site.length), plan: layout.quay },
+      ),
       true,
     ];
-  return [`Posiciones de ${name}${credit ? ` (${credit})` : ""}. ${list}`, false];
+  return [
+    `${t("Posiciones de {name}.", { name: name + (credit ? ` (${credit})` : "") })} ${list}`,
+    false,
+  ];
 }
 function describe(r, now) {
   const times = [];
   if (r.state === "Atracado") {
-    if (r.arrived) times.push(`Llegó ${when(r.arrived, now)}`);
-    if (r.etd) times.push(`Salida prevista ${when(r.etd, now)}`);
-    else if (r.eta && !r.arrived) times.push(`Llegada prevista ${when(r.eta, now)}`);
+    if (r.arrived) times.push(t("Llegó {time}", { time: when(r.arrived, now) }));
+    if (r.etd) times.push(t("Salida prevista {time}", { time: when(r.etd, now) }));
+    else if (r.eta && !r.arrived)
+      times.push(t("Llegada prevista {time}", { time: when(r.eta, now) }));
   } else if (r.over) {
-    if (r.left) times.push(`Salió ${when(r.left, now)}`);
-    else if (r.etd) times.push(`Salida prevista ${when(r.etd, now)}`);
+    if (r.left) times.push(t("Salió {time}", { time: when(r.left, now) }));
+    else if (r.etd) times.push(t("Salida prevista {time}", { time: when(r.etd, now) }));
   } else {
-    if (r.eta) times.push(`Prevista ${when(r.eta, now)}`);
-    if (r.arrival) times.push(`Por posición ${when(r.arrival, now)}`);
+    if (r.eta) times.push(t("Prevista {time}", { time: when(r.eta, now) }));
+    if (r.arrival) times.push(t("Por posición {time}", { time: when(r.arrival, now) }));
   }
-  const quay = r.quay && (/^\S{1,8}$/.test(r.quay) ? `Muelle ${r.quay}` : r.quay),
+  const quay = r.quay && phrase(/^\S{1,8}$/.test(r.quay) ? `Muelle ${r.quay}` : r.quay),
     where = [
-      r.hull && r.state !== "Atracado" && `A ${distance(r.far)}`,
-      r.state === "Atracado" && !r.main && "En otro muelle",
-      quay || (r.main && "En el muelle principal"),
-      r.bollardFrom && `Bolardos ${r.bollardFrom} – ${r.bollardTo}`,
-      real && r.hull && `Posición de ${ago(r.old)}`,
+      r.hull && r.state !== "Atracado" && t("A {distance}", { distance: distance(r.far) }),
+      r.state === "Atracado" && !r.main && t("En otro muelle"),
+      quay || (r.main && t("En el muelle principal")),
+      r.bollardFrom && t("Bolardos {from} – {to}", { from: r.bollardFrom, to: r.bollardTo }),
+      real && r.hull && t("Posición de {ago}", { ago: ago(r.old) }),
     ];
   // A line only breaks between two data.
   const line = (list) =>
@@ -139,7 +153,7 @@ function describe(r, now) {
     where: line(where),
     // Whoever is not due yet has no difference to show.
     late: r.late === null || r.late === undefined || r.over ? "" : drift(r.late),
-    warn: [...r.warn, r.note].filter(Boolean).join(" "),
+    warn: [...r.warn, r.note].filter(Boolean).map(phrase).join(" "),
   };
 }
 
@@ -149,7 +163,7 @@ export function board(pick) {
       const section = document.createElement("div"),
         title = document.createElement("h3"),
         list = document.createElement("ul");
-      title.textContent = name;
+      title.textContent = t(name);
       section.append(title, list);
       $("#fleetRows").append(section);
       return { section, list };
@@ -172,22 +186,25 @@ export function board(pick) {
   }
   let order = "",
     last = 0;
-  return function update(t) {
+  return function update(time) {
     if (__DEMO__) return;
     if (performance.now() - last < 900) return;
     last = performance.now();
-    const now = listed() ? Date.now() / 1000 : t,
-      rows = sort(listed() ? received(now) : simulated(t)),
+    const now = listed() ? Date.now() / 1000 : time,
+      rows = sort(listed() ? received(now) : simulated(time)),
       alerts = rows.filter((r) => r.group === 0).length;
     for (const b of all('#menuButton,#menu [data-panel="fleet"]')) {
       b.classList.toggle("alerting", alerts > 0);
-      b.ariaDescription = alerts ? `Avisos: ${alerts}` : "";
+      b.ariaDescription = alerts ? t("Avisos: {n}", { n: alerts }) : "";
     }
     if ($("#fleet").hidden) return;
     const [line, bad] = source(now);
     text($("#fleetSource"), line);
     $("#fleetSource").classList.toggle("bad", bad);
-    text($("#fleetZone"), `Horas de ${zone.split("/").at(-1).replaceAll("_", " ")}`);
+    text(
+      $("#fleetZone"),
+      t("Horas de {place}", { place: zone.split("/").at(-1).replaceAll("_", " ") }),
+    );
     const present = new Set(rows.map((r) => r.id));
     for (const [id, { li }] of nodes)
       if (!present.has(id)) {
@@ -201,7 +218,7 @@ export function board(pick) {
       item.row = r;
       if (item.state !== r.state) {
         parts.state.innerHTML = drawing(icons[r.state] ?? calendar);
-        parts.state.append(r.state);
+        parts.state.append(phrase(r.state));
         item.state = r.state;
       }
       text(parts.name, r.name);

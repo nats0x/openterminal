@@ -1,4 +1,6 @@
 // Berth plan of the next days: the quay across and the time downwards, as in a TOS.
+import { locale, t } from "../i18n/index.js";
+import { phrase } from "../i18n/phrase.js";
 import { ago, span } from "../model/arrivals.js";
 import { clashes, listed, occupancy, planned, quaysOf } from "../model/berthing.js";
 import { callsBetween } from "../model/calls.js";
@@ -11,7 +13,7 @@ import { fleet, real } from "./live.js";
 const hour = 3600,
   day = 24 * hour,
   before = 12 * hour;
-const format = (options) => new Intl.DateTimeFormat("es-ES", { timeZone: zone, ...options }),
+const format = (options) => new Intl.DateTimeFormat(locale, { timeZone: zone, ...options }),
   clock = format({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" }),
   date = format({ weekday: "short", day: "numeric" }),
   at = (t) => clock.format(t * 1000),
@@ -45,8 +47,14 @@ export function berthing(show) {
     for (const [i, q] of quays.entries()) {
       const box = make("div", "quay"),
         share = Math.round(100 * occupancy(calls, quays, i, now, now + days * day)),
-        title = make("p", "", q.name);
-      title.append(make("small", "", ` ${Math.round(q.length)} m · ocupación ${share} %`));
+        title = make("p", "", phrase(q.name));
+      title.append(
+        make(
+          "small",
+          "",
+          ` ${t("{m} m · ocupación {share} %", { m: Math.round(q.length), share })}`,
+        ),
+      );
       box.style.flexGrow = q.length / total;
       box.append(title);
       for (const c of q.cranes) {
@@ -80,9 +88,23 @@ export function berthing(show) {
     if (c.visit) label.append(make("span", "", name));
     label.append(make("span", "", `${at(c.etb)} – ${at(c.etd)}`));
     if (c.moves)
-      label.append(make("span", "", `${c.moves.in + c.moves.out} mov. · ${c.cranes.length} STS`));
+      label.append(
+        make(
+          "span",
+          "",
+          `${t("{n} mov.", { n: c.moves.in + c.moves.out })} · ${c.cranes.length} STS`,
+        ),
+      );
     b.append(label);
-    b.ariaLabel = `${c.visit ?? ""} ${name}, ${quays[c.quay].name}, del ${dayOf(c.etb)} a las ${at(c.etb)} al ${dayOf(c.etd)} a las ${at(c.etd)}`;
+    b.ariaLabel = t("{visit} {name}, {quay}, del {day} a las {time} al {day2} a las {time2}", {
+      visit: c.visit ?? "",
+      name,
+      quay: phrase(quays[c.quay].name),
+      day: dayOf(c.etb),
+      time: at(c.etb),
+      day2: dayOf(c.etd),
+      time2: at(c.etd),
+    });
     b.dataset.id = c.id;
     b.onclick = () => choose(c);
     return b;
@@ -114,7 +136,7 @@ export function berthing(show) {
       body.append(lane);
     }
     const line = make("div", "now", "");
-    line.append(make("span", "", "Ahora"));
+    line.append(make("span", "", t("Ahora")));
     body.append(line);
     grid.replaceChildren(head(), body);
     const loose = calls.filter((c) => c.loose);
@@ -127,10 +149,10 @@ export function berthing(show) {
     text(
       $("#berthNote"),
       bad.size
-        ? "Hay barcos que se pisan en el muelle. Están marcados con borde rojo."
+        ? t("Hay barcos que se pisan en el muelle. Están marcados con borde rojo.")
         : fromList()
-          ? "Escalas del listado de tu terminal."
-          : "Escalas de ejemplo. Son las mismas que ves en el 3D.",
+          ? t("Escalas del listado de tu terminal.")
+          : t("Escalas de ejemplo. Son las mismas que ves en el 3D."),
     );
     choose(calls.find((c) => c.id === chosen?.id) ?? null);
     mark();
@@ -156,24 +178,27 @@ export function berthing(show) {
       part = Math.max(0, Math.min(1, (now - c.etb) / (c.etd - c.etb))),
       state =
         now < c.etb
-          ? `Atraca en ${span(c.etb - now)}`
+          ? t("Atraca en {time}", { time: span(c.etb - now) })
           : now < c.etd
-            ? `Trabajando · sale en ${span(c.etd - now)}`
-            : `Zarpó ${ago(now - c.etd)}`;
+            ? t("Trabajando · sale en {time}", { time: span(c.etd - now) })
+            : t("Zarpó {ago}", { ago: ago(now - c.etd) });
     text($("#berthName"), [c.visit, c.ship?.vessel ?? c.name].filter(Boolean).join(" · "));
     text($("#berthState"), state);
     const bollards = c.ship ? [c.ship.bollardFrom, c.ship.bollardTo] : [c.bollardFrom, c.bollardTo];
     const data = [
       [c.ship ? "ETB" : "ETA", `${dayOf(c.etb)}, ${at(c.etb)}`],
       ["ETD", `${dayOf(c.etd)}, ${at(c.etd)}`],
-      ["Sitio", `${q.name} · ${bollards.join(" – ")}`],
-      ["Eslora", `${Math.round(c.ship?.length ?? c.length ?? c.to - c.from)} m`],
-      c.cranes && ["Grúas", c.cranes.map((n) => `STS ${n}`).join(", ")],
-      sum && ["Descarga", `${c.moves.in.toLocaleString("es")} mov.`],
-      sum && ["Carga", `${c.moves.out.toLocaleString("es")} mov.`],
+      [t("Sitio"), `${phrase(q.name)} · ${bollards.join(" – ")}`],
+      [t("Eslora"), `${Math.round(c.ship?.length ?? c.length ?? c.to - c.from)} m`],
+      c.cranes && [t("Grúas"), c.cranes.map((n) => `STS ${n}`).join(", ")],
+      sum && [t("Descarga"), t("{n} mov.", { n: c.moves.in.toLocaleString(locale) })],
+      sum && [t("Carga"), t("{n} mov.", { n: c.moves.out.toLocaleString(locale) })],
       sum && [
-        "Hechos",
-        `${Math.round(part * sum).toLocaleString("es")} de ${sum.toLocaleString("es")}`,
+        t("Hechos"),
+        t("{n} de {total}", {
+          n: Math.round(part * sum).toLocaleString(locale),
+          total: sum.toLocaleString(locale),
+        }),
       ],
     ].filter(Boolean);
     $("#berthData").replaceChildren(
