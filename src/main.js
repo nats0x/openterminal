@@ -1,8 +1,20 @@
 import "./styles.css";
 import * as T from "three";
 import { berthText } from "./model/adapter.js";
+import { callOf, currentCall, shipAt, shipOf } from "./model/calls.js";
 import { laneUnit } from "./model/history.ts";
-import { clocks, code, colors, flows, jobAt, jobOrder, lines, mph, stsAt } from "./model/sim.js";
+import {
+  batchSize,
+  clocks,
+  code,
+  colors,
+  flows,
+  jobAt,
+  jobOrder,
+  lines,
+  mph,
+  stsAt,
+} from "./model/sim.js";
 import { gantries } from "./scene/blocks.js";
 import { storage } from "./scene/containers.js";
 import { aimShadow, updateLighting } from "./scene/daylight.js";
@@ -10,15 +22,17 @@ import { fenceZ, half } from "./scene/ground.js";
 import { cylinder, group, hex } from "./scene/kit.js";
 import { camera } from "./scene/obstacles.js";
 import { updateLane } from "./scene/operations.js";
-import { berths, G, layout, scale } from "./scene/plan.js";
+import { G, layout, port, scale } from "./scene/plan.js";
 import { railway } from "./scene/rail.js";
 import { updateIdle } from "./scene/rtg.js";
 import { highlight, outline, pickables, preview, stations } from "./scene/selection.js";
+import { updateShips, vessels } from "./scene/ships.js";
 import { cam, ctrl, r, scene, skyLight, software, V } from "./scene/stage.js";
 import { lanes } from "./scene/sts.js";
 import { animateHarbour } from "./scene/surroundings.js";
+import { updateTugs } from "./scene/tugs.js";
 import { animateEntrance, trucks } from "./scene/vehicles.js";
-import { water } from "./scene/water.js";
+import { updateWake, water } from "./scene/water.js";
 import { clock, tick } from "./ui/clock.js";
 import { $, all, notice, text } from "./ui/dom.js";
 import { editor } from "./ui/editor.js";
@@ -231,9 +245,9 @@ for (const [i, l] of [...lanes, ...stations].entries()) {
     if (field === "id") return cell.appendChild(document.createElement("button"));
     return cell;
   });
-  const berthCell = l.row.insertCell();
-  berthCell.dataset.field = "Atraque";
-  berthCell.textContent = i < lanes.length ? berthText(l.ship) : "—";
+  l.berthCell = l.row.insertCell();
+  l.berthCell.dataset.field = "Atraque";
+  l.berthCell.textContent = "—";
   l.row.onclick = () => {
     if (i < lanes.length) {
       selectLane(i, true);
@@ -261,10 +275,11 @@ function selectLane(i, track = false) {
   follow(track);
   if (track) focus();
 }
-for (const ship of berths) {
-  const b = document.createElement("button");
-  b.textContent = ship.vessel;
-  b.style.setProperty("--ship", hex(colors[ship.line]));
+const states = { arriving: " · llegando", leaving: " · zarpando", moored: "" };
+for (const berth of port.berths) {
+  const { ship } = berth,
+    b = document.createElement("button");
+  berth.button = b;
   b.onclick = () => {
     const idx = lanes.findIndex((l) => l.ship === ship);
     if (idx >= 0) selectLane(idx);
@@ -282,6 +297,16 @@ for (const ship of berths) {
   };
   $("#ships").append(b);
 }
+// Each button names the ship that is at the berth, or on its way to or from it.
+function updateButtons(t) {
+  for (const berth of port.berths) {
+    const call = currentCall(port, berth, t),
+      { vessel, line } = shipOf(berth, call);
+    text(berth.button, vessel + states[shipAt(port, berth, call, t).state]);
+    berth.button.style.setProperty("--ship", hex(colors[line]));
+  }
+}
+const afloat = () => vessels.filter((v) => v.pose);
 const ray = new T.Raycaster(),
   pointer = new T.Vector2();
 function pick(e) {
@@ -292,7 +317,8 @@ function pick(e) {
     ...lanes.flatMap((l) => [...l.cargo.values()].filter((o) => o.visible)),
     ...pickables.filter((m) => m.visible),
   ];
-  if (storage.visible) candidates.push(...storage.children);
+  if (storage.visible)
+    candidates.push(...storage.children, ...afloat().flatMap((v) => v.cargo.children));
   if (railway) candidates.push(...railway.meshes);
   const hit = ray.intersectObjects(candidates, false)[0];
   if (!hit) return;
@@ -314,7 +340,15 @@ function pick(e) {
       rotation: object.rotation,
     };
   if (object.userData.details) return object.userData.details;
-  const item = object.userData.inventory?.[hit.instanceId];
+  const item = object.userData.inventory?.[hit.instanceId],
+    carrier = item && afloat().find((v) => v.cargo === object.parent);
+  if (carrier)
+    return {
+      ...item,
+      carrier,
+      onDeck: item.position,
+      position: item.position.clone().add(carrier.body.position),
+    };
   if (item?.place)
     return { position: V(item.x, item.y, item.z), n: item.n, area: item.place, rail: true };
   return item;
@@ -397,10 +431,11 @@ const log = history({
   },
   onLive: dropTracks,
 });
-for (const e of all(".totalRate")) text(e, lanes.length * mph);
+for (const e of all(".totalRate"))
+  text(e, Math.round((lanes.length * mph * batchSize) / port.every));
 text(
   $("#rate"),
-  `${lanes.length} STS activas · ${gantries.length} RTG${railway ? " · 1 grúa de tren" : ""}`,
+  `${lanes.length} STS · ${gantries.length} RTG${railway ? " · 1 grúa de tren" : ""}`,
 );
 {
   const t = Date.now() / 1000;
@@ -436,6 +471,10 @@ function animate(now) {
   animateEntrance(t);
   rail.frame(t, dt);
   updateIdle(t);
+  updateShips(t);
+  updateWake(vessels);
+  updateTugs(t);
+  updateButtons(t);
   for (const s of stations) {
     s.update(t);
     const o = s.state;
@@ -477,21 +516,39 @@ function animate(now) {
     $("#card").classList.remove("static");
     follow(false);
   }
+  // A container on board travels with its ship, until it is out of sight.
+  if (inspected?.carrier) {
+    if (inspected.carrier.pose)
+      inspected.position.copy(inspected.onDeck).add(inspected.carrier.body.position);
+    else {
+      inspected = null;
+      selected = 0;
+      $("#card").classList.remove("static");
+      follow(false);
+    }
+  }
   for (const [i, l] of lanes.entries()) {
     updateLane(l, i, t, selected);
     const phase = l.load.userData.phase,
       n = laneUnit(l.track, l.index);
-    if (l.orderNumber !== n || l.phase !== phase) {
+    const berth = port.berths[l.berth],
+      call = callOf(l.track, l.calls),
+      waiting = phase === 0 && shipAt(port, berth, call, t)?.state !== "moored";
+    if (l.orderNumber !== n || l.phase !== phase || l.waiting !== waiting) {
       l.orderNumber = n;
       l.phase = phase;
-      l.order = jobOrder({ n, phase, loading: l.loading }, l.id, l.crane);
+      l.waiting = waiting;
+      l.served = shipOf(berth, call);
+      l.order = jobOrder({ n, phase, loading: l.loading }, l.id, { ...l.crane, ship: l.served });
+      if (waiting) Object.assign(l.order, { status: "Pendiente", stage: "Esperando al buque" });
+      text(l.berthCell, berthText(l.served));
       fields.forEach((field, k) => text(l.cells[k], l.order[field]));
     }
     l.row.classList.toggle("active", view !== 4 && view !== 5 && selected === i);
     l.tag.hide = view === 4 || view === 5 || (view === 3 && innerWidth < 1000 && i !== selected);
     l.tag.el.classList.toggle("selected", selected === i);
     if (i !== selected) continue;
-    const back = stsAt(clocks(t - 0.05, l, l.loading).sts, l.loading);
+    const back = stsAt(clocks(t - 0.05, l, l.loading).sts, l.loading, l.calls);
     const speed = (v, w) => Math.round((v - w) * 1200);
     const hoisting = speed(l.m.hook, back.hook);
     text(
@@ -502,8 +559,8 @@ function animate(now) {
     text($("#grip"), l.m.locked ? "Con carga" : "En vacío");
     text($("#stsName"), `STS-${l.id}`);
     const order = l.order,
-      job = jobAt(l.track, l.loading);
-    text($("#berth"), berthText(l.ship));
+      job = jobAt(l.track, l.loading, l.calls);
+    text($("#berth"), berthText(l.served));
     text($("#job"), `${order.type} / ${order.id}`);
     text($("#number"), order.container);
     text($("#route"), `${order.operator} · ${order.origin} → ${order.destination}`);
@@ -626,7 +683,7 @@ function locations() {
       point: V(b.x, 5, b.rowZ(2)),
     })),
     { name: "GATE", point: V(G.gate.x, 4, G.gate.portal) },
-    ...berths.map((b) => ({ name: b.vessel, point: V(b.x, 13, 25) })),
+    ...port.berths.flatMap((b) => b.ships.map((s) => ({ name: s.vessel, point: V(s.x, 13, 25) }))),
   ].sort((a, b) => b.name.length - a.name.length);
 }
 integrate((job) => {

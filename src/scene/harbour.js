@@ -12,7 +12,6 @@ export function harbour({
   box,
   beam,
   flush,
-  group,
   cylinder,
   lamps,
   skyLight,
@@ -490,28 +489,10 @@ export function harbour({
       box(x, 2, z, 0.86, 0.95, 0.86, x > entrance ? teal : verm, null, cylinder);
     }
   flush();
-  const tug = group();
-  box(0, 0, 0, 15, 2.7, 6, navy, tug);
-  box(0, 1.4, 0, 15, 0.45, 6, verm, tug);
-  box(1, 2.5, 0, 7, 2.5, 5, ivory, tug);
-  box(1, 4, 0, 5, 1.3, 4.4, navy, tug);
-  box(1, 4.85, 0, 5.8, 0.4, 5, ivory, tug);
-  box(1, 6.5, 0, 0.2, 3, 0.2, ivory, tug);
-  for (const x of [-6, -4, -2, 0, 2, 4, 6])
-    for (const z of [-3, 3])
-      box(x, 0.55, z, 1.5, 0.5, 1.5, 0x18272d, tug, cylinder).rotation.x = Math.PI / 2;
-  for (const z of [-1.6, 1.6]) {
-    box(-3, 3, z, 1.25, 3, 1.2, verm, tug);
-    box(-3, 4.6, z, 1.25, 0.4, 1.2, navy, tug);
-  }
   return (t, camera) => {
     sky.position.copy(camera.position);
     for (const [i, lamp] of lanterns.entries())
       lamp.color.setHex((t + i) % 4 < 0.42 ? 0xfffbc3 : i ? 0x00ee92 : 0xff3120);
-    const u = (t * 2 * Math.PI) / 320;
-    tug.position.set(132 * Math.sin(u), -2.37 + 0.1 * Math.sin(t * 1.8), 80 + 26 * Math.cos(u));
-    tug.rotation.y = Math.atan2(26 * Math.sin(u), 132 * Math.cos(u));
-    tug.rotation.z = 0.02 * Math.cos(t * 1.4);
   };
 }
 const foliage = new T.IcosahedronGeometry(0.5, 0);

@@ -1,7 +1,9 @@
+import { laneCargo } from "../model/calls.js";
 import { laneUnit } from "../model/history.ts";
-import { batchSize, cargoAt, clocks, cycleSeconds, laneRtg, stsAt } from "../model/sim.js";
+import { clocks, laneRtg, stsAt } from "../model/sim.js";
 import { craneTrucks } from "../model/traffic.js";
 import { container, palettes, skins, storage } from "./containers.js";
+import { port } from "./plan.js";
 import { machines } from "./rtg.js";
 import { scene } from "./stage.js";
 import { trucks } from "./vehicles.js";
@@ -9,21 +11,18 @@ import { trucks } from "./vehicles.js";
 const wrap = (n, k) => ((n % k) + k) % k;
 export function updateLane(l, i, t, selected) {
   const clock = clocks(t, l, l.loading),
-    cs = Math.floor(clock.sts / cycleSeconds),
-    cr = Math.floor(clock.rtg / cycleSeconds);
-  const lead = Math.max(cs, cr),
-    first = Math.floor(Math.min(cs, cr) / batchSize) * batchSize,
-    end = Math.floor(lead / batchSize) * batchSize + batchSize;
+    list = laneCargo(port, l, t),
+    shown = new Map(list);
   const poses = craneTrucks(l, t);
   for (const [k, rig] of l.rigs.entries()) trucks.set(rig, poses[k]);
-  // Recycle the containers of finished batches for the new ones.
+  // Recycle the containers of finished calls for the new ones.
   const spare = [];
   for (const [c, m] of l.cargo)
-    if (c < first || c >= end) {
+    if (!shown.has(c)) {
       l.cargo.delete(c);
       spare.push(m);
     }
-  for (let c = first; c < end; c++) {
+  for (const [c, p] of list) {
     let m = l.cargo.get(c);
     if (!m) {
       m = spare.pop() || container(0, 0, 0, 0, scene);
@@ -32,8 +31,7 @@ export function updateLane(l, i, t, selected) {
       m.material = palettes[laneUnit(c, l.index) % 8];
       l.cargo.set(c, m);
     }
-    const p = cargoAt(t, l, l.crane, c),
-      on = p.where === "truck" && poses[wrap(c, l.trucks)];
+    const on = p.where === "truck" && poses[wrap(c, l.trucks)];
     m.position.set((on || p).x, on ? 2.76 : p.y, (on || p).z);
     m.rotation.y = (on || p).angle;
     m.userData.phase = p.phase;
@@ -53,15 +51,17 @@ export function updateLane(l, i, t, selected) {
     m.userData.skin?.dispose();
     scene.remove(m);
   }
-  // Keep the same container until it is delivered, then take the next one.
-  const current = l.cargo.get(l.track);
-  if (!current || (!l.hold && current.userData.phase === 14)) {
-    l.track = lead;
+  // Keep the same container until it is delivered, then take the next one in sight.
+  const current = l.cargo.get(l.track),
+    phase = current?.userData.phase;
+  if (!current || (!l.hold && phase === 14)) {
+    const next = list.find(([, p]) => p.phase < 14);
+    if (next || !current) l.track = (next || list.at(-1) || [l.track])[0];
     l.hold = false;
-  } else if (current.userData.phase > 0 && current.userData.phase < 14) l.hold = false;
+  } else if (phase > 0 && phase < 14) l.hold = false;
   l.load = l.cargo.get(l.track);
-  const sts = stsAt(clock.sts, l.loading);
+  const sts = stsAt(clock.sts, l.loading, l.calls);
   l.m = sts;
   l.sts(l.x, sts.crane, sts.hook, sts.locked);
-  machines.get(l.block)(laneRtg(clock.rtg, l.loading, l.block.stops));
+  machines.get(l.block)(laneRtg(clock.rtg, l.loading, l.block.stops, l.calls));
 }

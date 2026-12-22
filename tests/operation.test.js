@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { example, guess, normalise, parseInput } from "../src/model/adapter.js";
+import { portCalls } from "../src/model/calls.js";
 import { kinds, laneUnit, movements, search, toCsv } from "../src/model/history.ts";
 import { preset, terminal } from "../src/model/layout.js";
 import { cargoAt, code, cycleSeconds, planBay, slots } from "../src/model/sim.js";
@@ -84,11 +85,10 @@ test("El histórico coincide con lo que se ve en la grúa en ese instante", () =
 });
 
 test("Dos medias horas seguidas suman la misma hora, sin repetir ni perder movimientos", () => {
-  const halves = [
-    ...movements(G, traffic, from, from + 1800),
-    ...movements(G, traffic, from + 1800, from + 3600),
-  ];
-  assert.deepEqual(halves, hour);
+  const port = portCalls(G, traffic),
+    log = (a, b) => movements(G, port.traffic, from + a, from + b, port),
+    hour = log(0, 3600);
+  assert.deepEqual([...log(0, 1800), ...log(1800, 3600)], hour);
   for (const kind of kinds)
     assert.ok(
       hour.some((e) => e.kind === kind),
