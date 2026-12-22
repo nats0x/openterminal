@@ -104,7 +104,7 @@ export function movements(
   for (const b of port?.berths ?? [])
     each((port as Port).period, b.ready, (call, start) => {
       const ship = shipOf(b, call),
-        quay = port?.berths.some((o) => o.ship.quay !== b.ship.quay) ? `${b.ship.quay} · ` : "",
+        quay = G.berths.some((s) => s.quay !== b.ship.quay) ? `${b.ship.quay} · ` : "",
         place = `${quay}Bolardos ${b.ship.bollardFrom} – ${b.ship.bollardTo}`;
       for (const [at, text, origin, target] of [
         [start, "Atraca", "Mar", place],

@@ -56,7 +56,7 @@ export function editor(layout, notice, close) {
   }
   const selection = () => plan[kind][idx];
   function draw() {
-    const side = G.side ? 100 : 12,
+    const side = G.side ? 110 : 12,
       top = G.gate.fence - 60,
       // The canvas has 1440 dots whatever its size on screen.
       shown = canvas.clientWidth || 720,
