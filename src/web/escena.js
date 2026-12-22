@@ -17,10 +17,10 @@ function stubs() {
 export async function escena(plan) {
   globalThis.openterminalPlan = plan;
   const hourField = stubs();
-  const { cam, ctrl, r, scene, skyLight, software, V } = await import("../scene/stage.js");
+  const { cam, ctrl, r, scene, skyLight, software, sun, V } = await import("../scene/stage.js");
   const [
     { G, port, scale },
-    { aimShadow, updateLighting },
+    { shadeArea, updateLighting },
     { updateLane },
     { railway },
     { updateIdle },
@@ -49,6 +49,7 @@ export async function escena(plan) {
   ctrl.enabled = false;
   // It only records clips, so quality goes before speed, also without a graphics card.
   r.shadowMap.autoUpdate = true;
+  sun.shadow.mapSize.setScalar(8192);
   scene.traverse(({ material }) => {
     for (const m of [material].flat()) if (m?.map) m.map.anisotropy = 8;
   });
@@ -78,7 +79,8 @@ export async function escena(plan) {
     cam.far = G.span + 1200;
     cam.updateProjectionMatrix();
     cam.updateMatrixWorld();
-    aimShadow();
+    // Fine and wide enough for a shot at ground level
+    shadeArea(Math.round(to[0]), Math.round(to[2]), 280, 0.05);
     animateHarbour(at, cam);
     scene.fog.density =
       ((0.0005 + 0.00036 * skyLight.day.value) / scale) * Math.min(1, (215 * scale) / eye[1]);

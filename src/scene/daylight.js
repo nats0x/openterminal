@@ -48,6 +48,9 @@ function aimShadow() {
     grid = size / 4,
     x = Math.round(ctrl.target.x / grid) * grid,
     z = Math.round(ctrl.target.z / grid) * grid;
+  shadeArea(x, z, size, 0.05 + size / 3000);
+}
+function shadeArea(x, z, size, bias) {
   if (shade.x === x && shade.z === z && shade.size === size) return;
   Object.assign(shade, { x, z, size });
   Object.assign(sun.shadow.camera, {
@@ -59,11 +62,22 @@ function aimShadow() {
     far: 420 + 2.4 * size,
   });
   sun.shadow.camera.updateProjectionMatrix();
-  sun.shadow.normalBias = 0.05 + size / 3000;
+  sun.shadow.normalBias = bias;
   placeSun();
 }
+const across = V(0, 0, 0),
+  along = V(0, 0, 0),
+  up = V(0, 1, 0);
 function placeSun() {
-  sun.target.position.set(shade.x, 0, shade.z);
+  // Whole pixels of the map at a time: otherwise the edges of the shadows crawl.
+  const at = sun.target.position.set(shade.x, 0, shade.z),
+    dot = (2 * shade.size) / sun.shadow.mapSize.x;
+  across.crossVectors(up, sunDirection).normalize();
+  along.crossVectors(sunDirection, across);
+  for (const axis of [across, along]) {
+    const far = at.dot(axis);
+    at.addScaledVector(axis, Math.round(far / dot) * dot - far);
+  }
   sun.position
     .copy(sunDirection)
     .multiplyScalar(200 + 1.2 * shade.size)
@@ -72,4 +86,4 @@ function placeSun() {
   r.shadowMap.needsUpdate = true;
 }
 
-export { aimShadow, updateLighting };
+export { aimShadow, shadeArea, updateLighting };

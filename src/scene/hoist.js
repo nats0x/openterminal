@@ -45,12 +45,14 @@ function hoist(height) {
     scene.add(m);
     return m;
   });
-  const [head, spreader, wire] = parts;
+  // The trolley of the portal cranes rides above their girders, and its drums with it.
+  const [head, spreader, wire] = parts,
+    drum = height > 25 ? height : height + 3.6;
   return (x, z, y, locked, angle = 0) => {
     spreader.geometry = spreaders[locked ? 1 : 0];
     head.position.set(x, height, z);
-    wire.position.set(x, height, z);
-    wire.scale.y = height - y - 2.5;
+    wire.position.set(x, drum, z);
+    wire.scale.y = drum - y - 2.5;
     spreader.position.set(x, y, z);
     for (const m of parts) m.rotation.y = angle;
   };

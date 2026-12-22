@@ -22,9 +22,9 @@ export function mark(g, i, _lines, plain = "white") {
       for (const [color, d] of shapes.maersk) path(d, color);
       break;
     case 1:
-      ink("m", 53, 85, "#191919", 0, -27);
-      ink("sc", 58, 83, "#191919", 0, 12);
-      path("M-42 38 Q-22 31 0 38T43 38 L43 42Q22 49 0 42T-42 42Z", "#191919");
+      g.scale(2.14, 2.14);
+      g.translate(-24.27, -21.3);
+      for (const [color, d] of shapes.msc) path(d, color);
       break;
     case 2:
       g.scale(2.44, 2.44);

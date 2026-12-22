@@ -19,10 +19,10 @@ const journey = [
   // until, seconds of the terminal, camera
   [
     0.42,
-    [lift + 26, lift + 74],
+    [lift + 40, lift + 74],
     () =>
       still(
-        [lift + 26, lift + 74],
+        [lift + 40, lift + 74],
         [11, 11],
         [-46, 6.5, -12],
         [-42, 7, -12.5],
@@ -47,10 +47,10 @@ const journey = [
   ],
   [
     1,
-    [lift + 126, lift + 182],
+    [lift + 138, lift + 182],
     () =>
       still(
-        [lift + 126, lift + 182],
+        [lift + 138, lift + 182],
         [11, 11],
         [-66, 10, -41.5],
         [-63, 11.5, -41],
@@ -73,7 +73,7 @@ export const tomas = {
   },
   // A ship comes in with its tugs.
   llegada: (e, u) => ({
-    t: e.arrival(0) + mix(-140, -50, u),
+    t: e.arrival(0) + mix(-125, -65, u),
     hour: 9.5,
     eye: [40, 62, 250],
     to: [mix(-200, -175, u), 0, 40],
@@ -92,7 +92,7 @@ export const tomas = {
     };
   },
   puerta: still(
-    [405, 455],
+    [412, 442],
     [17.4, 17.9],
     [-34, 13, -440],
     [-30, 13, -437],
@@ -101,7 +101,7 @@ export const tomas = {
     44,
   ),
   tren(e, u) {
-    const t = mix(60, 125, u),
+    const t = mix(75, 110, u),
       c = e.railCrane(t);
     return {
       t,
@@ -111,5 +111,5 @@ export const tomas = {
       fov: 44,
     };
   },
-  noche: still([240, 320], [23, 23], [210, 74, 215], [170, 70, 228], [6, 4, -80], [0, 4, -80]),
+  noche: still([260, 300], [23, 23], [210, 74, 215], [170, 70, 228], [6, 4, -80], [0, 4, -80]),
 };
