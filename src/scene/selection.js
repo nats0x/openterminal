@@ -1,6 +1,6 @@
 import * as T from "three";
 import { tag } from "../ui/tags.js";
-import { container, palettes, storage } from "./containers.js";
+import { container, palettes, reefers, storage } from "./containers.js";
 import { box } from "./kit.js";
 import { G, traffic } from "./plan.js";
 import { machines } from "./rtg.js";
@@ -47,6 +47,7 @@ const { stations, pickables } = yardSystem({
   scene,
   container,
   palettes,
+  reefers,
   storage,
 });
 trucks.commit();

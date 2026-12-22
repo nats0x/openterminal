@@ -1,6 +1,8 @@
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { wheelbase } from "../model/traffic.js";
 import { bake, box, cylinder, dark, paint, steel } from "./kit.js";
+import { axle } from "./trailers.js";
 
 // Solid with a constant side profile, given as [x, y] corners and centred on Z.
 export function prism(points, width) {
@@ -87,8 +89,8 @@ const black = "#141b21",
   glass = "#1b3340",
   chrome = "#c3ccd1",
   light = "#fff6d0";
-// Six makes seen on Spanish roads. front goes from the bumper to the roof, in metres
-// from the kingpin. The body keeps the outline used by the traffic model.
+// Six makes seen on Spanish roads and three plain cabs. front goes from the bumper to the
+// roof, in metres from the kingpin. The body keeps the outline used by the traffic model.
 const makes = [
   {
     name: "VOLVO",
@@ -97,7 +99,7 @@ const makes = [
       [-4.52, 2.15],
       [-4.2, 3.25],
       [-3.75, 3.62],
-      [-2.5, 3.98],
+      [-2.1, 3.98],
     ],
     glass: [2.15, 3.2],
     face(g) {
@@ -132,7 +134,7 @@ const makes = [
       [-4.32, 3.3],
       [-4.18, 3.42],
       [-3.2, 3.92],
-      [-2.5, 3.98],
+      [-2.1, 3.98],
     ],
     glass: [2.3, 3.25],
     visor: [-4.42, 3.42],
@@ -172,7 +174,7 @@ const makes = [
       [-4.5, 2.1],
       [-4.1, 3.3],
       [-3.6, 3.72],
-      [-2.5, 3.95],
+      [-2.1, 3.95],
     ],
     glass: [2.12, 3.25],
     face(g) {
@@ -214,7 +216,7 @@ const makes = [
       [-4.52, 2.0],
       [-4.25, 3.2],
       [-3.9, 3.5],
-      [-2.5, 3.85],
+      [-2.1, 3.85],
     ],
     glass: [2.12, 3.15],
     face(g) {
@@ -254,7 +256,7 @@ const makes = [
       [-4.44, 2.1],
       [-4.0, 3.3],
       [-3.5, 3.62],
-      [-2.5, 3.8],
+      [-2.1, 3.8],
     ],
     glass: [2.14, 3.2],
     face(g) {
@@ -286,7 +288,7 @@ const makes = [
       [-4.36, 2.2],
       [-3.86, 3.4],
       [-3.4, 3.72],
-      [-2.5, 3.98],
+      [-2.1, 3.98],
     ],
     glass: [2.2, 3.3],
     face(g) {
@@ -336,6 +338,90 @@ const makes = [
         );
     },
   },
+  {
+    // Day cab of a short-haul haulier: low roof, bare chassis and upright exhausts
+    front: [
+      [-4.46, 0.5],
+      [-4.5, 1.9],
+      [-4.22, 2.95],
+      [-3.9, 3.08],
+      [-2.75, 3.12],
+    ],
+    glass: [1.98, 2.86],
+    back: -2.75,
+    stacks: true,
+    face(g) {
+      g.fillStyle = black;
+      g.fillRect(0.5, 0.85, 1.46, 0.85);
+      g.fillStyle = "#5b6971";
+      for (let y = 0.92; y < 1.66; y += 0.15) g.fillRect(0.56, y, 1.34, 0.06);
+      for (const d of [-1, 1]) {
+        g.fillStyle = chrome;
+        g.fillRect(1.23 + d * 0.98 - 0.19, 0.8, 0.38, 0.4);
+        g.fillStyle = light;
+        g.fillRect(1.23 + d * 0.98 - 0.15, 0.84, 0.3, 0.32);
+      }
+    },
+  },
+  {
+    // Square classic: full-width grille, round lamps, horns and a light bar
+    front: [
+      [-4.52, 0.5],
+      [-4.52, 2.95],
+      [-4.4, 3.35],
+      [-4.1, 3.5],
+      [-2.1, 3.52],
+    ],
+    glass: [2.12, 2.98],
+    visor: [-4.62, 3.12],
+    horns: true,
+    stacks: true,
+    drive: [-0.65, 0.65],
+    face(g) {
+      g.fillStyle = chrome;
+      g.fillRect(0.22, 0.5, 2.02, 0.22);
+      g.fillRect(0.2, 1.0, 2.06, 0.98);
+      g.fillStyle = black;
+      for (let y = 1.05; y < 1.92; y += 0.14) g.fillRect(0.26, y, 1.94, 0.09);
+      for (const d of [-1, 1])
+        for (const k of [0.68, 0.98]) {
+          disc(g, 1.23 + d * k, 0.86, 0.14, chrome);
+          disc(g, 1.23 + d * k, 0.86, 0.11, light);
+        }
+    },
+  },
+  {
+    // Long-haul cab with a deep windscreen, side skirts and a lifting axle
+    front: [
+      [-4.3, 0.42],
+      [-4.52, 0.95],
+      [-4.5, 1.75],
+      [-4.02, 3.2],
+      [-3.4, 3.8],
+      [-2.1, 4],
+    ],
+    glass: [1.8, 3.15],
+    skirt: true,
+    drive: [-0.65, 0.65],
+    face(g) {
+      g.fillStyle = black;
+      g.fillRect(0.12, 1.42, 2.22, 0.3);
+      poly(
+        g,
+        [
+          [0.5, 1.05],
+          [1.96, 1.05],
+          [1.78, 0.62],
+          [0.68, 0.62],
+        ],
+        black,
+      );
+      for (const d of [-1, 1]) {
+        line(g, 1.23 + d * 0.7, 1.5, 1.23 + d * 1.15, 1.62, 0.07, "#ffffff");
+        line(g, 1.23 + d * 1.15, 1.62, 1.23 + d * 1.15, 1.2, 0.06, "#ffffff");
+      }
+    },
+  },
 ];
 function poly(g, points, color) {
   g.fillStyle = color;
@@ -382,10 +468,19 @@ export function region(g, [x, y, w, h], [x0, y0, x1, y1], draw) {
   g.restore();
 }
 
-const back = -1.7,
-  width = 2.46;
-function cab({ front, visor, glass: [low] }) {
-  box(-2, 1, 0, 5, 0.44, 2.36, dark);
+const width = 2.46,
+  rearWall = -2.1; // clear of the corners of the trailer in the tightest turn
+function cab({ front, visor, glass: [low], back = rearWall, drive = [0], stacks, skirt, horns }) {
+  const top = front.at(-1)[1],
+    nose = front[0][0];
+  // Chassis, fifth wheel and rear lights
+  for (const s of [-1, 1]) box(-1.7, 0.86, s * 0.42, 5.2, 0.24, 0.1, dark);
+  for (const x of [-1.9, -1, 0.85]) box(x, 0.86, 0, 0.12, 0.18, 0.84, dark);
+  box(0.05, 1.02, 0, 1, 0.08, 0.95, steel, null, cylinder);
+  box(0.92, 0.84, 0, 0.08, 0.2, 2.1, dark);
+  for (const s of [-1, 1]) box(0.97, 0.84, s * 0.85, 0.04, 0.13, 0.32, 0xd84232);
+  // Front bumper to the rear wall
+  box(-3.6, 0.62, 0, 1.5, 0.3, 1.3, dark);
   box(
     0,
     0,
@@ -395,28 +490,38 @@ function cab({ front, visor, glass: [low] }) {
     1,
     0xffffff,
     null,
-    prism([...front, [back, front.at(-1)[1]], [back, 0.5]], width),
+    prism([...front, [back, top], [back, 0.95], [-2.75, 0.95], [-2.75, 0.5]], width),
   );
-  // Side deflectors, fuel tank, exhaust and air lines behind the cab
   for (const s of [-1, 1]) {
-    box(back + 0.3, 2.35, s * 1.2, 0.6, 2.5, 0.05, 0xffffff);
-    box(-1, 0.8, s * 1.02, 1.05, 0.6, 0.42, steel);
     // Mirrors
-    box(front[0][0] + 0.34, 2.75, s * 1.4, 0.16, 0.72, 0.22, dark);
-    box(front[0][0] + 0.34, 3.05, s * 1.3, 0.08, 0.06, 0.2, dark);
-  }
-  box(back + 0.12, 1.9, 0, 0.12, 0.9, 0.9, dark);
-  box(0.05, 1.27, 0, 1.1, 0.12, 0.95, steel, null, cylinder);
-  if (visor) box(visor[0], visor[1], 0, 0.36, 0.07, 2.36, dark);
-  box(front[0][0] + 0.06, low - 0.04, 0, 0.1, 0.05, 1.9, dark);
-  for (const s of [-1, 1])
-    for (const x of [-3.45, -0.7, 0.55]) {
-      box(x, 0.66, s * 1.08, 1.15, 0.42, 1.15, 0x121c25, null, cylinder).rotation.x = Math.PI / 2;
-      box(x, 0.66, s * 1.31, 0.59, 0.07, 0.59, steel, null, cylinder).rotation.x = Math.PI / 2;
+    box(nose + 0.34, low + 0.6, s * 1.4, 0.16, 0.72, 0.22, dark);
+    box(nose + 0.34, low + 0.9, s * 1.3, 0.08, 0.06, 0.2, dark);
+    if (skirt) box(-1.9, 0.72, s * 1.17, 1.75, 0.62, 0.08, 0xffffff);
+    else {
+      box(-1.72, 0.76, s * 0.86, 1.5, 0.58, 0.58, stacks ? 0xc3ccd1 : steel);
+      for (const x of [-2.2, -1.25]) box(x, 0.76, s * 0.86, 0.06, 0.6, 0.6, dark);
     }
+    if (stacks) {
+      box(back + 0.18, 2.05, s * 1.02, 0.2, 2.3, 0.2, 0xc3ccd1, null, cylinder);
+      box(back + 0.18, 3.3, s * 1.02, 0.15, 0.5, 0.15, 0xc3ccd1, null, cylinder);
+    } else box(back + 0.2, (0.95 + top) / 2, s * 1.2, 0.42, top - 1, 0.05, 0xffffff);
+    if (horns) {
+      box(-3.7, top + 0.12, s * 0.62, 0.7, 0.12, 0.12, 0xc3ccd1);
+      box(-4.08, top + 0.12, s * 0.62, 0.1, 0.2, 0.2, 0xc3ccd1);
+    }
+  }
+  // Air lines, beacons and sun visor
+  box(back + 0.05, 1.5, 0, 0.1, 0.5, 0.9, dark);
+  if (horns) {
+    box(-3.95, top + 0.1, 0, 0.12, 0.12, 0.9, dark);
+    for (const z of [-0.3, 0, 0.3]) box(-4.04, top + 0.1, z, 0.08, 0.15, 0.2, 0xfff6d0);
+  }
+  if (visor) box(visor[0], visor[1], 0, 0.36, 0.07, 2.36, dark);
+  box(nose + 0.06, low - 0.04, 0, 0.1, 0.05, 1.9, dark);
+  for (const x of drive) axle(x, 0.6);
   return bake();
 }
-function badge({ name, front, glass: [low, high], face }) {
+function badge({ front, glass: [low, high], face, back = rearWall }) {
   const length = front.slice(1).reduce((a, p, i) => a + Math.hypot(...sub(p, front[i])), 0),
     top = front.at(-1)[1];
   // Height along the strip of a real height.
@@ -490,10 +595,9 @@ function badge({ name, front, glass: [low, high], face }) {
       line(g, edge(1.6) + 0.12, 0.95, edge(1.6) + 0.12, low, 0.025, black);
       line(g, -3.2, low - 0.2, -2.95, low - 0.2, 0.06, black);
       g.fillStyle = "#2b363d";
-      g.fillRect(-4.5, 0.5, 2.9, 0.18);
-      g.fillStyle = "#2b363d";
+      g.fillRect(-4.5, 0.5, 1.75, 0.18);
       g.beginPath();
-      g.arc(-3.45, 0.66, 0.68, 0, 7);
+      g.arc(-wheelbase, 0.66, 0.7, 0, 7);
       g.fill();
     });
   });
@@ -501,8 +605,6 @@ function badge({ name, front, glass: [low, high], face }) {
   // u grows towards +X on the +Z side and towards -X on the other one.
   const [near, far] = sidePanels(-4.6, back, 0.5, top, width / 2 + 0.03);
   parts.push([near, 258 / 512, 1], [far, 1, 258 / 512]);
-  const lettering = atlas(parts);
-  lettering.name = name;
-  return { geometry: lettering, map };
+  return { geometry: atlas(parts), map };
 }
 export const cabs = makes.map((m) => ({ name: m.name, body: cab(m), ...badge(m) }));

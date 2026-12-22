@@ -1,84 +1,113 @@
 import * as T from "three";
 import { gateUnit } from "../model/history.ts";
 import { code, stationRtg, yardAt } from "../model/sim.js";
-import { stationTrucks } from "../model/traffic.js";
+import { kingpin, stationTrucks, wheelbase } from "../model/traffic.js";
 
-const tire = 0x121c25,
-  ivory = 0xe6eced,
+const ivory = 0xe6eced,
   red = 0xd84232,
-  steel = 0x677c88;
-export const truckColors = [ivory, red, 0x18989d, 0x2074bb, 0xf5b123];
-export function trailer({ box, cylinder, bake }) {
-  box(0, 1.26, 0, 12.7, 0.38, 2.52, steel);
-  for (const s of [-1, 1]) box(6.39, 1.17, s, 0.14, 0.21, 0.4, red);
-  for (const s of [-1, 1])
-    for (const x of [3, 4.25, 5.5]) {
-      box(x, 0.66, s * 1.08, 1.15, 0.42, 1.15, tire, null, cylinder).rotation.x = Math.PI / 2;
-      box(x, 0.66, s * 1.31, 0.59, 0.07, 0.59, steel, null, cylinder).rotation.x = Math.PI / 2;
-    }
-  return bake();
-}
-// One draw call for the trailers and two for each make: cab and glass, grille and name.
-// The makes take turns, so truck i is instance floor(i / makes) of its own.
-export function fleet({ scene, tinted, trailer, cabs, count }) {
-  const n = cabs.length,
-    share = Math.ceil(count / n);
-  const add = (geometry, material, count) => {
-    const m = new T.InstancedMesh(geometry, material, count);
+  orange = 0xf5b123;
+export const truckColors = [ivory, red, 0x18989d, 0x2074bb, orange];
+export const roadColors = [
+  ivory,
+  0x1f4e8c,
+  red,
+  0xf1f3f1,
+  0x2f6b4f,
+  0x3a4148,
+  orange,
+  0x18989d,
+  0x7c1f2c,
+  0x9fb0ba,
+];
+const chassisColors = [0x2b343b, 0xa8322a, 0x274a78, 0x68757d];
+// Tractors with their trailers. Those of the terminal and those of the road have their own
+// models, which take turns. One draw call for each trailer, one or two for each tractor
+// and one for all the front wheels, which steer.
+export function fleet({ scene, tinted, terminal, road, steered, count }) {
+  const layer = (geometry, material, size = count) => {
+    const m = new T.InstancedMesh(geometry, material, size);
+    m.count = 0;
     m.castShadow = m.receiveShadow = true;
     m.frustumCulled = false;
     m.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    m.userData.owners = [];
     scene.add(m);
     return m;
   };
-  const trailers = add(trailer, tinted, count),
-    bodies = cabs.map((c) => add(c.body, tinted, share)),
-    badges = cabs.map((c) => add(c.geometry, c.map, share));
-  for (const m of badges) m.castShadow = false;
-  const meshes = [trailers, ...bodies],
-    all = [...meshes, ...badges];
+  const wheels = layer(steered, tinted, 2 * count),
+    [ours, theirs] = [terminal, road].map(({ cabs, trailers }) => ({
+      used: 0,
+      cabs: cabs.map((c) => {
+        const parts = [layer(c.body, tinted)];
+        if (c.map) {
+          parts.push(layer(c.geometry, c.map));
+          parts[1].castShadow = false;
+        }
+        return parts;
+      }),
+      trailers: trailers.map((t) => ({ mesh: layer(t.geometry, tinted), reefer: t.reefer })),
+    }));
+  const meshes = [ours, theirs].flatMap((k) => [
+      ...k.cabs.map(([body]) => body),
+      ...k.trailers.map((t) => t.mesh),
+    ]),
+    all = [wheels, ...[ours, theirs].flatMap((k) => k.cabs.flatMap((c) => c.slice(1))), ...meshes];
   const o = new T.Object3D(),
+    tractor = new T.Matrix4(),
+    wheel = new T.Matrix4(),
     colour = new T.Color(),
     hidden = new T.Matrix4().makeScale(0, 0, 0),
-    owners = [];
-  let used = 0;
-  const place = (i, tractor, trailer = tractor) => {
-    const k = i % n,
-      j = (i - k) / n;
-    trailers.setMatrixAt(i, trailer);
-    bodies[k].setMatrixAt(j, tractor);
-    badges[k].setMatrixAt(j, tractor);
+    rigs = [];
+  // Next free instance of a mesh
+  const take = (mesh, owner, color) => {
+    mesh.userData.owners.push(owner);
+    mesh.setMatrixAt(mesh.count, hidden);
+    if (color !== undefined) mesh.setColorAt(mesh.count, colour.setHex(color));
+    return [mesh, mesh.count++];
   };
+  const put = ([mesh, i], matrix) => mesh.setMatrixAt(i, matrix);
   return {
     meshes,
-    ownerOf(mesh, instance) {
-      const k = bodies.indexOf(mesh);
-      return owners[k < 0 ? instance : instance * n + k];
+    ownerOf: (mesh, instance) => mesh.userData.owners[instance],
+    // A truck of the terminal, or one that comes by road
+    add(owner, color, visitor) {
+      const kind = visitor ? theirs : ours,
+        n = kind.used++,
+        { mesh, reefer } = kind.trailers[n % kind.trailers.length];
+      rigs.push({
+        reefer,
+        // Only the body takes the colour of the fleet, not the lamps and the grille.
+        cab: kind.cabs[n % kind.cabs.length].map((m, k) => take(m, owner, k ? undefined : color)),
+        trailer: take(mesh, owner, visitor ? chassisColors[(n >> 2) % 4] : color),
+        wheels: [1, -1].map((side) => [side, take(wheels, owner, 0xffffff)]),
+      });
+      return rigs.length - 1;
     },
-    add(owner, color) {
-      const i = used++;
-      owners.push(owner);
-      trailers.setColorAt(i, colour.setHex(color));
-      bodies[i % n].setColorAt(Math.floor(i / n), colour);
-      place(i, hidden);
-      return i;
-    },
+    reefer: (i) => rigs[i].reefer,
     set(i, p) {
-      if (!p) return place(i, hidden);
+      const { cab, trailer, wheels } = rigs[i];
+      if (!p) {
+        for (const part of [...cab, trailer, ...wheels.map((w) => w[1])]) put(part, hidden);
+        return;
+      }
       o.position.set(p.x, 0, p.z);
       o.rotation.y = p.angle;
       o.updateMatrix();
-      const behind = o.matrix.clone();
-      o.position.x -= 5 * Math.cos(p.angle);
-      o.position.z += 5 * Math.sin(p.angle);
+      put(trailer, o.matrix);
+      o.position.x -= kingpin * Math.cos(p.angle);
+      o.position.z += kingpin * Math.sin(p.angle);
       o.rotation.y += p.hitch || 0;
       o.updateMatrix();
-      place(i, o.matrix, behind);
+      tractor.copy(o.matrix);
+      for (const part of cab) put(part, tractor);
+      for (const [side, part] of wheels) {
+        // The rim faces outwards on both sides.
+        wheel.makeRotationY((p.steer || 0) + (side < 0 ? Math.PI : 0));
+        wheel.setPosition(-wheelbase, 0.66, side * 1.07);
+        put(part, wheel.premultiply(tractor));
+      }
     },
     commit() {
-      trailers.count = used;
-      for (const list of [bodies, badges])
-        for (const [k, m] of list.entries()) m.count = Math.floor((used + n - 1 - k) / n);
       for (const m of all) {
         m.instanceMatrix.needsUpdate = true;
         m.boundingSphere = null;
@@ -96,6 +125,7 @@ export function yardSystem({
   scene,
   container,
   palettes,
+  reefers,
   storage,
 }) {
   const pickables = [];
@@ -103,7 +133,7 @@ export function yardSystem({
     const { block } = plan,
       id = block.name.trim();
     const rigs = Array.from({ length: plan.trucks }, (_, k) =>
-      trucks.add({ station: i }, truckColors[(i + k) % 5]),
+      trucks.add({ station: i }, roadColors[(3 * i + k) % roadColors.length], true),
     );
     const make = () => {
       const m = container(0, 0, 0, 0, scene);
@@ -113,10 +143,14 @@ export function yardSystem({
     const loads = rigs.map(make),
       placed = Array.from({ length: 5 }, make);
     const point = tag(`RTG-${id}`, block.x, 21, block.lane, "rtg");
-    const wrap = (n, k) => ((n % k) + k) % k;
+    const wrap = (n, k) => ((n % k) + k) % k,
+      along = block.heading > 0 ? Math.PI : 0;
     function put(mesh, turn, x, y, z, angle, area, tier, truck) {
       const n = gateUnit(turn, i);
-      mesh.material = palettes[n % 8];
+      // The trailers with a generator bring reefers.
+      mesh.material = trucks.reefer(rigs[wrap(turn, rigs.length)])
+        ? reefers(n % 8)
+        : palettes[n % 8];
       mesh.position.set(x, y, z);
       mesh.rotation.y = angle;
       mesh.visible = true;
@@ -168,14 +202,14 @@ export function yardSystem({
           block.x,
           locked ? height : 6.66,
           block.lane + block.dir * (locked ? trolley : 18.5 - 3 * slot),
-          0,
+          along,
           locked ? `RTG-${id}` : id,
           3,
           locked,
         );
       if (storage.visible)
         for (let k = 0; k < slot; k++)
-          put(placed[k], cycle - slot + k, block.x, 6.66, block.rowZ(4 - k), 0, id, 3);
+          put(placed[k], cycle - slot + k, block.x, 6.66, block.rowZ(4 - k), along, id, 3);
       station.number = station.load ? code(station.load.userData.details.n) : "";
       station.line = station.load ? station.load.userData.details.n % 8 : 0;
     };
