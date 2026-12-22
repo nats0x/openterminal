@@ -1,5 +1,7 @@
 const $ = (s) => document.querySelector(s),
   all = (s) => [...document.querySelectorAll(s)];
+// The public demo has no connection to a TOS. The installed application does.
+for (const e of all(__DEMO__ ? "[data-app]" : "[data-demo]")) e.hidden = true;
 const icons = {
   edit: "M3 21l5-1L21 7l-4-4L4 16z M14 6l4 4",
   layers: "M2 8l10-5 10 5-10 5z M2 12l10 5 10-5M2 16l10 5 10-5",
