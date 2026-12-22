@@ -692,7 +692,7 @@ function animate(now) {
       Math.abs(p.x) > 1 ||
       Math.abs(p.y) > 1 ||
       (!pins.includes(item) &&
-        !item.el.classList.contains("sensor") &&
+        !item.el.matches(".sensor,.ship") &&
         (!$("#names").checked || !$("#planned").hidden));
     item.el.hidden = !!hide;
     if (!hide) {
