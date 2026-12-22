@@ -24,6 +24,10 @@ Abre **Diseñar** y escribe las medidas. Las calles, el puente, las farolas, las
 | Alturas por bloque | De 1 a 6 |
 | Cola por RTG | De 0 a 3 camiones |
 | Vías de tren | De 0 a 3 |
+| Camiones de terminal | Un remolque o doble remolque |
+| Dúo tráiler de calle | Sí o no. Llega en parte de los bloques con puerta |
+
+Dos remolques necesitan calles de 16 m o más y bloques de al menos 122 m. Donde no caben, el camión va en sencillo y **Diseñar** dice el motivo.
 
 En el plano puedes pulsar un bloque o un buque para editarlo y arrastrar buques, calles verticales y la puerta. Si una medida no cabe, el editor la ajusta. Hace falta un bloque de contenedores por cada STS y otro para la puerta.
 

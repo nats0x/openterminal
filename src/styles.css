@@ -783,6 +783,9 @@ td button {
   display: flex;
   align-items: center;
 }
+#trucksInfo:empty {
+  display: none;
+}
 #properties {
   padding-top: 14px;
   border-top: 1px solid var(--line);

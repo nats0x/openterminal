@@ -73,6 +73,20 @@ function skins(i, n, reefer) {
         g.fillText(code(n), 69, 32, 55);
       }
     };
+    // Blind end, which looks forward on a trailer
+    const front = (w, h) => {
+      g.fillStyle = base;
+      g.fillRect(0, 0, w, h);
+      for (let j = 8; j < w - 8; j += 14) {
+        g.fillStyle = "#0002";
+        g.fillRect(j, 6, 5, h - 12);
+        g.fillStyle = "#fff3";
+        g.fillRect(j + 5, 6, 2, h - 12);
+      }
+      g.strokeStyle = "#1b2b3866";
+      g.lineWidth = 6;
+      g.strokeRect(1, 1, w - 2, h - 2);
+    };
     // Condenser fan, compressor bay and control panel
     const unit = (w, h) => {
       g.fillStyle = "#dfe4e4";
@@ -101,7 +115,7 @@ function skins(i, n, reefer) {
       g.fillRect(78, 64, 12, 7);
     };
     for (const [draw, x, y, w, h] of [
-      [reefer ? unit : end, 400, 124, 112, 128],
+      [reefer ? unit : front, 400, 124, 112, 128],
       [side, 0, 0, 512, 112],
       [top, 0, 124, 256, 64],
       [end, 272, 124, 128, 128],
