@@ -79,7 +79,7 @@ export function mark(g, i, _lines) {
 }
 
 // Paint the carrier lettering and the funnel emblem from the same SVG as the containers.
-export function shipMark(g, brand, funnel) {
+export function shipMark(g, brand, funnel, width, height) {
   const hl = brand === "hl",
     paths = shapes[brand];
   const selected = hl
@@ -96,7 +96,7 @@ export function shipMark(g, brand, funnel) {
     : hl
       ? [32, 2, 99, 19]
       : [41, 8, 94, 14];
-  g.scale(g.canvas.width / w, g.canvas.height / h);
+  g.scale(width / w, height / h);
   g.translate(-x, -y);
   for (const [color, d] of selected) {
     g.fillStyle = funnel ? color : hl ? "#ffffff" : "#121e29";
