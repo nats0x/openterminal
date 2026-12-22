@@ -122,11 +122,18 @@ export function drawPlan(g, G, { px = 1, selected = {}, land = 60, dimensions = 
       room = Math.max(left, right);
     label(name, left > right ? b.x0 + left / 2 : b.x1 - right / 2, z + 8.6, room, 15, "#fff", 12);
   }
+  // Ships and cranes are drawn in the frame of their quay.
+  const turn = ({ x, z, angle }) => {
+    g.save();
+    g.translate(x, z);
+    g.rotate(-angle);
+  };
   for (const s of G.berths) {
     const on = selected.kind === "ships" && selected.name === s.name,
       { stern, bow } = s,
       half = Math.min(17, s.beamM * 0.42),
       z = 9 + half;
+    turn(s.frame);
     g.fillStyle = on ? ink.mark : `#${colors[s.line].toString(16).padStart(6, "0")}`;
     g.beginPath();
     g.moveTo(stern + 4, z - half);
@@ -139,6 +146,7 @@ export function drawPlan(g, G, { px = 1, selected = {}, land = 60, dimensions = 
     g.quadraticCurveTo(stern, z - half, stern + 4, z - half);
     g.fill();
     for (const pin of [s.from, s.to]) rect(pin.x - 1.5, -4, 3, 3, ink.text);
+    g.restore();
   }
   // Ship-to-shore cranes: legs on the quay and the boom over the ship
   const sts = (x, z0, z1, on) => {
@@ -146,8 +154,10 @@ export function drawPlan(g, G, { px = 1, selected = {}, land = 60, dimensions = 
     rect(x - 9.5, z0 + 2, 19, 13, on ? ink.crane : "#8b979c");
   };
   for (const [i, c] of G.cranes.entries()) {
+    turn(c.ship.frame);
     sts(c.x, -20, 19, c.on);
     label(String(i + 1), c.x, -11.2, 17, 13, "#fff", 11);
+    g.restore();
   }
   if (G.side)
     for (const x of G.side.cranes) {
@@ -162,7 +172,9 @@ export function drawPlan(g, G, { px = 1, selected = {}, land = 60, dimensions = 
       half = Math.min(17, s.beamM * 0.42);
     const say = (t) =>
       label(t, s.stern + s.length / 2 - 8, 9 + half * 1.5, s.length - 40, half * 1.1, color, 12);
+    turn(s.frame);
     say(`${s.vessel}, ${s.length} m`) || say(`${s.length} m`);
+    g.restore();
   }
   if (!dimensions) return;
   // Dimensions of the site: quay below, depth on the left
@@ -189,6 +201,13 @@ export function drawPlan(g, G, { px = 1, selected = {}, land = 60, dimensions = 
   g.textAlign = "center";
   g.fillStyle = ink.mark;
   g.fillText(quay, 0, gap + 15 * px);
+  // Muelle 2 is named beyond its ship.
+  const guest = G.berths.find((s) => s.frame.angle);
+  if (guest) {
+    turn(guest.frame);
+    label(`Muelle 2, ${G.side.length} m`, G.side.length / 2, 49, G.side.length, 20, ink.mark, 12);
+    g.restore();
+  }
   g.save();
   g.translate(side - 13 * px, fence / 2);
   g.rotate(-Math.PI / 2);

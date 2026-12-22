@@ -5,6 +5,16 @@ export const place = ({ x, z, angle }, u, v) => {
     sin = Math.sin(angle);
   return { x: x + u * cos + v * sin, z: z - u * sin + v * cos, angle };
 };
+// Box around another one, [x0, y0, z0, x1, y1, z1], taken from a frame to the world.
+export function boxIn(frame, [x0, y0, z0, x1, y1, z1]) {
+  const a = place(frame, x0, z0),
+    b = place(frame, x1, z1),
+    c = place(frame, x0, z1),
+    d = place(frame, x1, z0),
+    xs = [a.x, b.x, c.x, d.x],
+    zs = [a.z, b.z, c.z, d.z];
+  return [Math.min(...xs), y0, Math.min(...zs), Math.max(...xs), y1, Math.max(...zs)];
+}
 export const smooth = (u) => {
   const x = Math.min(1, Math.max(0, u));
   return x * x * x * (x * (6 * x - 15) + 10);

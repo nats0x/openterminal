@@ -1,7 +1,7 @@
 import * as T from "three";
 import { tugsAt } from "../model/calls.js";
 import { bake, box, cylinder, dark, steel, tinted, white } from "./kit.js";
-import { G, port } from "./plan.js";
+import { port } from "./plan.js";
 import { scene } from "./stage.js";
 
 // Harbour tug with its bow towards +X: fendered hull, wheelhouse, funnels and mast.
@@ -22,7 +22,8 @@ function tug() {
   box(-4.6, 1.9, 0, 1.5, 1.1, 1.8, steel, null, cylinder).rotation.x = Math.PI / 2;
   return bake();
 }
-const count = G.berths.length * 2,
+// Two per berth, and two more for the last one when it is on Muelle 2.
+const count = port.berths.reduce((n, b) => n + tugsAt(port, b, 0).length, 0),
   tugs = new T.InstancedMesh(tug(), tinted, count);
 tugs.castShadow = tugs.receiveShadow = true;
 tugs.frustumCulled = false;
@@ -35,7 +36,7 @@ export function updateTugs(t) {
       const i = b.index * 2 + k;
       o.position.set(p.x, -2.1 + 0.08 * Math.sin(t * 1.6 + i), p.z);
       // The bow faces the ship.
-      o.rotation.set(0.015 * Math.sin(t * 1.3 + i), Math.PI / 2, 0);
+      o.rotation.set(0.015 * Math.sin(t * 1.3 + i), Math.PI / 2 + p.angle, 0);
       o.updateMatrix();
       tugs.setMatrixAt(i, o.matrix);
     }

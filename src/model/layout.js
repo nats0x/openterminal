@@ -374,6 +374,7 @@ function sideBerth(plan, side, spare) {
     bollardFrom: at[0].id,
     bollardTo: at[1].id,
     columns: craneColumns(length, count),
+    beamM: 32,
   };
 }
 export function terminal(plan) {

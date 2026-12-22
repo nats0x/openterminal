@@ -1,5 +1,6 @@
 import * as T from "three";
 import { shipsAt } from "../model/calls.js";
+import { boxIn, place } from "../model/motion.js";
 import { colors, lines } from "../model/sim.js";
 import { bay, halfBreadth, tier, topOf } from "../model/stowage.js";
 import { mark, shipMark } from "./brands.js";
@@ -269,6 +270,11 @@ export const vessels = port.berths.flatMap((berth) =>
     return { berth, ship, turn, body, cargo, ropes, base, solids: base.map((b) => [...b]) };
   }),
 );
+// Where a point of a ship is now, such as a container on board.
+export function aboard({ pose, body }, p) {
+  const at = place(pose, p.x, p.z);
+  return new T.Vector3(at.x, p.y + body.position.y, at.z);
+}
 export function updateShips(t) {
   for (const v of vessels) v.pose = null;
   for (const berth of port.berths)
@@ -281,15 +287,17 @@ export function updateShips(t) {
     body.visible = !!pose;
     v.cargo.visible = storage.visible;
     const x = pose?.x ?? 1e5,
-      z = pose?.z ?? 0;
+      z = pose?.z ?? 0,
+      angle = pose?.angle ?? 0;
     if (pose) {
+      body.rotation.y = angle;
       body.position.set(x, pose.state === "moored" ? 0 : 0.06 * Math.sin(t * 0.7 + v.turn), z);
       v.ropes.visible = pose.state === "moored";
     }
-    if (v.at === x && v.side === z) continue;
+    if (v.at === x && v.side === z && v.turned === angle) continue;
     v.at = x;
     v.side = z;
-    for (const [i, b] of v.base.entries())
-      v.solids[i].splice(0, 6, b[0] + x, b[1], b[2] + z, b[3] + x, b[4], b[5] + z);
+    v.turned = angle;
+    for (const [i, b] of v.base.entries()) v.solids[i].splice(0, 6, ...boxIn({ x, z, angle }, b));
   }
 }

@@ -1,4 +1,5 @@
 import { rowsPerBlock } from "../model/layout.js";
+import { place } from "../model/motion.js";
 import { container, storage } from "./containers.js";
 import { asphalt, R } from "./ground.js";
 import { box, cylinder, dark, flush, random, steel, strip, yellow } from "./kit.js";
@@ -73,7 +74,10 @@ for (let c = 0; c < layout.cols.length; c++) {
 }
 // Crossings away from the masts get their own pool.
 for (const x of G.aisles) for (const z of G.roadsZ) addLight(x, z, 40, false, 0.75);
-for (const c of G.cranes) addLight(c.x, -10, 34, false, 1);
+for (const c of G.cranes) {
+  const { x, z } = place(c.ship.frame, c.x, -10);
+  addLight(x, z, 34, false, 1);
+}
 flush();
 
 export { gantries, parked };
