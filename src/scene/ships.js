@@ -108,6 +108,7 @@ function funnel(d, fleet, line) {
   box(x, (foot + top) / 2, z, long, top - foot, wide, fleet.funnel);
   box(x, top + 0.5, z, long + 0.2, 1, wide + 0.2, dark);
   for (const u of [-2, 0, 2]) box(x, top + 1.7, z + u, 1.1, 2, 1.1, steel, null, cylinder);
+  if (fleet.plain) return;
   const own = line === 0 || line === 2,
     brand = line === 2 ? "hl" : "maersk";
   const emblem = own
@@ -130,21 +131,23 @@ function lettering(d, ship, fleet) {
     brand = ship.line === 2 ? "hl" : "maersk",
     length = d.bow - d.stern;
   let ratio = 1024 / 180;
-  const art = own
-    ? paint(1024, 180, (g) => shipMark(g, brand, false))
-    : paint(1024, 180, (g) => {
-        g.font = "900 176px Arial";
-        g.letterSpacing = "14px";
-        const wide = Math.min(1000, g.measureText(fleet.name).width);
-        ratio = wide / 140;
-        g.fillStyle = hex(fleet.text ?? white);
-        g.textBaseline = "middle";
-        g.textAlign = "center";
-        // Stretched to the canvas and drawn back at its own proportion
-        g.setTransform(1024 / wide, 0, 0, 180 / 140, 512, 95);
-        g.fillText(fleet.name, 7, 0, wide);
-      });
-  art.transparent = true;
+  const art = fleet.plain
+    ? null
+    : own
+      ? paint(1024, 180, (g) => shipMark(g, brand, false))
+      : paint(1024, 180, (g) => {
+          g.font = "900 176px Arial";
+          g.letterSpacing = "14px";
+          const wide = Math.min(1000, g.measureText(fleet.name).width);
+          ratio = wide / 140;
+          g.fillStyle = hex(fleet.text ?? white);
+          g.textBaseline = "middle";
+          g.textAlign = "center";
+          // Stretched to the canvas and drawn back at its own proportion
+          g.setTransform(1024 / wide, 0, 0, 180 / 140, 512, 95);
+          g.fillText(fleet.name, 7, 0, wide);
+        });
+  if (art) art.transparent = true;
   const nameWide = length < 160 ? 12 : length < 340 ? 18 : 25,
     from = d.stern + 12 + nameWide,
     to = d.bow - 0.9 * d.beam - nameWide - (length < 160 ? 2 : 4),
@@ -153,7 +156,8 @@ function lettering(d, ship, fleet) {
     const face = d.centre + s * (d.beam / 2 + 0.065),
       turn = s < 0 ? Math.PI : 0,
       color = fleet.hull;
-    box((from + to) / 2, 2.55, face, w, Math.min(5.4, w / ratio), 0.035, art).rotation.y = turn;
+    if (art)
+      box((from + to) / 2, 2.55, face, w, Math.min(5.4, w / ratio), 0.035, art).rotation.y = turn;
     const text = fleet.text ? ink : white;
     for (const x of [from - nameWide / 2, to + nameWide / 2])
       sign(ship.vessel.toUpperCase(), x, 4, face, nameWide, nameWide * 0.12, color, text, turn);
@@ -246,21 +250,26 @@ function volumes(d) {
     list.push([x - 5, 0, d.centre - d.beam / 2, x + 5, d.eye + 2, d.centre + d.beam / 2]);
   return list;
 }
+// The ship itself, without its cargo.
+export function build(ship, fleet) {
+  const d = ship.design,
+    body = group();
+  hull(d, d.centre, fleet.hull, body);
+  deckhouse(d.bridge, d.centre, d.beam, d.eye, fleet.house ?? white);
+  funnel(d, fleet, ship.line);
+  lettering(d, ship, fleet);
+  deckGear(d);
+  bitts(d);
+  flush(body);
+  return body;
+}
 // All the ships that take turns are built once. Only the ones in sight are drawn.
 export const vessels = port.berths.flatMap((berth) =>
   berth.ships.map((ship, turn) => {
     const d = ship.design,
-      fleet = fleets[ship.line],
-      body = group(),
+      body = build(ship, fleets[ship.line]),
       cargo = group(body),
       ropes = group(body);
-    hull(d, d.centre, fleet.hull, body);
-    deckhouse(d.bridge, d.centre, d.beam, d.eye, fleet.house ?? white);
-    funnel(d, fleet, ship.line);
-    lettering(d, ship, fleet);
-    deckGear(d);
-    bitts(d);
-    flush(body);
     mooring(d, ship);
     flush(ropes);
     for (const c of d.load) container(c.x, c.y, c.z, c.line, null, ship.vessel);

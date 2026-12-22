@@ -77,14 +77,14 @@ export function shipDesign(ship) {
   const { stern, bow, x, line, columns, vessel } = ship,
     length = bow - stern,
     cls = shipClass(length, line),
-    hull = { stern, bow, beam: cls.beam };
+    hull = { stern, bow, beam: ship.beam ?? cls.beam };
   const at = (col) => x + col * bay;
   const breadth = (col) =>
     Math.min(...[-1, 1].map((d) => halfBreadth(hull, at(col) + (d * box.length) / 2)));
   // Half steps of the row grid put the ship next to the fenders with the STS cells on board.
   const outer = Math.max(...workRows) + box.width / 2 + 0.3;
   let half = -12;
-  const fits = (z) => z - cls.beam / 2 >= 3.5 && columns.every((c) => z + breadth(c) >= outer);
+  const fits = (z) => z - hull.beam / 2 >= 3.5 && columns.every((c) => z + breadth(c) >= outer);
   while (!fits(25 + (half * row) / 2)) half++;
   const centre = 25 + (half * row) / 2;
 

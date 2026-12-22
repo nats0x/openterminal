@@ -1,7 +1,7 @@
 import * as T from "three";
 import { tugsAt } from "../model/calls.js";
 import { bake, box, cylinder, dark, steel, tinted, white } from "./kit.js";
-import { G, port } from "./plan.js";
+import { port } from "./plan.js";
 import { scene } from "./stage.js";
 
 // Harbour tug with its bow towards +X: fendered hull, wheelhouse, funnels and mast.
@@ -22,7 +22,7 @@ function tug() {
   box(-4.6, 1.9, 0, 1.5, 1.1, 1.8, steel, null, cylinder).rotation.x = Math.PI / 2;
   return bake();
 }
-const count = G.berths.length * 2,
+const count = port.berths.length * 2,
   tugs = new T.InstancedMesh(tug(), tinted, count);
 tugs.castShadow = tugs.receiveShadow = true;
 tugs.frustumCulled = false;

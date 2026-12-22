@@ -77,7 +77,7 @@ function store(rows) {
 // add the ships that are not in it.
 let listed = null,
   list = [],
-  changes = 0;
+  changes = Date.now(); // it goes on growing after a restart
 const noted = new Map();
 function receive(text) {
   const input = parseInput(text),
