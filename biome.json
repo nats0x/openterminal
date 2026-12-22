@@ -8,7 +8,7 @@
     "lineWidth": 100
   },
   "javascript": {
-    "globals": ["__VERSION__"]
+    "globals": ["__VERSION__", "__DEMO__"]
   },
   "linter": {
     "rules": {

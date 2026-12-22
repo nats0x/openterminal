@@ -4,7 +4,7 @@ import { gantries } from "./blocks.js";
 import { container, storage } from "./containers.js";
 import { portal } from "./gantry.js";
 import { hoist } from "./hoist.js";
-import { bake, box, flush, sign, tinted, white } from "./kit.js";
+import { bake, box, flush, orange, sign, tinted, white } from "./kit.js";
 import { traffic } from "./plan.js";
 import { lamps, scene } from "./stage.js";
 import { lanes } from "./sts.js";
@@ -23,7 +23,7 @@ for (const m of [rtgs, lights]) {
 const o = new T.Object3D();
 const machines = new Map(
   gantries.map((b, i) => {
-    rtgs.setColorAt(i, new T.Color([0xdd432e, 0x1870a1, 0x097e88][b.band % 3]));
+    rtgs.setColorAt(i, new T.Color(orange));
     const signs = [
       [7.35, 0],
       [-22.95, Math.PI],

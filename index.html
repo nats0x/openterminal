@@ -6,7 +6,7 @@
     <link
       rel="icon"
       type="image/svg+xml"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2310354e'/%3E%3Cg transform='translate(9 9) scale(.72)'%3E%3Cpath fill='%23fbfaf5' d='M4 8h56v12H4zM32 20h10v38H32zM50 20h10v38H50z'/%3E%3Cpath fill='%23ff7a45' d='M4 28h22v18H4z'/%3E%3C/g%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23f05222'/%3E%3Cg transform='translate(4 4) scale(.75)'%3E%3Cpath fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linejoin='round' d='M2.5 12.5 18 3l10 9.5'/%3E%3Cpath fill='%23ffffff' d='M1 11.5h30V15H1zM16.25 3h3.5v26h-3.5zM25.5 15H29v14h-3.5zM5.75 15h1.5v4h-1.5z'/%3E%3Cpath fill='%23101b23' d='M1 18.5h11V26H1z'/%3E%3C/g%3E%3C/svg%3E"
     />
     <title>Demo de OpenTerminal, simulador 3D de una terminal de contenedores</title>
     <meta
@@ -18,15 +18,10 @@
   </head>
   <body>
     <header>
-      <svg class="logo" viewBox="0 0 64 64" role="img" aria-label="OpenTerminal">
-        <path fill="#10354e" d="M3 20h58v7H3zM31 27h6v31h-6zM51 27h6v31h-6zM37 39h14v5H37z"/>
-        <path fill="none" stroke="#10354e" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round" d="M7 21 34 6 57 21M34 6v15"/>
-        <path fill="#10354e" d="M12 27h3v9h-3z"/>
-        <path fill="#e2531d" d="M3 36h21v12H3z"/></svg
-      ><strong class="wordmark">Open<span>Terminal</span></strong>
-      <div class="divider wide"></div>
-      <span class="pill">Demo</span
-      ><a id="update" class="pill" rel="noreferrer" hidden></a
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+        <path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" d="M2.5 12.5 18 3l10 9.5"/><path fill="currentColor" d="M1 11.5h30V15H1zM16.25 3h3.5v26h-3.5zM25.5 15H29v14h-3.5zM5.75 15h1.5v4h-1.5z"/><path fill="#f05222" d="M1 18.5h11V26H1z"/></svg
+      ><strong class="wordmark">openterminal</strong>
+      <span class="pill" data-demo>Demo</span><a id="update" class="pill" rel="noreferrer" hidden></a
       ><b
         id="rate"
         class="optional"
@@ -34,14 +29,13 @@
       ></b>
       <div class="fill"></div>
       <span id="clock" title="Hora de Madrid"></span>
-      <div class="divider optional"></div>
-      <button id="menuButton" data-icon="menu" aria-controls="menu" aria-expanded="false">Menú</button>
+            <button id="menuButton" data-icon="menu" aria-controls="menu" aria-expanded="false">Menú</button>
       <div id="menu">
         <button data-panel="editor" data-icon="edit" title="Cambiar las medidas y el reparto de la terminal">Diseñar</button>
-        <button data-panel="tos" data-icon="plug" title="Abrir un archivo de tu TOS">Conectar TOS</button>
+        <button data-app data-panel="tos" data-icon="plug" title="Abrir un archivo de tu TOS">Conectar TOS</button>
         <button data-panel="jobs" data-icon="list" title="Trabajos en curso y archivo importado">Órdenes</button>
         <button data-panel="history" data-icon="clock" title="Buscar y repetir movimientos">Histórico</button>
-        <button data-panel="layers" data-icon="layers" title="Hora del día, etiquetas y capas">Luz y capas</button>
+        <button data-panel="layers" data-icon="layers" title="Hora del día, etiquetas y capas">Vista</button>
       </div>
     </header>
     <div id="labels"></div>
@@ -56,23 +50,21 @@
       <p id="plannedBerth"></p>
       <p id="plannedState"></p>
     </section>
-    <section id="card">
+    <section id="card" class="fold">
       <div class="row">
-        <small id="job"></small
-        ><button
+        <div><h2 id="number"></h2><b id="stage"></b></div>
+        <button
           title="Contraer o ampliar"
           id="expand"
           data-icon="down"
         ></button>
       </div>
       <div id="detail">
-        <h2 id="number"></h2>
+        <div class="strip"></div>
+        <b id="job"></b>
         <p id="route"></p>
         <p id="berth"></p>
-        <div class="strip"></div>
-        <div class="row">
-          <b id="stage"></b><span class="mono" id="unit"></span>
-        </div>
+        <p id="unit"></p>
         <details id="technical">
           <summary>Estiba y velocidades</summary>
           <p id="stow"></p>
@@ -155,20 +147,19 @@
         <option value="60">60×</option>
       </select>
       <button id="reset" data-icon="home" title="Restablecer vista"></button
-      ><button id="plus" data-icon="plus" title="Acercar"></button
       ><button id="minus" data-icon="minus" title="Alejar"></button
+      ><button id="plus" data-icon="plus" title="Acercar"></button
       ><button id="full" data-icon="full" title="Pantalla completa"></button>
     </div>
-    <aside id="tos" hidden>
+    <aside id="tos" data-app hidden>
       <div class="row">
         <h2>Conectar TOS</h2>
         <button id="closeTos">Cerrar ×</button>
       </div>
       <p>
         Abre un mensaje EDIFACT (COPRAR, COARRI, CODECO o BAPLIE), un CSV o un
-        JSON con hasta 20.000 órdenes. En esta demo usa datos
-        ficticios. El archivo se procesa en tu navegador y se elimina al
-        recargar.
+        JSON con hasta 20.000 órdenes. El archivo se procesa en este equipo,
+        no se envía a ningún sitio y se olvida al recargar.
       </p>
       <div class="tabs">
         <button class="primary" id="demo">Probar ejemplo</button
@@ -189,13 +180,11 @@
       <details>
         <summary>Conexión automática</summary>
         <p id="apiStatus">
-          El paquete descargable incluye un conector local. Carga por su
-          cuenta los archivos que tu TOS deje en una carpeta, y también los
-          recibe en POST /api/jobs con su token. Exporta el mapeo si tus columnas son
-          distintas. La guía está en docs/TOS.md. Esta demo pública solo admite
-          archivos locales. El ZIP incluye la consulta
-          tos.sql para obtener el muelle, su longitud, la eslora y los dos
-          bolardos por escala.
+          El conector local carga por su cuenta los archivos que tu TOS deje
+          en una carpeta, y también los recibe en POST /api/jobs con su token.
+          Exporta el mapeo si tus columnas son distintas. La guía está en
+          docs/TOS.md, y tos.sql trae la consulta para obtener el muelle, su
+          longitud, la eslora y los dos bolardos por escala.
         </p>
       </details>
     </aside>
@@ -227,14 +216,14 @@
           <tbody id="logRows"></tbody>
         </table>
       </div>
-      <p>Pulsa un movimiento para verlo en 3D. En la demo los movimientos son simulados.</p>
+      <p>Pulsa un movimiento para verlo en 3D. Los movimientos del visor son simulados.</p>
     </aside>
     <aside id="jobs" hidden>
       <div class="row">
         <h2>Órdenes de trabajo</h2>
         <button id="closeJobs" aria-label="Cerrar órdenes">Cerrar ×</button>
       </div>
-      <div class="tabs">
+      <div class="tabs" data-app>
         <button class="active" id="showSim">Simulación</button
         ><button disabled id="showTos">TOS (0)</button
         ><button data-panel="tos">Importar</button>
@@ -269,8 +258,8 @@
     </aside>
     <aside id="layers" hidden>
       <div class="row">
-        <small>Luz y capas</small
-        ><button aria-label="Cerrar luz y capas" id="closeView">×</button>
+        <h2>Vista</h2
+        ><button aria-label="Cerrar vista" id="closeView">×</button>
       </div>
       <div class="row">
         <button id="eastView">Muelle lateral</button>
@@ -303,8 +292,8 @@
       ><label
         ><input id="boxes" type="checkbox" checked /> Contenedores en
         reposo</label
-      ><label
-        ><input id="sensors" type="checkbox" checked /> Posiciones
+      ><label data-app
+          ><input id="sensors" type="checkbox" checked /> Posiciones
         externas</label
       >
       <p id="feed"></p>
