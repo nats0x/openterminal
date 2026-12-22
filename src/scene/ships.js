@@ -1,172 +1,361 @@
 import * as T from "three";
 import { shipsAt } from "../model/calls.js";
+import { fleets as known } from "../model/fleet.js";
+import { breadthAt, deckY, funnelParts, hullForm } from "../model/hull.js";
 import { boxIn, place } from "../model/motion.js";
 import { colors, lines } from "../model/sim.js";
 import { bay, halfBreadth, tier, topOf } from "../model/stowage.js";
 import { mark, shipMark } from "./brands.js";
 import { container, storage } from "./containers.js";
-import {
-  beam,
-  box,
-  cylinder,
-  dark,
-  flush,
-  group,
-  mat,
-  orange,
-  paint,
-  sign,
-  steel,
-  white,
-} from "./kit.js";
+import { decals, hull, sheet } from "./hull.js";
+import { beam, box, cylinder, dark, flush, group, orange, paint, steel, white } from "./kit.js";
 import { port } from "./plan.js";
 import { lamps } from "./stage.js";
 
-const deckY = 6.3,
-  ink = 0x17303f;
-// Hull, funnel and wordmark of each carrier. Without a funnel colour it follows the hull.
+const ink = 0x17303f,
+  sand = 0xe3cf9f,
+  rust = 0x6d3a30;
+// Paintwork of each carrier: hull, funnel with its cap, house, breakwater and lashing bridges.
+// Without a house colour it is white.
 const fleets = [
-  { hull: 0x48a7ce, funnel: 0x48a7ce },
-  { hull: 0x23292f, funnel: 0xe7b647, name: "MSC", house: 0xe9dfc4 },
-  { hull: 0x192f41, funnel: orange },
-  { hull: colors[3], funnel: colors[3], name: "ONE" },
-  { hull: colors[4], funnel: colors[4], name: "EVERGREEN" },
-  { hull: colors[5], funnel: colors[5], name: "CMA CGM" },
-  { hull: colors[6], funnel: colors[6], name: "COSCO SHIPPING" },
-  { hull: colors[7], funnel: colors[7], name: "OOCL", text: 0xc8202c },
+  { hull: 0x48a7ce, funnel: 0x20272d, cap: 0x48a7ce, house: 0xe6d6b0, lash: 0x8a3329 },
+  { hull: 0x23292f, funnel: 0xe2c78a, name: "MSC", house: 0xe9dfc4, lash: 0x9a3129 },
+  { hull: 0x192f41, funnel: orange, lash: 0x82302b },
+  { hull: colors[3], funnel: colors[3], name: "ONE", shield: white, lash: 0x5d6b76 },
+  { hull: colors[4], funnel: white, cap: colors[4], name: "EVERGREEN", lash: 0xb3afa0 },
+  { hull: colors[5], funnel: colors[5], name: "CMA CGM", lash: 0xcdc6b5 },
+  { hull: colors[6], funnel: colors[6], name: "COSCO SHIPPING", lash: 0xb4252d },
+  { hull: colors[7], funnel: sand, name: "OOCL", text: 0xc8202c, lash: 0x8f979c },
 ];
+// Port of registry on the stern, in the same order.
+const registry = [
+  "KØBENHAVN",
+  "PANAMA",
+  "HAMBURG",
+  "SINGAPORE",
+  "PANAMA",
+  "MARSEILLE",
+  "HONG KONG",
+  "HONG KONG",
+];
+const imo = {
+  "Barcelona Express": 9626053,
+  "Maersk Namsos": 1036109,
+  "Berlin Express": 9540118,
+  ...Object.fromEntries(known.flat().map((s) => [s.name, s.imo])),
+};
 const hex = (c) => `#${c.toString(16).padStart(6, "0")}`;
-const globe = new T.SphereGeometry(0.5, 12, 8);
+const globe = new T.SphereGeometry(0.5, 10, 6);
 
-function hull(d, z, color, parent) {
-  const top = [],
-    n = 16,
-    length = d.bow - d.stern;
-  // Closer together where the breadth changes.
-  for (let i = 0; i <= n; i++) top.push(d.stern + 10 * (i / n) ** 2);
-  for (let i = n; i >= 0; i--) top.push(d.bow - Math.min(length * 0.45, 58) * (i / n) ** 2);
-  const shape = new T.Shape();
-  for (const [i, x] of top.entries()) shape[i ? "lineTo" : "moveTo"](x, -halfBreadth(d, x));
-  for (const x of top.toReversed()) shape.lineTo(x, halfBreadth(d, x));
-  for (const [h, y, c] of [
-    [7.5, 6, color],
-    [1.6, -1.5, 0xac3c2b],
-    [0.3, deckY, 0x885341],
-  ]) {
-    const mesh = new T.Mesh(
-      new T.ExtrudeGeometry(shape, { depth: h, bevelEnabled: false }),
-      mat(c),
-    );
-    mesh.rotation.x = -Math.PI / 2;
-    mesh.position.set(0, y - h, z);
-    mesh.castShadow = mesh.receiveShadow = true;
-    parent.add(mesh);
-  }
-}
 // Accommodation block with the bridge across the full breadth of the ship.
-function deckhouse(x, z, breadth, eye, paintwork) {
-  const floor = eye - 1.4,
-    wide = Math.min(breadth * 0.62, 30),
-    wing = breadth / 2 - 0.4;
-  box(x, (deckY + floor) / 2, z, 9, floor - deckY, wide, paintwork);
-  for (let y = 9.5; y < floor - 1.5; y += 2.9) {
-    for (const d of [-1, 1]) {
-      box(x + d * 4.53, y, z, 0.06, 0.8, wide - 2, dark);
-      box(x, y, z + (d * wide) / 2, 7, 0.8, 0.08, dark);
-    }
-    box(x, y - 1.3, z, 9.3, 0.12, wide + 0.3, white);
-  }
-  for (const d of [-1, 1]) {
-    // Bridge wings rest on struts
-    beam([x, floor - 5, z + (d * wide) / 2], [x, floor, z + d * (wing - 2)], 0.5, paintwork);
-    box(x, eye + 1.9, z + d * wing, 10, 0.08, 0.08, white);
-    for (let u = -5; u <= 5; u += 2) box(x + u, eye + 1.5, z + d * wing, 0.08, 0.8, 0.08, white);
-    box(x, eye + 1.9, z + d * 5, 1.9, 1.6, 1.9, white, null, cylinder);
-    box(x, eye + 3.3, z + d * 5, 2.1, 2.1, 2.1, white, null, globe);
-    box(x, eye - 1, z + d * (wing + 0.3), 0.58, 0.45, 0.5, d < 0 ? 0x00b272 : 0xc42424);
-  }
-  box(x, eye, z, 9.6, 2.9, 2 * wing, paintwork);
-  box(x, eye + 0.3, z, 9.8, 1.2, 2 * wing + 0.15, dark);
-  for (let u = 1.6 - wing; u < wing; u += 2.2)
-    for (const d of [-1, 1]) box(x + d * 4.92, eye + 0.3, z + u, 0.1, 1.22, 0.16, paintwork);
-  box(x, eye + 1.5, z, 10.2, 0.3, 2 * wing + 0.3, white);
-  box(x, eye + 4, z, 0.45, 5, 0.45, white);
-  for (const h of [3.6, 5.2]) box(x, eye + h, z, 0.3, 0.3, 4, white);
-  box(x, eye + 6.7, z, 0.38, 0.53, 0.38, lamps);
-}
-function funnel(d, fleet, line) {
-  const { funnel: x, centre: z } = d,
+function deckhouse(d, fleet) {
+  const { bridge: x, centre: z, beam: across, eye } = d,
+    paintwork = fleet.house ?? white,
     aft = d.house === "aft",
-    wide = aft ? 6 : Math.min(d.beam * 0.4, 18),
-    long = aft ? 5.6 : 8,
-    top = aft ? 24.5 : d.house === "twin" ? 32 : 27;
-  // Engine casing, painted stack and exhaust pipes
-  if (!aft) {
-    box(x, (deckY + 18) / 2, z, 9.4, 18 - deckY, wide + 5, white);
-    for (let y = 9; y < 17; y += 2.4) box(x, y, z, 9.5, 0.7, wide + 1, dark);
-  }
-  const foot = aft ? deckY + 3 : 18;
-  box(x, (foot + top) / 2, z, long, top - foot, wide, fleet.funnel);
-  box(x, top + 0.5, z, long + 0.2, 1, wide + 0.2, dark);
-  for (const u of [-2, 0, 2]) box(x, top + 1.7, z + u, 1.1, 2, 1.1, steel, null, cylinder);
-  const own = line === 0 || line === 2,
-    brand = line === 2 ? "hl" : "maersk";
-  const emblem = own
-    ? paint(256, 256, (g) => shipMark(g, brand, true))
-    : paint(256, 87, (g) => {
-        g.scale(256 / 330, 87 / 112);
-        g.translate(-67, 0);
-        mark(g, line, lines);
-      });
-  emblem.transparent = true;
-  const w = own ? 4.4 : long - 0.4,
-    h = line === 2 ? 2.8 : own ? 4.4 : w * 0.34;
-  for (const s of [-1, 1])
-    box(x, top - 3.4, z + s * (wide / 2 + 0.03), w, h, 0.055, emblem).rotation.y =
-      s < 0 ? Math.PI : 0;
-}
-// Carrier name along the side, on the straight part of the hull.
-function lettering(d, ship, fleet) {
-  const own = !fleet.name,
-    brand = ship.line === 2 ? "hl" : "maersk",
-    length = d.bow - d.stern;
-  let ratio = 1024 / 180;
-  const art = own
-    ? paint(1024, 180, (g) => shipMark(g, brand, false))
-    : paint(1024, 180, (g) => {
-        g.font = "900 176px Arial";
-        g.letterSpacing = "14px";
-        const wide = Math.min(1000, g.measureText(fleet.name).width);
-        ratio = wide / 140;
-        g.fillStyle = hex(fleet.text ?? white);
-        g.textBaseline = "middle";
-        g.textAlign = "center";
-        // Stretched to the canvas and drawn back at its own proportion
-        g.setTransform(1024 / wide, 0, 0, 180 / 140, 512, 95);
-        g.fillText(fleet.name, 7, 0, wide);
-      });
-  art.transparent = true;
-  const nameWide = length < 160 ? 12 : length < 340 ? 18 : 25,
-    from = d.stern + 12 + nameWide,
-    to = d.bow - 0.9 * d.beam - nameWide - (length < 160 ? 2 : 4),
-    w = Math.min(5.4 * ratio, to - from - 4, 74);
+    floor = eye - 1.5,
+    wide = aft ? across * 0.72 : Math.min(across * 0.6, 32),
+    wheel = Math.min(wide, 22),
+    wing = across / 2 - 0.4;
+  box(x, (deckY + floor) / 2, z, 9, floor - deckY, wide, paintwork);
+  const cabins = Math.floor((wide - 2) / 3.2);
+  for (let y = floor - 2; y > deckY + 2; y -= 2.9)
+    for (const s of [-1, 1]) {
+      for (let k = 0; k < cabins; k++)
+        box(x + s * 4.5, y, z + (k - (cabins - 1) / 2) * 3.2, 0.08, 0.95, 0.85, dark);
+      // Side galleries with their stairs
+      const out = z + s * (wide / 2 + 0.75);
+      box(x - 1, y - 1.3, out, 6.4, 0.14, 1.5, paintwork);
+      box(x - 1, y - 0.25, out + s * 0.7, 6.4, 0.07, 0.07, white);
+      for (const u of [-4.1, 2.1]) box(x + u, y - 0.75, out + s * 0.7, 0.07, 1, 0.07, white);
+      beam3([x - 3.4, y - 1.3, out], [x + 0.6, Math.max(deckY, y - 4.1), out], 0.75, 0.16, steel);
+      box(x + 2.9, y, z + (s * wide) / 2, 0.8, 0.95, 0.08, dark);
+    }
+  // Wheelhouse with windows all around, and open wings on brackets
+  box(x + 0.6, eye - 1.05, z, 8.4, 0.9, wheel, paintwork);
+  box(x + 0.6, eye, z, 8.2, 1.25, wheel - 0.2, dark);
+  for (let u = -wheel / 2; u <= wheel / 2 + 0.01; u += wheel / 12)
+    for (const s of [-1, 1]) box(x + 0.6 + s * 4.12, eye, z + u, 0.12, 1.3, 0.2, paintwork);
+  box(x + 0.6, eye + 0.85, z, 9.4, 0.5, wheel + 1, paintwork);
+  box(x + 0.6, eye + 0.78, z, 9.5, 0.3, wheel + 1.1, fleet.cap ?? fleet.funnel);
   for (const s of [-1, 1]) {
-    const face = d.centre + s * (d.beam / 2 + 0.065),
-      turn = s < 0 ? Math.PI : 0,
-      color = fleet.hull;
-    box((from + to) / 2, 2.55, face, w, Math.min(5.4, w / ratio), 0.035, art).rotation.y = turn;
-    const text = fleet.text ? ink : white;
-    for (const x of [from - nameWide / 2, to + nameWide / 2])
-      sign(ship.vessel.toUpperCase(), x, 4, face, nameWide, nameWide * 0.12, color, text, turn);
+    const inner = wheel / 2 - 0.5,
+      span = wing - inner,
+      mid = z + s * (inner + span / 2);
+    box(x + 1.6, floor - 0.1, mid, 5, 0.5, span, paintwork);
+    for (const u of [-0.8, 4]) box(x + u, floor + 0.6, mid, 0.16, 1.1, span, paintwork);
+    box(x + 1.6, floor + 0.6, z + s * wing, 5, 1.1, 0.16, paintwork);
+    box(x + 1.6, floor + 1.4, z + s * wing, 0.6, 0.5, 0.5, s < 0 ? 0x00b272 : 0xc42424);
+    const foot = Math.min(wide / 2, wing - 3);
+    for (const u of [-0.6, 3.8])
+      beam3(
+        [x + u, floor - Math.min(5, wing - foot), z + s * (foot - 0.3)],
+        [x + u, floor - 0.3, z + s * (wing - 0.6)],
+        0.3,
+        0.9,
+        paintwork,
+      );
+    // Domes and rail of the top deck
+    box(x - 1.6, eye + 1.95, z + s * wheel * 0.36, 1.9, 1.9, 1.9, white, null, globe);
+    box(x + 0.6, eye + 2.2, z + s * (wheel / 2 + 0.4), 9, 0.07, 0.07, white);
+    box(x + 0.6 + s * 4.5, eye + 2.2, z, 0.07, 0.07, wheel + 0.8, white);
+    for (const u of [-4.5, 0, 4.5])
+      box(x + 0.6 + u, eye + 1.65, z + s * (wheel / 2 + 0.4), 0.07, 1.1, 0.07, white);
   }
-  const imo = { "Barcelona Express": 9626053, "Maersk Namsos": 1036109 }[ship.vessel];
-  if (imo)
-    sign(`IMO ${imo}`, from - nameWide / 2, 2, d.centre + d.beam / 2 + 0.07, 9, 1.15, fleet.hull);
+  // Floodlights over the deck, ahead and astern
+  for (const [u, v] of [
+    [5.4, -0.4],
+    [5.4, 0.4],
+    [-4, -0.3],
+    [-4, 0.3],
+  ])
+    box(x + u, eye + 1.3, z + v * wheel, 0.4, 0.45, 0.9, lamps);
+  box(x + 0.4, eye + 4.1, z, 0.7, 6, 0.7, white);
+  box(x + 0.9, eye + 4, z, 1.6, 0.16, 2.4, white);
+  box(x + 1.3, eye + 4.2, z, 0.3, 0.3, 3.9, white);
+  box(x + 0.4, eye + 6, z, 0.25, 0.25, 3.6, white);
+  for (const u of [-1.7, 1.7]) box(x + 0.4, eye + 6.9, z + u, 0.12, 2, 0.12, white);
+  box(x + 0.4, eye + 7.3, z, 0.38, 0.5, 0.38, lamps);
+  if (aft) {
+    // Free-fall lifeboat on its ramp over the stern
+    const side = z + across * 0.3;
+    const slope = (u) => 8.2 + (u - 0.6) / 1.5;
+    for (const u of [-1, 1])
+      beam(
+        [d.stern + 0.6, slope(0.6), side + u],
+        [d.stern + 8.4, slope(8.4), side + u],
+        0.3,
+        white,
+      );
+    for (const u of [1.6, 7.6])
+      box(d.stern + u, (deckY + slope(u)) / 2, side, 0.35, slope(u) - deckY, 2.3, white);
+    lifeboat(d.stern + 4.6, slope(4.6) + 1.2, side, 0.588);
+  } else
+    for (const s of [-1, 1]) {
+      const side = z + s * (across / 2 - 1.9);
+      box(x, deckY + 2, side, 8.6, 4, 2.8, white);
+      for (const u of [-3.4, 3.4]) box(x + u, deckY + 6, side - s * 1.3, 0.4, 5, 0.4, white);
+      for (const u of [-3.4, 3.4]) box(x + u, deckY + 8.4, side, 0.4, 0.4, 3, white);
+      // The boat rests on its cradle and hangs from the falls
+      for (const u of [-2.6, 2.6]) box(x + u, deckY + 7.1, side, 0.08, 2.6, 0.08, steel);
+      box(x, deckY + 8.4, side, 7.2, 0.3, 0.3, white);
+      lifeboat(x, deckY + 5.15, side, 0);
+    }
 }
-function deckGear(d) {
+function lifeboat(x, y, z, tilt) {
+  box(x, y, z, 7.6, 2.5, 2.6, 0xee5a24, null, globe).rotation.z = tilt;
+  box(x - 0.9, y + 0.7, z, 2.8, 1.2, 1.7, 0xee5a24).rotation.z = tilt;
+}
+// Beam with a different width and depth.
+function beam3(a, b, w, h, color) {
+  const [dx, dy, dz] = b.map((v, i) => v - a[i]),
+    flat = Math.hypot(dx, dz),
+    m = box(...a.map((v, i) => (v + b[i]) / 2), Math.hypot(flat, dy), h, w, color);
+  m.rotation.order = "YZX";
+  m.rotation.set(0, Math.atan2(-dz, dx), Math.atan2(dy, flat));
+}
+// Engine casing, painted stack and exhaust pipes. The emblem hangs on both sides.
+function funnel(d, fleet, line, art) {
+  // The largest Evergreen ships carry two stacks side by side
+  const [casing, ...stacks] = funnelParts(d, line === 4),
+    solid = ({ x, z, long, wide, from, to }, color) =>
+      box(x, (from + to) / 2, z, long, to - from, wide, color);
+  solid(casing, white);
+  for (const s of [-1, 1])
+    for (let y = casing.to - 1.5; y > casing.from + 1; y -= 2.6)
+      box(casing.x, y, casing.z + (s * casing.wide) / 2, casing.long - 3, 1, 0.1, dark);
+  for (const stack of stacks) {
+    const { x, z, long, wide, to: top } = stack;
+    solid(stack, fleet.funnel);
+    box(x, top - 0.9, z, long + 0.06, 1.8, wide + 0.06, fleet.cap ?? ink);
+    for (let k = 0; k < 4; k++)
+      box(x - long / 2, top - 3 - k * 0.6, z, 0.1, 0.32, wide * 0.6, dark);
+    for (const [u, v, w] of [
+      [-0.9, -0.3, 1.5],
+      [-0.9, 0.3, 1.5],
+      [1.2, -0.12, 0.8],
+      [1.2, 0.12, 0.8],
+      [1.2, 0.34, 0.6],
+    ])
+      box(x + u, top + 0.8, z + v * wide, w, 1.8, w, dark, null, cylinder);
+  }
+  const { x, long, to: top } = stacks[0],
+    own = square.has(line),
+    w = own ? 4 : long - 0.5;
+  for (const s of [-1, 1]) {
+    const { z, wide } = s < 0 ? stacks[0] : stacks.at(-1);
+    art.board(s, x, top - 4.2, z + s * (wide / 2 + 0.06), w, own ? 4 : w * 0.34, areas.emblem);
+  }
+}
+// Areas of the sheet that holds all the lettering of a ship.
+const areas = {
+  wordmark: [0, 0, 1024, 180],
+  name: [0, 188, 1024, 92],
+  stern: [0, 288, 512, 132],
+  emblem: [520, 288, 216, 216],
+  port: [752, 296, 72, 48],
+  load: [752, 356, 72, 72],
+  tug: [840, 288, 64, 132],
+  draught: [920, 288, 56, 216],
+};
+const inArea = (g, area, fn) => {
+  const [x, y, w, h] = area;
+  g.save();
+  g.translate(x, y);
+  fn(w, h);
+  g.restore();
+};
+// Carriers whose funnel emblem is as tall as it is wide.
+const square = new Set([0, 1, 2, 4, 7]);
+function emblem(g, line, w, h) {
+  const middle = () => g.translate(w / 2, h / 2);
+  if (line === 0 || line === 2) {
+    const tall = line === 2 ? 0.65 : 1;
+    g.translate(0, ((1 - tall) * h) / 2);
+    shipMark(g, line === 2 ? "hl" : "maersk", true, w, h * tall);
+  } else if (line === 4) {
+    middle();
+    g.fillStyle = hex(colors[4]);
+    g.beginPath();
+    for (let k = 0; k < 16; k++) {
+      const a = (k * Math.PI) / 8,
+        r = k % 2 ? 22 : k % 4 ? 62 : 100;
+      g.lineTo(r * Math.sin(a), -r * Math.cos(a));
+    }
+    g.fill();
+  } else if (line === 7) {
+    middle();
+    g.fillStyle = "#c8202c";
+    for (let k = 0; k < 5; k++) {
+      g.beginPath();
+      g.arc(...[Math.sin, (a) => -Math.cos(a)].map((f) => 48 * f((k * Math.PI) / 2.5)), 42, 0, 7);
+      g.fill();
+    }
+    g.fillStyle = hex(sand);
+    g.beginPath();
+    g.arc(0, 0, 17, 0, 7);
+    g.fill();
+  } else if (line === 1) {
+    middle();
+    g.scale(1.9, 1.9);
+    g.translate(-232, -56);
+    mark(g, line, lines);
+  } else {
+    g.scale(w / 330, h / 112);
+    g.translate(-67, 0);
+    mark(g, line, lines);
+  }
+}
+// Carrier name, ship name and port of registry, tug, load line and draught marks.
+function lettering(d, ship, fleet) {
+  const text = hex(fleet.text ?? white);
+  let ratio = 1024 / 180,
+    nameWide = 0;
+  const vessel = ship.vessel.toUpperCase();
+  const material = paint(...sheet, (g) => {
+    const write = (str, x, y, size, wide, font = "bold") => {
+      g.font = `${font} ${size}px Arial`;
+      g.fillText(str, x, y, wide);
+      return Math.min(wide, g.measureText(str).width);
+    };
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    // Nothing is known of the carrier or the port of registry of the ships seen by AIS.
+    inArea(g, areas.wordmark, (w, h) => {
+      if (fleet.plain) return;
+      if (!fleet.name) {
+        shipMark(g, ship.line === 2 ? "hl" : "maersk", false, w, h);
+        return;
+      }
+      g.font = "900 176px Arial";
+      g.letterSpacing = "14px";
+      const wide = Math.min(1000, g.measureText(fleet.name).width);
+      ratio = wide / 140;
+      g.fillStyle = text;
+      // Stretched to the canvas and drawn back at its own proportion
+      g.transform(w / wide, 0, 0, h / 140, w / 2, 95);
+      g.fillText(fleet.name, 7, 0, wide);
+    });
+    g.letterSpacing = "0px";
+    g.fillStyle = hex(fleet.text || (ship.line === 0 && !fleet.plain) ? ink : white);
+    inArea(g, areas.name, (w, h) => {
+      g.letterSpacing = "6px";
+      nameWide = write(vessel, w / 2, h / 2 + 4, 84, w - 20);
+      g.letterSpacing = "0px";
+    });
+    inArea(g, areas.stern, (w) => {
+      write(vessel, w / 2, 32, 56, w - 10);
+      if (fleet.plain) return;
+      write(registry[ship.line], w / 2, 82, 36, w - 10);
+      if (imo[ship.vessel]) write(`IMO ${imo[ship.vessel]}`, w / 2, 116, 20, w);
+    });
+    inArea(g, areas.load, (w, h) => {
+      g.lineWidth = 6;
+      g.strokeStyle = g.fillStyle;
+      g.beginPath();
+      g.arc(w / 2, h / 2, 24, 0, 7);
+      g.stroke();
+      g.fillRect(2, h / 2 - 3, w - 4, 6);
+    });
+    inArea(g, areas.tug, (w) => {
+      write("TUG", w / 2, 16, 27, w);
+      g.fillRect(w / 2 - 5, 36, 10, 60);
+      g.beginPath();
+      for (const [x, y] of [
+        [10, 92],
+        [54, 92],
+        [32, 128],
+      ])
+        g.lineTo(x, y);
+      g.fill();
+    });
+    inArea(g, areas.draught, (w, h) => {
+      for (let k = 0; k < 6; k++) write(`${8 + 2 * k}`, w / 2, h - 18 - k * 36, 27, w);
+    });
+    g.fillStyle = "#10181e";
+    inArea(g, areas.port, (w, h) => {
+      g.beginPath();
+      g.roundRect(3, 3, w - 6, h - 6, 12);
+      g.fill();
+    });
+    if (!fleet.plain) inArea(g, areas.emblem, (w, h) => emblem(g, ship.line, w, h));
+  });
+  material.transparent = true;
+  material.depthWrite = false;
+  material.polygonOffset = true;
+  material.polygonOffsetFactor = material.polygonOffsetUnits = -4;
+  const art = decals(d),
+    length = d.bow - d.stern,
+    middle = (d.bow + d.stern) / 2,
+    big = Math.min(5.2 * ratio, length * 0.36),
+    tall = big / ratio,
+    // Metres per pixel of the ship name
+    fine = Math.min((1.1 + length / 330) / 92, (length * 0.14) / nameWide),
+    f = hullForm(d);
+  for (const s of [-1, 1]) {
+    art.side(s, d.stern + length * 0.42, 2.5, big, tall, areas.wordmark);
+    const x = f.wall - (f.giant ? 13 : 5) - (nameWide * fine) / 2;
+    art.side(s, x, 4.6, 1024 * fine, 92 * fine, areas.name);
+    art.side(s, middle, -0.2, 2, 2, areas.load);
+    for (const u of [-0.26, 0.26]) art.side(s, middle + u * length + 4, 0.6, 1.5, 3, areas.tug);
+    for (const u of [d.stern + length * 0.13, middle + 4, d.bow - length * 0.16])
+      art.side(s, u, 0.1, 1, 3.9, areas.draught);
+    // Mooring openings at both ends
+    for (const u of [2.2, 4.8, 8.6]) art.side(s, d.stern + u, 4.2, 1.9, 1.2, areas.port);
+    for (const u of [2, 6.5, 9.5])
+      art.side(s, f.wall + u, deckY + f.rise - 0.9, 1.7, 1.1, areas.port);
+  }
+  const half = d.beam * 0.43 - 2.4;
+  for (let k = 0; k < 8; k++) art.stern(((k - 3.5) / 3.5) * half, 4.4, 2.2, 1.3, areas.port);
+  const board = Math.min(d.beam * 0.5, 16);
+  art.stern(0, 1.7, board, (board * 132) / 512, areas.stern);
+  return { art, material };
+}
+function deckGear(d, fleet) {
   const { bow, centre: z } = d,
+    f = hullForm(d),
+    fore = deckY + f.rise,
     side = (x) => halfBreadth(d, x);
-  // Lashing bridges in the gaps between two loaded bays
+  // Lashing bridges at both ends of every loaded bay, taller on the larger ships
   const cols = new Map();
   for (const s of d.stacks) {
     const c = cols.get(s.col) || { x: s.x, from: s.z, to: s.z };
@@ -174,56 +363,97 @@ function deckGear(d) {
     c.to = Math.max(c.to, s.z);
     cols.set(s.col, c);
   }
-  for (const [col, c] of cols) {
-    const next = cols.get(col + 1);
-    if (!next) continue;
-    const x = c.x + bay / 2,
-      a = Math.max(c.from, next.from) - 1.35,
-      b = Math.min(c.to, next.to) + 1.35,
-      h = 2 * tier;
-    for (const y of [tier, h]) box(x, deckY + y, (a + b) / 2, 0.34, 0.16, b - a, steel);
-    for (let u = a; u <= b + 0.1; u += 5.4) box(x, deckY + h / 2, u, 0.3, h, 0.24, steel);
-  }
-  // Breakwater, windlasses and handrail on the forecastle
-  const wall = bow - 15.5;
-  box(wall, 8.1, z, 0.4, 3.6, 2 * side(wall) - 3, white);
-  for (const u of [-1, 1]) {
-    box(bow - 10, 7.2, z + u * 3, 2.2, 1.8, 1.8, dark, null, cylinder).rotation.x = Math.PI / 2;
-    for (let x = wall + 1; x < bow - 2; x += 2.5) {
-      const w = side(x) - 0.5,
-        v = side(x + 2.5) - 0.5;
-      box(x, 6.85, z + u * w, 0.09, 1.1, 0.09, white);
-      if (x + 2.5 < bow - 2) beam([x, 7.36, z + u * w], [x + 2.5, 7.36, z + u * v], 0.11, white);
+  const { length } = f,
+    floors = length < 255 ? 1 : length < 345 ? 2 : length < 385 ? 3 : 4,
+    h = floors * tier;
+  for (const col of new Set([...cols.keys()].flatMap((c) => [c, c + 1]))) {
+    const near = [cols.get(col - 1), cols.get(col)].filter(Boolean),
+      x = cols.has(col) ? cols.get(col).x - bay / 2 : cols.get(col - 1).x + bay / 2,
+      edge = side(x + 0.3) - 0.3,
+      a = Math.max(z - edge, ...near.map((c) => c.from - 1.2)),
+      b = Math.min(z + edge, ...near.map((c) => c.to + 1.2));
+    for (let k = 1; k <= floors; k++) {
+      box(x, deckY + k * tier, (a + b) / 2, 0.56, 0.18, b - a, fleet.lash);
+      box(x, deckY + k * tier + 1, (a + b) / 2, 0.08, 0.08, b - a, 0xd9b13c);
+    }
+    const posts = Math.max(1, Math.round((b - a) / 5.4));
+    for (let k = 0; k <= posts; k++) {
+      const u = a + ((b - a) * k) / posts,
+        end = k === 0 || k === posts;
+      box(x, deckY + (h + 1) / 2, u, end ? 0.6 : 0.3, h + 1, end ? 0.5 : 0.24, fleet.lash);
     }
   }
-  box(bow - 5, 11, z, 0.4, 9.4, 0.4, white);
-  box(bow - 5, 15.9, z, 0.38, 0.53, 0.38, lamps);
+  // Handrail along the side, up to the bulwark
+  for (let x = d.stern; x < f.wall - f.ramp; x += 6.4)
+    for (const s of [-1, 1]) {
+      const [a, b] = [x, x + 6.4].map((u) => [u, 7.4, z + s * (side(u) - 0.08)]);
+      beam(a, b, 0.08, white);
+      box(a[0], 6.85, a[2], 0.08, 1.1, 0.08, white);
+    }
+  // Breakwater with its stiffeners, windlasses, chains and foremast
+  const wall = 2 * side(f.wall) - 1,
+    high = f.rise + (f.giant ? 3 : 4.4);
+
+  box(f.wall, deckY + high / 2, z, 0.35, high, wall, fleet.shield ?? fleet.lash);
+  for (let u = 1.5; u < wall / 2; u += 3)
+    for (const s of [-1, 1])
+      beam3(
+        [f.wall, deckY + high - 0.4, z + s * u],
+        [f.wall + 1.8, fore, z + s * u],
+        0.16,
+        0.5,
+        fleet.shield ?? fleet.lash,
+      );
+  for (const s of [-1, 1]) {
+    const w = z + s * Math.min(4, d.beam * 0.12);
+    box(bow - 11, fore + 1.1, w, 2.2, 1.7, 2.2, dark, null, cylinder).rotation.x = Math.PI / 2;
+    box(bow - 11, fore + 1.1, w + s * 1.8, 1.8, 2, 1.8, steel, null, cylinder).rotation.x =
+      Math.PI / 2;
+    box(bow - 11, fore + 0.3, w + s * 0.8, 2.6, 0.6, 4.6, dark);
+    beam([bow - 10.5, fore + 0.9, w], [bow - 6.5, fore + 0.2, w + s * 0.6], 0.3, rust);
+    // Anchor in its bolster on the flare
+    const x = bow - (f.giant ? 13 : 9.5),
+      y = 3.4,
+      out = (u, h = y) => breadthAt(d, h, x + u),
+      turn = Math.atan2(-s * (out(1) - out(-1)), 2);
+    const plate = (u, v, off, ...rest) => {
+      const m = box(x + u, v, z + s * (out(u, v) + off), ...rest);
+      m.rotation.y = turn;
+      return m;
+    };
+    plate(0, y + 0.3, -0.5, 2.7, 2.3, 2.7, fleet.hull, null, globe);
+    plate(0, y - 0.6, 0.45, 0.4, 2, 0.35, rust);
+    plate(0, y - 1.5, 0.6, 2.4, 0.5, 0.6, rust);
+    for (const u of [-1, 1]) plate(u, y - 0.9, 0.65, 0.4, 1.5, 0.35, rust);
+  }
+  // Mooring winches on the free deck at the stern
+  for (const s of d.house === "aft" ? [-1] : [-1, 1])
+    for (const u of [0.18, 0.32]) {
+      const w = z + s * u * d.beam;
+      box(d.stern + 3, 7.3, w, 1.5, 2.2, 1.5, steel, null, cylinder).rotation.x = Math.PI / 2;
+      box(d.stern + 3, 6.6, w, 1.9, 0.6, 2.8, dark);
+    }
+  const mast = bow - 7;
+  box(mast, fore + 4.5, z, 0.95, 9, 0.95, white, null, cylinder);
+  box(mast, fore + 9, z, 2.4, 0.2, 2.8, white);
+  box(mast, fore + 9.9, z, 2.4, 0.07, 2.8, white);
+  box(mast, fore + 11.5, z, 0.4, 5, 0.4, white);
+  box(mast, fore + 14, z, 0.38, 0.5, 0.38, lamps);
 }
+// Places where the mooring lines leave the ship, at the openings of the plating.
+const fairleads = (d) => [
+  [d.stern + 4.8, 4.2],
+  [d.bow - 10, deckY + hullForm(d).rise - 0.9],
+];
 // Mooring lines leave from the quay side of the hull.
 function mooring(d, ship) {
-  for (const [end, b] of [
-    [d.stern + 3, ship.from],
-    [d.bow - 12, ship.to],
-  ])
+  for (const [k, [end, y]] of fairleads(d).entries())
     for (const u of [-1, 1]) {
-      const at = d.centre - halfBreadth(d, end) + 1.4;
-      beam([end + u * 1.5, 6.9, at], [b.x, 0.7, -0.75 + u * 0.2], 0.15, 0xc3aa82);
+      const x = end + u * 1.5,
+        at = d.centre - breadthAt(d, y, x) - 0.05,
+        b = k ? ship.to : ship.from;
+      beam([x, y, at], [b.x, 0.7, -0.75 + u * 0.2], 0.15, 0xc3aa82);
     }
-}
-function bitts(d) {
-  for (const end of [d.stern + 3, d.bow - 12])
-    for (const u of [-1, 1])
-      box(
-        end + u * 1.5,
-        6.9,
-        d.centre - halfBreadth(d, end) + 1.4,
-        1.2,
-        1.25,
-        1.2,
-        dark,
-        null,
-        cylinder,
-      );
 }
 // Boxes that the follow camera must not enter, at the berth.
 function volumes(d) {
@@ -247,21 +477,26 @@ function volumes(d) {
     list.push([x - 5, 0, d.centre - d.beam / 2, x + 5, d.eye + 2, d.centre + d.beam / 2]);
   return list;
 }
+// The ship itself, without its cargo.
+export function build(ship, fleet) {
+  const d = ship.design,
+    body = group();
+  hull(d, fleet.hull, body);
+  deckhouse(d, fleet);
+  deckGear(d, fleet);
+  const { art, material } = lettering(d, ship, fleet);
+  funnel(d, fleet, ship.line, art);
+  art.build(material, body);
+  flush(body);
+  return body;
+}
 // All the ships that take turns are built once. Only the ones in sight are drawn.
 export const vessels = port.berths.flatMap((berth) =>
   berth.ships.map((ship, turn) => {
     const d = ship.design,
-      fleet = fleets[ship.line],
-      body = group(),
+      body = build(ship, fleets[ship.line]),
       cargo = group(body),
       ropes = group(body);
-    hull(d, d.centre, fleet.hull, body);
-    deckhouse(d.bridge, d.centre, d.beam, d.eye, fleet.house ?? white);
-    funnel(d, fleet, ship.line);
-    lettering(d, ship, fleet);
-    deckGear(d);
-    bitts(d);
-    flush(body);
     mooring(d, ship);
     flush(ropes);
     for (const c of d.load) container(c.x, c.y, c.z, c.line, null, ship.vessel);

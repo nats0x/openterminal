@@ -1,3 +1,4 @@
+import { pick } from "./fleet.js";
 import { railSite } from "./rail.ts";
 
 // The plan holds what a terminal can configure. terminal(plan) derives every
@@ -353,15 +354,16 @@ function sideBerth(plan, side, spare) {
       bollard(Math.max(0, Math.floor((stern - 15) / 20))),
       bollard(Math.min(Math.floor((side.length - 5.6) / 20), Math.ceil((bow + 5) / 20))),
     ],
-    taken = plan.ships.map((s) => s.name.trim().toUpperCase()),
-    name = ["MSC Marina", "Buque del Muelle 2"].find((n) => !taken.includes(n.toUpperCase()));
+    taken = [...plan.ships, ...plan.blocks].map((s) => s.name.trim().toUpperCase()),
+    line = 1,
+    name = pick(line, length, new Set(taken)) ?? "Buque del Muelle 2";
   return {
     name,
     vessel: name,
     length,
     vesselLengthM: length,
     x,
-    line: 1,
+    line,
     frame: { x: side.x, z: 0, angle: Math.PI / 2 },
     cranes: Array.from({ length: count }, (_, i) => crane(i)),
     stern,

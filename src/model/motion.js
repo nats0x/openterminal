@@ -5,6 +5,9 @@ export const place = ({ x, z, angle }, u, v) => {
     sin = Math.sin(angle);
   return { x: x + u * cos + v * sin, z: z - u * sin + v * cos, angle };
 };
+// The other way round: a point of the world in a frame.
+export const within = ({ x, z, angle }, p) =>
+  place({ x: 0, z: 0, angle: -angle }, p.x - x, p.z - z);
 // Box around another one, [x0, y0, z0, x1, y1, z1], taken from a frame to the world.
 export function boxIn(frame, [x0, y0, z0, x1, y1, z1]) {
   const a = place(frame, x0, z0),
@@ -21,7 +24,7 @@ export const smooth = (u) => {
 };
 export const channel = 128, // centre of the fairway, between the moored ships and the breakwater
   shift = { out: 65, in: 75 }, // seconds of the sideways move with tugs
-  tugLength = 15,
+  tugLength = 24.5,
   tugHome = 210; // by the breakwater
 const accel = 0.08,
   cruise = 11;

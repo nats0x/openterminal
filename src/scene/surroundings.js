@@ -1,4 +1,5 @@
 import * as T from "three";
+import { real } from "../ui/live.js";
 import { harbour } from "./harbour.js";
 import { beam, box, cylinder, flush, group, paint, sign, strip, surface, white } from "./kit.js";
 import { G } from "./plan.js";
@@ -59,6 +60,7 @@ const animateHarbour = harbour({
   strip,
   windows,
   software,
+  real,
 });
 
 export { animateHarbour, arrow, windows };

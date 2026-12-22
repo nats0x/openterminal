@@ -1,3 +1,4 @@
+import { codeOf } from "../model/fleet.js";
 import { crossovers, roundPoint } from "../model/rail.ts";
 import { colors } from "../model/sim.js";
 
@@ -128,6 +129,7 @@ export function drawPlan(g, G, { px = 1, selected = {}, land = 60, dimensions = 
     g.translate(x, z);
     g.rotate(-angle);
   };
+  const codes = new Set();
   for (const s of G.berths) {
     const on = selected.kind === "ships" && selected.name === s.name,
       { stern, bow } = s,
@@ -173,7 +175,9 @@ export function drawPlan(g, G, { px = 1, selected = {}, land = 60, dimensions = 
     const say = (t) =>
       label(t, s.stern + s.length / 2 - 8, 9 + half * 1.5, s.length - 40, half * 1.1, color, 12);
     turn(s.frame);
-    say(`${s.vessel}, ${s.length} m`) || say(`${s.length} m`);
+    const code = codeOf(s.vessel, codes);
+    codes.add(code);
+    say(`${code} · ${s.vessel}, ${s.length} m`) || say(`${code}, ${s.length} m`) || say(code);
     g.restore();
   }
   if (!dimensions) return;

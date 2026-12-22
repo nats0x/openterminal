@@ -63,6 +63,11 @@ function messages(segments) {
 }
 const find = (list, tag, ...codes) =>
   list.find((s) => s[0] === tag && (!codes.length || codes.includes(s[1]?.[0])));
+// Local time at the port of the message, with day and hour.
+const when = (list, ...codes) => {
+  const [, time = "", format] = find(list, "DTM", ...codes)?.[1] ?? [];
+  return format === "203" && /^\d{12}$/.test(time) ? time : "";
+};
 const code = (segment, element) => segment?.[element]?.[0]?.trim() || "";
 // Port and, when it is given, its berth or terminal.
 const place = (loc) => [code(loc, 2), code(loc, 3)].filter(Boolean).join(" ");
@@ -106,6 +111,15 @@ function readMessage(message) {
     vessel = main?.[8]?.[3]?.trim() || code(main, 8),
     carrier = code(find(head, "NAD", "CF") ?? find(head, "NAD", "CA"), 2),
     cancelled = ["1", "3"].includes(code(bgm, 3));
+  // The hours of a bay plan are those of another port.
+  const [id = "", list, agency] = main?.[8] ?? [],
+    call = {
+      vessel,
+      imo: ["146", "IMO"].includes(list) || agency === "11" ? id.trim() : "",
+      callsign: ["103", "CALLSIGN"].includes(list) ? id.trim() : "",
+      eta: plan ? "" : when(head, "132"),
+      etd: plan ? "" : when(head, "133"),
+    };
   const quay = place(find(head, "LOC", move === "Carga" ? "9" : "11")) || "Terminal";
   const rows = [];
   let skipped = 0;
@@ -146,7 +160,7 @@ function readMessage(message) {
       });
     }
   }
-  return { format, rows, skipped };
+  return { format, rows, skipped, call: type === "CODECO" || cancelled ? null : call };
 }
 export function readEdifact(text) {
   const read = messages(split(text)).map(readMessage),
@@ -161,5 +175,6 @@ export function readEdifact(text) {
     rows: [...rows.values()],
     format: [...new Set(read.map((m) => m.format))].join(" y "),
     skipped: read.reduce((n, m) => n + m.skipped, 0),
+    calls: read.map((m) => m.call).filter((c) => c?.imo || c?.callsign),
   };
 }

@@ -6,6 +6,7 @@ El detalle de cada parte. Para empezar, basta con el [README](../README.md).
 - [Histórico](#histórico)
 - [Tren](#tren)
 - [Conectar un TOS](#conectar-un-tos)
+- [Barcos](#barcos)
 - [Posiciones en vivo y servidor](#posiciones-en-vivo-y-servidor)
 
 ## Configurar tu terminal
@@ -126,9 +127,16 @@ El conector abre la base en modo de solo lectura y usa la consulta de `server/to
 | `QUAY_FOLDER` | Carpeta vigilada |
 | `QUAY_MAPPING` | Archivo exportado con **Exportar mapeo**, o carpeta con varios. En ese caso se usa el que encaja con las columnas de cada archivo |
 | `QUAY_TOS_DB` | Base SQLite de solo lectura |
+| `QUAY_AIS`, `QUAY_AIS_KEY`, `QUAY_ENDS`, `TZ` | Posición real de los barcos. Están en [BARCOS.md](BARCOS.md) |
 | `OPENTERMINAL_HISTORY` | Ruta del histórico, `history.db` si no se indica |
 
 El conector solo escucha en el propio equipo. No lo publiques en internet.
+
+## Barcos
+
+En la aplicación instalada, **Barcos** enseña cada barco esperado, qué está haciendo, a cuánto está, su hora prevista y la que sale de su posición. Los retrasos y los barcos sin señal van arriba. Al pulsar uno, la cámara va a él.
+
+Sin conectar nada salen los barcos simulados, marcados como tales. Para ver los reales hacen falta un listado de escalas y una fuente AIS. Cómo hacerlo y qué cuesta está en [BARCOS.md](BARCOS.md). La demo pública no tiene este panel.
 
 ## Posiciones en vivo y servidor
 

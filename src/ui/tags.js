@@ -2,6 +2,7 @@ import { place } from "../model/motion.js";
 import { berths } from "../scene/plan.js";
 import { V } from "../scene/stage.js";
 import { $ } from "./dom.js";
+import { real } from "./live.js";
 
 const tags = [];
 function tag(text, x, y, z, cls = "") {
@@ -18,7 +19,7 @@ function untag(o) {
   tags.splice(tags.indexOf(o), 1);
 }
 // Bollards of each berth, named only in the quay view.
-const bollards = berths.flatMap((ship) =>
+const bollards = (real ? [] : berths).flatMap((ship) =>
   [ship.from, ship.to].map((b) => {
     const { x, z } = place(ship.frame, b.x, -0.75);
     return tag(b.id, x, 3, z);
