@@ -320,6 +320,8 @@ export function sharedPlan(hash = "") {
   }
 }
 export function readLayout() {
+  // A page that embeds the terminal brings its own plan.
+  if (globalThis.openterminalPlan) return validate(globalThis.openterminalPlan);
   const shared = sharedPlan(globalThis.location?.hash);
   if (shared) return shared;
   for (const k of [key, oldKey])
