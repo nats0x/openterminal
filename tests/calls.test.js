@@ -17,10 +17,11 @@ import {
 } from "../src/model/calls.js";
 import { laneUnit, movements } from "../src/model/history.ts";
 import { bestColumns, preset, repair, terminal, validate } from "../src/model/layout.js";
-import { place } from "../src/model/motion.js";
+import { place, within } from "../src/model/motion.js";
 import { proforma, week } from "../src/model/proforma.js";
 import { cargoAt, clocks, cycleSeconds, jobAt, laneRtg, spanOf, stsAt } from "../src/model/sim.js";
 import { craneTrucks, dispatch, trailerOf } from "../src/model/traffic.js";
+import { tugBase } from "../src/model/tugs.js";
 
 function port(quay, lengths, rest) {
   const p = Object.assign(preset(), { quay }, rest);
@@ -216,9 +217,21 @@ test("Cada escala del plan de siete días es la que se ve en el muelle y la que 
 for (const [name, { G, P }] of ports)
   test(`Buques, ${name}: sin saltos ni choques, y se mueven de uno en uno`, () => {
     const extent = Math.max(416, G.half + 106),
-      end = G.side ? G.side.x : Infinity;
+      end = G.side ? G.side.x : Infinity,
+      base = tugBase(G.half),
+      [e0, e1] = [-1, 1].map((e) => base.x + (e * base.wide) / 2),
+      pontoon = [
+        [e0, base.z0],
+        [e1, base.z0],
+        [e1, base.z1],
+        [e0, base.z1],
+      ];
+    // The whole way of the tugs, there and back
     for (const c of P.berths.flatMap((b) => next(P, b, 3)))
-      for (const [from, to] of around(c)) {
+      for (const [from, to] of [
+        [Math.min(c.eta - 60, c.etb - 890), c.etb + 890],
+        [c.etd - 890, c.etd + 1000],
+      ]) {
         let before = new Map();
         for (let t = from; t < to; t += 2) {
           const now = new Map(),
@@ -230,8 +243,8 @@ for (const [name, { G, P }] of ports)
               now.set(`${b.index}:${s.call}`, s);
               hulls.push(hullOf(s, shipOf(b, s.call).design));
             }
-            for (const g of tugsAt(P, b, t)) hulls.push(tugOf(g));
           }
+          for (const g of tugsAt(P, t)) hulls.push(tugOf(g));
           const moving = [...now.values()].filter((s) => s.state !== "moored");
           assert.ok(moving.length <= 1, `${moving.length} maniobras en ${t}`);
           for (const [k, s] of now) {
@@ -243,11 +256,13 @@ for (const [name, { G, P }] of ports)
           for (const [k, o] of before) if (!now.has(k)) assert.ok(o.x > 1900, "desaparece cerca");
           for (const [i, a] of hulls.entries()) {
             for (const [x, z] of a) {
-              assert.ok(z >= 3.5 || x > end + 3.49, `toca el muelle en ${t}: ${x}, ${z}`);
+              const west = x < -G.half - 3.5 && x > -G.half - 95 && z > -100;
+              assert.ok(z >= 3.5 || x > end + 3.49 || west, `toca el muelle en ${t}: ${x}, ${z}`);
               assert.ok(z < 258, `toca el rompeolas en ${t}`);
               // Buoys east of the breakwater start at z = 162.5.
               if (x > extent + 20) assert.ok(z < 162, `pisa las boyas en ${t}: ${x}, ${z}`);
             }
+            assert.ok(!meet(a, pontoon), `toca el pontón en ${t}`);
             for (const b of hulls.slice(i + 1))
               assert.ok(
                 !meet(a, b),
@@ -259,16 +274,89 @@ for (const [name, { G, P }] of ports)
       }
   });
 
+const wrapped = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+for (const [name, { G, P }] of ports)
+  test(`Remolcadores, ${name}: navegan de proa, sin saltos, y esperan en su pontón`, () => {
+    const base = tugBase(G.half),
+      moored = (g) =>
+        base.z.some((z) => [base.out, base.inner].some((x) => Math.hypot(g.x - x, g.z - z) < 1e-6));
+    for (const c of P.berths.flatMap((b) => next(P, b, 3)))
+      for (const [at, leaving] of [
+        [c.etb, false],
+        [c.etd, true],
+      ]) {
+        const b = P.berths[c.berth];
+        let a = null,
+          speeds = null;
+        for (let t = at - 899; t <= at + 899; t += 0.5) {
+          const now = tugsAt(P, t);
+          assert.equal(now.length, 4);
+          // All of them are at home when there is no manoeuvre near.
+          if (Math.abs(t - at) > 890) {
+            assert.ok(now.every(moored), `fuera del pontón ${t - at} s`);
+            assert.equal(new Set(now.map((g) => [g.x, g.z].join())).size, 4);
+          }
+          const ship = shipAt(P, b, c.call, t);
+          const v = a?.map((g, i) => Math.hypot(now[i].x - g.x, now[i].z - g.z) / 0.5);
+          a?.forEach((g, i) => {
+            const when = `${i} a ${t - at} s de ${c.visit}`,
+              turn = wrapped(now[i].angle - g.angle) / 0.5,
+              dx = now[i].x - g.x,
+              dz = now[i].z - g.z;
+            assert.ok(v[i] < 6.6, `${v[i]} m/s, ${when}`);
+            if (speeds) assert.ok(Math.abs(v[i] - speeds[i]) < 0.6, `tirón, ${when}`);
+            assert.ok(Math.abs(turn) < 0.27, `gira ${turn} rad/s, ${when}`);
+            // Away from the ship and from the pontoon it goes where the bow points.
+            const { x, z } = now[i],
+              d = c.ship.design,
+              p = ship && within(ship, now[i]),
+              free = leaving ? (b.ship.frame.angle ? 172 : 67) : 12,
+              near = leaving
+                ? t - at > -51
+                : p?.x > d.stern && p.x < d.bow && p.z < d.centre + d.beam / 2 + 31;
+            if (
+              v[i] > 0.5 &&
+              !(near && t - at < free) &&
+              !(t - at >= free && t - at < free + 31) &&
+              !(x < -G.half && z < 25)
+            ) {
+              const heading = Math.atan2(-dz, dx) - Math.PI / 2;
+              const off = Math.abs(wrapped(heading - now[i].angle));
+              assert.ok(off < 0.35, `navega de lado ${off}, ${when}`);
+            }
+          });
+          // Two of them are with the ship when it moves sideways or swings.
+          const [from, to] = leaving ? [-20, 60] : [-75, 10];
+          if (t - at > from && t - at < to) {
+            const d = c.ship.design,
+              held = now.filter((g) => {
+                const p = within(ship, g);
+                return Math.abs(p.z - d.centre - d.beam / 2) < 14 && p.x > d.stern && p.x < d.bow;
+              });
+            assert.equal(held.length, 2, `sin remolcadores a ${t - at} s de ${c.visit}`);
+          }
+          // From the berth plan the scene opens 110 s before, with the tugs next to the ship.
+          if (!leaving && t - at === -110) {
+            const d = c.ship.design;
+            for (const g of now.slice(0, 2)) {
+              const p = within(ship, g);
+              assert.ok(p.x > d.stern && p.x < d.bow && p.z < d.centre + d.beam / 2 + 32, c.visit);
+            }
+          }
+          speeds = v;
+          a = now;
+        }
+      }
+  });
+
 test("Los remolcadores no saltan en toda la semana", () => {
-  for (const b of P.berths) {
-    let a = null;
-    for (let t = start; t < start + 7 * day; t += 3) {
-      const now = tugsAt(P, b, t);
-      a?.forEach((g, i) => {
-        assert.ok(Math.hypot(now[i].x - g.x, now[i].z - g.z) < 24, `${b.index}, ${i} en ${t}`);
-      });
-      a = now;
-    }
+  let a = null;
+  for (let t = start; t < start + 7 * day; t += 2) {
+    const now = tugsAt(P, t);
+    // At rest they are all the same, so any of them may take the place of another.
+    for (const g of now)
+      assert.ok(!a || a.some((o) => Math.hypot(o.x - g.x, o.z - g.z) < 13.2), `salto en ${t}`);
+    a = now;
   }
 });
 

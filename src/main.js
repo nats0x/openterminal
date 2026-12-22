@@ -626,7 +626,7 @@ const berths = berthing((call, moment) => {
     if (clock.window) log.live();
     closePanels();
   } else {
-    const at = { in: etb - 150, work: (etb + etd) / 2, out: etd - 20 }[moment];
+    const at = { in: etb - 110, work: (etb + etd) / 2, out: etd - 20 }[moment];
     log.replay(at, [at - 400, at + 900], `Previsto · ${call.visit}`);
   }
   $("#card").classList.add("fold");

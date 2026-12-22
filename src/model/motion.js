@@ -25,9 +25,8 @@ export const smooth = (u) => {
 export const channel = 128, // centre of the fairway, between the moored ships and the breakwater
   shift = { out: 65, in: 75 }, // seconds of the sideways move with tugs
   tugLength = 24.5,
-  tugHome = 210; // by the breakwater
-const accel = 0.08,
-  cruise = 11;
+  accel = 0.08; // m/s² of a ship
+const cruise = 11;
 // Distance covered t seconds after setting off. Arrivals run it backwards.
 export function sail(t) {
   if (t <= 0) return 0;

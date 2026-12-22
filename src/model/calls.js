@@ -1,13 +1,14 @@
 // Port calls. Ships come in from the west, work their stay with every crane of the berth and
 // leave to the east, one at a time. Everything is a function of time.
-import { basinPose, basinTugs } from "./basin.js";
+import { basinPose } from "./basin.js";
 import { codeOf, fleets, voyage } from "./fleet.js";
-import { channel, place, sail, shift, smooth, tugHome, tugLength } from "./motion.js";
+import { channel, place, sail, shift, smooth, tugLength } from "./motion.js";
 import { proforma, week } from "./proforma.js";
 import { callOf, cargoAt, clocks, cycleSeconds, jobAt, spanOf } from "./sim.js";
-import { halfBreadth, shipDesign } from "./stowage.js";
+import { shipDesign } from "./stowage.js";
+import { fleetAt, mission } from "./tugs.js";
 
-export { callOf, channel, sail, shift, tugHome, tugLength };
+export { callOf, channel, sail, shift, tugLength };
 
 const start = 6; // cycles from the last line ashore to the first crane move, and at the end
 
@@ -81,7 +82,7 @@ export function portCalls(G, traffic) {
   });
   // Ships are out of sight beyond the haze, which grows with the terminal.
   const scale = Math.max(1, G.plan.quay / 900, -G.gate.fence / 620);
-  return { berths, far: 1900 * scale + G.half, traffic: { ...traffic, cranes } };
+  return { berths, half: G.half, far: 1900 * scale + G.half, traffic: { ...traffic, cranes } };
 }
 // Times at which a call makes fast and lets go.
 export function timesOf({ plan }, call) {
@@ -232,28 +233,25 @@ export function laneCargo(port, lane, t) {
   return list;
 }
 
-// Two tugs per berth wait by the breakwater, push the ship in and pull it out.
-export function tugsAt(port, berth, t) {
-  const { frame } = berth.ship;
-  // Call that has berthed, or will have in so many seconds
-  const near = (ahead) => {
-    const call = lastCall(berth, t + ahead),
-      { etb, etd } = timesOf(berth, call);
-    return { design: shipOf(berth, call).design, call, u: t - etb, w: t - etd };
-  };
-  if (frame.angle) return basinTugs(port.far, frame, near);
-  const { design, call, u, w } = near(shift.in + 60);
-  const along = 0.26 * berth.ship.length,
-    middle = (berth.ship.stern + berth.ship.bow) / 2;
-  const close =
-    u < -w
-      ? smooth((u + shift.in + 40) / 38) - smooth((u - 12) / 60)
-      : smooth((w + 65) / 60) - smooth((w - shift.out - 2) / 38);
-  const ship = shipAt(port, berth, call, t);
-  return [-1, 1].map((side) => {
-    const x = middle + side * along,
-      off = halfBreadth(design, x) + tugLength / 2 + 1,
-      touch = design.centre + (ship?.z ?? 0) + off;
-    return { x, z: tugHome + (touch - tugHome) * close, angle: 0, close };
+// The tugs, at the manoeuvre that is nearest in time or at their moorings.
+export function tugsAt(port, t) {
+  let near = { away: Infinity };
+  for (const berth of port.berths) {
+    const last = lastCall(berth, t);
+    for (const call of [last, last + 1]) {
+      const { etb, etd } = timesOf(berth, call);
+      for (const at of [etb, etd]) {
+        const away = Math.abs(t - at);
+        if (away < near.away) near = { away, berth, call, at, leaving: at === etd };
+      }
+    }
+  }
+  const { berth, call, at, leaving } = near;
+  const work = mission(port.half, {
+    frame: berth.ship.frame,
+    design: shipOf(berth, call).design,
+    ship: (u) => shipAt(port, berth, call, at + u),
+    leaving,
   });
+  return fleetAt(port.half, work, t - at);
 }
