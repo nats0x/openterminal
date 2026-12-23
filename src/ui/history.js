@@ -116,7 +116,7 @@ export function history({ onReplay, onLive }) {
     text(
       $("#logCount"),
       rows.length > shown
-        ? t("Se muestran los {shown} más recientes de {n}. El CSV los lleva todos.", {
+        ? t("Se muestran los {shown} más recientes de {n}, y el CSV los lleva todos.", {
             shown,
             n: rows.length,
           })

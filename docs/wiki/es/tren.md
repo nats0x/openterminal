@@ -23,4 +23,4 @@ Con el teclado:
 
 En el móvil están los mismos mandos en pantalla. **Ver desde la cabina** acerca la cámara al puesto del operador.
 
-Es una simulación. No mueve ninguna grúa real.
+Todo es una simulación y no hay ninguna grúa real conectada.

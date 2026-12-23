@@ -180,7 +180,7 @@ export const causes = [
     ],
     [
       /25006|ORA-01456|ER_CANT_EXECUTE_IN_READ_ONLY/,
-      "La consulta intenta escribir. Aquí solo se puede leer.",
+      "La consulta intenta escribir y aquí solo se puede leer.",
     ],
   ],
   unknown = "La base responde: {detail}";

@@ -13,7 +13,7 @@ El 3D necesita WebGL 2. Los escritorios remotos y algunas máquinas virtuales no
 ## Va a tirones
 
 - Cierra otras pestañas con vídeo o 3D.
-- En **Ajustes**, quita **Contenedores en reposo**. Es lo que más alivia.
+- En **Ajustes**, quita **Contenedores en reposo**, que es lo que más alivia.
 - En un portátil, conéctalo a la corriente.
 
 ## No encuentro un contenedor
@@ -44,4 +44,4 @@ Junto a él hay un `.txt` con el motivo. Los más habituales están en [Mensajes
 
 ## Nada de esto lo arregla
 
-Escribe a [hello@openterminal.eu](mailto:hello@openterminal.eu) o abre una incidencia en [GitHub](https://github.com/nats0x/openterminal/issues). Di qué navegador usas, qué hacías y qué ha salido. No envíes datos reales de tu terminal.
+Escribe a [hello@openterminal.eu](mailto:hello@openterminal.eu) o abre una incidencia en [GitHub](https://github.com/nats0x/openterminal/issues). Cuenta qué navegador usas, qué hacías y qué ha salido, sin datos reales de tu terminal.

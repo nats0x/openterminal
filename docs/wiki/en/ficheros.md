@@ -14,7 +14,7 @@ OpenTerminal reads four EDIFACT messages, and lists in CSV or JSON. In the insta
 They follow the public manuals of [SMDG](https://smdg.org/). Other versions are refused with a message.
 
 - The COARRI of a container that was already in a COPRAR for the same voyage completes that order.
-- Break-bulk cargo and containers without a number are not loaded. You are told how many there are.
+- Break-bulk cargo and containers without a number are not loaded, and you are told how many there are.
 - Arrival and departure times are only used when the message has them.
 
 ## List of orders

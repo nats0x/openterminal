@@ -13,7 +13,7 @@ The 3D needs WebGL 2. Remote desktops and some virtual machines do not offer it.
 ## It stutters
 
 - Close other tabs with video or 3D.
-- In **Settings**, hide the containers at rest. It is what helps the most.
+- In **Settings**, hide the containers at rest, which is what helps the most.
 - Plug in the laptop.
 
 ## I cannot find a container
@@ -44,4 +44,4 @@ Next to it there is a `.txt` with the reason. The most common ones are in [Error
 
 ## None of this fixes it
 
-Write to [hello@openterminal.eu](mailto:hello@openterminal.eu) or open an issue on [GitHub](https://github.com/nats0x/openterminal/issues). Say which browser you use, what you were doing and what came up. Do not send real data from your terminal.
+Write to [hello@openterminal.eu](mailto:hello@openterminal.eu) or open an issue on [GitHub](https://github.com/nats0x/openterminal/issues). Say which browser you use, what you were doing and what came up, without real data from your terminal.

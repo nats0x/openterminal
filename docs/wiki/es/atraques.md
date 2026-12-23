@@ -35,7 +35,7 @@ Desde la ficha puedes ver en 3D la llegada, el trabajo o la salida de ese barco.
 
 - **El tiempo.** Mueve el control o pulsa **Reproducir** para ver la escala entera, de la llegada a la salida. Lo que falta por cargar sale medio transparente.
 - **El color.** Por movimiento, por naviera o por grúa.
-- **Un contenedor.** Púlsalo para ver su bahía, fila y nivel, qué STS lo mueve y a qué hora. Su bahía queda sola. También puedes elegirla en la lista.
+- **Un contenedor.** Púlsalo, o elige su bahía en la lista, para ver esa bahía sola con su fila, su nivel, la STS que lo mueve y la hora.
 - **Cada STS.** Qué bahía trabaja y cuántos movimientos lleva.
 
 La carga es de ejemplo. Suma los movimientos de la escala y respeta el orden: nada sale con otro contenedor encima, y la bodega se abre cuando su cubierta está libre. No tiene en cuenta pesos, estabilidad, puertos de destino ni mercancías peligrosas. Con las escalas de tu TOS todavía no está.

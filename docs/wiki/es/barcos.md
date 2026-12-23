@@ -1,8 +1,8 @@
 # Barcos reales (AIS)
 
-La aplicación instalada puede enseñar dónde está cada barco que esperas y a qué hora llegaría según su posición. La demo usa barcos simulados.
+La aplicación instalada puede enseñar dónde está cada barco que esperas y a qué hora llegaría según su posición. En la demo los barcos son simulados.
 
-Las horas por posición son una estimación. No sirven para navegar ni para dar órdenes a un barco.
+Las horas por posición son una estimación, así que no sirven para navegar ni para dar órdenes a un barco.
 
 ![Un portacontenedores entra en el puerto acompañado por dos remolcadores](../../../web/img/barcos.jpg)
 
@@ -14,7 +14,7 @@ Las horas por posición son una estimación. No sirven para navegar ni para dar 
 
 ## De dónde salen las posiciones
 
-Los barcos mercantes emiten su posición por radio, en abierto. Eso es el AIS.
+Los barcos mercantes emiten su posición por radio, en abierto, con un sistema que se llama AIS.
 
 | Fuente | Qué cuesta | Qué hay que pedir |
 | --- | --- | --- |

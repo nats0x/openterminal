@@ -8,7 +8,7 @@ La cámara se maneja con el ratón, con el teclado o con los dedos, y va sola ha
 | Desplazarte | Arrastrar con el botón derecho | Arrastrar con dos dedos |
 | Acercarte o alejarte | Rueda | Pellizcar |
 
-Con el teclado, **W**, **A**, **S** y **D** te llevan hacia delante, a la izquierda, atrás y a la derecha. Cuanto más lejos está la cámara, más deprisa van. Si seguías algo, dejas de seguirlo.
+Con el teclado, **W**, **A**, **S** y **D** te llevan hacia delante, a la izquierda, atrás y a la derecha. Cuanto más lejos está la cámara, más deprisa van, y si seguías algo dejas de seguirlo.
 
 Abajo a la derecha están los botones para acercar, alejar, volver a la vista general y poner la pantalla completa.
 

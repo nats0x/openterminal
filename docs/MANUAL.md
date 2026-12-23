@@ -29,7 +29,7 @@ Pulsa una STS, una RTG, un barco, un camión, el tren o la puerta: la cámara va
 
 El plan de atraques de los próximos 3 o 7 días, con el muelle a lo ancho y el tiempo hacia abajo. Cada bloque es un barco: lo que ocupa de muelle, sus horas, movimientos y grúas. Al pulsarlo sale su ficha, con botones para ver en 3D la llegada, el trabajo o la salida.
 
-En la aplicación instalada usa el listado de escalas de tu terminal, si lo hay. Los barcos sin bolardos salen aparte, y los que se pisan llevan borde rojo. Es solo de consulta.
+En la aplicación instalada usa el listado de escalas de tu terminal, si lo hay. Los barcos sin bolardos salen aparte, y los que se pisan llevan borde rojo.
 
 ## Histórico
 

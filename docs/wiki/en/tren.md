@@ -23,4 +23,4 @@ With the keyboard:
 
 On a phone the same controls are on the screen. You can also bring the camera to the operator's cab.
 
-It is a simulation. It does not move any real crane.
+All of it is a simulation, with no real crane connected.

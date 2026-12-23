@@ -1,6 +1,6 @@
 # Conectar un TOS
 
-OpenTerminal lee las órdenes de trabajo y las escalas de tu TOS y las enseña con los nombres de tu plano. Puede leer su base de datos o los ficheros que deje en una carpeta. Nunca escribe en el TOS.
+OpenTerminal lee las órdenes de trabajo y las escalas de tu TOS y las enseña con los nombres de tu plano. Puede leer su base de datos, con un usuario sin permiso de escritura, o los ficheros que deje en una carpeta.
 
 Se prepara desde el navegador, en **Poner en marcha**. Solo está en la [aplicación instalada](instalar.md): la demo no lo trae. Se ha probado con datos inventados y todavía no con un TOS real.
 
@@ -11,7 +11,7 @@ Se prepara desde el navegador, en **Poner en marcha**. Solo está en la [aplicac
 - Las escalas llenan el [plan de atraques](atraques.md): horas, bolardos, viaje, servicio, grúas y movimientos previstos.
 - Los cambios de cada orden quedan en el [histórico](movimientos.md).
 
-Las grúas y los camiones del 3D no siguen esas órdenes. Su movimiento es simulado.
+Las grúas y los camiones del 3D no siguen esas órdenes, porque su movimiento es simulado.
 
 ## Antes de empezar
 
@@ -127,8 +127,8 @@ Las horas sin zona se toman como hora local de la terminal. Los formatos admitid
 ### De qué tablas salen
 
 - **Dos vistas.** Es lo más limpio y vale para cualquier TOS. Las crea quien lo administra, con los nombres de columna que enseña el asistente en **Cómo tiene que ser la vista**.
-- **Navis N4.** Hay una consulta de partida. Los nombres de tabla salen de proyectos publicados por terceros, no de Kaleris, y no se han probado en un N4 real. Revísala con quien administre el tuyo.
-- **Otra consulta.** La que escribas, si solo lee.
+- **Navis N4.** Hay una consulta de partida. Los nombres de tabla salen de proyectos publicados por terceros, no de Kaleris, y no se han probado en un N4 real, así que revísala con quien administre el tuyo.
+- **Otra consulta.** La que escribas, siempre que empiece por `SELECT` o `WITH`.
 
 ## Los nombres
 
@@ -202,7 +202,7 @@ Deja un listado de muestra en la carpeta antes de llegar al tercer paso, para po
 - Con ficheros, pide COARRI, CODECO y BAPLIE de salida, copia de los COPRAR recibidos y una lista de órdenes.
 - N4 exporta sus listas a CSV o a Excel. Elige CSV: los libros de Excel no se leen. Las columnas cambian con cada lista, así que no las cambies después de elegirlas.
 - El mensaje 322 es de otra norma, ANSI X12, y no se lee.
-- Si Kaleris lleva vuestro N4 en la nube, puede que no haya acceso a la base. Entonces, ficheros.
+- Si Kaleris lleva vuestro N4 en la nube, puede que no haya acceso a la base y toque usar ficheros.
 
 ### OPUS Terminal (CyberLogitec)
 
@@ -231,4 +231,4 @@ Deja un listado de muestra en la carpeta antes de llegar al tercer paso, para po
 | Una escala no se dibuja en el plan | Le falta la ETD, el muelle o un bolardo |
 | Se ha perdido la clave de instalación | Está en `/var/lib/openterminal/clave-instalacion`. Si borras ese fichero y reinicias, el conector crea otra |
 
-Se ha probado contra PostgreSQL y MariaDB, con datos inventados. Las conexiones a Oracle y a SQL Server están escritas, pero sin probar. Si te atascas, escribe a [hello@openterminal.eu](mailto:hello@openterminal.eu).
+Se ha probado contra PostgreSQL y MariaDB, con datos inventados. Las conexiones a Oracle y a SQL Server están escritas, pero sin probar, y si te atascas puedes escribir a [hello@openterminal.eu](mailto:hello@openterminal.eu).

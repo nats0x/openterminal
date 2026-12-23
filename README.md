@@ -7,9 +7,9 @@
 
 # OpenTerminal
 
-**Simulador 3D de terminales de contenedores en el navegador**
+**Simulador 3D open source para terminales de contenedores**
 
-[Web](https://openterminal.eu) | [Ver demo](https://demo.openterminal.eu/) | [Manual](docs/MANUAL.md) | [Conectar un TOS](docs/MANUAL.md#conectar-un-tos)
+[Web](https://openterminal.eu) | [Ver demo](https://demo.openterminal.eu/) | [Manual](docs/MANUAL.md) | [Infraestructura](#infraestructura) | [Conectar un TOS](docs/MANUAL.md#conectar-un-tos)
 
 <img src="docs/img/llegada.webp" width="800" alt="Un portacontenedores se acerca al muelle con dos remolcadores y las grúas esperan con la pluma levantada">
 
@@ -19,12 +19,12 @@
 
 - Ver muelle, patio, puerta y tren en la misma pantalla.
 - Buscar un contenedor y repetir su movimiento en 3D.
-- Situar en el plano las órdenes de tu TOS, desde EDIFACT, CSV o JSON. Solo lee.
+- Situar en el plano las órdenes de tu TOS, leídas de su base de datos o de ficheros EDIFACT, CSV y JSON.
 - Dibujar otra distribución de la terminal y verla en 3D.
 
-No sustituye al TOS ni controla máquinas. La interfaz está en español e inglés.
+Es un proyecto open source en fase beta, con la interfaz en español e inglés. Las órdenes se siguen dando en el TOS y el movimiento de las máquinas es simulado.
 
-> **In English (beta):** OpenTerminal is a browser-based 3D simulator of a container terminal: vessels, STS and yard cranes, trucks, gate and rail. You draw your own layout, and it reads COPRAR, COARRI, CODECO, BAPLIE, CSV and JSON files from a terminal operating system (TOS). The interface is available in English and Spanish.
+> **In English (beta):** OpenTerminal is an open source, browser-based 3D simulator of a container terminal: vessels, STS and yard cranes, trucks, gate and rail. You draw your own layout, and it reads COPRAR, COARRI, CODECO, BAPLIE, CSV and JSON files from a terminal operating system (TOS). The interface is available in English and Spanish.
 
 ## Dibuja tu terminal
 
@@ -47,13 +47,32 @@ Dibuja calles, bloques, edificios, buques y vías sobre el plano, con los metros
 </tr>
 </table>
 
-En la demo todo es inventado. Las órdenes de un TOS se ven en la lista y en el mapa, y todavía no mueven las grúas.
+La demo funciona con datos inventados. En la aplicación instalada, las órdenes de tu TOS se ven en la lista y en el mapa, y todavía no mueven las grúas.
+
+## Infraestructura
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="web/img/wiki/arquitectura-minima.svg" alt="Arquitectura mínima: el TOS, un servidor con nginx, Node.js y PostgreSQL, y los puestos"></td>
+<td width="50%" valign="top"><img src="web/img/wiki/arquitectura-recomendada.svg" alt="Arquitectura recomendada: réplica del TOS, producción, pruebas, copias en otra máquina, receptor AIS y puestos"></td>
+</tr>
+</table>
+
+| M TEU al año | Mínima | Recomendada |
+| --- | --- | --- |
+| 0,5 | 2 núcleos, 2 GB, 25 GB | 4 núcleos, 8 GB, 40 GB |
+| 1 | 2 núcleos, 2 GB, 30 GB | 4 núcleos, 8 GB, 60 GB |
+| 2 | 2 núcleos, 4 GB, 35 GB | 4 núcleos, 8 GB, 80 GB |
+| 3 | 2 núcleos, 4 GB, 45 GB | 4 núcleos, 16 GB, 120 GB |
+| 5 | 2 núcleos, 4 GB, 60 GB | 4 núcleos, 16 GB, 160 GB |
+
+Cada columna da los núcleos, la memoria y el disco del servidor. Las gráficas y el cálculo están en [Qué necesita para instalarse](docs/wiki/es/instalar.md).
 
 ## Empezar
 
 **Para probarlo**, abre la [demo](https://demo.openterminal.eu/).
 
-**Para montarlo en una terminal**, sigue [server/INSTALAR.md](server/INSTALAR.md) y el apartado [Conectar un TOS](docs/MANUAL.md#conectar-un-tos) del manual.
+**Para montarlo en una terminal**, sigue [Instalar OpenTerminal en Linux](docs/LINUX.md).
 
 **Para trabajar con el código** hace falta Node.js 24 o superior:
 
@@ -88,14 +107,14 @@ Lo que está hecho y lo que falta se apunta en [docs/ESTADO.md](docs/ESTADO.md).
 
 ## Colabora
 
-OpenTerminal está en beta y se agradece la ayuda: código, conocimiento de operaciones, traducciones o pruebas con ficheros de un TOS. Abre una [incidencia](https://github.com/nats0x/openterminal/issues) o escribe a [hello@openterminal.eu](mailto:hello@openterminal.eu). No adjuntes ficheros con datos reales de tu terminal.
+Se agradece la ayuda con el código, las traducciones, las pruebas con ficheros de un TOS y, sobre todo, el conocimiento de operaciones. Abre una [incidencia](https://github.com/nats0x/openterminal/issues) o escribe a [hello@openterminal.eu](mailto:hello@openterminal.eu). Si adjuntas ficheros de tu terminal, cambia antes los datos reales por otros inventados.
 
 ## Licencia y créditos
 
-Puedes usar, modificar y distribuir OpenTerminal, también en una empresa, siempre que nombres al autor: **[nats0x](https://github.com/nats0x)**. El texto completo está en [LICENSE](LICENSE).
+OpenTerminal es open source. Puedes usarlo, modificarlo y distribuirlo, también en una empresa, siempre que nombres al autor, **[nats0x](https://github.com/nats0x)**, como pide la [licencia](LICENSE), una MIT con atribución.
 
 Los logotipos de navieras pertenecen a sus dueños y no se incluye licencia de marca. Los trazados proceden de Wikimedia Commons: [MSC](https://commons.wikimedia.org/wiki/File:Mediterranean_Shipping_Company_logo.svg), [Hapag-Lloyd](https://commons.wikimedia.org/wiki/File:Hapag-Lloyd.svg), [OOCL](https://commons.wikimedia.org/wiki/File:Logo_OOCL.svg), [Maersk](https://commons.wikimedia.org/wiki/File:Maersk_Group_Logo.svg), [COSCO SHIPPING](https://commons.wikimedia.org/wiki/File:COSCO_Shipping_Logo.svg) y [CMA CGM](https://commons.wikimedia.org/wiki/File:CMA_CGM_logo.svg), este último redibujado.
 
-Los nombres, las esloras y los números IMO de muchos buques salen de las escalas del [Port de Barcelona](https://opendata.portdebarcelona.cat), con licencia [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.es). El detalle está en [docs/BUQUES.md](docs/BUQUES.md).
+Los nombres, las esloras y los números IMO de muchos buques salen de las escalas del [Port de Barcelona](https://opendata.portdebarcelona.cat), con licencia [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.es), como se detalla en [docs/BUQUES.md](docs/BUQUES.md).
 
 Three.js y Papa Parse usan licencia MIT, incluida en `public/`.

@@ -66,10 +66,10 @@ export default {
   "Cerrar ×": "Close ×",
   "Cerrar barcos": "Close vessels",
   "No hay barcos esperados.": "No vessels expected.",
-  "«Por posición» es una estimación en línea recta. No sirve para navegar.":
-    "“By position” is a straight-line estimate. Not for navigation.",
-  "Abre un mensaje EDIFACT (COPRAR, COARRI, CODECO o BAPLIE), un CSV o un JSON. El archivo no sale de este equipo.":
-    "Open an EDIFACT message (COPRAR, COARRI, CODECO or BAPLIE), a CSV or a JSON file. The file does not leave this computer.",
+  "«Por posición» es una estimación en línea recta que no sirve para navegar.":
+    "“By position” is a straight-line estimate, not for navigation.",
+  "Abre un mensaje EDIFACT (COPRAR, COARRI, CODECO o BAPLIE), un CSV o un JSON, que no salen de este equipo.":
+    "Open an EDIFACT message (COPRAR, COARRI, CODECO or BAPLIE), a CSV or a JSON file, which do not leave this computer.",
   "Probar ejemplo": "Try the example",
   "Plantilla CSV ↓": "CSV template ↓",
   "* Obligatorio. Formato del contenedor: 4 letras y 7 cifras.":
@@ -108,7 +108,8 @@ export default {
   "Sigue a bordo": "Stays on board",
   Reproducir: "Play",
   Todas: "All",
-  "Carga de ejemplo. Pulsa un contenedor.": "Example load. Click a container.",
+  "Carga de ejemplo, con los datos de cada contenedor al pulsarlo.":
+    "Example load, with the data of each container when you click it.",
   Grúa: "Crane",
   "Al llegar": "On arrival",
   "Al salir": "On departure",
@@ -271,8 +272,8 @@ export default {
   "{visit} {name}, {quay}, del {day} a las {time} al {day2} a las {time2}":
     "{visit} {name}, {quay}, from {day} at {time} to {day2} at {time2}",
   Ahora: "Now",
-  "Hay barcos que se pisan en el muelle. Están marcados con borde rojo.":
-    "Some vessels overlap at the quay. They have a red border.",
+  "Los barcos con borde rojo se pisan en el muelle.":
+    "The vessels with a red border overlap at the quay.",
   "Escalas de tu terminal. Arrastra un barco para ver qué pasa si llega tarde.":
     "Calls of your terminal. Drag a vessel to see what happens if it is late.",
   "Escalas de ejemplo, las mismas del 3D. Arrastra un barco para ver qué pasa si llega tarde.":
@@ -315,8 +316,8 @@ export default {
   "No está en el listado de escalas.": "Not in the vessel call list.",
   "Simulado. Para ver barcos reales hacen falta el listado de escalas y el AIS.":
     "Simulated. Real vessels need the vessel call list and AIS.",
-  "Sin conexión con el conector. Son los últimos datos recibidos.":
-    "No connection to the connector. This is the last data received.",
+  "Sin conexión con el conector, se ven los últimos datos recibidos.":
+    "No connection to the connector, showing the last data received.",
   "Escalas leídas a las {time}.": "Vessel calls read at {time}.",
   "Aún no hay listado de escalas.": "No vessel call list yet.",
   "Sin AIS: los barcos del 3D son simulados.": "No AIS: the vessels in 3D are simulated.",
@@ -353,8 +354,8 @@ export default {
   // External equipment
   "sin señal": "no signal",
   externo: "external",
-  "{n} equipos externos, {link}. Las operaciones son simuladas.":
-    "{n} external machines, {link}. Operations are simulated.",
+  "{n} equipos externos, {link}, con operaciones simuladas.":
+    "{n} external machines, {link}, with simulated operations.",
   "reloj del servidor": "server clock",
   "sin enlace": "no link",
 
@@ -369,8 +370,8 @@ export default {
   "{n} movimientos, {rate} por hora en muelle, {gate} pasos de puerta":
     "{n} moves, {rate} per hour at the quay, {gate} through the gate",
   "{n} de tren": "{n} by rail",
-  "Se muestran los {shown} más recientes de {n}. El CSV los lleva todos.":
-    "Showing the latest {shown} of {n}. The CSV has them all.",
+  "Se muestran los {shown} más recientes de {n}, y el CSV los lleva todos.":
+    "Showing the latest {shown} of {n}, and the CSV has them all.",
   "{n} resultados": "{n} results",
   "OpenTerminal-historico.csv": "OpenTerminal-history.csv",
   "Fecha;Tipo;Movimiento;Contenedor;Naviera;Equipo;Origen;Destino":

@@ -4,54 +4,52 @@ What people ask most about the demo, the data and the installation.
 
 ## Does it replace the TOS?
 
-No. It reads its files and shows where each order is. Orders are given in the TOS.
+Orders are still given in the TOS. OpenTerminal reads them and shows in 3D where each container is and where it is going.
 
 ## Does it move the real cranes?
 
-No. The movement of cranes and trucks is simulated, even with a TOS connected. OpenTerminal does not control machines or authorise lifts.
+The movement of cranes and trucks is simulated, even with a TOS connected. It cannot be used to control machines or authorise lifts.
+
+## Is it open source?
+
+The code is on [GitHub](https://github.com/nats0x/openterminal) under an MIT licence that asks you to name the author. You can use it, change it and distribute it, also in a company, as explained in [Licence](licencia.md).
 
 ## Has it been tested with a real TOS?
 
-Not yet. It has been tested with sample files made from the public manuals.
+So far it has been tested with sample files, made from the public manuals, and with made-up databases. The first terminal willing to try it with its own is still missing.
 
 ## Is the data in the demo real?
 
-No. The calls, containers and orders are invented.
+The calls, containers and orders are invented, and the terminal does not represent any real one.
 
 ## Can I draw my terminal in the demo?
 
-Yes, in **Design**. The layout is saved in your browser and you can export it to a file to take it to another computer.
+You can do it in **Design**. The layout is saved in your browser and you can export it to a file to take it to another computer.
 
 ## Does it work on a phone?
 
-Yes. Detail is easier to see on a computer, above all with large terminals.
+The demo opens on any current phone, although detail is easier to see on a computer, above all with large terminals.
 
-## Is it slow?
+## What can I do if it is slow?
 
-Check that graphics acceleration is on in your browser. In **Settings** you can hide the containers at rest.
+Check that graphics acceleration is on in your browser. In **Settings** you can hide the containers at rest, which weigh the most.
 
 ## What happens to the files I open?
 
-Files you open by hand in **Moves > Import** do not leave your computer. Those in the folder stay on the terminal's server.
+Files you open by hand in **Moves > Import** do not leave your computer, and those in the folder stay on the terminal's server.
 
 ## Does it use cookies?
 
-No. The browser keeps your layout and your settings, and none of that is sent.
-
-## Can I use it in my company?
-
-Yes, if you name the author. See [Licence](licencia.md).
+It uses no cookies. Your layout and your settings are kept in the browser and are not sent anywhere.
 
 ## Which languages is it in?
 
-Spanish and English.
+The application, the website and this wiki are in Spanish and English.
 
-## How do I install it?
+## What server do I need?
 
-See [What you need to install it](instalar.md) and write to [hello@openterminal.eu](mailto:hello@openterminal.eu).
+It depends on the TEU the terminal moves per year. The requirements and both architectures are in [What you need to install it](instalar.md), and to set it up you can write to [hello@openterminal.eu](mailto:hello@openterminal.eu).
 
 ## Can I contribute?
 
-Yes, with code, operations knowledge, translations or tests. Open an issue on [GitHub](https://github.com/nats0x/openterminal/issues) or write to [hello@openterminal.eu](mailto:hello@openterminal.eu).
-
-Do not send files with real data from your terminal.
+Help is welcome with the code, translations, tests and, above all, knowledge of operations. Open an issue on [GitHub](https://github.com/nats0x/openterminal/issues) or write to [hello@openterminal.eu](mailto:hello@openterminal.eu). If you attach files from your terminal, replace the real data with made-up data first.

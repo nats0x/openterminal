@@ -278,7 +278,7 @@ export function berthing(stow, show) {
     text(
       $("#berthNote"),
       bad.size
-        ? t("Hay barcos que se pisan en el muelle. Están marcados con borde rojo.")
+        ? t("Los barcos con borde rojo se pisan en el muelle.")
         : fromList()
           ? t("Escalas de tu terminal. Arrastra un barco para ver qué pasa si llega tarde.")
           : t(

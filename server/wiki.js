@@ -192,7 +192,7 @@ function assistants() {
       "llms.txt",
       `# OpenTerminal
 
-> 3D simulator of container terminals that runs in the browser: ships, STS and yard cranes, trucks and trains. You can draw your own terminal, look for a container and load the exports of a TOS.
+> Open source 3D simulator of container terminals that runs in the browser: ships, STS and yard cranes, trucks and trains. You can draw your own terminal, look for a container and load the exports of a TOS.
 
 It is in beta. The demo runs on sample data and shows no real terminal, and the connection has not been tested with a real TOS yet. The pages are in English and in Spanish.
 

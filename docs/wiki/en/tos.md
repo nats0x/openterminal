@@ -1,6 +1,6 @@
 # Connecting a TOS
 
-OpenTerminal reads the work orders and the calls from your TOS and shows them with the names of your plan. It can read its database or the files it leaves in a folder. It never writes to the TOS.
+OpenTerminal reads the work orders and the calls from your TOS and shows them with the names of your plan. It can read its database, with a user that has no write permission, or the files it leaves in a folder.
 
 You prepare it from the browser, in **Set up**. It is only in the [installed application](instalar.md): the demo does not have it. It has been tested with invented data and not yet with a real TOS.
 
@@ -11,7 +11,7 @@ You prepare it from the browser, in **Set up**. It is only in the [installed app
 - Calls fill in the [berth plan](atraques.md): times, bollards, voyage, service, cranes and expected moves.
 - Changes to each order are kept in the [log](movimientos.md).
 
-The cranes and trucks in 3D do not follow those orders. Their movement is simulated.
+The cranes and trucks in 3D do not follow those orders, because their movement is simulated.
 
 ## Before you start
 
@@ -127,8 +127,8 @@ Times without a zone are taken as local time of the terminal. The accepted forma
 ### Which tables they come from
 
 - **Two views.** This is the cleanest and works for any TOS. Whoever manages it creates them, with the column names that the assistant shows in **What the view must be like**.
-- **Navis N4.** There is a query to start from. The table names come from projects published by third parties, not from Kaleris, and have not been tested on a real N4. Review it with whoever manages yours.
-- **Another query.** The one you write, as long as it only reads.
+- **Navis N4.** There is a query to start from. The table names come from projects published by third parties, not from Kaleris, and have not been tested on a real N4, so review it with whoever manages yours.
+- **Another query.** The one you write, as long as it starts with `SELECT` or `WITH`.
 
 ## Names
 
@@ -202,7 +202,7 @@ Leave a sample list in the folder before the third step, so you can choose the c
 - With files, ask for outbound COARRI, CODECO and BAPLIE, a copy of the COPRAR messages received and a list of orders.
 - N4 exports its lists to CSV or Excel. Choose CSV: Excel workbooks are not read. Columns change from list to list, so do not change them once you have chosen them.
 - Message 322 belongs to another standard, ANSI X12, and is not read.
-- If Kaleris runs your N4 in the cloud, there may be no access to the database. In that case, files.
+- If Kaleris runs your N4 in the cloud, there may be no access to the database and you will need files.
 
 ### OPUS Terminal (CyberLogitec)
 
@@ -231,4 +231,4 @@ Leave a sample list in the folder before the third step, so you can choose the c
 | A call is not drawn in the plan | It lacks the ETD, the quay or a bollard |
 | The installation key is lost | It is in `/var/lib/openterminal/clave-instalacion`. If you delete that file and restart, the connector makes another |
 
-It has been tested against PostgreSQL and MariaDB, with invented data. The connections to Oracle and SQL Server are written, but untested. If you get stuck, write to [hello@openterminal.eu](mailto:hello@openterminal.eu).
+It has been tested against PostgreSQL and MariaDB, with invented data. The connections to Oracle and SQL Server are written, but untested, and if you get stuck you can write to [hello@openterminal.eu](mailto:hello@openterminal.eu).

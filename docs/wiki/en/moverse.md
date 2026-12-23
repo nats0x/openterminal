@@ -8,7 +8,7 @@ You move the camera with the mouse, the keyboard or your fingers, and it goes by
 | Pan | Drag with the right button | Drag with two fingers |
 | Zoom | Wheel | Pinch |
 
-On the keyboard, **W**, **A**, **S** and **D** take you forward, left, back and right. The farther the camera is, the faster they go. If you were following something, you stop following it.
+On the keyboard, **W**, **A**, **S** and **D** take you forward, left, back and right. The farther the camera is, the faster they go, and if you were following something you stop following it.
 
 The buttons at the bottom right zoom in and out, go back to the general view and switch to full screen.
 

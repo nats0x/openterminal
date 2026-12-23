@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>OpenTerminal: 3D container terminal simulator</title>
-    <meta name="description" content="See your terminal in 3D: ships, STS and RTG cranes, trucks and rail. Draw your layout, find a container and connect it to your TOS. Demo in the browser." />
+    <meta name="description" content="Open source 3D simulator for container terminals. Draw your layout, connect it to your TOS and follow ships, cranes, trucks and trains from the browser." />
     <!--idiomas-->
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -37,7 +37,7 @@
             "@id": "https://openterminal.eu/#app",
             "name": "OpenTerminal",
             "url": "https://demo.openterminal.eu/",
-            "description": "3D container terminal simulator: ships, STS and RTG cranes, trucks, rail and a log of moves.",
+            "description": "Open source 3D simulator for container terminals: ships, STS and RTG cranes, trucks, rail and a log of moves.",
             "applicationCategory": "BusinessApplication",
             "operatingSystem": "Browser with WebGL 2",
             "inLanguage": ["es", "en"],
@@ -134,14 +134,14 @@
               <img src="/img/red.jpg" alt="The operations building at night, with the terminal behind it" width="1280" height="800" loading="lazy" />
               <svg viewBox="0 0 1280 800" aria-hidden="true"><path class="valla" d="M286 330 470 285 838 306 848 432 668 500 300 470Z"/><path class="ruta" d="M560 292V140H238V268M560 140H1010V250"/><circle class="punto" cx="238" cy="270" r="11"/><circle class="punto" cx="1010" cy="252" r="11"/><circle class="punto" cx="560" cy="296" r="13"/></svg><span class="etiqueta" style="left: 43.7%; top: 17.5%">Server</span><span class="nombre" style="left: 18.6%; top: 29%">Yard</span><span class="nombre" style="left: 78.9%; top: 27%">Gate</span>
             </div>
-            <figcaption><b>Your network</b><span>It is installed on a server at the terminal. The data does not leave it.</span></figcaption>
+            <figcaption><b>Your network</b><span>It is installed on a server at the terminal and the data stays there.</span></figcaption>
           </figure>
         </div>
       </section>
       <section>
         <div class="titulo">
           <h2>Connects to your TOS</h2>
-          <p>Reads COPRAR, COARRI, CODECO, BAPLIE, CSV and JSON. It does not write to it.</p>
+          <p>It reads its COPRAR, COARRI, CODECO and BAPLIE messages, and its lists in CSV or JSON.</p>
         </div>
         <ul class="logos">
           <li><img src="/tos/kaleris.svg" alt="Kaleris" width="196" height="44" style="height: 44px" />Navis N4</li>
@@ -153,9 +153,11 @@
       <section class="dos">
         <h2>Questions</h2>
         <dl class="preguntas">
-          <div><dt>Does it replace the TOS?</dt><dd>No. It reads its files and shows in 3D where each order is.</dd></div>
-          <div><dt>Does it move the real cranes?</dt><dd>No. The movement is simulated, even with your TOS connected.</dd></div>
-          <div><dt>What do I need to try it?</dt><dd>A browser. The data in the demo is invented.</dd></div>
+          <div><dt>Does it replace the TOS?</dt><dd>Orders are still given in your TOS. OpenTerminal reads them and shows you in 3D where each container is and where it is going.</dd></div>
+          <div><dt>Does it move the real cranes?</dt><dd>What you see moving is a simulation, even with your TOS connected, and no machine at the terminal takes orders from here.</dd></div>
+          <div><dt>Is it open source?</dt><dd>The code is on <a href="https://github.com/nats0x/openterminal">GitHub</a> and you can use it, change it and distribute it, also in a company, as long as you <a href="/en/wiki/licence/">name the author</a>.</dd></div>
+          <div><dt>What server does it need?</dt><dd>For 1 M TEU per year, 2 cores and 2 GB of memory are enough. The wiki has the <a href="/en/wiki/installing/">minimum and recommended architectures</a> up to 5 M TEU.</dd></div>
+          <div><dt>What do I need to try it?</dt><dd>The <a href="https://demo.openterminal.eu/?lang=en">demo</a> opens in the browser, with nothing to sign up for, and runs on invented data.</dd></div>
         </dl>
       </section>
       <section>

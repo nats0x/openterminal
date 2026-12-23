@@ -35,7 +35,7 @@ From the card you can see the arrival, the work or the departure of that ship in
 
 - **Time.** Move the slider or click **Play** to watch the whole call, from arrival to departure. What is still to be loaded is half transparent.
 - **Colour.** By move, by carrier or by crane.
-- **One container.** Click it to see its bay, row and tier, which STS moves it and at what time. Its bay is left on its own. You can also choose the bay in the list.
+- **One container.** Click it, or choose its bay in the list, to see that bay on its own with the row, the tier, the STS that moves it and the time.
 - **Each STS.** Which bay it is working and how many moves it has done.
 
 The load is an example. It adds up to the moves of the call and keeps to the order: nothing comes off with another container on top, and the hold is opened once its deck is clear. It takes no account of weights, stability, ports of destination or dangerous goods. It is not available yet for the calls of your TOS.

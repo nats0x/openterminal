@@ -102,7 +102,7 @@ export function updateFeed(now, time) {
   }
   text(
     $("#feed"),
-    t("{n} equipos externos, {link}. Las operaciones son simuladas.", {
+    t("{n} equipos externos, {link}, con operaciones simuladas.", {
       n: markers.size,
       link: online ? t("reloj del servidor") : t("sin enlace"),
     }),

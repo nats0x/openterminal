@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>OpenTerminal: simulador 3D de terminales de contenedores</title>
-    <meta name="description" content="Mira tu terminal en 3D: barcos, grúas STS y RTG, camiones y tren. Dibuja tu plano, busca un contenedor y conéctala con tu TOS. Demo en el navegador." />
+    <meta name="description" content="Simulador 3D open source para terminales de contenedores. Dibuja tu plano, conéctalo con tu TOS y sigue barcos, grúas, camiones y trenes desde el navegador." />
     <!--idiomas-->
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -37,7 +37,7 @@
             "@id": "https://openterminal.eu/#app",
             "name": "OpenTerminal",
             "url": "https://demo.openterminal.eu/",
-            "description": "Simulador 3D de terminales de contenedores: barcos, grúas STS y RTG, camiones, tren e histórico de movimientos.",
+            "description": "Simulador 3D open source para terminales de contenedores: barcos, grúas STS y RTG, camiones, tren e histórico de movimientos.",
             "applicationCategory": "BusinessApplication",
             "operatingSystem": "Navegador con WebGL 2",
             "inLanguage": ["es", "en"],
@@ -134,14 +134,14 @@
               <img src="/img/red.jpg" alt="El edificio de operaciones de noche, con la terminal al fondo" width="1280" height="800" loading="lazy" />
               <svg viewBox="0 0 1280 800" aria-hidden="true"><path class="valla" d="M286 330 470 285 838 306 848 432 668 500 300 470Z"/><path class="ruta" d="M560 292V140H238V268M560 140H1010V250"/><circle class="punto" cx="238" cy="270" r="11"/><circle class="punto" cx="1010" cy="252" r="11"/><circle class="punto" cx="560" cy="296" r="13"/></svg><span class="etiqueta" style="left: 43.7%; top: 17.5%">Servidor</span><span class="nombre" style="left: 18.6%; top: 29%">Patio</span><span class="nombre" style="left: 78.9%; top: 27%">Puerta</span>
             </div>
-            <figcaption><b>Tu red</b><span>Se instala en un servidor de la terminal. Los datos no salen de ella.</span></figcaption>
+            <figcaption><b>Tu red</b><span>Se instala en un servidor de la terminal y los datos se quedan en él.</span></figcaption>
           </figure>
         </div>
       </section>
       <section>
         <div class="titulo">
           <h2>Se conecta con tu TOS</h2>
-          <p>Lee COPRAR, COARRI, CODECO, BAPLIE, CSV y JSON. No escribe en él.</p>
+          <p>Lee sus mensajes COPRAR, COARRI, CODECO y BAPLIE, y sus listados en CSV o JSON.</p>
         </div>
         <ul class="logos">
           <li><img src="/tos/kaleris.svg" alt="Kaleris" width="196" height="44" style="height: 44px" />Navis N4</li>
@@ -153,9 +153,11 @@
       <section class="dos">
         <h2>Preguntas</h2>
         <dl class="preguntas">
-          <div><dt>¿Sustituye al TOS?</dt><dd>No. Lee sus ficheros y enseña en 3D dónde está cada orden.</dd></div>
-          <div><dt>¿Mueve las grúas de verdad?</dt><dd>No. El movimiento es simulado, también con tu TOS conectado.</dd></div>
-          <div><dt>¿Qué necesito para probarla?</dt><dd>Un navegador. Los datos de la demo son inventados.</dd></div>
+          <div><dt>¿Sustituye al TOS?</dt><dd>Las órdenes se siguen dando en tu TOS. OpenTerminal las lee y te enseña en 3D dónde está cada contenedor y adónde va.</dd></div>
+          <div><dt>¿Mueve las grúas de verdad?</dt><dd>Lo que ves moverse es una simulación, también con tu TOS conectado, y ninguna máquina de la terminal recibe órdenes desde aquí.</dd></div>
+          <div><dt>¿Es open source?</dt><dd>El código está en <a href="https://github.com/nats0x/openterminal">GitHub</a> y puedes usarlo, cambiarlo y distribuirlo, también en una empresa, siempre que <a href="/wiki/licencia/">nombres al autor</a>.</dd></div>
+          <div><dt>¿Qué servidor hace falta?</dt><dd>Para 1 M TEU al año basta con 2 núcleos y 2 GB de memoria. En la wiki están la <a href="/wiki/instalar/">arquitectura mínima y la recomendada</a> hasta 5 M TEU.</dd></div>
+          <div><dt>¿Qué necesito para probarla?</dt><dd>La <a href="https://demo.openterminal.eu/">demo</a> se abre en el navegador, sin registro, y funciona con datos inventados.</dd></div>
         </dl>
       </section>
       <section>

@@ -95,7 +95,7 @@ function source(now) {
       t("Simulado. Para ver barcos reales hacen falta el listado de escalas y el AIS."),
       false,
     ];
-  if (cut) return [t("Sin conexión con el conector. Son los últimos datos recibidos."), true];
+  if (cut) return [t("Sin conexión con el conector, se ven los últimos datos recibidos."), true];
   const { ais, listed: read } = fleet,
     list = read
       ? t("Escalas leídas a las {time}.", { time: when(read, now) })

@@ -1,8 +1,8 @@
 # Real ships (AIS)
 
-The installed application can show where each ship you expect is and when it would arrive from its position. The demo uses simulated ships.
+The installed application can show where each ship you expect is and when it would arrive from its position. In the demo the ships are simulated.
 
-Times worked out from the position are estimates. They are not for navigation or for giving orders to a ship.
+Times worked out from the position are estimates, so they are not for navigation or for giving orders to a ship.
 
 ![A container ship enters the port with two tugs](../../../web/img/barcos.jpg)
 
@@ -14,7 +14,7 @@ Times worked out from the position are estimates. They are not for navigation or
 
 ## Where the positions come from
 
-Merchant ships broadcast their position by radio, in the open. That is AIS.
+Merchant ships broadcast their position by radio, in the open, with a system called AIS.
 
 | Source | What it costs | What you need |
 | --- | --- | --- |

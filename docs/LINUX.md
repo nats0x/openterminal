@@ -4,27 +4,25 @@ Para el departamento de informática de la terminal. Los pasos de instalación s
 
 ## Cómo queda montado
 
-```text
-TOS ── base, solo lectura ─┐
-TOS ── archivos ► carpeta ─┴► conector ► nginx, HTTPS ► navegadores
-```
+![Arquitectura mínima: el TOS, un servidor con nginx, Node.js y PostgreSQL, y los puestos](../web/img/wiki/arquitectura-minima.svg)
 
 - El **conector** lee el TOS, guarda la lista de órdenes y sirve la página. Solo escucha en el propio servidor. Anota los cambios en **PostgreSQL**.
 - **nginx** da acceso a los demás equipos, con HTTPS y contraseña.
 
-OpenTerminal no escribe en el TOS. Sirve para consultar. No lo uses para autorizar izados ni para mandar sobre máquinas.
+OpenTerminal lee del TOS sin escribir en él. Es una herramienta de consulta y no debe usarse para autorizar izados ni para mandar sobre máquinas.
 
 ## Antes de empezar
 
 | Qué | Cuánto |
 | --- | --- |
-| Servidor | Debian 13 o Ubuntu 24.04, 2 núcleos, 2 GB de memoria y 20 GB de disco. Puede ser virtual |
-| Red | El servidor llega al TOS. Los puestos llegan al servidor por el 443 |
-| Puestos | Un navegador actual con aceleración gráfica. El 3D lo dibuja cada puesto, no el servidor |
+| Sistema | Debian 13 o Ubuntu 24.04, en una máquina física o virtual |
+| Servidor | Para 1 M TEU al año, 2 núcleos, 2 GB de memoria y 30 GB de disco como mínimo |
+| Red | Paso del servidor al TOS, y de los puestos al servidor por el 443 |
+| Puestos | Un navegador actual con aceleración gráfica, porque el 3D lo dibuja cada puesto |
 | Nombre y certificado | Un nombre interno, como `terminal3d.ejemplo.local`, y un certificado de vuestra entidad |
 | Del TOS | Una carpeta con exportaciones o un usuario de base de datos de solo lectura |
 
-Con 20.000 órdenes y 100 puestos pidiendo la lista a la vez, el conector usó 153 MB en una prueba con datos inventados. No incluye nginx ni PostgreSQL, así que las medidas del servidor siguen siendo una estimación holgada.
+La arquitectura recomendada, con copias y una máquina de pruebas, y el cálculo están en [Qué necesita para instalarse](wiki/es/instalar.md).
 
 ## Instalar
 

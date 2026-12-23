@@ -1,7 +1,7 @@
 {
   "name": "openterminal",
   "version": "1.1.0",
-  "description": "Simulador 3D de terminales de contenedores en el navegador",
+  "description": "Simulador 3D open source para terminales de contenedores",
   "scripts": {
     "dev": "vite",
     "build": "vite build",

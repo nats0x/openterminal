@@ -14,7 +14,7 @@ OpenTerminal lee cuatro mensajes EDIFACT y listados en CSV o JSON. En la aplicac
 Se siguen los manuales públicos de [SMDG](https://smdg.org/). Las demás versiones se rechazan con un aviso.
 
 - El COARRI de un contenedor que ya estaba en un COPRAR del mismo viaje completa esa orden.
-- La carga suelta y los contenedores sin matrícula no se cargan. Se indica cuántos son.
+- La carga suelta y los contenedores sin matrícula no se cargan, y se indica cuántos son.
 - Las horas de llegada y salida solo se usan cuando el mensaje las trae.
 
 ## Listado de órdenes

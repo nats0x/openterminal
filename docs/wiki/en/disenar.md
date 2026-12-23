@@ -47,7 +47,7 @@ The quay is a row of straight stretches that turn at right angles. Click one at 
 - Add another stretch before or after it, or remove it.
 - Open a dock in the middle, if it is 330 m or longer.
 - Name it. If you leave it empty it is Quay 1, Quay 2 and so on, from left to right.
-- Decide whether vessels berth there. Without a berth only the wall is left.
+- Decide whether vessels berth there or only the wall is left.
 
 The yard follows the quay when you change a stretch. If a street or a block is in the way, all the streets and blocks are laid again and a notice tells you.
 
@@ -55,7 +55,7 @@ Each quay numbers its bollards from B01. To take a ship from one quay to another
 
 ### How ships come in
 
-The ship arrives further out, stops in front of its quay and two tugs turn it in open water. Then it moves along the dock and comes alongside. At the left wall it enters by the bow and at the right one by the stern. It leaves the same way.
+The ship arrives further out, stops in front of its quay and two tugs turn it in open water. Then it moves along the dock and comes alongside. At the left wall it enters by the bow and at the right one by the stern, and it leaves the same way.
 
 ![A ship enters the dock with two tugs](../../../web/img/muelle-forma-entrada.jpg)
 

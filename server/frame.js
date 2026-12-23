@@ -16,7 +16,7 @@ export const texts = {
     main: "Principal",
     language: "Idioma",
     licence: ["/wiki/licencia/", "Licencia"],
-    note: 'OpenTerminal, de <a href="https://github.com/nats0x">nats0x</a>. Los logotipos son de sus dueños, que no participan en este proyecto. Sin cookies.',
+    note: 'OpenTerminal es un proyecto open source de <a href="https://github.com/nats0x">nats0x</a> y esta web no usa cookies. Los logotipos son de sus dueños, que no participan en el proyecto.',
   },
   en: {
     home: "/en/",
@@ -31,7 +31,7 @@ export const texts = {
     main: "Main",
     language: "Language",
     licence: ["/en/wiki/licence/", "Licence"],
-    note: 'OpenTerminal, by <a href="https://github.com/nats0x">nats0x</a>. Logos belong to their owners, who take no part in this project. No cookies.',
+    note: 'OpenTerminal is an open source project by <a href="https://github.com/nats0x">nats0x</a> and this website uses no cookies. Logos belong to their owners, who take no part in the project.',
   },
 };
 const logo =

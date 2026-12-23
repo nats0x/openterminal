@@ -6,7 +6,7 @@ OpenTerminal is a 3D container terminal simulator that opens in the browser. It 
 
 ## Open the demo
 
-Go to [demo.openterminal.eu](https://demo.openterminal.eu/?lang=en) with a current browser. There is nothing to sign up for or install.
+Go to [demo.openterminal.eu](https://demo.openterminal.eu/?lang=en) with a current browser, with nothing to sign up for or install.
 
 Your computer draws the 3D. If it stutters, turn on graphics acceleration in the browser.
 
@@ -29,13 +29,13 @@ Your computer draws the 3D. If it stutters, turn on graphics acceleration in the
 | **Design** | Change the layout of the terminal. See [Designing the terminal](disenar.md) |
 | **Settings** | Camera, light and labels |
 
-The installed application adds **Set up** and the **Vessel list**. The demo does not have them.
+**Set up** and the **Vessel list** are only in the installed application.
 
 ## What is real and what is not
 
 - Everything in the demo is invented: calls, containers, orders and times.
-- The names and lengths of the ships are those of real vessels. Their calls are not.
-- With a TOS connected, the orders are yours. The movement of cranes and trucks is still simulated.
-- With [real ships by AIS](barcos.md), the position of the ships is real. Yard, gate and rail are not.
+- The names and lengths of the ships are those of real vessels, with invented calls.
+- With a TOS connected, the orders are yours and the movement of cranes and trucks is still simulated.
+- With [real ships by AIS](barcos.md), the position of the ships is real, while yard, gate and rail are simulated.
 
 If you do not know a terminal from the inside, start with [How a terminal works](terminal.md).

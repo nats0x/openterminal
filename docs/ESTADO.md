@@ -24,7 +24,7 @@ Está en `main` y en la demo, sin etiqueta de versión todavía.
 - Interfaz, web y wiki en español e inglés.
 - Berthing, buscador de contenedores y tres buques con un plan de atraques semanal.
 - Las plumas de las STS suben para que el buque entre o salga. Los tirantes se pliegan junto a la pluma.
-- Lectura directa de la base de datos del TOS, también PostgreSQL. Solo lee.
+- Lectura directa de la base de datos del TOS, también PostgreSQL, con un usuario sin permiso de escritura.
 - El histórico de órdenes se guarda en PostgreSQL. Ya no se usa SQLite, y el `history.db` de la 1.1.0 no se importa.
 
 ## Integración con un TOS

@@ -129,8 +129,8 @@ export default {
     "The user has no permission to read one of the tables. {detail}",
   "Falta una tabla o una vista, o el usuario no la ve. {detail}":
     "A table or a view is missing, or the user cannot see it. {detail}",
-  "La consulta intenta escribir. Aquí solo se puede leer.":
-    "The query tries to write. Here you can only read.",
+  "La consulta intenta escribir y aquí solo se puede leer.":
+    "The query tries to write, and here you can only read.",
   "La base responde: {detail}": "The database answers: {detail}",
 
   // Orders and berths

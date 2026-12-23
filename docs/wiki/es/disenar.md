@@ -47,7 +47,7 @@ El muelle es una fila de tramos rectos que giran en ángulo recto. Pulsa uno en 
 - Añadir otro tramo antes o después, o quitarlo.
 - Abrir una dársena en medio, si mide 330 m o más.
 - Ponerle nombre. Si lo dejas vacío es Muelle 1, Muelle 2 y así, de izquierda a derecha.
-- Decidir si atracan buques. Sin atraque solo queda el muro.
+- Decidir si atracan buques o si solo queda el muro.
 
 El patio sigue al muelle cuando cambias un tramo. Si alguna calle o algún bloque estorba, las calles y los bloques se rehacen enteros y un aviso te lo dice.
 
@@ -55,7 +55,7 @@ Cada muelle numera sus bolardos desde el B01. Para pasar un buque de un muelle a
 
 ### Cómo entran los buques
 
-El buque llega por fuera, para delante de su muelle y dos remolcadores lo giran en aguas abiertas. Después avanza por la dársena y se arrima. En la pared izquierda entra de proa y en la derecha, de popa. Sale por el mismo camino.
+El buque llega por fuera, para delante de su muelle y dos remolcadores lo giran en aguas abiertas. Después avanza por la dársena y se arrima. En la pared izquierda entra de proa y en la derecha, de popa, y sale por el mismo camino.
 
 ![Un buque entra en la dársena con dos remolcadores](../../../web/img/muelle-forma-entrada.jpg)
 
