@@ -181,7 +181,28 @@ export function editor(layout, notice, close) {
     const one = structuredClone(item()),
       box = boxes[kind](one);
     one.name = freeName(kind === "blocks" ? "B" : `${t(zoneNames[one.use])} `);
-    one.z -= box[3] - box[1];
+    // The free place that is nearest to the original
+    const { x, z } = one,
+      [w, h] = [box[2] - box[0], box[3] - box[1]],
+      free = () => {
+        const q = structuredClone(plan);
+        q[kind].push(one);
+        const own = (list) => list.filter((f) => f.stop).length;
+        return own(problems(terminal(q))) <= own(faults);
+      },
+      spots = [];
+    // Side by side, or across a street
+    const steps = (size, room) =>
+      [-4, -3, -2, -1, 0, 1, 2, 3, 4].flatMap((i) => [i * size, i * (size + plan.road + 2 * room)]);
+    const ends = kind === "blocks" && (one.turn ? "z" : "x");
+    for (const dx of steps(w, ends === "x" ? setback : verge))
+      for (const dz of steps(h, ends === "z" ? setback : verge)) if (dx || dz) spots.push([dx, dz]);
+    spots.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
+    const found = spots.some(([dx, dz]) => {
+      [one.x, one.z] = [x + dx, z + dz];
+      return free();
+    });
+    if (!found) return notice(t("No hay sitio libre para otra copia."));
     change((p) => p[kind].push(one));
     pick(kind, plan[kind].length - 1);
   }
@@ -420,7 +441,10 @@ export function editor(layout, notice, close) {
       d = round(d + pull([d], hz));
       const w = clamp(c - a, drawLimits.zone),
         h = clamp(d - b, drawLimits.zone);
-      return { use: zoneUse, x: a + w / 2, z: b + h / 2, w, d: h, h: zoneUse === "apron" ? 3 : 12 };
+      // It grows from the corner where it began.
+      const x = x1 >= x0 ? a + w / 2 : c - w / 2,
+        z = z1 >= z0 ? b + h / 2 : d - h / 2;
+      return { use: zoneUse, x, z, w, d: h, h: zoneUse === "apron" ? 3 : 12 };
     },
   };
   const least = { roads: 20, blocks: 12, zones: 6 };
@@ -442,6 +466,8 @@ export function editor(layout, notice, close) {
     return null;
   }
   function addShip({ x, z }) {
+    if (plan.ships.length >= limits.ships[1])
+      return notice(t("Caben {n} buques como mucho.", { n: limits.ships[1] }));
     const quay = plan.front && nearest(x, z);
     for (const length of [220, 160, 120]) {
       const ship = moored(
@@ -456,6 +482,10 @@ export function editor(layout, notice, close) {
         quay ? within(quay.frame, x, z).u : x,
       );
       if (!ship) continue;
+      // In a narrow dock, a shorter one
+      const next = problems(terminal({ ...plan, ships: [...plan.ships, ship] })),
+        bad = (list) => list.filter((f) => f.stop && f.kind === "ships").length;
+      if (bad(next) > bad(faults)) continue;
       change((p) => p.ships.push(ship));
       choose("select");
       return pick("ships", plan.ships.length - 1);
@@ -579,7 +609,8 @@ export function editor(layout, notice, close) {
     }
     picked = hit;
     refresh();
-    drag = { type: "move", p, before: plan };
+    // A quay only moves by its ends.
+    drag = hit.kind === "front" ? { type: "pan", p } : { type: "move", p, before: plan };
   };
   canvas.onpointermove = (e) => {
     const p = spot(e);
@@ -825,6 +856,7 @@ export function editor(layout, notice, close) {
 
   // ---- Tools
   function choose(next) {
+    const zoning = tool === "zones";
     tool = next;
     for (const b of document.querySelectorAll("[data-tool]"))
       b.setAttribute("aria-pressed", String(b.dataset.tool === tool));
@@ -838,6 +870,7 @@ export function editor(layout, notice, close) {
       rail: t("Pulsa donde va la primera vía"),
     }[tool];
     if (tool === "zones") pick("site");
+    else if (zoning) refresh();
   }
   for (const b of document.querySelectorAll("[data-tool]"))
     b.onclick = () => choose(b.dataset.tool === tool ? "select" : b.dataset.tool);
@@ -967,6 +1000,7 @@ export function editor(layout, notice, close) {
           ),
         ),
       ),
+      button(t("Plano de ejemplo"), () => load(preset())),
       button(t("Invertir izquierda y derecha"), () =>
         change((p) => {
           Object.assign(p, chained(p));
@@ -1496,7 +1530,9 @@ export function editor(layout, notice, close) {
     choose("select");
     close();
   };
-  $("#resetPlan").onclick = () => load(preset());
+  // The quay, its ships and the gate, on empty ground
+  $("#resetPlan").onclick = () =>
+    load({ ...plan, roads: [], blocks: [], zones: [], rail: { ...plan.rail, tracks: 0 } });
   $("#exportPlan").onclick = () => {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(
