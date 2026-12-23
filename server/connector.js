@@ -49,7 +49,8 @@ const token = process.env.QUAY_TOKEN || randomBytes(24).toString("hex");
 const port = Number(process.env.PORT || 8788);
 const jobs = new Map();
 let revision = 0,
-  at = null; // when the last orders came
+  at = null, // when the last orders came
+  answer = {}; // to the screens, with the list of its revision
 // Every change of an order is logged, so past shifts can be consulted.
 function store(rows) {
   for (const row of rows) jobs.set(row.id, row);
@@ -258,7 +259,14 @@ createServer(async (req, res) => {
   if (path !== "/api/jobs") return send(404, { error: "Ruta no encontrada" });
   if (req.method === "GET" && req.headers["x-quay-client"] === "viewer") {
     if (req.url.endsWith(`?revision=${revision}`)) return send(204);
-    return send(200, { revision, at, jobs: [...jobs.values()] });
+    // The same bytes for every screen: with many of them, a copy for each one fills the memory.
+    if (answer.revision !== revision)
+      answer = {
+        revision,
+        body: Buffer.from(JSON.stringify({ revision, at, jobs: [...jobs.values()] })),
+      };
+    res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+    return res.end(answer.body);
   }
   if (req.method !== "POST" || req.headers.authorization !== `Bearer ${token}`)
     return send(401, { error: "Se requiere token" });

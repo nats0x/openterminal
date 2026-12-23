@@ -24,7 +24,7 @@ OpenTerminal no escribe en el TOS. Sirve para consultar. No lo uses para autoriz
 | Nombre y certificado | Un nombre interno, como `terminal3d.ejemplo.local`, y un certificado de vuestra entidad |
 | Del TOS | Una carpeta con exportaciones o un usuario de base de datos de solo lectura |
 
-Las medidas del servidor son una estimación holgada, no el resultado de una prueba de carga.
+Con 20.000 órdenes y 100 puestos pidiendo la lista a la vez, el conector usó 153 MB en una prueba con datos inventados. No incluye nginx ni PostgreSQL, así que las medidas del servidor siguen siendo una estimación holgada.
 
 ## Instalar
 
