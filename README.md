@@ -43,7 +43,11 @@ Dibuja calles, bloques, edificios, buques y vías sobre el plano, con los metros
 </tr>
 <tr>
 <td><img src="docs/img/historico.jpg" alt="Panel del histórico con la lista de movimientos"><br><b>Histórico</b> de 24 horas</td>
-<td><img src="docs/img/tos.jpg" alt="Panel para conectar un TOS"><br><b>Conectar un TOS</b></td>
+<td><img src="docs/img/tos.jpg" alt="Órdenes leídas de un fichero del TOS, con su recorrido, su máquina y su estado"><br><b>Conectar un TOS</b></td>
+</tr>
+<tr>
+<td><img src="web/img/en-curso.jpg" alt="Lista de órdenes en curso con el tipo, el recorrido y lo que lleva hecho cada una"><br><b>Movimientos</b> en curso</td>
+<td><img src="web/img/carga.jpg" alt="Un barco con el casco transparente, con los contenedores que descarga y los que carga"><br><b>Carga del barco</b> en 3D</td>
 </tr>
 </table>
 

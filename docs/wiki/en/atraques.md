@@ -33,6 +33,8 @@ From the card you can see the arrival, the work or the departure of that ship in
 
 **See the load**, on the card, shows the ship on its own with a see-through hull. It tells which containers come off, which go on and which stay on board, on deck and in the hold.
 
+![The load of a ship in 3D halfway through its call, with what is still to come off, what has gone on and the bay of each STS](../../../web/img/carga-en.jpg)
+
 - **Time.** Move the slider or click **Play** to watch the whole call, from arrival to departure. What is still to be loaded is half transparent.
 - **Colour.** By move, by carrier or by crane.
 - **One container.** Click it, or choose its bay in the list, to see that bay on its own with the row, the tier, the STS that moves it and the time.

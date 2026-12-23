@@ -6,6 +6,8 @@
 
 Es la lista de órdenes que se están haciendo. El icono y su color dicen el tipo: descarga en naranja, carga en azul y recepción por la puerta en ocre. Debajo del contenedor está su naviera, y la barra enseña cuánto lleva hecho el movimiento.
 
+![Las órdenes en curso, con el icono de su tipo, su recorrido y la barra de lo que llevan hecho](../../../web/img/en-curso.jpg)
+
 Con los botones de arriba se ve un solo tipo. Pulsa una fila y la cámara va a ese contenedor o a esa grúa.
 
 En la aplicación instalada, la pestaña **TOS** enseña las órdenes que llegan de tu sistema. Al pulsar una se marca en el plano dónde está su destino o su origen.

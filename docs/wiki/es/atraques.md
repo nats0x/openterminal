@@ -33,6 +33,8 @@ Desde la ficha puedes ver en 3D la llegada, el trabajo o la salida de ese barco.
 
 **Ver la carga**, en la ficha, enseña el barco solo, con el casco transparente. Se ve qué contenedores se descargan, cuáles se cargan y cuáles siguen a bordo, en cubierta y en bodega.
 
+![La carga de un barco en 3D a mitad de la escala, con lo que falta por descargar, lo que ya se ha cargado y la bahía de cada STS](../../../web/img/carga.jpg)
+
 - **El tiempo.** Mueve el control o pulsa **Reproducir** para ver la escala entera, de la llegada a la salida. Lo que falta por cargar sale medio transparente.
 - **El color.** Por movimiento, por naviera o por grúa.
 - **Un contenedor.** Púlsalo, o elige su bahía en la lista, para ver esa bahía sola con su fila, su nivel, la STS que lo mueve y la hora.
