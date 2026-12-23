@@ -32,7 +32,7 @@ Click a container to open its card, with its number, shipping line and place. If
 
 ## Change the speed
 
-The selector at the bottom right speeds the simulation up to 4×, 12× or 60×. At 1× it runs at the current time.
+The selector at the bottom right speeds the simulation up to 4× or 12×. At 1× it runs at the current time.
 
 ## Camera, light and labels
 

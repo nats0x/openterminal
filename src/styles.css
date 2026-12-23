@@ -14,9 +14,11 @@
   --accent: #f05222;
   --bar: 60px; /* The floating bar and the gap above it */
   --gap: 16px;
+  color-scheme: light;
 }
 /* The interface follows the light of the scene, so it does not glare in a dark room. */
 .dark {
+  color-scheme: dark;
   --ink: #f1f4f6;
   --soft: #a5b4be;
   --bg: #14202a;
@@ -847,6 +849,50 @@ td button {
 #berthCall {
   margin-top: 12px;
 }
+#berthing .call mark {
+  display: inline-block;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: #101b23;
+  color: #fff;
+  font-weight: 600;
+}
+#berthing .call:hover {
+  cursor: grab;
+}
+#berthGrid :is(.ghost, .wait) {
+  position: absolute;
+  border: 1.5px dashed var(--soft);
+  border-radius: 6px;
+  pointer-events: none;
+}
+#berthGrid .wait {
+  border: 0;
+  background: repeating-linear-gradient(135deg, var(--accent) 0 2px, transparent 2px 8px);
+}
+#berthTry {
+  margin-top: 10px;
+}
+#berthTry .row {
+  justify-content: space-between;
+}
+#berthFixes small {
+  margin-left: 8px;
+}
+#berthIf {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 8px 24px;
+  margin: 12px 0;
+}
+#berthIf output {
+  float: right;
+  font-weight: 600;
+}
+#berthIf input {
+  display: block;
+  width: 100%;
+}
 #berthLoose ul {
   margin: 4px 0 0;
   padding-left: 18px;
@@ -1017,6 +1063,7 @@ td button {
   touch-action: none;
 }
 #plan:focus-visible {
+  outline-color: var(--soft);
   outline-offset: -3px;
 }
 #toolHint {

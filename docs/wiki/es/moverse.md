@@ -32,7 +32,7 @@ Pulsa un contenedor para abrir su ficha, con la matrícula, la naviera y su siti
 
 ## Cambiar la velocidad
 
-El selector de abajo a la derecha acelera la simulación a 4×, 12× o 60×. A 1× va a la hora actual.
+El selector de abajo a la derecha acelera la simulación a 4× o 12×. A 1× va a la hora actual.
 
 ## Cámara, luz y etiquetas
 

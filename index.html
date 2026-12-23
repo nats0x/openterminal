@@ -127,7 +127,6 @@
         <option value="1">1×</option>
         <option value="4">4×</option>
         <option value="12">12×</option>
-        <option value="60">60×</option>
       </select>
       <button id="reset" data-icon="home" title="Restablecer vista"></button
       ><button id="minus" data-icon="minus" title="Alejar"></button
@@ -190,6 +189,13 @@
         <button data-close aria-label="Cerrar plan de atraques">Cerrar ×</button>
       </div>
       <p id="berthNote"></p>
+      <div id="berthTry" hidden>
+        <div class="row">
+          <b id="berthCost" role="status"></b>
+          <button id="berthPlan">Volver al plan</button>
+        </div>
+        <div class="tabs" id="berthFixes"></div>
+      </div>
       <div id="berthScroll" tabindex="0" role="region" aria-label="Plan de atraques">
         <div id="berthGrid"></div>
       </div>
@@ -199,6 +205,10 @@
       </div>
       <div id="berthCall" hidden>
         <div class="row"><h3 id="berthName"></h3><span id="berthState"></span></div>
+        <div id="berthIf">
+          <label>¿Y si llega tarde? <output id="berthLateIs"></output><input type="range" id="berthLate" min="0" max="48" step="0.5" /></label>
+          <label>¿Y si se para una STS? <output id="berthDownIs"></output><input type="range" id="berthDown" min="0" max="24" step="0.5" /></label>
+        </div>
         <dl id="berthData"></dl>
         <div class="tabs" id="berthJump">
           <button id="berthIn" class="primary">Ver la llegada en 3D</button
