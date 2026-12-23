@@ -73,6 +73,10 @@ function sightLimit(hull, bridge, eye, x) {
   return Math.floor((height - box.height / 2 - firstTier) / tier) + 1;
 }
 
+// Last bay with containers, towards the bow, and number of a bay counting from there: 02, 06…
+const lastBay = ({ bow, x }) => Math.floor((bow - 18 - box.length / 2 - x) / bay);
+export const bayNumber = (ship, col) => 2 + 4 * (lastBay(ship) - col);
+
 export function shipDesign(ship) {
   const { stern, bow, x, line, columns, vessel } = ship,
     length = bow - stern,
@@ -89,7 +93,7 @@ export function shipDesign(ship) {
   const centre = 25 + (half * row) / 2;
 
   const first = Math.ceil((stern + 4 + box.length / 2 - x) / bay),
-    last = Math.floor((bow - 18 - box.length / 2 - x) / bay);
+    last = lastBay(ship);
   // Deckhouses stand on bays without a crane, clear of its boom.
   const near = (col) => Math.min(...columns.map((c) => Math.abs(c - col)));
   const place = (share) => {

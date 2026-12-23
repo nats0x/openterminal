@@ -24,8 +24,9 @@ const format = (options) => new Intl.DateTimeFormat(locale, { timeZone: zone, ..
 const ink = (hex) =>
   0.3 * (hex >> 16) + 0.59 * ((hex >> 8) & 255) + 0.11 * (hex & 255) > 140 ? "#101b23" : "#fff";
 
-// `show` moves the scene to an instant of a call: its arrival or its departure.
-export function berthing(show) {
+// `stow` shows the load of a call on its ship, and `show` moves the scene to an instant of a
+// call: its arrival or its departure.
+export function berthing(stow, show) {
   const quays = quaysOf(G),
     total = quays.reduce((s, q) => s + q.length, 0),
     grid = $("#berthGrid"),
@@ -356,7 +357,9 @@ export function berthing(show) {
         return box;
       }),
     );
-    $("#berthJump").hidden = !c.ship || times.get(c.id)?.slip > 180;
+    $("#berthJump").hidden = !c.ship;
+    for (const b of all("#berthJump button:not(#berthCargo)"))
+      b.hidden = times.get(c.id)?.slip > 180;
     // A ship in place can no longer be late, and one that has left cannot change.
     const plan = planning.find((o) => o.id === c.id),
       { late = 0, down = 0 } = changes[c.id] ?? {};
@@ -374,6 +377,7 @@ export function berthing(show) {
     changes = {};
     render();
   };
+  $("#berthCargo").onclick = () => stow(chosen);
   $("#berthIn").onclick = () => show(chosen, "in");
   $("#berthWork").onclick = () => show(chosen, "work");
   $("#berthOut").onclick = () => show(chosen, "out");

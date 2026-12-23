@@ -109,6 +109,28 @@
       </div>
       <button id="railCab">Ver desde la cabina</button>
     </section>
+    <div id="cargo" role="dialog" aria-modal="true" aria-labelledby="cargoName" hidden>
+      <div id="cargoView"></div>
+      <section id="cargoPanel">
+        <div class="row">
+          <h2 id="cargoName"></h2>
+          <button id="cargoClose">Cerrar ×</button>
+        </div>
+        <p>Carga de ejemplo. Pulsa un contenedor.</p>
+        <div class="tabs" role="group" aria-label="Color de los contenedores">
+          <button data-by="move" aria-pressed="true">Movimiento</button
+          ><button data-by="line" aria-pressed="false">Naviera</button
+          ><button data-by="crane" aria-pressed="false">Grúa</button>
+        </div>
+        <div class="row"><b id="cargoWhen"></b><button id="cargoPlay" class="primary">Reproducir</button></div>
+        <input type="range" id="cargoAt" min="0" max="1" step="0.001" aria-label="Momento de la escala" />
+        <div class="row"><button id="cargoIn">Al llegar</button><button id="cargoOut">Al salir</button></div>
+        <ul id="cargoKey"></ul>
+        <label class="row">Bahía<select id="cargoBay"></select></label>
+        <div id="cargoBox" class="moves" role="status" hidden></div>
+        <ul id="cargoCranes"></ul>
+      </section>
+    </div>
     <section id="replay" hidden>
       <div class="row">
         <b id="replayTitle">Histórico</b><span class="mono" id="replayTime"></span>
@@ -211,7 +233,8 @@
         </div>
         <dl id="berthData"></dl>
         <div class="tabs" id="berthJump">
-          <button id="berthIn" class="primary">Ver la llegada en 3D</button
+          <button id="berthCargo" class="primary" data-icon="cube">Ver la carga</button
+          ><button id="berthIn">Ver la llegada en 3D</button
           ><button id="berthWork">Ver trabajando</button
           ><button id="berthOut">Ver la salida</button>
         </div>

@@ -43,6 +43,7 @@ import { walk } from "./scene/walk.js";
 import { updateWake, water } from "./scene/water.js";
 import { berthing } from "./ui/berthing.js";
 import { board } from "./ui/board.js";
+import { cargo } from "./ui/cargo.js";
 import { clock, tick } from "./ui/clock.js";
 import { connected } from "./ui/connector.js";
 import { $, all, notice, text, typing } from "./ui/dom.js";
@@ -697,8 +698,9 @@ const log = history({
   },
   onLive: dropTracks,
 });
+const stow = cargo();
 // From the berth plan to the scene, at the arrival, the work or the departure of a ship.
-const berths = berthing((call, moment) => {
+const berths = berthing(stow.open, (call, moment) => {
   const now = Date.now() / 1000,
     { ship, etb, etd } = call,
     { frame } = ship;
@@ -743,6 +745,7 @@ function animate(now) {
   if (now - prev < (software ? 125 : 24) || (prev && covered())) return;
   const dt = Math.min(0.2, (now - prev) / 1000);
   prev = now;
+  if (stow.frame(now)) return;
   prevFrame = true;
   const time = serverTime(now),
     t = tick(time, dt);

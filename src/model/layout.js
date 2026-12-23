@@ -13,6 +13,7 @@ import {
 } from "./front.js";
 import { place, within } from "./motion.js";
 import { railSite } from "./rail.ts";
+import { bayNumber } from "./stowage.js";
 
 // Two kinds of plan. The measured one, version 3, holds rows, columns and widths, and
 // draw(plan) turns it into a drawing, version 4, where every piece has its own place.
@@ -100,7 +101,6 @@ function mooring(first, s) {
     stern = Math.max(s.x - s.length / 2 + 1, s.x + last * 12.8 + 38 - s.length),
     bow = stern + s.length;
   return {
-    last,
     stern,
     bow,
     from: Math.floor((stern - 10 - first) / 20),
@@ -425,7 +425,6 @@ function sideBerth(plan, side, spare) {
     cranes: Array.from({ length: count }, (_, i) => crane(i)),
     stern,
     bow,
-    lastCol: last,
     quay: "Muelle 2",
     quayLengthM: side.length,
     from: at[0],
@@ -591,7 +590,6 @@ export function moor(plan, quays) {
         vesselLengthM: s.length,
         stern: m.stern,
         bow: m.bow,
-        lastCol: m.last,
         quay: quay.name,
         quayLengthM: quay.length,
         from,
@@ -669,7 +667,7 @@ export function terminal(measured) {
       ship,
       col: ship.columns[k],
       x: ship.x + ship.columns[k] * 12.8,
-      bay: 2 + 4 * (ship.lastCol - ship.columns[k]),
+      bay: bayNumber(ship, ship.columns[k]),
     }));
   const cranes = berths.flatMap(cranesOf);
   // Each crane works with its nearest free block.

@@ -29,6 +29,17 @@ Click a block to open its card:
 
 From the card you can see the arrival, the work or the departure of that ship in 3D.
 
+## See the load of the ship
+
+**See the load**, on the card, shows the ship on its own with a see-through hull. It tells which containers come off, which go on and which stay on board, on deck and in the hold.
+
+- **Time.** Move the slider or click **Play** to watch the whole call, from arrival to departure. What is still to be loaded is half transparent.
+- **Colour.** By move, by carrier or by crane.
+- **One container.** Click it to see its bay, row and tier, which STS moves it and at what time. Its bay is left on its own. You can also choose the bay in the list.
+- **Each STS.** Which bay it is working and how many moves it has done.
+
+The load is an example. It adds up to the moves of the call and keeps to the order: nothing comes off with another container on top, and the hold is opened once its deck is clear. It takes no account of weights, stability, ports of destination or dangerous goods. It is not available yet for the calls of your TOS.
+
 ## Try a delay or a breakdown
 
 Drag down a ship that has not berthed yet, or click a block and use its two controls:

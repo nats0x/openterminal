@@ -17,7 +17,7 @@ const ink = 0x17303f,
   rust = 0x6d3a30;
 // Paintwork of each carrier: hull, funnel with its cap, house, breakwater and lashing bridges.
 // Without a house colour it is white.
-const fleets = [
+export const fleets = [
   { hull: 0x48a7ce, funnel: 0x20272d, cap: 0x48a7ce, house: 0xe6d6b0, lash: 0x8a3329 },
   { hull: 0x23292f, funnel: 0xe2c78a, name: "MSC", house: 0xe9dfc4, lash: 0x9a3129 },
   { hull: 0x192f41, funnel: orange, lash: 0x82302b },
