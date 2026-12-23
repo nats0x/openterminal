@@ -86,7 +86,8 @@ export const tomas = {
     [3, (e, u) => ({ ...tomas.llegada(e, u), hour: 8.6 })],
     [3.4, (e, u) => ({ ...tomas.cabina(e, u), hour: 10.5 })],
     [3.4, (e, u) => ({ ...journey[0][1](e, 0.25 + 0.75 * u), hour: 11.5 })],
-    [2.8, truck(13, [17, 5, 9], [13, 4, 10])],
+    // From the yard side, clear of the crane legs, and only until the truck turns.
+    [2.8, (e, u) => truck(13, [17, 5, -9], [13.6, 4, -9])(e, 0.86 * u)],
     [3.4, (e, u) => ({ ...journey[2][1](e, u), hour: 15 })],
     [2.8, (e, u) => tomas.puerta(e, u)],
     [3.2, (e, u) => tomas.tren(e, u)],
