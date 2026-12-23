@@ -407,7 +407,7 @@ export default {
   "orden válida": "valid order",
   "órdenes válidas": "valid orders",
   "{n} sin matrícula de contenedor, no se cargan": "{n} without a container number, not loaded",
-  "Vista previa de la primera": "Preview of the first one",
+  "vista previa de la primera": "preview of the first one",
   "Sin asignar": "Not assigned",
   "No se pudo leer el archivo.": "The file could not be read.",
   "Archivo local": "Local file",

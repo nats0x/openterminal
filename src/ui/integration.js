@@ -109,7 +109,7 @@ export function integrate(locate) {
           format,
           `${rows.length} ${rows.length === 1 ? t("orden válida") : t("órdenes válidas")}`,
           skipped && t("{n} sin matrícula de contenedor, no se cargan", { n: skipped }),
-          t("Vista previa de la primera"),
+          t("vista previa de la primera"),
         ]
           .filter(Boolean)
           .join(", "),

@@ -1050,6 +1050,15 @@ td button {
 #history .scroll {
   max-height: 44vh;
 }
+@media (min-width: 1001px) {
+  /* The panels end above the ships and the controls of the lower edge. */
+  aside {
+    max-height: calc(100dvh - var(--bar) - 56px - 2 * var(--gap));
+  }
+  #history .scroll {
+    max-height: max(200px, calc(100dvh - 501px));
+  }
+}
 #replay {
   left: 50%;
   bottom: 76px;

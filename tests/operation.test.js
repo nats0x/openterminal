@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { example, guess, normalise, parseInput } from "../src/model/adapter.js";
 import { portCalls } from "../src/model/calls.js";
@@ -40,6 +41,21 @@ test("El contenedor pasa de la grúa al camión y al bloque sin saltos", () => {
       before = m;
     }
   });
+});
+
+// The view keeps its own fields in the lane of each crane. One with the name of a field of the
+// plan moves the clock of that crane, and its trucks jump.
+test("La vista no pisa lo que el reparto decide para cada grúa", () => {
+  const plan = Object.keys(portCalls(G, traffic).traffic.cranes[0]),
+    written = ["main.js", "scene/operations.js"].flatMap((f) => {
+      const source = readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
+      return [...source.matchAll(/\bl\.(\w+) = /g)].map(([, field]) => field);
+    });
+  assert.ok(written.length > 5);
+  assert.deepEqual(
+    written.filter((field) => plan.includes(field)),
+    [],
+  );
 });
 
 test("Se rechazan descargas enterradas y cargas sin apoyo, autorización o VGM", () => {

@@ -24,7 +24,9 @@ const toWall = walls
 // how much sky the water mirrors and where the sun glitters. A train smaller than a pixel
 // flattens out, or the water far away would be full of dots.
 const water = new T.Mesh(
-  new T.PlaneGeometry(G.span * 2.3, G.span * 2.3),
+  // In pieces: with one corner level with the camera, a sheet of kilometres loses its precision
+  // and the sea turns white for a frame.
+  new T.PlaneGeometry(G.span * 2.3, G.span * 2.3, 64, 64),
   new T.ShaderMaterial({
     uniforms: {
       t: { value: 0 },

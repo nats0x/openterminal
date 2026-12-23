@@ -812,9 +812,9 @@ function animate(now) {
     const berth = port.berths[l.berth],
       call = callOf(l.track, l.calls),
       waiting = phase === 0 && shipAt(port, berth, call, t)?.state !== "moored";
-    if (l.orderNumber !== n || l.phase !== phase || l.waiting !== waiting) {
+    if (l.orderNumber !== n || l.step !== phase || l.waiting !== waiting) {
       l.orderNumber = n;
-      l.phase = phase;
+      l.step = phase;
       l.waiting = waiting;
       l.served = shipOf(berth, call);
       l.order = jobOrder({ n, phase, loading: jobAt(l.track, l.calls).load }, l.id, {
