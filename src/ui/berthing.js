@@ -9,7 +9,7 @@ import { cost, remedies, replan } from "../model/ripple.js";
 import { colors } from "../model/sim.js";
 import { G, port } from "../scene/plan.js";
 import { zone } from "../scene/stage.js";
-import { $, all, text } from "./dom.js";
+import { $, all, make, text } from "./dom.js";
 import { fleet, real } from "./live.js";
 
 const hour = 3600,
@@ -23,12 +23,6 @@ const format = (options) => new Intl.DateTimeFormat(locale, { timeZone: zone, ..
   dayOf = (t) => date.format(t * 1000).replace(",", "");
 const ink = (hex) =>
   0.3 * (hex >> 16) + 0.59 * ((hex >> 8) & 255) + 0.11 * (hex & 255) > 140 ? "#101b23" : "#fff";
-const make = (tag, className, content = "") => {
-  const e = document.createElement(tag);
-  e.className = className;
-  e.textContent = content;
-  return e;
-};
 
 // `show` moves the scene to an instant of a call: its arrival or its departure.
 export function berthing(show) {

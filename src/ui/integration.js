@@ -13,9 +13,20 @@ import {
   required,
 } from "../model/adapter.js";
 import { connected } from "./connector.js";
+import { fill, filters } from "./moves.js";
 export function integrate(locate) {
   const $ = (q) => document.querySelector(q),
-    labels = Array.from(document.querySelectorAll("#jobs th"), (n) => n.textContent);
+    labels = [
+      t("Orden"),
+      t("Tipo"),
+      t("Contenedor"),
+      t("Naviera"),
+      t("Origen"),
+      t("Destino"),
+      t("Equipo"),
+      t("Estado"),
+      t("Fase"),
+    ];
   let input,
     rows = [],
     profile = {},
@@ -37,6 +48,8 @@ export function integrate(locate) {
   function show(tos) {
     $("#orders").hidden = tos;
     $("#importRows").hidden = !tos;
+    $("#simKinds").hidden = tos;
+    $("#tosKinds").hidden = !tos;
     $("#simInfo").hidden = tos;
     $("#tosInfo").hidden = !tos;
     $("#showTos").classList.toggle("active", tos);
@@ -51,31 +64,23 @@ export function integrate(locate) {
     more = new IntersectionObserver((seen) => {
       if (seen.some((e) => e.isIntersecting)) draw(batch);
     });
-  let listed = [];
+  let listed = [],
+    sifted = [];
+  const byKind = filters($("#tosKinds"), () => {
+    $("#importRows").replaceChildren();
+    draw(batch);
+  });
   function draw(count) {
     const body = $("#importRows"),
       drawn = body.rows.length;
     more.disconnect();
-    for (const j of listed.slice(drawn, drawn + count)) {
+    sifted = listed.filter((j) => !byKind.picked || (j.type ?? "") === byKind.picked);
+    for (const j of sifted.slice(drawn, drawn + count)) {
       const row = body.insertRow();
-      fields
-        .filter((f) => !Object.hasOwn(berthFields, f))
-        .forEach((f, i) => {
-          const cell = row.insertCell();
-          cell.dataset.field = labels[i];
-          if (i === 0) {
-            const b = document.createElement("button");
-            b.textContent = j.id;
-            cell.append(b);
-          } else cell.textContent = phrase(j[f]) || "—";
-          if (j.tos?.[f]) cell.title = t("En el TOS: {name}", { name: j.tos[f] });
-        });
-      const berthCell = row.insertCell();
-      berthCell.dataset.field = t("Atraque");
-      berthCell.textContent = berthText(j) || "—";
+      fill(row, { ...j, note: j.id });
       row.onclick = () => locate(j);
     }
-    if (body.rows.length < listed.length) more.observe(body.rows[body.rows.length - 1]);
+    if (body.rows.length < sifted.length) more.observe(body.rows[body.rows.length - 1]);
   }
   function render(jobs, origin) {
     source = origin;
@@ -83,6 +88,7 @@ export function integrate(locate) {
     const body = $("#importRows"),
       count = Math.max(batch, body.rows.length);
     body.replaceChildren();
+    byKind.count(jobs.map((j) => j.type ?? ""));
     draw(count);
     $("#tosInfo").textContent =
       `${source}. ${t("Pulsa una orden para localizar el destino o el origen. Los movimientos del visor siguen siendo simulados.")}`;

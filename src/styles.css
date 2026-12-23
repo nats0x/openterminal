@@ -102,7 +102,7 @@ button:disabled {
   opacity: 0.45;
   cursor: default;
 }
-button svg {
+:is(button, .moves) svg {
   width: 18px;
   height: 18px;
   fill: none;
@@ -522,13 +522,116 @@ td button {
   margin: 12px 0;
 }
 #jobs {
-  width: min(1120px, calc(100vw - 16px));
+  width: min(780px, calc(100vw - 16px));
 }
-#jobs td:last-child {
-  min-width: 170px;
-  max-width: 260px;
-  white-space: normal;
-  overflow-wrap: anywhere;
+/* Movements: an icon with the colour of its kind, and the rest at a glance */
+.kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0 4px;
+}
+.kinds button {
+  gap: 7px;
+  padding: 0 11px 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: none;
+}
+.kinds button:first-child {
+  padding-left: 12px;
+}
+.kinds button[aria-pressed="true"] b {
+  color: inherit;
+}
+.kinds b {
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+.kind {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--tone);
+  color: #fff;
+}
+.kind svg {
+  width: 19px;
+  height: 19px;
+}
+.kinds .kind {
+  width: 24px;
+  height: 24px;
+  border-radius: 99px;
+}
+.kinds .kind svg {
+  width: 15px;
+  height: 15px;
+}
+.moves td {
+  padding-block: 8px;
+  vertical-align: middle;
+}
+.moves :is(.unit, .gear, .state) {
+  display: grid;
+  gap: 1px;
+  justify-items: start;
+}
+.moves .unit > :first-child {
+  font-weight: 640;
+  text-decoration: none;
+}
+.moves small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 400;
+}
+.moves .line::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  background: var(--line-is);
+  box-shadow: inset 0 0 0 1px rgb(128 128 128 / 0.45);
+}
+.moves :is(.route, .route > span, .what, .state > span) {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.moves .route {
+  gap: 9px;
+}
+.moves :is(.route, .state) svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  color: var(--soft);
+}
+.moves .state {
+  gap: 6px;
+  min-width: 132px;
+}
+.moves .state i {
+  width: 100%;
+  height: 4px;
+  border-radius: 4px;
+  background: linear-gradient(var(--tone) 0 0) 0 / calc(100% * var(--part)) no-repeat var(--line);
+}
+.moves [data-state="Completada"] .state {
+  color: var(--soft);
+}
+.moves [data-state="Completada"] .state svg {
+  color: #12936a;
+}
+.moves [data-state="Anulada"] :is(.unit > :first-child, .route) {
+  color: var(--soft);
+  text-decoration: line-through;
 }
 #tos {
   width: min(535px, calc(100vw - 16px));
@@ -946,15 +1049,6 @@ td button {
 }
 #history .scroll {
   max-height: 44vh;
-}
-#history td:nth-child(2)::before {
-  content: "";
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: 7px;
-  border-radius: 2px;
-  background: var(--tone);
 }
 #replay {
   left: 50%;
@@ -1782,8 +1876,17 @@ aside .zoom button:not([data-icon="down"], td button) {
     font-size: 13px;
     content: attr(data-field);
   }
-  :is(#jobs, #history) td:last-child {
+  #history td:last-child {
     grid-column: 1 / -1;
-    max-width: none;
+  }
+  #jobs tbody tr {
+    grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+  }
+  #jobs td:nth-child(3) {
+    grid-area: 2 / 2 / 3 / 4;
+  }
+  #jobs td:nth-child(4) {
+    display: none;
   }
 }

@@ -4,7 +4,9 @@
 
 ## In progress
 
-This is the list of orders being carried out, with their container, origin, destination, equipment and stage. Click a row and the camera goes to that container or crane.
+This is the list of orders being carried out. The icon and its colour tell the kind: discharge in orange, load in blue and receival at the gate in ochre. The carrier is under the container, and the bar shows how much of the move is done.
+
+The buttons at the top leave only one kind. Click a row and the camera goes to that container or crane.
 
 In the installed application, the **TOS** tab shows the orders that come from your system. Click one to mark its destination or its origin on the layout.
 

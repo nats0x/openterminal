@@ -31,13 +31,29 @@ const icons = {
   redo: "M15 7l5 5-5 5M20 12H10a6 6 0 0 0-6 6",
   plus: "M4 12h16M12 4v16",
   minus: "M4 12h16",
+  // Movements
+  discharge: "M12 3v12M7 10l5 5 5-5M4 20h16",
+  load: "M12 16V4M7 9l5-5 5 5M4 20h16",
+  truck:
+    "M2 6h11v10H2zM13 9h4l4 4v3h-8M4.5 18.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0M15.5 18.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0",
+  leave: "M10 4H4v16h6M9 12h12M16 7l5 5-5 5",
+  next: "M4 12h15M14 7l5 5-5 5",
+  check: "M4 13l5 5L20 7",
+  cross: "M6 6l12 12M18 6L6 18",
   full: "M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6",
 };
-for (const b of all("[data-icon]"))
-  b.insertAdjacentHTML(
-    "afterbegin",
-    `<svg viewBox="0 0 24 24"><path d="${icons[b.dataset.icon]}"/></svg>`,
-  );
+const icon = (name) => {
+  const box = document.createElement("template");
+  box.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[name]}"/></svg>`;
+  return box.content.firstChild;
+};
+for (const b of all("[data-icon]")) b.prepend(icon(b.dataset.icon));
+const make = (tag, className, content = "") => {
+  const e = document.createElement(tag);
+  e.className = className;
+  e.textContent = content;
+  return e;
+};
 let timer;
 function notice(s) {
   $("#toast").textContent = s;
@@ -51,4 +67,4 @@ const text = (el, v) => {
 // A key pressed in a field is text.
 const typing = (e) => /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName);
 
-export { $, all, notice, text, timer, typing };
+export { $, all, icon, make, notice, text, timer, typing };

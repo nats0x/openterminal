@@ -4,16 +4,9 @@ import { density, kinds, maxWindow, movements, search, toCsv } from "../model/hi
 import { G, port, traffic } from "../scene/plan.js";
 import { clock } from "./clock.js";
 import { connected } from "./connector.js";
-import { $, all, notice, text } from "./dom.js";
+import { $, all, make, notice, text } from "./dom.js";
+import { kind, route, tone, unit } from "./moves.js";
 
-const tones = {
-  Descarga: "#e2622b",
-  Carga: "#1f6fae",
-  Patio: "#0f8f80",
-  Puerta: "#d79a18",
-  Tren: "#7a4fc0",
-  Buque: "#17303f",
-};
 const shown = 300;
 const stamp = new Intl.DateTimeFormat(locale, {
   day: "2-digit",
@@ -94,18 +87,19 @@ export function history({ onReplay, onLive }) {
     for (const e of rows.slice(-shown).reverse()) {
       const row = body.insertRow();
       row.tabIndex = 0;
+      const what = make("div", "what");
+      what.append(kind(e.kind), make("span", "", e.text));
       for (const [name, v] of [
         [t("Hora"), stamp.format(e.t * 1000)],
-        [t("Movimiento"), e.text],
-        [t("Contenedor"), e.unit],
+        [t("Movimiento"), what],
+        [t("Contenedor"), unit(e.unit, e.operator)],
         [t("Equipo"), e.equipment],
-        [t("Recorrido"), `${e.from} → ${e.to}`],
+        [t("Recorrido"), route({ type: e.kind, from: e.from, to: e.to })],
       ]) {
         const cell = row.insertCell();
         cell.dataset.field = name;
-        cell.textContent = v;
+        cell.append(v);
       }
-      row.style.setProperty("--tone", tones[e.kind] || "#50777b");
       row.title = t("Ver este momento en 3D");
       row.onclick = () => replay(e.t - 12);
       row.onkeydown = (k) => k.key === "Enter" && replay(e.t - 12);
@@ -140,7 +134,7 @@ export function history({ onReplay, onLive }) {
     g.scale(k, k);
     const slices = Math.max(12, Math.floor(w / 9)),
       table = density(
-        log.filter((e) => tones[e.kind]),
+        log.filter((e) => kinds.includes(e.kind)),
         ...range,
         slices,
       ),
@@ -152,7 +146,7 @@ export function history({ onReplay, onLive }) {
       let y = height;
       for (const n of kinds) {
         const h = (table.get(n)[i] / top) * (height - 2);
-        g.fillStyle = tones[n];
+        g.fillStyle = tone(n);
         g.fillRect((i * w) / slices, y - h, w / slices - 1.5, h);
         y -= h;
       }

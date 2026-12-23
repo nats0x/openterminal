@@ -52,6 +52,7 @@ import { finder } from "./ui/finder.js";
 import { history } from "./ui/history.js";
 import { integrate } from "./ui/integration.js";
 import { real } from "./ui/live.js";
+import { fill, filters } from "./ui/moves.js";
 import { railPanel } from "./ui/railpanel.js";
 import { setup } from "./ui/setup.js";
 import { bollards, tag, tags } from "./ui/tags.js";
@@ -388,30 +389,20 @@ window.onkeydown = (e) => {
 for (let i = 0; i < flows.length; i++) $(".strip").append(document.createElement("i"));
 const bars = all(".strip i");
 for (const b of all("#closeJobs,[data-close],#closeView")) b.onclick = () => closePanels();
-const fields = [
-  "id",
-  "type",
-  "container",
-  "operator",
-  "origin",
-  "destination",
-  "equipment",
-  "status",
-  "stage",
-];
-const headers = all("#jobs th");
-
-for (const [i, l] of [...lanes, ...stations].entries()) {
+const rows = [...lanes, ...stations],
+  sift = () => {
+    for (const { row } of rows)
+      row.hidden = Boolean(byKind.picked) && row.dataset.type !== byKind.picked;
+  },
+  byKind = filters($("#simKinds"), sift);
+// What each row says, with the filters up to date
+function tell({ row }, order) {
+  if (!fill(row, order)) return;
+  byKind.count(rows.map((l) => l.row.dataset.type ?? ""));
+  sift();
+}
+for (const [i, l] of rows.entries()) {
   l.row = $("#orders").insertRow();
-  l.cells = fields.map((field, k) => {
-    const cell = l.row.insertCell();
-    cell.dataset.field = headers[k].textContent;
-    if (field === "id") return cell.appendChild(document.createElement("button"));
-    return cell;
-  });
-  l.berthCell = l.row.insertCell();
-  l.berthCell.dataset.field = t("Atraque");
-  l.berthCell.textContent = "—";
   l.row.onclick = () => {
     if (i < lanes.length) {
       selectLane(i, true);
@@ -776,18 +767,17 @@ function animate(now) {
     if (s.lastStage !== o.stage || s.lastNumber !== s.number) {
       s.lastStage = o.stage;
       s.lastNumber = s.number;
-      const data = [
-        `RT-${s.id}-${((o.cycle % 10000) + 10000) % 10000}`,
-        phrase("Recepción"),
-        s.number || "—",
-        s.number ? lines[s.line] : "—",
-        phrase("Puerta"),
-        s.id,
-        `RTG-${s.id}`,
-        phrase(o.s >= 61 ? "Completada" : "En curso"),
-        phrase(o.stage),
-      ];
-      s.cells.forEach((c, j) => text(c, data[j]));
+      tell(s, {
+        type: "Recepción",
+        container: s.number,
+        operator: s.number && lines[s.line],
+        origin: "Puerta",
+        destination: s.id,
+        equipment: `RTG-${s.id}`,
+        status: o.s >= 61 ? "Completada" : "En curso",
+        stage: o.stage,
+        part: o.s / 61,
+      });
     }
     s.row.classList.toggle("active", focus?.block === s.block);
     s.point.hide = focus?.block !== s.block;
@@ -829,9 +819,8 @@ function animate(now) {
         ship: l.served,
       });
       if (waiting) Object.assign(l.order, { status: "Pendiente", stage: "Esperando al buque" });
+      tell(l, { ...l.order, part: phase / 14 });
       for (const f of ["type", "status", "stage"]) l.order[f] = phrase(l.order[f]);
-      text(l.berthCell, berthText(l.served));
-      fields.forEach((field, k) => text(l.cells[k], l.order[field]));
     }
     l.row.classList.toggle("active", !focus?.block && selected === i);
     l.tag.hide = view === "above" && innerWidth < 1000 && i !== selected;

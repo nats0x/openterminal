@@ -244,7 +244,7 @@
       </div>
       <p id="logCount" role="status"></p>
       <div class="scroll">
-        <table aria-label="Movimientos de la franja">
+        <table class="moves" aria-label="Movimientos de la franja">
           <thead><tr><th>Hora</th><th>Movimiento</th><th>Contenedor</th><th>Equipo</th><th>Recorrido</th></tr></thead>
           <tbody id="logRows"></tbody>
         </table>
@@ -265,20 +265,17 @@
         ><button data-panel="tos">Importar</button>
       </div>
       <p id="tosInfo" hidden></p>
+      <div class="kinds" id="simKinds" role="group" aria-label="Tipo de movimiento"></div>
+      <div class="kinds" id="tosKinds" role="group" aria-label="Tipo de movimiento" hidden></div>
       <div class="scroll">
-        <table aria-label="Órdenes de trabajo simuladas">
+        <table class="moves" aria-label="Órdenes de trabajo simuladas">
           <thead>
             <tr>
-              <th>Orden</th>
-              <th>Tipo</th>
+              <th aria-label="Tipo"></th>
               <th>Contenedor</th>
-              <th>Naviera</th>
-              <th>Origen</th>
-              <th>Destino</th>
+              <th>Recorrido</th>
               <th>Equipo</th>
               <th>Estado</th>
-              <th>Fase</th>
-              <th>Atraque</th>
             </tr>
           </thead>
           <tbody id="orders"></tbody>
