@@ -181,15 +181,10 @@ export function editor(layout, notice, close) {
     const one = structuredClone(item()),
       box = boxes[kind](one);
     one.name = freeName(kind === "blocks" ? "B" : `${t(zoneNames[one.use])} `);
-    // The free place that is nearest to the original
+    // The nearest free place, better if it brings no new warning, such as a block without a street
     const { x, z } = one,
       [w, h] = [box[2] - box[0], box[3] - box[1]],
-      free = () => {
-        const q = structuredClone(plan);
-        q[kind].push(one);
-        const own = (list) => list.filter((f) => f.stop).length;
-        return own(problems(terminal(q))) <= own(faults);
-      },
+      stops = (list) => list.filter((f) => f.stop).length,
       spots = [];
     // Side by side, or across a street
     const steps = (size, room) =>
@@ -198,11 +193,18 @@ export function editor(layout, notice, close) {
     for (const dx of steps(w, ends === "x" ? setback : verge))
       for (const dz of steps(h, ends === "z" ? setback : verge)) if (dx || dz) spots.push([dx, dz]);
     spots.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
-    const found = spots.some(([dx, dz]) => {
-      [one.x, one.z] = [x + dx, z + dz];
-      return free();
-    });
-    if (!found) return notice(t("No hay sitio libre para otra copia."));
+    let spot;
+    for (const [dx, dz] of spots) {
+      const q = structuredClone(plan);
+      q[kind].push({ ...one, x: x + dx, z: z + dz });
+      const now = problems(terminal(q));
+      if (stops(now) > stops(faults)) continue;
+      const clean = now.length <= faults.length;
+      if (clean || !spot) spot = [x + dx, z + dz];
+      if (clean) break;
+    }
+    if (!spot) return notice(t("No hay sitio libre para otra copia."));
+    [one.x, one.z] = spot;
     change((p) => p[kind].push(one));
     pick(kind, plan[kind].length - 1);
   }
