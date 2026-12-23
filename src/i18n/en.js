@@ -13,9 +13,9 @@ export default {
   "¿Y si llega tarde?": "What if it is late?",
   "¿Y si se para una STS?": "What if an STS stops?",
   ninguna: "none",
-  "{n} barcos salen tarde · {time} de retraso en total":
-    "{n} vessels leave late · {time} of delay in all",
-  "Un barco sale tarde · {time} de retraso": "One vessel leaves late · {time} of delay",
+  "{n} barcos salen tarde: {time} de retraso en total":
+    "{n} vessels leave late: {time} of delay in all",
+  "Un barco sale tarde: {time} de retraso": "One vessel leaves late: {time} of delay",
   "Todos salen a su hora": "They all leave on time",
   "Una STS más en {a}": "One more STS on {a}",
   "{a} deja pasar a {b}": "{a} lets {b} go first",
@@ -29,7 +29,7 @@ export default {
   Ajustes: "Settings",
   "Luz, cámara y etiquetas": "Light, camera and labels",
   "Centrar cámara en el buque": "Centre the camera on the vessel",
-  "Trayecto previsto · TOS": "Planned route · TOS",
+  "Trayecto previsto en el TOS": "Planned route in the TOS",
   "Salir del trayecto": "Leave the route",
   "Contraer o ampliar": "Collapse or expand",
   "Estiba y velocidades": "Stowage and speeds",
@@ -72,8 +72,8 @@ export default {
     "Open an EDIFACT message (COPRAR, COARRI, CODECO or BAPLIE), a CSV or a JSON file. The file does not leave this computer.",
   "Probar ejemplo": "Try the example",
   "Plantilla CSV ↓": "CSV template ↓",
-  "* Obligatorio. Formato del contenedor · 4 letras y 7 cifras.":
-    "* Required. Container format · 4 letters and 7 digits.",
+  "* Obligatorio. Formato del contenedor: 4 letras y 7 cifras.":
+    "* Required. Container format: 4 letters and 7 digits.",
   "Ver órdenes": "View orders",
   "Exportar mapeo ↓": "Export mapping ↓",
   "Retirar archivo": "Remove file",
@@ -123,7 +123,7 @@ export default {
   "Desde arriba": "From above",
   "Desde el agua": "From the water",
   Iluminación: "Lighting",
-  "Automática · hora de la terminal": "Automatic · terminal time",
+  "Automática, hora de la terminal": "Automatic, terminal time",
   Amanecer: "Dawn",
   Día: "Day",
   Atardecer: "Dusk",
@@ -158,23 +158,22 @@ export default {
   llegando: "arriving",
   zarpando: "departing",
   "a las": "at",
-  "Trabajando · sale a las {time}": "Working · departs at {time}",
+  "Trabajando, sale a las {time}": "Working, departs at {time}",
   "Camión de calle": "Road truck",
   "Camión de la terminal": "Terminal tractor",
   "Va a la RTG {id}": "Heading for RTG {id}",
   "Pantalla completa no disponible": "Full screen is not available",
-  "Recepción · 40 pies": "Receival · 40 ft",
-  "A bordo · 40 pies": "On board · 40 ft",
-  "En patio · 40 pies": "In the yard · 40 ft",
+  "Recepción, 40 pies": "Receival, 40 ft",
+  "A bordo, 40 pies": "On board, 40 ft",
+  "En patio, 40 pies": "In the yard, 40 ft",
   "Nivel {tier}": "Tier {tier}",
-  "Bahía {bay} · Fila {row} · Nivel {tier} · {mass} t":
-    "Bay {bay} · Row {row} · Tier {tier} · {mass} t",
+  "Bahía {bay}, fila {row}, nivel {tier}, {mass} t": "Bay {bay}, row {row}, tier {tier}, {mass} t",
   "No hay posición de {name}.": "No position for {name}.",
-  "Barcos reales · patio simulado": "Real vessels · simulated yard",
+  "Barcos reales, patio simulado": "Real vessels, simulated yard",
   "Hora de {zone}": "{zone} time",
   "El patio, las grúas y los camiones son simulados.":
     "The yard, the cranes and the trucks are simulated.",
-  "Previsto · {visit}": "Planned · {visit}",
+  "Previsto: {visit}": "Planned: {visit}",
   "1 grúa de tren": "1 rail crane",
   "Pulsa una grúa, un barco, un camión o la puerta para seguirlo.":
     "Click a crane, a vessel, a truck or the gate to follow it.",
@@ -247,7 +246,7 @@ export default {
   "Grúa del tren": "Rail crane",
 
   // Berth plan
-  "{m} m · ocupación {share} %": "{m} m · {share}% occupancy",
+  "{m} m, ocupación {share} %": "{m} m, {share}% occupancy",
   "{n} mov.": "{n} moves",
   "{visit} {name}, {quay}, del {day} a las {time} al {day2} a las {time2}":
     "{visit} {name}, {quay}, from {day} at {time} to {day2} at {time2}",
@@ -259,7 +258,7 @@ export default {
   "Escalas de ejemplo, las mismas del 3D. Arrastra un barco para ver qué pasa si llega tarde.":
     "Sample calls, the same as in 3D. Drag a vessel to see what happens if it is late.",
   "Atraca en {time}": "Berths in {time}",
-  "Trabajando · sale en {time}": "Working · departs in {time}",
+  "Trabajando, sale en {time}": "Working, departs in {time}",
   "Zarpó {ago}": "Departed {ago}",
   Sitio: "Position",
   Eslora: "LOA",
@@ -334,8 +333,8 @@ export default {
   // External equipment
   "sin señal": "no signal",
   externo: "external",
-  "{n} equipos externos · {link}. Las operaciones son simuladas.":
-    "{n} external machines · {link}. Operations are simulated.",
+  "{n} equipos externos, {link}. Las operaciones son simuladas.":
+    "{n} external machines, {link}. Operations are simulated.",
   "reloj del servidor": "server clock",
   "sin enlace": "no link",
 
@@ -347,8 +346,8 @@ export default {
   "Hay histórico desde el {date}.": "The history starts on {date}.",
   "La franja máxima es de 24 horas.": "The longest period is 24 hours.",
   "Ver este momento en 3D": "View this moment in 3D",
-  "{n} movimientos · {rate} por hora en muelle · {gate} pasos de puerta":
-    "{n} moves · {rate} per hour at the quay · {gate} through the gate",
+  "{n} movimientos, {rate} por hora en muelle, {gate} pasos de puerta":
+    "{n} moves, {rate} per hour at the quay, {gate} through the gate",
   "{n} de tren": "{n} by rail",
   "Se muestran los {shown} más recientes de {n}. El CSV los lleva todos.":
     "Showing the latest {shown} of {n}. The CSV has them all.",
@@ -356,7 +355,7 @@ export default {
   "OpenTerminal-historico.csv": "OpenTerminal-history.csv",
   "Fecha;Tipo;Movimiento;Contenedor;Naviera;Equipo;Origen;Destino":
     "Date;Type;Move;Container;Carrier;Equipment;Origin;Destination",
-  "bahía {bay} · nivel {tier}": "bay {bay} · tier {tier}",
+  "bahía {bay}, nivel {tier}": "bay {bay}, tier {tier}",
   "Sale del bloque": "Leaves the block",
   "Estibado a bordo": "Stowed on board",
   "Descargado al camión": "Discharged to truck",
@@ -393,10 +392,10 @@ export default {
   "Archivo local": "Local file",
   "Archivo retirado.": "File removed.",
   Conector: "Connector",
-  "Conector · {n} órdenes · último envío {time}": "Connector · {n} orders · last sent {time}",
-  "Conector · todavía sin órdenes": "Connector · no orders yet",
-  "Sin conexión · última copia disponible": "No connection · last available copy",
-  "Conexión interrumpida · última copia disponible": "Connection lost · last available copy",
+  "Conector: {n} órdenes, último envío {time}": "Connector: {n} orders, last sent {time}",
+  "Conector: todavía sin órdenes": "Connector: no orders yet",
+  "Sin conexión, última copia disponible": "No connection, last available copy",
+  "Conexión interrumpida, última copia disponible": "Connection lost, last available copy",
   "No es un archivo de texto. Si es de Excel, guárdalo como CSV.":
     "This is not a text file. If it is from Excel, save it as CSV.",
   "Máximo {n} MB.": "Maximum {n} MB.",
@@ -415,9 +414,9 @@ export default {
   "Orden duplicada en el registro {n}.": "Duplicate order in record {n}.",
   "Registro {n}: se esperan cuatro letras y siete cifras.":
     "Record {n}: four letters and seven digits are expected.",
-  "Registro {n} · Indica una longitud positiva en metros.":
-    "Record {n} · Give a positive length in metres.",
-  "Registro {n} · Indica los dos bolardos.": "Record {n} · Give both bollards.",
+  "Registro {n}: indica una longitud positiva en metros.":
+    "Record {n}: give a positive length in metres.",
+  "Registro {n}: indica los dos bolardos.": "Record {n}: give both bollards.",
   y: "and",
   "Archivo EDIFACT incompleto: falta el final del último segmento.":
     "Incomplete EDIFACT file: the end of the last segment is missing.",
@@ -435,9 +434,8 @@ export default {
 
   // Rail crane
   "Sin carga": "No load",
-  "{load} · altura {height} m · {n} movimientos": "{load} · height {height} m · {n} moves",
-  "Vía {track} · {work} · {n} de {wagons} vagones":
-    "Track {track} · {work} · {n} of {wagons} wagons",
+  "{load}, altura {height} m, {n} movimientos": "{load}, height {height} m, {n} moves",
+  "Vía {track}: {work}, {n} de {wagons} vagones": "Track {track}: {work}, {n} of {wagons} wagons",
   carga: "loading",
   descarga: "discharging",
   "Esperando al siguiente tren": "Waiting for the next train",
@@ -451,7 +449,7 @@ export default {
   "Alinea el spreader con un contenedor o un hueco":
     "Align the spreader with a container or a free slot",
   "{place}: vacío": "{place}: empty",
-  "Alineado con {place} · faltan {gap} m": "Aligned with {place} · {gap} m to go",
+  "Alineado con {place}, faltan {gap} m": "Aligned with {place}, {gap} m to go",
   "Listo para bloquear": "Ready to lock",
   "Listo para soltar": "Ready to unlock",
 
@@ -465,10 +463,10 @@ export default {
   "Ese contenedor no está en la terminal": "That container is not in the terminal",
   "y {n} más": "and {n} more",
   "TERMINAL DE CONTENEDORES": "CONTAINER TERMINAL",
-  "ENTRADA · {n} CARRILES": "ENTRANCE · {n} LANES",
-  "ENTRADA · {n} CARRIL": "ENTRANCE · {n} LANE",
+  "ENTRADA {n} CARRILES": "ENTRANCE {n} LANES",
+  "ENTRADA {n} CARRIL": "ENTRANCE {n} LANE",
   "Prepare la documentación": "Have your documents ready",
-  "CIUDAD · AUTOVÍA": "CITY · MOTORWAY",
+  "CIUDAD Y AUTOVÍA": "CITY AND MOTORWAY",
   "Gracias por su visita": "Thank you for your visit",
   TALLER: "WORKSHOP",
   "DEPÓSITO DE VACÍOS": "EMPTY DEPOT",

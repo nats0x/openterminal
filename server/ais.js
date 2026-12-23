@@ -102,13 +102,13 @@ export function follow({ kind, key, center, get = fetch, log = console.log }) {
           ships.set(ship.mmsi, { ...ships.get(ship.mmsi), ...ship, seen: now });
         r.last = now;
       } catch (e) {
-        error = key ? e.message.replaceAll(key, "···") : e.message;
+        error = key ? e.message.replaceAll(key, "***") : e.message;
       }
     }
     // Without news, the last positions stay with their age.
     for (const [mmsi, ship] of ships) if (now - (ship.t ?? ship.seen) > day) ships.delete(mmsi);
     if (!error) state.updated = now;
-    if (error !== state.error || !turns) log(`AIS · ${name}. ${error || `Barcos: ${ships.size}`}`);
+    if (error !== state.error || !turns) log(`AIS, ${name}. ${error || `Barcos: ${ships.size}`}`);
     turns++;
     state.error = error;
   }

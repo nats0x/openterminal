@@ -33,7 +33,7 @@ export function note(jobs) {
        (SELECT c.job FROM change c WHERE c.id = r.id ORDER BY c.n DESC LIMIT 1)
      ORDER BY r.n`,
     [Date.now() / 1000, jobs.map((j) => j.id), jobs.map((j) => JSON.stringify(j))],
-  ).catch((e) => console.error(`Histórico · No se ha guardado un cambio. ${e.message}`));
+  ).catch((e) => console.error(`Histórico: no se ha guardado un cambio. ${e.message}`));
 }
 // The most recent ones, if there are too many.
 export async function between(from, to) {

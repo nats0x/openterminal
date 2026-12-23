@@ -341,7 +341,7 @@ export function editor(layout, notice, close) {
     },
     blocks(b) {
       const deep = blockDepth(b.rows);
-      return `${metres(b.w)} × ${metres(deep)} = ${area(b.w * deep)} · ${capacity(b).toLocaleString(locale, grouped)} TEU`;
+      return `${metres(b.w)} × ${metres(deep)} = ${area(b.w * deep)}, ${capacity(b).toLocaleString(locale, grouped)} TEU`;
     },
     zones: (z) => `${metres(z.w)} × ${metres(z.d)} = ${area(z.w * z.d)}`,
     front: (q) => (q.berth ? `${phrase(q.name)}, ${metres(q.length)}` : metres(q.length)),

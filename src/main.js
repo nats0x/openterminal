@@ -167,7 +167,7 @@ const followRtg = (block) =>
     detail() {
       const s = stations.find((o) => o.block === block),
         l = lanes.find((o) => o.block === block);
-      if (s) return `${phrase(s.state.stage)} · ${t("{n} en cola", { n: s.waiting })}`;
+      if (s) return `${phrase(s.state.stage)}, ${t("{n} en cola", { n: s.waiting })}`;
       return l ? t("Trabaja con la STS {id}", { id: l.id }) : t("Ordenando el bloque");
     },
     at: () => {
@@ -195,7 +195,7 @@ function followSts(index) {
       const l = lanes[lane];
       if (!l) return t("Sin trabajo");
       if (l.waiting) return t("Esperando al buque");
-      return `${l.served.vessel} · ${l.m.locked ? t("con carga") : t("en vacío")}`;
+      return `${l.served.vessel}, ${l.m.locked ? t("con carga") : t("en vacío")}`;
     },
     at: () => at,
     offset: V(from.x - to.x, 16, from.z - to.z).multiplyScalar(wide()),
@@ -232,10 +232,10 @@ const followShip = (vessel) => {
   follow({
     kind: "ship",
     vessel,
-    name: `${visit(berth, call)} · ${ship.vessel}`,
+    name: `${visit(berth, call)}, ${ship.vessel}`,
     detail: () =>
       ({ arriving: t("Llegando"), leaving: t("Zarpando") })[vessel.pose?.state] ??
-      t("Trabajando · sale a las {time}", {
+      t("Trabajando, sale a las {time}", {
         time: hour.format(timesOf(berth, call).etd * 1000),
       }),
     at() {
@@ -440,8 +440,8 @@ const hour = new Intl.DateTimeFormat(locale, {
   minute: "2-digit",
 });
 const states = {
-  arriving: ` · ${t("llegando")}`,
-  leaving: ` · ${t("zarpando")}`,
+  arriving: `, ${t("llegando")}`,
+  leaving: `, ${t("zarpando")}`,
   moored: "",
   due: `${t("a las")} `,
 };
@@ -471,12 +471,12 @@ function updateButtons(t) {
     const call = currentCall(port, berth, t),
       { vessel, line } = shipOf(berth, call);
     // Where the names do not fit the code is enough: it is how planning names the ship.
-    const name = innerWidth < 720 * Math.max(1, port.berths.length - 1) ? "" : ` · ${vessel}`;
+    const name = innerWidth < 720 * Math.max(1, port.berths.length - 1) ? "" : `, ${vessel}`;
     const pose = shipAt(port, berth, call, t),
       next = hour.format(timesOf(berth, call).etb * 1000),
-      state = pose ? states[pose.state] : ` · ${innerWidth < 720 ? "" : states.due}${next}`;
+      state = pose ? states[pose.state] : `, ${innerWidth < 720 ? "" : states.due}${next}`;
     text(berth.button, visit(berth, call) + name + state);
-    const title = `${vessel} · ${phrase(berth.ship.quay)}`;
+    const title = `${vessel}, ${phrase(berth.ship.quay)}`;
     if (berth.button.title !== title) berth.button.title = title;
     berth.button.style.setProperty("--ship", hex(colors[line]));
   }
@@ -594,7 +594,7 @@ function* containers() {
     if (inspected) followBox();
   };
   // Orders of the TOS, with the numbers it sent
-  for (const job of orders()) yield [job.container, () => `TOS · ${job.id}`, () => locate(job)];
+  for (const job of orders()) yield [job.container, () => `TOS ${job.id}`, () => locate(job)];
   for (const l of lanes)
     for (const [cycle, object] of l.cargo)
       if (object.visible) yield [laneUnit(cycle, l.index), () => `STS-${l.id}`, open(object)];
@@ -641,16 +641,12 @@ function showInventory(item) {
   const { position: p, n, area, tier, vessel } = item;
   text(
     $("#job"),
-    item.truck
-      ? t("Recepción · 40 pies")
-      : vessel
-        ? t("A bordo · 40 pies")
-        : t("En patio · 40 pies"),
+    item.truck ? t("Recepción, 40 pies") : vessel ? t("A bordo, 40 pies") : t("En patio, 40 pies"),
   );
   text($("#number"), code(n));
-  text($("#route"), `${lines[n % 8]} · ${phrase(area)}`);
+  text($("#route"), `${lines[n % 8]}, ${phrase(area)}`);
   text($("#stage"), t("Nivel {tier}", { tier }));
-  text($("#unit"), `X ${p.x.toFixed(1)} · Z ${p.z.toFixed(1)}`);
+  text($("#unit"), `X ${p.x.toFixed(1)}  Z ${p.z.toFixed(1)}`);
 }
 const rail = railPanel((manual) => {
   if (focus?.kind !== "rail") return;
@@ -673,7 +669,7 @@ const updateBoard = board((ship) => {
 });
 if (real) {
   document.body.classList.add("real");
-  $("#ships").textContent = t("Barcos reales · patio simulado");
+  $("#ships").textContent = t("Barcos reales, patio simulado");
   $("#clock").title = t("Hora de {zone}", { zone });
   $("#fleetNote").append(` ${t("El patio, las grúas y los camiones son simulados.")}`);
   $("#fleet").hidden = !beside();
@@ -722,7 +718,7 @@ const berths = berthing((call, moment) => {
     closePanels();
   } else {
     const at = { in: etb - 110, work: (etb + etd) / 2, out: etd - 20 }[moment];
-    log.replay(at, [at - 400, at + 900], t("Previsto · {visit}", { visit: call.visit }));
+    log.replay(at, [at - 400, at + 900], t("Previsto: {visit}", { visit: call.visit }));
   }
   $("#card").classList.add("fold");
   const p = place(frame, (ship.stern + ship.bow) / 2, 45),
@@ -736,14 +732,14 @@ for (const e of all(".totalRate"))
   text(e, Math.round(mph * lanes.reduce((sum, l) => sum + share(l.calls), 0)));
 text(
   $("#rate"),
-  `${(real ? G.cranes : lanes).length} STS · ${gantries.length} RTG${railway ? ` · ${t("1 grúa de tren")}` : ""}`,
+  `${(real ? G.cranes : lanes).length} STS, ${gantries.length} RTG${railway ? `, ${t("1 grúa de tren")}` : ""}`,
 );
 {
   const t = Date.now() / 1000;
   lanes.forEach((l, i) => updateLane(l, i, t, selected));
 }
 const stowText = ({ bay }, { row, tier, load, tonnes }) =>
-  t("Bahía {bay} · Fila {row} · Nivel {tier} · {mass} t", {
+  t("Bahía {bay}, fila {row}, nivel {tier}, {mass} t", {
     bay: String(bay).padStart(2, "0"),
     row: ["04", "02", "00"][row],
     tier: 80 + tier * 2,
@@ -856,7 +852,7 @@ function animate(now) {
     text($("#berth"), berthText(l.served));
     text($("#job"), `${order.type} / ${order.id}`);
     text($("#number"), order.container);
-    text($("#route"), `${order.operator} · ${order.origin} → ${order.destination}`);
+    text($("#route"), `${order.operator}, ${order.origin} → ${order.destination}`);
     text($("#stow"), stowText(l.crane, job));
     text($("#stage"), order.stage);
     text($("#unit"), order.equipment);
@@ -1012,13 +1008,13 @@ function locate(job) {
   preview.visible = false;
   $("#card").hidden = true;
   $("#planned").hidden = false;
-  text($("#plannedId"), `${job.id} · ${job.container}`);
+  text($("#plannedId"), `${job.id}, ${job.container}`);
   text($("#plannedBerth"), berthText(job));
   text($("#plannedRoute"), `${phrase(job.origin)} → ${phrase(job.destination)}`);
   text(
     $("#plannedState"),
     (phrase(job.status) || t("Sin estado")) +
-      " · " +
+      ", " +
       (ends[0] && ends[1]
         ? t("Ubicación por zona")
         : ends[0]
@@ -1028,7 +1024,7 @@ function locate(job) {
   ends.forEach((place, i) => {
     if (!place) return;
     const pin = pins[i];
-    pin.el.textContent = `${i ? t("Destino") : t("Origen")} · ${place.name}`;
+    pin.el.textContent = `${i ? t("Destino") : t("Origen")}: ${place.name}`;
     pin.pos.copy(place.point);
     pin.pos.y += 13;
     pin.hide = false;

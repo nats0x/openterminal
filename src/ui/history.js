@@ -76,7 +76,7 @@ export function history({ onReplay, onLive }) {
       if (range[0] !== a || !orders.length) return;
       const own = orders.map((o) => ({
         ...o,
-        text: o.text.split(" · ").map(phrase).join(" · "),
+        text: o.text.split(", ").map(phrase).join(", "),
         from: phrase(o.from),
         to: phrase(o.to),
       }));
@@ -113,11 +113,11 @@ export function history({ onReplay, onLive }) {
     const count = (k) => log.filter((e) => e.kind === k).length;
     text(
       $("#logSummary"),
-      t("{n} movimientos · {rate} por hora en muelle · {gate} pasos de puerta", {
+      t("{n} movimientos, {rate} por hora en muelle, {gate} pasos de puerta", {
         n: log.length,
         rate: ((count("Descarga") + count("Carga")) / hours).toFixed(0),
         gate: count("Puerta"),
-      }) + (G.rail ? ` · ${t("{n} de tren", { n: count("Tren") })}` : ""),
+      }) + (G.rail ? `, ${t("{n} de tren", { n: count("Tren") })}` : ""),
     );
     text(
       $("#logCount"),

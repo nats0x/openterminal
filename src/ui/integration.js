@@ -85,7 +85,7 @@ export function integrate(locate) {
     body.replaceChildren();
     draw(count);
     $("#tosInfo").textContent =
-      `${source} · ${t("Pulsa una orden para localizar el destino o el origen. Los movimientos del visor siguen siendo simulados.")}`;
+      `${source}. ${t("Pulsa una orden para localizar el destino o el origen. Los movimientos del visor siguen siendo simulados.")}`;
     $("#showTos").textContent = `TOS (${jobs.length})`;
     $("#showTos").disabled = !jobs.length;
     if (!jobs.length) show(false);
@@ -106,7 +106,7 @@ export function integrate(locate) {
           t("Vista previa de la primera"),
         ]
           .filter(Boolean)
-          .join(" · "),
+          .join(", "),
       );
       $("#sample").textContent = [
         a.id,
@@ -115,7 +115,7 @@ export function integrate(locate) {
         berthText(a),
       ]
         .filter(Boolean)
-        .join(" · ");
+        .join(", ");
       $("#apply").disabled = false;
       $("#exportProfile").disabled = false;
       profile = map;
@@ -206,16 +206,16 @@ export function integrate(locate) {
         revision = data.revision;
         render(data.jobs, t("Conector"));
         $("#apiStatus").textContent = data.at
-          ? t("Conector · {n} órdenes · último envío {time}", {
+          ? t("Conector: {n} órdenes, último envío {time}", {
               n: data.jobs.length,
               time: new Date(data.at * 1000).toLocaleTimeString(locale),
             })
-          : t("Conector · todavía sin órdenes");
+          : t("Conector: todavía sin órdenes");
       } catch {
         if (revision >= 0) {
           revision = -1;
-          $("#apiStatus").textContent = t("Sin conexión · última copia disponible");
-          $("#tosInfo").textContent = t("Conexión interrumpida · última copia disponible");
+          $("#apiStatus").textContent = t("Sin conexión, última copia disponible");
+          $("#tosInfo").textContent = t("Conexión interrumpida, última copia disponible");
         }
       }
     }

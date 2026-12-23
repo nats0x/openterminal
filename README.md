@@ -9,7 +9,7 @@
 
 **Simulador 3D de terminales de contenedores en el navegador**
 
-[Web](https://openterminal.eu) · [Ver demo](https://demo.openterminal.eu/) · [Manual](docs/MANUAL.md) · [Conectar un TOS](docs/MANUAL.md#conectar-un-tos)
+[Web](https://openterminal.eu) | [Ver demo](https://demo.openterminal.eu/) | [Manual](docs/MANUAL.md) | [Conectar un TOS](docs/MANUAL.md#conectar-un-tos)
 
 <img src="docs/img/llegada.webp" width="800" alt="Un portacontenedores se acerca al muelle con dos remolcadores y las grúas esperan con la pluma levantada">
 

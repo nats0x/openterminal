@@ -298,13 +298,13 @@ async function follow(config, password, give, signal) {
         calls: calls.length,
         skipped: Object.values(skipped).reduce((a, b) => a + b, lost),
       });
-      if (told) console.log("TOS · Vuelve a leerse.");
+      if (told) console.log("TOS: vuelve a leerse.");
       told = "";
     } catch (e) {
       if (signal.aborted) return;
       const { message, text: said, values } = explain(e, { ...config.source, password });
       feed.error = { text: said, values };
-      if (told !== message) console.error(`TOS · No se ha podido leer. ${message}`);
+      if (told !== message) console.error(`TOS: no se ha podido leer. ${message}`);
       told = message;
     }
     await wait(config.source.every * 1000, undefined, { signal, ref: false }).catch(() => {});
@@ -482,7 +482,7 @@ export function begin(give) {
     console.log(
       settings.live
         ? `Clave de instalación en ${state.keyFile}`
-        : `Clave de instalación ${key} · guardada en ${state.keyFile}`,
+        : `Clave de instalación ${key}, guardada en ${state.keyFile}`,
     );
   } catch (e) {
     console.error(`Sin «Poner en marcha»: no se puede escribir en ${state.folder}. ${e.message}`);

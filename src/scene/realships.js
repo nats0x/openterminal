@@ -101,7 +101,7 @@ export function sight(hull, name) {
   if (near(at)) return [V(sx, 8, sz), V(58, 90, length + 32).multiplyScalar(at.still ? 1 : 1.5)];
   const far = Math.hypot(at.x, at.z),
     [x, z] = [at.x / far, at.z / far];
-  pin.el.textContent = `${name} · ${distance(far)}`;
+  pin.el.textContent = `${name}, ${distance(far)}`;
   pin.pos.set(x * reach, 25 * scale, z * reach);
   pin.hide = false;
   return [V(x * 160, 20, z * 160), V(-x * 380 * scale, 95 * scale, -z * 380 * scale)];

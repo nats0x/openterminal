@@ -189,7 +189,7 @@ test("Avisa de lo que no cabe en el agua", () => {
     problems(terminal({ ...compose(front), ships }))
       .filter((p) => p.kind === "ships" || p.kind === "front")
       .map((p) => p.text)
-      .join(" · ");
+      .join(", ");
   const dock = (wide, bottom = false) => [
       E(300, false),
       N(320),

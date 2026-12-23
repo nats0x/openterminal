@@ -491,10 +491,10 @@ test("El histórico cita el buque atracado y anota atraques y salidas", () => {
       plan
         .filter((c) => c[key] >= start && c[key] < start + 2 * day)
         .sort((a, b) => a[key] - b[key])
-        .map((c) => [c[key], `${c.visit} · ${c.ship.vessel}`]),
+        .map((c) => [c[key], `${c.visit}, ${c.ship.vessel}`]),
     );
   for (const e of ships) {
-    const [, code, name] = e.unit.match(/^(\w{4}) \d{3}E · (.+)$/);
+    const [, code, name] = e.unit.match(/^(\w{4}) \d{3}E, (.+)$/);
     assert.ok(P.berths.some((b) => b.ships.some((s) => s.vessel === name && s.code === code)));
   }
 });

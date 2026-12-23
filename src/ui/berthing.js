@@ -58,9 +58,9 @@ export function berthing(show) {
       const box = make("div", "quay"),
         share = Math.round(100 * occupancy(calls, quays, i, now, now + days * day)),
         m = Math.round(q.length),
-        full = t("{m} m · ocupación {share} %", { m, share }),
+        full = t("{m} m, ocupación {share} %", { m, share }),
         title = make("p", "", phrase(q.name));
-      title.append(make("small", "", ` ${quays.length > 2 ? `${m} m · ${share} %` : full}`));
+      title.append(make("small", "", ` ${quays.length > 2 ? `${m} m, ${share} %` : full}`));
       title.title = `${phrase(q.name)}, ${full}`;
       box.style.flexGrow = q.length / total;
       box.append(title);
@@ -103,7 +103,7 @@ export function berthing(show) {
           "",
           [t("{n} mov.", { n: c.moves.in + c.moves.out }), c.cranes && `${c.cranes.length} STS`]
             .filter(Boolean)
-            .join(" · "),
+            .join(", "),
         ),
       );
     b.append(label);
@@ -180,8 +180,8 @@ export function berthing(show) {
       late
         ? t(
             late > 1
-              ? "{n} barcos salen tarde · {time} de retraso en total"
-              : "Un barco sale tarde · {time} de retraso",
+              ? "{n} barcos salen tarde: {time} de retraso en total"
+              : "Un barco sale tarde: {time} de retraso",
             { n: late, time: span(cost(times)) },
           )
         : t("Todos salen a su hora"),
@@ -277,7 +277,7 @@ export function berthing(show) {
     $("#berthLoose").hidden = !loose.length;
     $("#berthLoose ul").replaceChildren(
       ...loose.map((c) =>
-        make("li", "", `${c.name}${c.eta ? ` · ${dayOf(c.eta)}, ${at(c.eta)}` : ""}`),
+        make("li", "", `${c.name}${c.eta ? `: ${dayOf(c.eta)}, ${at(c.eta)}` : ""}`),
       ),
     );
     text(
@@ -317,9 +317,9 @@ export function berthing(show) {
         now < c.etb
           ? t("Atraca en {time}", { time: span(c.etb - now) })
           : now < c.etd
-            ? t("Trabajando · sale en {time}", { time: span(c.etd - now) })
+            ? t("Trabajando, sale en {time}", { time: span(c.etd - now) })
             : t("Zarpó {ago}", { ago: ago(now - c.etd) });
-    text($("#berthName"), [c.visit, c.ship?.vessel ?? c.name].filter(Boolean).join(" · "));
+    text($("#berthName"), [c.visit, c.ship?.vessel ?? c.name].filter(Boolean).join(", "));
     text($("#berthState"), state);
     const bollards = c.ship ? [c.ship.bollardFrom, c.ship.bollardTo] : [c.bollardFrom, c.bollardTo];
     const when = (name, t) => t && [name, `${dayOf(t)}, ${at(t)}`],
@@ -334,7 +334,7 @@ export function berthing(show) {
             when("ATD", c.atd),
           ]
         : [when("ETB", c.etb), when("ETD", c.etd)]),
-      [t("Sitio"), `${phrase(q.name)} · ${bollards.join(" – ")}`],
+      [t("Sitio"), `${phrase(q.name)}, ${bollards.join(" – ")}`],
       [t("Eslora"), `${Math.round(c.ship?.length ?? c.length ?? c.to - c.from)} m`],
       asked && c.status && [t("Estado"), c.status],
       asked && c.service && [t("Servicio"), c.service],

@@ -38,10 +38,10 @@ export async function watch(folder, receive, { every = 2000, settle = 10000, sig
       if (!bytes) throw Error(`Máximo ${maxSize / 1e6} MB.`);
       const { accepted, skipped, calls } = receive(decode(bytes));
       console.log(
-        `${name} · ${calls ? "Escalas" : "Órdenes"} cargadas: ${accepted}${skipped ? ` · Sin matrícula: ${skipped}` : ""}`,
+        `${name}: ${calls ? "Escalas" : "Órdenes"} cargadas: ${accepted}${skipped ? `, sin matrícula: ${skipped}` : ""}`,
       );
     } catch (e) {
-      console.log(`${name} · No se ha cargado. ${e.message}`);
+      console.log(`${name}: no se ha cargado. ${e.message}`);
       const failed = await move(read, "errores", basename(read));
       await writeFile(
         `${failed}.txt`,
@@ -67,7 +67,7 @@ export async function watch(folder, receive, { every = 2000, settle = 10000, sig
     ready.sort((a, b) => a.info.mtimeMs - b.info.mtimeMs);
     for (const { name, info } of ready)
       await take(name, info.size).catch((e) =>
-        warn(`${name} · No se puede leer o apartar. ${e.message}`),
+        warn(`${name}: no se puede leer o apartar. ${e.message}`),
       );
   }
   while (!signal?.aborted) {

@@ -74,7 +74,7 @@ export function railPanel(onChange) {
       text($("#railLock"), s.load === null ? t("Bloquear") : t("Soltar"));
       text(
         $("#railInfo"),
-        t("{load} · altura {height} m · {n} movimientos", {
+        t("{load}, altura {height} m, {n} movimientos", {
           load: s.load === null ? t("Sin carga") : code(s.load),
           height: (s.y - 1.4).toFixed(1).replace(".", lang === "es" ? "," : "."),
           n: s.moves,
@@ -88,7 +88,7 @@ export function railPanel(onChange) {
     text(
       $("#railInfo"),
       now
-        ? t("Vía {track} · {work} · {n} de {wagons} vagones", {
+        ? t("Vía {track}: {work}, {n} de {wagons} vagones", {
             track: now.track + 1,
             work: now.loading ? t("carga") : t("descarga"),
             n: c.move,

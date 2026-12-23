@@ -77,7 +77,7 @@ export function movements(
       if (!job) return;
       const { vessel } = port && calls ? shipOf(port.berths[berth], callOf(cycle, calls)) : c.ship;
       const n = laneUnit(cycle, i),
-        bay = `${vessel} · ${t("bahía {bay} · nivel {tier}", { bay: String(c.bay).padStart(2, "0"), tier: 80 + job.tier * 2 })}`;
+        bay = `${vessel}, ${t("bahía {bay}, nivel {tier}", { bay: String(c.bay).padStart(2, "0"), tier: 80 + job.tier * 2 })}`;
       if (job.load) {
         const picked = start + lane.delay - turnsOf(lane) * cycleSeconds + 106;
         add(picked, "Patio", t("Sale del bloque"), n, [`RTG-${block}`, block, truck]);
@@ -112,7 +112,7 @@ export function movements(
   });
   const many = G.berths.some((s) => s.quay !== G.berths[0].quay);
   for (const { ship, visit, etb, etd } of port ? callsBetween(port, from, to) : []) {
-    const place = `${many ? `${phrase(ship.quay)} · ` : ""}${t("Bolardos {from} – {to}", { from: ship.bollardFrom, to: ship.bollardTo })}`;
+    const place = `${many ? `${phrase(ship.quay)}, ` : ""}${t("Bolardos {from} – {to}", { from: ship.bollardFrom, to: ship.bollardTo })}`;
     for (const [at, text, origin, target] of [
       [etb, t("Atraca"), t("Mar"), place],
       [etd, t("Zarpa"), place, t("Mar")],
@@ -122,7 +122,7 @@ export function movements(
           t: at,
           kind: "Buque",
           text,
-          unit: `${visit} · ${ship.vessel}`,
+          unit: `${visit}, ${ship.vessel}`,
           operator: lines[ship.line],
           equipment: t("Remolcadores"),
           from: origin,
@@ -144,7 +144,7 @@ function rail(
     for (let m = 0; m < r.wagons; m++) {
       const i = loading ? r.wagons - 1 - m : m,
         stack = t("Pila del tren"),
-        wagon = `${track} · ${t("vagón {n}", { n: i + 1 })}`;
+        wagon = `${track}, ${t("vagón {n}", { n: i + 1 })}`;
       add(
         start + m * moveSeconds + 73.5,
         "Tren",

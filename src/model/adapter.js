@@ -21,7 +21,7 @@ export function berthText(j) {
     j.bollardFrom && t("Bolardos {from} – {to}", { from: j.bollardFrom, to: j.bollardTo }),
   ]
     .filter(Boolean)
-    .join(" · ");
+    .join(", ");
 }
 const aliases = {
   id: [
@@ -190,11 +190,11 @@ export function normalise({ rows, headers }, map = guess(headers)) {
       if (!job[field]) continue;
       const metres = job[field].replace(",", ".");
       if (!/^\d+(?:\.\d+)?$/.test(metres) || !(Number(metres) > 0))
-        throw Error(t("Registro {n} · Indica una longitud positiva en metros.", { n: i + 1 }));
+        throw Error(t("Registro {n}: indica una longitud positiva en metros.", { n: i + 1 }));
       job[field] = String(Number(metres));
     }
     if (Boolean(job.bollardFrom) !== Boolean(job.bollardTo))
-      throw Error(t("Registro {n} · Indica los dos bolardos.", { n: i + 1 }));
+      throw Error(t("Registro {n}: indica los dos bolardos.", { n: i + 1 }));
     return job;
   });
 }

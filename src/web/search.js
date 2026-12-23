@@ -37,7 +37,7 @@ function result(entry, word) {
     at = Math.max(0, plain(entry.text).indexOf(word)),
     from = at > 60 ? entry.text.indexOf(" ", at - 50) + 1 : 0;
   a.href = entry.url;
-  title.textContent = entry.title === entry.page ? entry.page : `${entry.title} · ${entry.page}`;
+  title.textContent = entry.title === entry.page ? entry.page : `${entry.title} | ${entry.page}`;
   text.textContent =
     (from ? "… " : "") +
     (entry.text.length > from + 150

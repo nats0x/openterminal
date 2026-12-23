@@ -246,7 +246,7 @@ export function wiki() {
         layout({
           lang,
           pair: pairOf(page.file),
-          title: `${page.title} · ${w.title}`,
+          title: `${page.title} | ${w.title}`,
           description: short(page.text || w.about),
           json: data(page),
           body: `<div class="wiki">

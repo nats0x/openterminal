@@ -132,9 +132,9 @@ test("El conector guarda cada cambio de una orden una sola vez, también tras re
   await t.test("Una orden repetida no se vuelve a anotar", async () => {
     assert.equal((await server.post(order)).status, 200);
     await server.post(order);
-    assert.deepEqual(await log(server), ["Descarga · Pendiente"]);
+    assert.deepEqual(await log(server), ["Descarga, Pendiente"]);
     await server.post({ ...order, status: "Completada" });
-    assert.deepEqual(await log(server), ["Descarga · Pendiente", "Descarga · Completada"]);
+    assert.deepEqual(await log(server), ["Descarga, Pendiente", "Descarga, Completada"]);
   });
 
   await t.test("Tras reiniciar conserva el histórico y no duplica", async () => {
@@ -223,7 +223,7 @@ test("El conector guarda cada cambio de una orden una sola vez, también tras re
       // A known order still gets in, and the log keeps the latest changes.
       const done = { ...order, id: "L-0", status: "Completada" };
       assert.equal((await server.post(done)).status, 200);
-      assert.equal((await log(server)).at(-1), "Descarga · Completada");
+      assert.equal((await log(server)).at(-1), "Descarga, Completada");
       const two = await server.post([
         { ...order, id: "L-1", status: "Otra" },
         order,

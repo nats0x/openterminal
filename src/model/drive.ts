@@ -122,7 +122,7 @@ export function driveStatus(s: DriveState) {
   const place = phrase(p.place);
   if (s.load === null && !p.items.length) return t("{place}: vacío", { place });
   if (gap > reach.y)
-    return t("Alineado con {place} · faltan {gap} m", {
+    return t("Alineado con {place}, faltan {gap} m", {
       place,
       gap: gap.toFixed(1).replace(".", lang === "es" ? "," : "."),
     });

@@ -29,7 +29,7 @@ const hour = new Intl.DateTimeFormat(locale, {
   }),
   day = new Intl.DateTimeFormat(locale, { timeZone: zone, weekday: "short", day: "numeric" });
 const when = (t, now) =>
-  (day.format(t * 1000) === day.format(now * 1000) ? "" : `${day.format(t * 1000)} · `) +
+  (day.format(t * 1000) === day.format(now * 1000) ? "" : `${day.format(t * 1000)}, `) +
   hour.format(t * 1000);
 
 // Calls of the simulated ships, told in the same way as the real ones.
@@ -62,7 +62,7 @@ function simulated(t) {
         call = { id: `${berth.index}/${n}`, name: vessel, eta, etd };
       call.quay = phrase(`Bolardos ${ship.from.id} – ${ship.to.id}`);
       if (port.berths.some((b) => b.ship.quay !== ship.quay))
-        call.quay = `${phrase(ship.quay)} · ${call.quay}`;
+        call.quay = `${phrase(ship.quay)}, ${call.quay}`;
       const row = status(call, hull, { half: ship.quayLengthM / 2, now: t, stay });
       // A simulated call is so short that a ship turning in looks like one that has left.
       return pose?.state === "arriving" && row.over
@@ -148,7 +148,7 @@ function describe(r, now) {
     list
       .filter(Boolean)
       .map((s) => s.replaceAll(" ", "\u00a0"))
-      .join(" · ");
+      .join(", ");
   return {
     times: line(times),
     where: line(where),

@@ -197,11 +197,11 @@ export function harbour({
     [
       1,
       G.gate.lanes > 1
-        ? t("ENTRADA · {n} CARRILES", { n: G.gate.lanes })
-        : t("ENTRADA · {n} CARRIL", { n: G.gate.lanes }),
+        ? t("ENTRADA {n} CARRILES", { n: G.gate.lanes })
+        : t("ENTRADA {n} CARRIL", { n: G.gate.lanes }),
       t("Prepare la documentación"),
     ],
-    [-1, t("CIUDAD · AUTOVÍA"), t("Gracias por su visita")],
+    [-1, t("CIUDAD Y AUTOVÍA"), t("Gracias por su visita")],
   ]);
   const disc = (x, z, turn, text) => {
     box(x, 1.4, z, 0.12, 2.8, 0.12, grey, null, cylinder);

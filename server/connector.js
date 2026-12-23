@@ -129,7 +129,7 @@ const movement = ({ t, job }) => {
   return {
     t,
     kind: "TOS",
-    text: [j.type, j.stage || j.status].filter(Boolean).join(" · ") || "Orden",
+    text: [j.type, j.stage || j.status].filter(Boolean).join(", ") || "Orden",
     unit: j.container || "",
     operator: j.operator || "",
     equipment: j.equipment || "",
@@ -230,7 +230,7 @@ createServer(async (req, res) => {
     try {
       return send(200, { orders: (await between(from, to)).map(movement) });
     } catch (e) {
-      console.error(`Histórico · No se puede leer. ${e.message}`);
+      console.error(`Histórico: no se puede leer. ${e.message}`);
       return send(503, { error: "No se puede leer el histórico" });
     }
   }
@@ -253,7 +253,7 @@ createServer(async (req, res) => {
       return send(200, await setup.answer(req, path, () => bodyOf(req, setup.maxBody), give));
     } catch (e) {
       if (e.text) return send(e.status, { error: e.message, text: e.text, values: e.values });
-      console.error(`Poner en marcha · ${e.message}`);
+      console.error(`Poner en marcha: ${e.message}`);
       return send(e.status || 400, { error: e.message });
     }
   if (path !== "/api/jobs") return send(404, { error: "Ruta no encontrada" });

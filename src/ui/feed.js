@@ -96,13 +96,13 @@ export function updateFeed(now, time) {
     }
     const stale = !tracks && (!online || at - m.ts > 5);
     m.label.el.classList.toggle("stale", stale);
-    text(m.label.el, `${key} · ${stale ? t("sin señal") : t("externo")}`);
+    text(m.label.el, `${key}, ${stale ? t("sin señal") : t("externo")}`);
     m.obj.visible = $("#sensors").checked;
     m.label.hide = !m.obj.visible;
   }
   text(
     $("#feed"),
-    t("{n} equipos externos · {link}. Las operaciones son simuladas.", {
+    t("{n} equipos externos, {link}. Las operaciones son simuladas.", {
       n: markers.size,
       link: online ? t("reloj del servidor") : t("sin enlace"),
     }),

@@ -257,7 +257,7 @@ export function drawPlan(
     turn(s.frame);
     const code = codeOf(s.vessel, codes);
     codes.add(code);
-    say(`${code} · ${s.vessel}, ${s.length} m`) || say(`${code}, ${s.length} m`) || say(code);
+    say(`${code}, ${s.vessel}, ${s.length} m`) || say(`${code}, ${s.length} m`) || say(code);
     g.restore();
   }
   if (!dimensions) return;
