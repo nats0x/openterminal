@@ -4,6 +4,8 @@ import { phrase } from "../i18n/phrase.js";
 import { ago, span } from "../model/arrivals.js";
 import { clashes, listed, occupancy, planned, quaysOf } from "../model/berthing.js";
 import { callsBetween } from "../model/calls.js";
+import { maxCranes } from "../model/layout.js";
+import { cost, remedies, replan } from "../model/ripple.js";
 import { colors } from "../model/sim.js";
 import { G, port } from "../scene/plan.js";
 import { zone } from "../scene/stage.js";
@@ -11,6 +13,7 @@ import { $, all, text } from "./dom.js";
 import { fleet, real } from "./live.js";
 
 const hour = 3600,
+  half = hour / 2,
   day = 24 * hour,
   before = 12 * hour;
 const format = (options) => new Intl.DateTimeFormat(locale, { timeZone: zone, ...options }),
@@ -37,7 +40,14 @@ export function berthing(show) {
     calls = [],
     start = 0,
     chosen = null,
-    now = 0;
+    now = 0,
+    planning = [], // the calls as planned
+    changes = {}, // what is being tried, by call
+    times = new Map(), // and what comes out of it
+    fixing = 0;
+  const cranes = quays.map((q) => q.cranes.length),
+    trying = () => Object.keys(changes).length > 0,
+    most = (c) => maxCranes(c.to - c.from);
   const fromList = () => Boolean(fleet && (real || fleet.calls.length)),
     y = (t) => ((t - start) / hour) * (days > 3 ? 7 : 13);
 
@@ -69,6 +79,7 @@ export function berthing(show) {
       { length } = quays[c.quay],
       line = c.ship?.line,
       name = c.ship?.vessel ?? c.name;
+    const { slip = 0 } = times.get(c.id) ?? {};
     b.style.top = `${Math.max(0, y(c.etb))}px`;
     b.style.height = `${y(c.etd) - Math.max(0, y(c.etb)) - 2}px`;
     b.style.left = `${(100 * c.from) / length}%`;
@@ -83,6 +94,7 @@ export function berthing(show) {
     const label = make("div", "");
     label.append(make("b", "", c.visit ?? name));
     if (c.visit) label.append(make("span", "", name));
+    if (slip > 90) label.append(make("mark", "", `+${span(slip)}`));
     label.append(make("span", "", `${at(c.etb)} – ${at(c.etd)}`));
     if (c.moves)
       label.append(
@@ -106,11 +118,112 @@ export function berthing(show) {
     });
     b.dataset.id = c.id;
     b.onclick = () => choose(c);
+    b.onpointerdown = (e) => delay(e, c);
     return b;
+  }
+  // Where a ship was in the plan, and the time that it waits for its place
+  function trace(c) {
+    const plan = planning.find((o) => o.id === c.id),
+      { due, wait } = times.get(c.id) ?? {};
+    const box = (className, from, to) => {
+      const e = make("span", className);
+      e.style.top = `${Math.max(0, y(from))}px`;
+      e.style.height = `${Math.max(0, y(to) - Math.max(0, y(from)) - 2)}px`;
+      e.style.left = `${(100 * c.from) / quays[c.quay].length}%`;
+      e.style.width = `${(100 * (c.to - c.from)) / quays[c.quay].length}%`;
+      return e;
+    };
+    return [
+      Math.abs(c.etb - plan.etb) + Math.abs(c.etd - plan.etd) > 180 &&
+        box("ghost", plan.etb, plan.etd),
+      wait > 180 && box("wait", due, c.etb),
+    ].filter(Boolean);
+  }
+  // A ship that has not berthed yet is dragged down to the hour at which it will arrive.
+  function delay(e, c) {
+    if (e.pointerType === "touch" || e.button || planning.find((o) => o.id === c.id).etb <= now)
+      return;
+    const from = e.clientY + scroll.scrollTop,
+      before = changes[c.id]?.late ?? 0;
+    const move = (m) => {
+      const by = ((m.clientY + scroll.scrollTop - from) / (y(hour) - y(0))) * hour,
+        late = Math.min(48 * hour, Math.max(0, Math.round((before + by) / half) * half));
+      if (Math.abs(m.clientY + scroll.scrollTop - from) < 4 || late === (changes[c.id]?.late ?? 0))
+        return;
+      chosen = c;
+      change(c.id, { late });
+    };
+    const end = () => {
+      removeEventListener("pointermove", move);
+      removeEventListener("pointerup", end);
+      removeEventListener("pointercancel", end);
+    };
+    addEventListener("pointermove", move);
+    addEventListener("pointerup", end);
+    addEventListener("pointercancel", end);
+  }
+  function change(id, set) {
+    const next = { ...changes[id], ...set };
+    for (const k in next) if (!next[k]) delete next[k];
+    changes = { ...changes, [id]: next };
+    if (!Object.keys(next).length) delete changes[id];
+    render();
+  }
+  // What comes out of the changes, and what takes most of the delay away
+  function tell() {
+    clearTimeout(fixing);
+    $("#berthTry").hidden = !trying();
+    if (!trying()) return;
+    const late = [...times.values()].filter((s) => s.slip > 180).length;
+    text(
+      $("#berthCost"),
+      late
+        ? t(
+            late > 1
+              ? "{n} barcos salen tarde · {time} de retraso en total"
+              : "Un barco sale tarde · {time} de retraso",
+            { n: late, time: span(cost(times)) },
+          )
+        : t("Todos salen a su hora"),
+    );
+    const placed = planning.filter((c) => !c.loose),
+      title = (id) => {
+        const c = placed.find((o) => String(o.id) === String(id));
+        return c.visit ?? c.name;
+      },
+      fix = (id, set, saves) => {
+        const b = make(
+          "button",
+          "",
+          set.extra
+            ? t("Una STS más en {a}", { a: title(id) })
+            : t("{a} deja pasar a {b}", { a: title(id), b: title(set.after) }),
+        );
+        b.ariaPressed = String(!saves);
+        if (saves) b.append(make("small", "", t("ahorra {time}", { time: span(saves) })));
+        b.onclick = () =>
+          change(id, saves ? set : Object.fromEntries(Object.keys(set).map((k) => [k, null])));
+        return b;
+      };
+    // The ones taken, which can be dropped, and the ones that would help
+    $("#berthFixes").replaceChildren(
+      ...Object.entries(changes).flatMap(([id, { extra, after }]) => [
+        ...(extra ? [fix(id, { extra })] : []),
+        ...(after ? [fix(id, { after })] : []),
+      ]),
+    );
+    // Not at every step of a drag
+    fixing = setTimeout(
+      () =>
+        $("#berthFixes").append(
+          ...remedies(placed, changes, now, cranes, most).map((o) => fix(o.id, o.set, o.saves)),
+        ),
+      250,
+    );
   }
   function draw() {
     const end = start + before + days * day;
-    calls = fromList()
+    planning = fromList()
       ? listed(fleet.calls, quays)
           .filter((c) => c.loose || (c.etd > start && c.etb < end))
           .map((c) => ({
@@ -121,6 +234,17 @@ export function berthing(show) {
             }),
           }))
       : planned(callsBetween(port, start, end), quays);
+    for (const id in changes) if (!planning.some((c) => String(c.id) === id)) delete changes[id];
+    render();
+  }
+  function render() {
+    const end = start + before + days * day,
+      placed = planning.filter((c) => !c.loose);
+    times = trying() ? replan(placed, changes, now, cranes) : new Map();
+    calls = planning.map((c) => {
+      const { etb, etd } = times.get(c.id) ?? c;
+      return { ...c, etb, etd };
+    });
     const bad = clashes(calls),
       body = make("div", "body"),
       axis = make("div", "hours");
@@ -139,7 +263,8 @@ export function berthing(show) {
     for (const [i, q] of quays.entries()) {
       const lane = make("div", "quay");
       lane.style.flexGrow = q.length / total;
-      lane.append(...calls.filter((c) => c.quay === i && !c.loose).map((c) => block(c, bad)));
+      const own = calls.filter((c) => c.quay === i && !c.loose);
+      lane.append(...own.flatMap(trace), ...own.map((c) => block(c, bad)));
       body.append(lane);
     }
     const line = make("div", "now", "");
@@ -160,11 +285,14 @@ export function berthing(show) {
       bad.size
         ? t("Hay barcos que se pisan en el muelle. Están marcados con borde rojo.")
         : fromList()
-          ? t("Escalas del listado de tu terminal.")
-          : t("Escalas de ejemplo. Son las mismas que ves en el 3D."),
+          ? t("Escalas de tu terminal. Arrastra un barco para ver qué pasa si llega tarde.")
+          : t(
+              "Escalas de ejemplo, las mismas del 3D. Arrastra un barco para ver qué pasa si llega tarde.",
+            ),
     );
     choose(calls.find((c) => c.id === chosen?.id) ?? null);
     mark();
+    tell();
   }
   const mark = () => {
     $("#berthGrid .now").style.top = `${y(now)}px`;
@@ -234,8 +362,24 @@ export function berthing(show) {
         return box;
       }),
     );
-    $("#berthJump").hidden = !c.ship;
+    $("#berthJump").hidden = !c.ship || times.get(c.id)?.slip > 180;
+    // A ship in place can no longer be late, and one that has left cannot change.
+    const plan = planning.find((o) => o.id === c.id),
+      { late = 0, down = 0 } = changes[c.id] ?? {};
+    $("#berthIf").hidden = c.loose || c.etd <= now;
+    $("#berthLate").closest("label").hidden = plan.etb <= now;
+    $("#berthDown").closest("label").hidden = !c.cranes?.length;
+    $("#berthLate").value = late / hour;
+    $("#berthDown").value = down / hour;
+    text($("#berthLateIs"), late ? span(late) : t("a su hora"));
+    text($("#berthDownIs"), down ? span(down) : t("ninguna"));
   }
+  $("#berthLate").oninput = (e) => change(chosen.id, { late: e.target.value * hour });
+  $("#berthDown").oninput = (e) => change(chosen.id, { down: e.target.value * hour });
+  $("#berthPlan").onclick = () => {
+    changes = {};
+    render();
+  };
   $("#berthIn").onclick = () => show(chosen, "in");
   $("#berthWork").onclick = () => show(chosen, "work");
   $("#berthOut").onclick = () => show(chosen, "out");

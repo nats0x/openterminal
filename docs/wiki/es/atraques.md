@@ -29,6 +29,24 @@ Al pulsar un bloque sale su ficha:
 
 Desde la ficha puedes ver en 3D la llegada, el trabajo o la salida de ese barco.
 
+## Probar un retraso o una avería
+
+Arrastra hacia abajo un barco que aún no ha atracado, o pulsa un bloque y usa sus dos controles:
+
+- **¿Y si llega tarde?** retrasa su llegada hasta 48 horas.
+- **¿Y si se para una STS?** le quita una grúa durante esas horas, desde ahora o desde que empiece a trabajar.
+
+El plan se rehace al momento. El hueco de puntos es donde estaba cada barco, las rayas son el tiempo que espera y la etiqueta negra, lo que se retrasa su salida. Arriba salen los barcos afectados, el retraso total y hasta tres decisiones que lo reducen, con lo que ahorra cada una. Púlsalas para aplicarlas y otra vez para quitarlas. **Volver al plan** lo deja como estaba.
+
+Así se calcula:
+
+- Los barcos atracan por orden de llegada, en cuanto queda libre su tramo de muelle.
+- Entre un barco y el siguiente en el mismo tramo hay una hora, o menos si el plan ya lo tenía así.
+- Cada grúa mantiene el ritmo que sale del plan: movimientos entre horas y grúas.
+- Una STS más solo ayuda mientras haya una libre en ese muelle.
+
+No cuenta mareas, prácticos, turnos ni el tiempo de mover una grúa. Es una prueba: no cambia el 3D ni tu TOS.
+
 ## Con las escalas de tu terminal
 
 La aplicación instalada usa tu [listado de escalas](ficheros.md#listado-de-escalas), si lo hay.

@@ -29,6 +29,24 @@ Click a block to open its card:
 
 From the card you can see the arrival, the work or the departure of that ship in 3D.
 
+## Try a delay or a breakdown
+
+Drag down a ship that has not berthed yet, or click a block and use its two controls:
+
+- **What if it is late?** delays its arrival by up to 48 hours.
+- **What if an STS stops?** takes one crane away for that long, from now or from when it starts work.
+
+The plan is worked out again at once. The dashed outline is where each ship was, the stripes are the time it waits and the black tag is how late it leaves. Above the plan are the ships affected, the total delay and up to three decisions that reduce it, with what each one saves. Click them to apply them and again to drop them. **Back to the plan** leaves it as it was.
+
+This is how it is worked out:
+
+- Ships berth in order of arrival, as soon as their stretch of quay is free.
+- There is one hour between a ship and the next one on the same stretch, or less if the plan already had it so.
+- Each crane keeps the pace of the plan: moves divided by hours and cranes.
+- One more STS only helps while there is a free one on that quay.
+
+It does not count tides, pilots, shifts or the time to move a crane. It is a trial: it changes neither the 3D view nor your TOS.
+
 ## With the calls of your terminal
 
 The installed application uses your [list of calls](ficheros.md#list-of-calls), if there is one.

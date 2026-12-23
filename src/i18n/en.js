@@ -9,6 +9,17 @@ export default {
   Menú: "Menu",
   Berthing: "Berthing",
   "Plan de atraques": "Berth plan",
+  "Volver al plan": "Back to the plan",
+  "¿Y si llega tarde?": "What if it is late?",
+  "¿Y si se para una STS?": "What if an STS stops?",
+  ninguna: "none",
+  "{n} barcos salen tarde · {time} de retraso en total":
+    "{n} vessels leave late · {time} of delay in all",
+  "Un barco sale tarde · {time} de retraso": "One vessel leaves late · {time} of delay",
+  "Todos salen a su hora": "They all leave on time",
+  "Una STS más en {a}": "One more STS on {a}",
+  "{a} deja pasar a {b}": "{a} lets {b} go first",
+  "ahorra {time}": "saves {time}",
   "Qué barco atraca, dónde y cuándo": "Which vessel berths, where and when",
   Movimientos: "Moves",
   "En curso e histórico": "Current and history",
@@ -243,9 +254,10 @@ export default {
   Ahora: "Now",
   "Hay barcos que se pisan en el muelle. Están marcados con borde rojo.":
     "Some vessels overlap at the quay. They have a red border.",
-  "Escalas del listado de tu terminal.": "Vessel calls from your terminal's list.",
-  "Escalas de ejemplo. Son las mismas que ves en el 3D.":
-    "Sample vessel calls. They are the ones you see in 3D.",
+  "Escalas de tu terminal. Arrastra un barco para ver qué pasa si llega tarde.":
+    "Calls of your terminal. Drag a vessel to see what happens if it is late.",
+  "Escalas de ejemplo, las mismas del 3D. Arrastra un barco para ver qué pasa si llega tarde.":
+    "Sample calls, the same as in 3D. Drag a vessel to see what happens if it is late.",
   "Atraca en {time}": "Berths in {time}",
   "Trabajando · sale en {time}": "Working · departs in {time}",
   "Zarpó {ago}": "Departed {ago}",
