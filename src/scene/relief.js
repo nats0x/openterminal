@@ -29,7 +29,7 @@ export function relief({ F, S, C, left, west: apart, x0, x1, back, front, corrid
     if (inCity(x, z)) return -0.6;
     const wave = 26 * (noise(x / 90, z / 90) - 0.5);
     // Metres inland of each shore.
-    const west = edge(z) - x + (z > F + 60 || z < S - 60 ? wave : 0),
+    const west = edge(z) - x + wave * Math.max(ease(F + 50, F + 190, z), ease(S - 50, S - 190, z)),
       east = z > C + 300 ? -99 : x - x1 - Math.max(0, z - C) * 1.15 + 30 + (z > C ? wave : 0),
       rear = back - z,
       end = x1 + 780 + 3 * wave,
@@ -81,32 +81,84 @@ export function relief({ F, S, C, left, west: apart, x0, x1, back, front, corrid
     grass: new T.Color(0x7f9a68),
     wood: new T.Color(0x4f7352),
     rock: new T.Color(0x97948a),
+    wet: new T.Color(0xa8946b),
   };
   const grid = zs.map((z) => xs.map((x) => height(x, z)));
   const c = new T.Color();
-  zs.forEach((z, k) => {
-    xs.forEach((x, i) => {
+  // Behind the city there is no beach.
+  const inland = (x, z) => z < C - 60 && x < x1 + 300;
+  function vertex(x, y, z, steep) {
+    const n = noise(x / 60 + 9, z / 60);
+    pos.push(x, y, z);
+    c.copy(palette.wet)
+      .lerp(palette.sand, ease(-2.7, -1.5, y))
+      .lerp(
+        palette.grass,
+        ease(0, 3, y + n - 0.2 + (x < left + 60 ? 1.6 : 0) + (inland(x, z) ? 3 : 0)),
+      )
+      .lerp(palette.wood, ease(6, 26, y) * (0.45 + 0.55 * n))
+      .lerp(palette.rock, Math.max(0.8 * ease(0.75, 1.15, steep), ease(165, 260, y + 50 * n)));
+    tone.push(c.r, c.g, c.b);
+  }
+  const slopes = zs.map((_, k) =>
+    xs.map((_, i) => {
       const y = grid[k][i],
         dx = (grid[k][i + 1] ?? y) - (grid[k][i - 1] ?? y),
-        dz = (grid[k + 1]?.[i] ?? y) - (grid[k - 1]?.[i] ?? y),
-        steep = Math.hypot(dx, dz) / 52,
-        n = noise(x / 60 + 9, z / 60);
-      pos.push(x, y, z);
-      c.copy(palette.sand)
-        .lerp(palette.grass, ease(0, 3, y + n - 0.2 + (x < left + 60 ? 1.6 : 0)))
-        .lerp(palette.wood, ease(6, 26, y) * (0.45 + 0.55 * n))
-        .lerp(palette.rock, Math.max(0.8 * ease(0.75, 1.15, steep), ease(165, 260, y + 50 * n)));
-      tone.push(c.r, c.g, c.b);
+        dz = (grid[k + 1]?.[i] ?? y) - (grid[k - 1]?.[i] ?? y);
+      return Math.hypot(dx, dz) / 52;
+    }),
+  );
+  zs.forEach((z, k) => {
+    xs.forEach((x, i) => {
+      vertex(x, grid[k][i], z, slopes[k][i]);
     });
   });
-  const n = xs.length;
+  const n = xs.length,
+    quad = (a, b, d, e) => index.push(a, d, b, b, d, e);
+  // Cells that the water reaches. They are cut in small ones, so that the shore is a curve and
+  // not a saw.
+  const cell = (k, i) => [grid[k][i], grid[k][i + 1], grid[k + 1][i], grid[k + 1][i + 1]],
+    wet = (k, i) => {
+      if (k < 0 || i < 0 || k > zs.length - 2 || i > n - 2) return false;
+      const y = cell(k, i);
+      return Math.min(...y) < -0.7 && Math.max(...y) > -6.9;
+    };
+  const parts = 6;
+  function shore(k, i) {
+    const [a, b, d, e] = cell(k, i),
+      first = pos.length / 3,
+      mix = (p, q, u) => p + (q - p) * u,
+      flat = (u, v, [p, q, r, s] = [a, b, d, e]) => mix(mix(p, q, u), mix(r, s, u), v),
+      slope = [slopes[k][i], slopes[k][i + 1], slopes[k + 1][i], slopes[k + 1][i + 1]];
+    for (let v = 0; v <= parts; v++)
+      for (let u = 0; u <= parts; u++) {
+        // An edge next to a whole cell stays straight, to leave no crack.
+        const straight =
+            (!v && !wet(k - 1, i)) ||
+            (v === parts && !wet(k + 1, i)) ||
+            (!u && !wet(k, i - 1)) ||
+            (u === parts && !wet(k, i + 1)),
+          x = mix(xs[i], xs[i + 1], u / parts),
+          z = mix(zs[k], zs[k + 1], v / parts);
+        vertex(
+          x,
+          straight ? flat(u / parts, v / parts) : height(x, z),
+          z,
+          flat(u / parts, v / parts, slope),
+        );
+      }
+    for (let v = 0; v < parts; v++)
+      for (let u = 0; u < parts; u++) {
+        const at = first + v * (parts + 1) + u;
+        quad(at, at + 1, at + parts + 1, at + parts + 2);
+      }
+  }
   for (let k = 0; k < zs.length - 1; k++)
     for (let i = 0; i < n - 1; i++) {
-      const a = k * n + i,
-        q = [a, a + 1, a + n, a + n + 1];
+      const at = k * n + i;
+      if (wet(k, i)) shore(k, i);
       // Skip the sea bed.
-      if (q.every((v) => pos[v * 3 + 1] < -5)) continue;
-      index.push(q[0], q[2], q[1], q[1], q[2], q[3]);
+      else if (cell(k, i).some((y) => y >= -5)) quad(at, at + 1, at + n, at + n + 1);
     }
   geo.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
   geo.setAttribute("color", new T.Float32BufferAttribute(tone, 3));
