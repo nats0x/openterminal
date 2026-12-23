@@ -22,7 +22,7 @@ OpenTerminal lee del TOS sin escribir en él. Es una herramienta de consulta y n
 | Nombre y certificado | Un nombre interno, como `terminal3d.ejemplo.local`, y un certificado de vuestra entidad |
 | Del TOS | Una carpeta con exportaciones o un usuario de base de datos de solo lectura |
 
-La arquitectura recomendada, con copias y una máquina de pruebas, y el cálculo están en [Qué necesita para instalarse](wiki/es/instalar.md).
+La arquitectura recomendada, con copias y una máquina de pruebas, y el cálculo están en [Qué necesita para instalarse](wiki/es/instalar.md). Para tener dos servidores, sigue [Dos servidores](#dos-servidores) al terminar.
 
 ## Instalar
 
@@ -285,6 +285,80 @@ La lectura se ha ejecutado contra PostgreSQL y MariaDB, con datos inventados. La
 - **Una semana en paralelo.** Compara cada turno diez órdenes al azar con la pantalla del TOS antes de enseñarlo en la sala de control.
 - **Vigila la hora de la última lectura.** Sale en **Poner en marcha**, en el paso **Comprobar**. Si el TOS se cae, se queda la última lista, no una vacía.
 - **Un responsable a cada lado.** Una persona del TOS que avise antes de cambiar columnas o de actualizar, y otra que cuide este servidor.
+
+## Dos servidores
+
+![Arquitectura redundada: dos servidores iguales leen la réplica del TOS, y los puestos entran por una IP virtual](../web/img/wiki/arquitectura-redundada.svg)
+
+Cada servidor lee el TOS por su cuenta y guarda su propio histórico, así que no hay que replicar PostgreSQL. **keepalived** lleva la IP virtual de uno a otro. Con dos máquinas simuladas y keepalived 2.3, el cambio tardó unos 3 segundos al parar el conector y al cortar la red, y falta probarlo en dos servidores de verdad.
+
+**1. El segundo servidor.** Instálalo con los pasos 1 a 6 de [Instalar](#instalar) y la misma versión.
+
+**2. Los ajustes.** Termina **Poner en marcha** en el primero y copia sus ajustes al segundo. Llevan contraseñas, así que hazlo por SSH. Desde el primero:
+
+```sh
+cd /
+tar czf - etc/openterminal etc/nginx/openterminal \
+  etc/nginx/conf.d/openterminal.conf var/lib/openterminal |
+  ssh root@10.0.0.12 'systemctl stop openterminal &&
+    tar xzf - -C / &&
+    systemctl start openterminal &&
+    systemctl reload nginx'
+```
+
+**3. keepalived.** En los dos, instálalo junto con la comprobación de que el conector y nginx responden:
+
+```sh
+apt-get install -y keepalived curl
+cat > /usr/local/bin/openterminal-vivo <<'FIN'
+#!/bin/sh
+curl -fs -o /dev/null -m 2 http://127.0.0.1:8788/ && curl -ks -o /dev/null -m 2 https://127.0.0.1/
+FIN
+chmod 755 /usr/local/bin/openterminal-vivo
+```
+
+**4. La IP virtual.** En los dos, escribe `/etc/keepalived/keepalived.conf` con tus direcciones y el nombre de tu tarjeta de red. `10.0.0.10` es la IP virtual. En el segundo servidor, intercambia `10.0.0.11` y `10.0.0.12` y pon `priority 100`:
+
+```text
+global_defs {
+  script_user nobody
+  enable_script_security
+}
+vrrp_script openterminal {
+  script "/usr/local/bin/openterminal-vivo"
+  interval 2
+  timeout 5
+  fall 2
+  rise 2
+}
+vrrp_instance openterminal {
+  state BACKUP
+  nopreempt
+  interface eth0
+  virtual_router_id 51
+  priority 110
+  advert_int 1
+  unicast_src_ip 10.0.0.11
+  unicast_peer {
+    10.0.0.12
+  }
+  virtual_ipaddress {
+    10.0.0.10/24
+  }
+  track_script {
+    openterminal
+  }
+}
+```
+
+**5. Arranque.** Arranca keepalived en los dos con `systemctl enable --now keepalived`, permite el protocolo VRRP (112) entre ellos en el cortafuegos y apunta el nombre de la web a la IP virtual.
+
+Para mantenerlos iguales:
+
+- Los cambios de **Poner en marcha** se guardan en el servidor que tenga la IP virtual, así que repite después la copia del paso 2 desde ese servidor.
+- Si el TOS deja ficheros en una carpeta o envía órdenes por HTTP, tiene que hacerlo en los dos.
+- El histórico de cada servidor tiene un hueco mientras estuvo parado, y por eso conviene guardar la copia de los dos.
+- Para actualizar, empieza por el que no tenga la IP virtual y comprueba que funciona antes de seguir con el otro.
 
 ## Mantenimiento
 

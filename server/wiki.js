@@ -183,6 +183,7 @@ function assistants() {
         .map(([file]) =>
           readFileSync(new URL(`docs/wiki/${lang}/${file}.md`, root), "utf8")
             .replace(/^!\[.*\n\n?/gm, "")
+            .replace(/!\[\]\([^)]*\) /g, "")
             .replace(/\]\(([\w-]+)\.md/g, (_, name) => `](${origin}${address(name, lang)}`)
             .trim(),
         )

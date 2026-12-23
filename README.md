@@ -56,6 +56,10 @@ La demo funciona con datos inventados. En la aplicación instalada, las órdenes
 <td width="50%" valign="top"><img src="web/img/wiki/arquitectura-minima.svg" alt="Arquitectura mínima: el TOS, un servidor con nginx, Node.js y PostgreSQL, y los puestos"></td>
 <td width="50%" valign="top"><img src="web/img/wiki/arquitectura-recomendada.svg" alt="Arquitectura recomendada: réplica del TOS, producción, pruebas, copias en otra máquina, receptor AIS y puestos"></td>
 </tr>
+<tr>
+<td valign="top"><img src="web/img/wiki/arquitectura-redundada.svg" alt="Arquitectura redundada: dos servidores iguales leen la réplica del TOS, y los puestos entran por una IP virtual"></td>
+<td valign="top"><img src="web/img/wiki/requisitos.svg" alt="Memoria, disco y órdenes de un día punta para 0,5, 1, 2, 3 y 5 millones de TEU al año"></td>
+</tr>
 </table>
 
 | M TEU al año | Mínima | Recomendada |
@@ -66,7 +70,7 @@ La demo funciona con datos inventados. En la aplicación instalada, las órdenes
 | 3 | 2 núcleos, 4 GB, 45 GB | 4 núcleos, 16 GB, 120 GB |
 | 5 | 2 núcleos, 4 GB, 60 GB | 4 núcleos, 16 GB, 160 GB |
 
-Cada columna da los núcleos, la memoria y el disco del servidor. Las gráficas y el cálculo están en [Qué necesita para instalarse](docs/wiki/es/instalar.md).
+Cada columna da los núcleos, la memoria y el disco del servidor, y en la redundada cada servidor lleva los de la recomendada. El cálculo está en [Qué necesita para instalarse](docs/wiki/es/instalar.md).
 
 ## Empezar
 

@@ -124,6 +124,17 @@ article img {
   border: 1px solid var(--line);
   border-radius: calc(var(--round) * 0.6);
 }
+tr:has(img) > * {
+  vertical-align: middle;
+}
+article :is(td, th) img {
+  display: inline-block;
+  width: 28px;
+  margin: 0 6px 0 0;
+  border: 0;
+  border-radius: 0;
+  vertical-align: middle;
+}
 code {
   padding: 2px 6px;
   border-radius: 6px;

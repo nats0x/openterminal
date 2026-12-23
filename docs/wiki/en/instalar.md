@@ -6,23 +6,35 @@ OpenTerminal is installed on a server at the terminal and used from the browser 
 
 ![Minimum architecture: the TOS, one server with nginx, Node.js and PostgreSQL, and the workstations](../../../web/img/wiki/arquitectura-minima-en.svg)
 
+| M TEU per year | ![](../../../web/img/wiki/icono-nucleos.svg) Cores | ![](../../../web/img/wiki/icono-memoria.svg) Memory | ![](../../../web/img/wiki/icono-disco.svg) Disk |
+| --- | --- | --- | --- |
+| 0.5 | 2 | 2 GB | 25 GB |
+| 1 | 2 | 2 GB | 30 GB |
+| 2 | 2 | 4 GB | 35 GB |
+| 3 | 2 | 4 GB | 45 GB |
+| 5 | 2 | 4 GB | 60 GB |
+
 ## Recommended architecture
 
 ![Recommended architecture: TOS replica, production, testing, backups on another machine, AIS receiver and workstations](../../../web/img/wiki/arquitectura-recomendada-en.svg)
 
+| M TEU per year | ![](../../../web/img/wiki/icono-nucleos.svg) Cores | ![](../../../web/img/wiki/icono-memoria.svg) Memory | ![](../../../web/img/wiki/icono-disco.svg) Disk |
+| --- | --- | --- | --- |
+| 0.5 | 4 | 8 GB | 40 GB |
+| 1 | 4 | 8 GB | 60 GB |
+| 2 | 4 | 8 GB | 80 GB |
+| 3 | 4 | 16 GB | 120 GB |
+| 5 | 4 | 16 GB | 160 GB |
+
+## Redundant architecture
+
+![Redundant architecture: two identical servers read the TOS replica, and workstations come in through a virtual IP](../../../web/img/wiki/arquitectura-redundada-en.svg)
+
+These are two identical servers, each with the figures of the recommended architecture so that it can carry everything on its own. Both read the TOS and keep their own history, and workstations come in through a virtual IP that moves to the other server when one fails. In a test with two simulated machines, the change took about 3 seconds. The steps are in [Dos servidores](https://github.com/nats0x/openterminal/blob/main/docs/LINUX.md#dos-servidores), in Spanish.
+
 ## Server by TEU
 
 ![Memory, disk and orders on a peak day for 0.5, 1, 2, 3 and 5 million TEU per year](../../../web/img/wiki/requisitos-en.svg)
-
-Cores, memory and disk of the server.
-
-| M TEU per year | Minimum | Recommended |
-| --- | --- | --- |
-| 0.5 | 2 cores, 2 GB, 25 GB | 4 cores, 8 GB, 40 GB |
-| 1 | 2 cores, 2 GB, 30 GB | 4 cores, 8 GB, 60 GB |
-| 2 | 2 cores, 4 GB, 35 GB | 4 cores, 8 GB, 80 GB |
-| 3 | 2 cores, 4 GB, 45 GB | 4 cores, 16 GB, 120 GB |
-| 5 | 2 cores, 4 GB, 60 GB | 4 cores, 16 GB, 160 GB |
 
 The figures are worked out with 1.5 TEU per container, 2.5 orders per container, 5 changes per order and a peak day 50% above the average. The minimum keeps one year of history and the recommended one keeps five. In the tests, with up to 20,000 made-up orders and 200 workstations, the connector used at most 472 MB of memory and less than one second of processor per minute, which is why the cores do not change with the size.
 
@@ -32,12 +44,12 @@ OpenTerminal takes up to 20,000 unfinished orders at once. From 3 M TEU on, ask 
 
 | What | How much |
 | --- | --- |
-| System | Debian 13 or Ubuntu 24.04, on a physical or virtual machine |
-| Network | Access from the server to the TOS, and from the workstations to the server by HTTPS |
-| Workstations | A current browser with graphics acceleration |
-| Name and certificate | An internal name and a certificate from your organisation |
-| From the TOS | A folder with exports or a read-only database user |
-| Layout | The measurements of the terminal and the names of the blocks, as in the TOS |
+| ![](../../../web/img/wiki/icono-sistema.svg) System | Debian 13 or Ubuntu 24.04, on a physical or virtual machine |
+| ![](../../../web/img/wiki/icono-red.svg) Network | Access from the server to the TOS, and from the workstations to the server by HTTPS |
+| ![](../../../web/img/wiki/icono-puestos.svg) Workstations | A current browser with graphics acceleration |
+| ![](../../../web/img/wiki/icono-certificado.svg) Name and certificate | An internal name and a certificate from your organisation |
+| ![](../../../web/img/wiki/icono-tos.svg) From the TOS | A folder with exports or a read-only database user |
+| ![](../../../web/img/wiki/icono-plano.svg) Layout | The measurements of the terminal and the names of the blocks, as in the TOS |
 
 ## Who is needed
 
