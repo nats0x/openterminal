@@ -45,9 +45,9 @@ Tiene que salir `v24` o posterior.
 ### 2. Comprobar y descomprimir el paquete
 
 ```sh
-sha256sum -c openterminal-1.1.0.tar.gz.sha256
-tar xzf openterminal-1.1.0.tar.gz -C /opt
-ln -sfn openterminal-1.1.0 /opt/openterminal
+sha256sum -c openterminal-1.2.0.tar.gz.sha256
+tar xzf openterminal-1.2.0.tar.gz -C /opt
+ln -sfn openterminal-1.2.0 /opt/openterminal
 ```
 
 ### 3. Usuario y carpetas

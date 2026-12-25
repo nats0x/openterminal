@@ -6,7 +6,7 @@ OpenTerminal está en **beta**.
 
 ## Qué hay
 
-Lo que se ha añadido cada día está en [Novedades](wiki/es/novedades.md). La última versión con etiqueta es la 1.1.0, del 22 de diciembre.
+Lo que se ha añadido cada día está en [Novedades](wiki/es/novedades.md). La última versión con etiqueta es la 1.2.0, del 25 de diciembre.
 
 - Editor de planos en relieve, con catálogo, distancias y diez planos para empezar.
 - Terminales de hasta 15 tramos de muelle, con bloques manuales, semiautomáticos y automáticos.
