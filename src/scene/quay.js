@@ -1,5 +1,9 @@
+import { fleet } from "../model/carriers.js";
 import { beam, box, cylinder, dark, hex, paint, steel, strip, yellow } from "./kit.js";
+import { channel } from "./makers/reels.js";
+import { cableZ } from "./makers/sts-parts.js";
 
+// Black and yellow stripes of the crane stops
 const hazard = paint(128, 128, (g) => {
   g.fillStyle = hex(yellow);
   g.fillRect(0, 0, 128, 128);
@@ -30,11 +34,11 @@ function stop(x, z, d) {
   box(x - d * 0.35, 1.45, z, 0.85, 0.6, 0.85, dark, null, cylinder).rotation.z = Math.PI / 2;
 }
 
-// What both berths share, in the frame of each one: X along the quay and the water on +Z.
+// What every quay shares, in its own frame: X along the quay and the water on +Z.
 // Distances are measured from one end, at `start`, and grow towards d. deck, rails and
 // coping say where each part begins, and `to` how far from the end they stop, so that two berths
 // can meet at a corner. bollards has the distance to the first one or to all of them. Without a
-// `berth` there is only the wall.
+// `berth` there are no crane rails.
 export function quayside(
   start,
   d,
@@ -48,12 +52,15 @@ export function quayside(
     berth = true,
   },
 ) {
+  // X of a distance along the quay
   const at = (s) => start + d * s;
+  // Box between two distances along the quay, centred at y, z, h tall and w wide
   const run = (from, to, y, z, h, w, c) => box(at((from + to) / 2), y, z, to - from, h, w, c);
-  if (berth) run(deck, length - to.deck, 0.01, -10, 0.04, 16, 0x5a666e);
-  if (berth && length - rails - to.rails > 30)
+  run(deck, length - to.deck, 0.01, -10, 0.04, 16, 0x5a666e);
+  if (berth && length - rails - to.rails > 30) {
+    const end = length - to.rails;
+    channel(at(rails), at(end), cableZ);
     for (const z of [-2, -17]) {
-      const end = length - to.rails;
       run(rails - 2.6, end + 2.6, 0.02, z, 0.06, 1.2, 0xb6b8b2);
       // The rail, in its channel
       run(rails, end, 0.055, z, 0.02, 0.62, dark);
@@ -61,6 +68,7 @@ export function quayside(
       stop(at(rails), z, -d);
       stop(at(end), z, d);
     }
+  }
   for (let s = 0; s < length; s += 4)
     run(
       Math.max(s, coping),
@@ -71,7 +79,6 @@ export function quayside(
       0.7,
       s % 8 ? dark : yellow,
     );
-  if (!berth) return;
   for (let s = 4; s < length - 3; s += 8) box(at(s), -1.25, 0.25, 2, 2, 0.8, dark);
   const all = Array.isArray(bollards)
     ? bollards
@@ -84,8 +91,14 @@ export function quayside(
     box(at(s), 0.9, -0.75, 1.14, 0.2, 1.14, dark, null, cylinder);
   }
 }
-// The truck lane under the cranes, dashed on both sides.
-export function craneLane(from, to) {
+// Both sides of the lane under the cranes, in Z of the quay. That of the shuttle carriers is wider and
+// nearer to the water.
+export function laneSides(shuttle) {
+  const [middle, half] = shuttle ? [fleet.shuttle.laneZ, 2.9] : [-10, 2.1];
+  return [middle - half, middle + half];
+}
+// That lane, dashed on both sides
+export function craneLane(from, to, shuttle = false) {
   for (let x = from; x < to; x += 8)
-    for (const e of [-2.1, 2.1]) strip(x, -10 + e, 3.6, 0.14, yellow);
+    for (const z of laneSides(shuttle)) strip(x, z, 3.6, 0.14, yellow);
 }

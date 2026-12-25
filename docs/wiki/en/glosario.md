@@ -56,7 +56,17 @@ A tractor unit that carries containers between quay and yard without leaving the
 
 An outside truck that comes through the gate to deliver or collect a container.
 
-![A road truck in the entry lanes](../../../web/img/wiki/camion.jpg)
+![Road trucks in the exit lanes of the gate](../../../web/img/wiki/camion.jpg)
+
+### Shuttle
+
+Shuttle carrier. A machine on tyres that carries the container between its legs and works between the quay and the yard. It takes it from the ground and leaves it on the ground.
+
+![A shuttle with a container](../../../web/img/wiki/shuttle.jpg)
+
+### AGV
+
+Automated guided vehicle. It has no driver and carries the container on top between the quay and the yard.
 
 ### Duo trailer
 
@@ -82,6 +92,10 @@ The position across a bay.
 
 The level in the stack, counted from the ground. On a ship, deck tiers start at 80 or 82.
 
+### Transfer area
+
+The end of an automatic block where shuttles or trucks leave and collect the containers.
+
 ### Apron
 
 In OpenTerminal, an area of the yard without a block crane.
@@ -98,11 +112,23 @@ Days that a container spends in the yard.
 
 A refrigerated container. It needs a power point in the yard and on board.
 
+![A reefer block with its plugs](../../../web/img/wiki/reefers.jpg)
+
+### Dangerous goods
+
+Cargo that can burn, explode, corrode or poison. The IMDG Code sorts it into nine classes, and the container carries the diamond of its class on all four sides.
+
 ### Gate
 
 The control point where road trucks enter and leave.
 
 ![The gate with its entry and exit lanes](../../../web/img/wiki/puerta.jpg)
+
+### Exchange
+
+An area beside the gate where the shuttles load and unload the road trucks, which then do not enter the yard.
+
+![The exchange, with the trucks in their numbered bays](../../../web/img/wiki/intercambio.jpg)
 
 ## Quay and ships
 
@@ -115,6 +141,14 @@ The post on the quay where mooring lines are made fast. Bollards are numbered an
 ### Basin
 
 Stretch of water between quays where ships berth and manoeuvre.
+
+### Pilot
+
+A mariner who knows the port and goes on board to guide the ship in and out.
+
+### Tug
+
+A small and very powerful boat that pushes or pulls a ship to berth and unberth it.
 
 ### Length overall
 

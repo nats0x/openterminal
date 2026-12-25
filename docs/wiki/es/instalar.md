@@ -1,4 +1,4 @@
-# Qué necesita para instalarse
+# Requisitos de instalación
 
 OpenTerminal se instala en un servidor de la terminal y se usa desde el navegador de cada puesto. Para ponerlo en marcha, escribe a [hello@openterminal.eu](mailto:hello@openterminal.eu) y di qué terminal es y qué TOS usa.
 
@@ -40,7 +40,7 @@ Las cifras son un cálculo hecho con 1,5 TEU por contenedor, 2,5 órdenes por co
 
 OpenTerminal admite 20.000 órdenes sin terminar a la vez. A partir de 3 M TEU, pide al TOS solo las de las próximas horas.
 
-## Qué más hace falta
+## Otros requisitos
 
 | Qué | Cuánto |
 | --- | --- |
@@ -51,7 +51,7 @@ OpenTerminal admite 20.000 órdenes sin terminar a la vez. A partir de 3 M TEU, 
 | ![](../../../web/img/wiki/icono-tos.svg) Del TOS | Una carpeta con exportaciones o un usuario de base de datos de solo lectura |
 | ![](../../../web/img/wiki/icono-plano.svg) Plano | Las medidas de la terminal y los nombres de los bloques, como en el TOS |
 
-## Quién hace falta
+## Personas necesarias
 
 - Alguien de informática, para el servidor y el certificado.
 - Quien administre el TOS, para las exportaciones.
@@ -63,6 +63,6 @@ OpenTerminal admite 20.000 órdenes sin terminar a la vez. A partir de 3 M TEU, 
 - Los datos del TOS se leen con un usuario sin permiso de escritura y se quedan en el servidor.
 - Si usas una fuente AIS de internet, el servidor le pide los barcos de la zona sin enviarle tus escalas.
 
-## Antes de enseñarlo en la sala de control
+## Comprobaciones previas
 
 Compara durante una semana diez órdenes al azar por turno con la pantalla del TOS y fíjate sobre todo en los nombres de los bloques, que es lo que más falla.

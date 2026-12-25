@@ -1,27 +1,48 @@
-# Diseñar la terminal
+# Diseño de la terminal
 
 En **Diseñar** dibujas tu terminal sobre un plano a escala. Al pulsar **Aplicar en 3D** aparece con sus grúas, camiones y buques trabajando.
 
-![El plano con las herramientas a la izquierda y las superficies a la derecha](../../../web/img/editor.jpg)
+![El plano en relieve, con las herramientas a la izquierda y las medidas del bloque elegido a la derecha](../../../web/img/editor.jpg)
 
-## Las herramientas
+## Herramientas
 
 | Herramienta | Cómo se usa |
 | --- | --- |
 | **Mover** | Pulsa una pieza para ver sus medidas. Arrástrala para moverla, o arrastra sus cuadros blancos para cambiar el tamaño |
+| **Varias** | Rodea las piezas que quieras elegir, o púlsalas una a una |
 | **Calle** | Arrastra de un extremo al otro |
-| **Bloque** | Arrastra la superficie. Si es más alta que ancha, queda perpendicular al muelle |
-| **Zona** | Elige explanada, vacíos, edificio o aparcamiento y arrastra la superficie |
+| **Bloque** | Elige uno del catálogo y pulsa donde va |
+| **Zona** | Elige en el catálogo una nave, unas oficinas, una explanada o la que necesites y pulsa donde va |
 | **Buque** | Pulsa en el muelle donde atraca |
 | **Vías** | Pulsa donde va la primera vía, a un lado de la puerta |
 
-Mientras dibujas ves los metros y los m². Las piezas se pegan a las calles y a las de al lado.
+Con un bloque o una zona del catálogo, el plano enseña cómo quedaría debajo del puntero. Si no cabe entre las calles y las piezas de al lado, se ajusta al hueco. Para darle otra medida, arrastra la superficie. Con **Mayús** pones varias seguidas.
 
-La rueda acerca el plano. Para desplazarlo, arrastra un hueco vacío. En una pantalla táctil, usa dos dedos.
+![Una nave del catálogo antes de ponerla en su sitio](../../../web/img/wiki/catalogo.jpg)
 
-## La forma del muelle
+Mientras dibujas o mueves ves los metros, los m² y la distancia hasta las piezas de al lado. Las piezas se pegan a las calles y entre ellas, y una línea marca con cuáles quedan a ras.
 
-Sin nada seleccionado, a la derecha hay seis muelles para empezar. Al pulsar uno, la terminal entera cambia: tierra, calles, bloques, grúas y buques. Si no te convence, **Deshacer** devuelve la que tenías.
+### Selección múltiple
+
+Con varias elegidas puedes moverlas juntas, alinearlas, repartirlas con los mismos huecos, duplicarlas, quitarlas o cambiar las medidas que tienen en común. Con la herramienta **Mover** se añaden más pulsándolas con **Mayús**.
+
+### Vista
+
+| Qué quieres hacer | Con ratón | En pantalla táctil |
+| --- | --- | --- |
+| Desplazarte | Arrastrar un hueco vacío | Arrastrar con dos dedos |
+| Acercarte o alejarte | Rueda | Pellizcar |
+| Girar e inclinar | Arrastrar con el botón derecho | Los botones de abajo a la derecha |
+
+Con el plano inclinado se ve la altura de las pilas, las grúas y los edificios, y se dibuja igual que desde arriba.
+
+## Planos de ejemplo
+
+**Planos** abre una galería con una terminal en blanco, la de ejemplo, una automática, una con varios muelles y otra por cada forma de muelle. Al pulsar una cambia la terminal entera: tierra, calles, bloques, grúas y buques. Si no te convence, **Deshacer** devuelve la que tenías.
+
+![La galería de planos para empezar](../../../web/img/wiki/planos.jpg)
+
+## Forma del muelle
 
 | Forma | Qué es |
 | --- | --- |
@@ -38,7 +59,7 @@ Sin nada seleccionado, a la derecha hay seis muelles para empezar. Al pulsar uno
 
 ![La misma terminal en 3D](../../../web/img/muelle-forma-dos-u.jpg)
 
-### Cambiar un tramo
+### Tramos
 
 El muelle es una fila de tramos rectos que giran en ángulo recto. Pulsa uno en el borde del agua, o en la lista de la derecha, y podrás:
 
@@ -53,7 +74,7 @@ El patio sigue al muelle cuando cambias un tramo. Si alguna calle o algún bloqu
 
 Cada muelle numera sus bolardos desde el B01. Para pasar un buque de un muelle a otro, púlsalo y elige **Muelle**.
 
-### Cómo entran los buques
+### Maniobra de entrada
 
 El buque llega por fuera, para delante de su muelle y dos remolcadores lo giran en aguas abiertas. Después avanza por la dársena y se arrima. En la pared izquierda entra de proa y en la derecha, de popa, y sale por el mismo camino.
 
@@ -63,9 +84,15 @@ Por eso una dársena necesita ancho. Con dos buques de 240 m, uno en cada pared,
 
 ## Fondo, calles y puerta
 
-En el mismo panel están el fondo de la terminal, el ancho de las calles nuevas y el tipo de camión. **Rellenar el patio** pone calles y bloques iguales.
+Sin nada elegido, en el panel están el fondo de la terminal, el ancho de las calles nuevas y las máquinas que van del muelle al patio. **Rellenar el patio** pone calles y bloques iguales.
 
-La puerta se arrastra como una pieza más. Tiene de uno a cuatro carriles por sentido.
+Ahí también se elige el color de las grúas de muelle y el de las de patio, entre los más vistos en los puertos o cualquier otro. Con **Color de cada fabricante** puesto en Ajustes, cada grúa con marca lleva el de la suya.
+
+La puerta se arrastra como una pieza más. Tiene de uno a seis carriles por sentido.
+
+En **Tipo** se elige cómo es: cabinas, pórtico automático sin cabinas, gran marquesina o intercambio con shuttles. Este último necesita a un lado de la puerta un terreno de 85 × 117 m para los muelles donde los camiones se cargan y descargan, y el plano avisa si no cabe. Los shuttles llevan los contenedores a dos bloques del patio, que dejan de recibir camiones, por una calle propia que también necesita sitio libre hasta la última calle.
+
+**Oficinas** cambia el edificio que hay junto a la puerta, y **Formato**, en una zona de edificio, elige entre nave sencilla, sede de cristal, terrazas, torre de control, taller, consolidación, almacén automático, subestación, inspección y carga de AGV. Cada uno se adapta al ancho, al fondo y a la altura de su zona.
 
 ## Patio manual, semiautomático y automático
 
@@ -75,18 +102,30 @@ Cada bloque tiene su manejo, así que una terminal puede mezclar los tres:
 - **Semiautomático**: RTG sin cabina, llevada desde la sala de control.
 - **Automático**: grúa sobre raíles, con el bloque vallado.
 
-En los tres el camión carga al lado de la pila. La entrega por la cabecera del bloque, habitual en algunas terminales automáticas, no está hecha.
+El camión carga al lado de la pila. Un bloque automático puede tener también zonas de transferencia en sus extremos, para shuttles o para camiones de calle, y entonces los contenedores entran y salen por ahí.
+
+## Contenido de los bloques
+
+En **Contenido** eliges si el bloque es de carga general, de reefers o de mercancías peligrosas. Los reefers llevan sus tomas y sus luces, y también puedes poner solo unas filas en un extremo de un bloque general. Las mercancías peligrosas se reparten por clases, una en cada bahía.
+
+Entre las zonas están **Conexión reefer** y **Zona IMO**, que guardan lo mismo sin una grúa propia.
+
+## Fabricantes de grúas
+
+**Fabricante de la grúa** da al bloque elegido el modelo de Konecranes, ZPMC, Kalmar, Liebherr o Künz, según su manejo. Las grúas de muelle y los shuttles o AGV se eligen en el panel sin nada elegido, donde también está la STS sin cabina, con control remoto de ABB.
 
 ## Superficies
 
-La tabla de la derecha suma los m² de calles, bloques, zonas y vías, y los TEU que caben. Los TEU son huecos: dos por contenedor de 40 pies, por filas y alturas.
+Sin nada elegido, al final del panel están los m² de calles, bloques, zonas y vías, y los TEU que caben. Los TEU son huecos: dos por contenedor de 40 pies, por filas y alturas.
 
 ## Avisos
+
+El primer aviso se lee abajo, sobre el plano, y cada pieza afectada lleva una señal.
 
 - **En rojo**, lo que impide aplicar el plano: piezas que se pisan, se salen o quedan sobre el agua, un buque que no cabe en su muelle, una dársena estrecha o dos grúas que se tocan en una esquina.
 - **En amarillo**, lo que deja algo parado: un bloque sin calle en los dos extremos o una grúa sin calles a los lados.
 
-Pulsa un aviso para ir a la pieza.
+Pulsa el aviso para ir a la pieza. Si hay más, cada pulsación pasa al siguiente.
 
 ## Límites
 
@@ -98,11 +137,13 @@ Pulsa un aviso para ir a la pieza.
 | Ancho de un espigón | 80 m | |
 | Fondo | 150 m | 1.200 m |
 | Ancho de calle | 12 m | 20 m |
-| Largo de un bloque | 70 m | 420 m |
+| Largo de un bloque | 52 m | 420 m |
 | Filas de un bloque | 5 | 10 |
 | Alturas de un bloque | 1 | 6 |
 | Eslora | 120 m | 400 m |
 | Buques | 1 | 8 |
+| Vías de tren | 0 | 10 |
+| Grúas de tren, desde 4 vías | 1 | 4 |
 
 - Las calles son rectas, a lo largo del muelle o perpendiculares.
 - La puerta va en el lado de tierra, a 85 m o más de la última calle.
@@ -110,10 +151,11 @@ Pulsa un aviso para ir a la pieza.
 - El muelle va de un lado al otro de la terminal sin volver hacia atrás, así que no puede haber una dársena dentro de otra.
 - En un muelle muy cargado de grúas puede quedar alguna parada, si sus camiones no encuentran hueco entre los demás.
 - Las vías no cruzan calles.
+- Los trenes y sus grúas salen del largo que queda entre la puerta y la curva. Con sitio de sobra los trenes llegan a 700 m, y si falta hay menos grúas.
 
 ## Guardar el plano
 
-El plano se queda en tu navegador. **Guardar archivo** crea un fichero para llevarlo a otro equipo y **Abrir** lo recupera. Los planos de versiones anteriores también se abren.
+El plano se queda en tu navegador. En **Planos**, **Guardar archivo** crea un fichero para llevarlo a otro equipo y **Abrir** lo recupera, también a medio dibujar. Los planos de versiones anteriores también se abren. En la aplicación instalada, **Volver al plano común** abre el de todos los puestos, y al aplicarlo se quita el tuyo.
 
 Pon a cada bloque el nombre que usa tu TOS. Así las [órdenes del TOS](tos.md) encuentran su sitio.
 
@@ -121,8 +163,15 @@ Pon a cada bloque el nombre que usa tu TOS. Así las [órdenes del TOS](tos.md) 
 
 | Tecla | Qué hace |
 | --- | --- |
+| 1 a 7 | Cambian de herramienta, en el orden de los botones |
+| Q, E | Giran el plano |
+| R, F | Inclinan el plano y lo enderezan |
+| N, Mayús N | Eligen la pieza siguiente o la anterior |
+| Intro | Pone la pieza del catálogo en medio de la vista |
+| G | Da un cuarto de vuelta al bloque o la zona |
 | Flechas | Mueven un metro. Con Mayús, diez |
-| Supr | Quita la pieza |
+| Supr | Quita lo elegido |
+| Ctrl A | Elige todos los bloques, las zonas y las calles |
+| Ctrl D | Duplica bloques y zonas |
 | Ctrl Z, Ctrl Y | Deshacer y rehacer |
-| Ctrl D | Duplica un bloque o una zona |
 | Escape | Suelta la herramienta o la pieza |

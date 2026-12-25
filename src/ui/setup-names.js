@@ -15,7 +15,9 @@ import {
 import { button, choice, el, field, para, table } from "./setup-kit.js";
 
 const shown = 150; // rows of a table
+// The gate is called the same in every plan, in Spanish, so it is translated to show it.
 const label = (name) => (name === gate ? t("Puerta") : name);
+// Heading of each domain
 const titles = () => ({
   equipment: t("Grúas y equipos"),
   place: t("Bloques y puerta"),
@@ -31,6 +33,8 @@ const samples = {
   bollard: ["N{n}", "B{n:2}"],
 };
 
+// `plan` is only the names of its pieces, from known(). What is chosen stays here until next()
+// saves it, and `found` has the names that the data bring, once they have been read.
 export function namesStep({ draft, api, plan }) {
   const own = draft.names ?? {},
     tables = Object.fromEntries(domains.map((d) => [d, { ...own.tables?.[d] }])),
@@ -38,9 +42,12 @@ export function namesStep({ draft, api, plan }) {
       domains.map((d) => [d, (own.rules?.[d] ?? []).map((r) => ({ ...r }))]),
     ),
     body = el("div", { className: "stack" });
-  let position = own.position ?? null,
+  // null when they are not split, and undefined until it is chosen or guessed. The connector saves
+  // that one as null too.
+  let position = own.position,
     found = null;
 
+  // A rule as a function, or null while it is half written or wrong
   const valid = (r) => {
     try {
       return rule(r);
@@ -48,13 +55,15 @@ export function namesStep({ draft, api, plan }) {
       return null;
     }
   };
+  // What is chosen so far, as translator() and the connector take it. The wrong rules stay out.
   const setting = () => ({
     tables,
     rules: Object.fromEntries(domains.map((d) => [d, rules[d].filter(valid)])),
     position,
   });
 
-  // Every name of a kind, with what it becomes.
+  // The names of a domain with what they become, the unmatched ones first. Those with the same key
+  // go together, and the names of ships or of no place are left out.
   function listOf(domain, own) {
     const all = new Map();
     for (const [text, count, quay] of found[domain]) {
@@ -73,22 +82,31 @@ export function namesStep({ draft, api, plan }) {
     );
   }
   const groups = {
+    // Choices of the domain, as [title, names]. The plan has no names for the trucks.
     equipment: () => [
       [t("Grúas de muelle"), plan.sts],
       [t("Grúas de patio"), plan.rtg],
     ],
+    // The last two are the same in every plan: the gate and the ship of each order.
     place: () => [
       [t("Bloques"), plan.blocks],
       [t("Zonas"), plan.zones],
       ["", [gate, itsShip]],
     ],
+    // Every quay of the plan
     quay: () => [["", plan.quays.map((q) => q.name)]],
+    // Once each, though several quays have the same
     bollard: () => [["", [...new Set(plan.quays.flatMap((q) => q.bollards))]]],
+    // The five that the viewer knows
     status: () => [["", statuses]],
+    // The five types that it knows
     type: () => [["", types]],
   };
+  // Text of a choice. `itsShip` is a mark and not a name.
   const nameOf = (v) => (v === itsShip ? t("El buque de la orden") : phrase(v));
 
+  // List to choose what a name of the TOS is, which goes to `tables` and wins over the rules. ""
+  // leaves the name as it comes, and "?" is for no answer yet.
   function picker(domain, one, own) {
     const byHand = Object.hasOwn(tables[domain], one.key),
       // Of a position only the block is chosen. The star stands for the ship of the order.
@@ -103,9 +121,10 @@ export function namesStep({ draft, api, plan }) {
       select.append(...(title ? [el("optgroup", { label: title }, options)] : options));
     }
     const value = byHand ? tables[domain][one.key] : one.ok ? now : "?";
-    // A name that a rule gives and the plan does not have
+    // The name may not be on the list: from a rule, chosen for another plan or in other capitals.
     if (![...select.options].some((o) => o.value === value)) select.add(new Option(value, value));
     select.value = value;
+    // refresh() makes all the lists again, so the focus goes to the one that replaces this.
     select.onchange = () => {
       if (select.value === "?") delete tables[domain][one.key];
       else tables[domain][one.key] = select.value;
@@ -119,13 +138,16 @@ export function namesStep({ draft, api, plan }) {
     select.dataset.name = `${domain} ${one.key}`;
     return select;
   }
+  // Groups of machines, by the `kind` that translator() gives. The unknown ones go first.
   const kinds = () => ({
     other: t("Sin reconocer"),
     sts: t("Grúas de muelle"),
     rtg: t("Grúas de patio"),
     truck: t("Tractoras"),
   });
+  // Up to `shown` rows of a domain, or of each kind of machine, and how many are left out
   function tableOf(domain, list, own) {
+    // A name, how many times it comes and what it is. Any truck is right, so it has no list.
     const row = (one) =>
       el(
         "tr",
@@ -177,8 +199,11 @@ export function namesStep({ draft, api, plan }) {
   }
 
   // ---- Rules
+  let typing = 0; // the table waits until the last key
+  // A rule with what it changes next to it. Writing changes `r`, which is the one in `rules`.
   function ruleRow(domain, r) {
     const said = el("small"),
+      // One side of the rule, `from` or `to`, with the sample of its domain
       input = (k, name) => {
         const [from, to] = samples[domain],
           box = el("input", {
@@ -188,13 +213,17 @@ export function namesStep({ draft, api, plan }) {
             ariaLabel: name,
             spellcheck: false,
           });
+        // What it changes is told at every key, and the tables wait until 0.2 s after the last one.
         box.oninput = () => {
           r[k] = box.value;
           tell();
-          refresh();
+          clearTimeout(typing);
+          typing = setTimeout(refresh, 200);
         };
         return box;
       };
+    // How many names fit the rule, with three of them. The table or a rule before it may still win.
+    // What is wrong waits for both sides.
     const tell = () => {
       let apply = null;
       said.className = "";
@@ -228,6 +257,8 @@ export function namesStep({ draft, api, plan }) {
           rules[domain].splice(rules[domain].indexOf(r), 1);
           drawRules(domain);
           refresh();
+          // It is a change of this step, as writing in a field.
+          boxes[domain].rules.dispatchEvent(new Event("change", { bubbles: true }));
         },
         { ariaLabel: t("Quitar la regla") },
       ),
@@ -235,6 +266,7 @@ export function namesStep({ draft, api, plan }) {
     );
   }
   const boxes = {};
+  // Rules of a domain and the button to add one, in the box that draw() has made for them
   function drawRules(domain) {
     const some = rules[domain].length > 0;
     boxes[domain].rules.replaceChildren(
@@ -258,6 +290,7 @@ export function namesStep({ draft, api, plan }) {
   // ---- Positions
   const cutting = el("div", { className: "stack" }),
     cutSaid = el("div", { className: "cuts" });
+  // Fields for `position`. refresh() leaves them as they are, so that writing keeps the focus.
   function drawCut() {
     const how = choice(
       [
@@ -267,6 +300,7 @@ export function namesStep({ draft, api, plan }) {
       ],
       position?.mode ?? "",
       (mode) => {
+        // The usual sizes to start from: A030804 is block A03, bay 08, row 0 and tier 4.
         position = {
           "": null,
           chars: { mode, skip: 0, block: 3, bay: 2, row: 1, tier: 1 },
@@ -274,6 +308,7 @@ export function namesStep({ draft, api, plan }) {
         }[mode];
         drawCut();
         refresh();
+        cutting.querySelector("select").focus();
       },
     );
     const names = {
@@ -283,6 +318,7 @@ export function namesStep({ draft, api, plan }) {
       row: t("Fila"),
       tier: t("Altura"),
     };
+    // How many characters go to each slot or, with separators, how many parts go to the first two
     const sizes =
       position &&
       (position.mode === "parts" ? slots.slice(0, 2) : slots).map((k) => {
@@ -292,6 +328,7 @@ export function namesStep({ draft, api, plan }) {
           max: 20,
           value: position[k],
         });
+        // Until the number is right nothing changes.
         input.oninput = () => {
           const n = Number(input.value);
           if (!input.value || !Number.isInteger(n) || n < +input.min || n > 20) return;
@@ -308,12 +345,17 @@ export function namesStep({ draft, api, plan }) {
       ].filter(Boolean),
     );
   }
+  // Up to three places of the data, with some digit, that change as they are read now. It stops
+  // looking when it has them.
   function tellCut(own) {
-    const texts = found.place.map(([text]) => text).filter((text) => /\d/.test(text)),
-      lines = texts
-        .map((text) => ({ text, ...own.place(text) }))
-        .filter((o) => o.kind !== "ship" && o.text !== o.to)
-        .slice(0, 3);
+    const lines = [];
+    for (const [text] of found.place) {
+      if (!/\d/.test(text)) continue;
+      const o = { text, ...own.place(text) };
+      if (o.kind !== "ship" && o.text !== o.to) lines.push(o);
+      if (lines.length === 3) break;
+    }
+    // By characters, each piece goes with its name. If they do not match, only the result is shown.
     cutSaid.replaceChildren(
       ...lines.map((o) => {
         const parts = position?.mode === "chars" ? o.to.split("-") : [],
@@ -331,6 +373,8 @@ export function namesStep({ draft, api, plan }) {
   }
 
   const sum = el("p", { role: "status" });
+  // To call after any change in `tables`, `rules` or `position`. It translates all the names again,
+  // up to 4,000 for each domain, and replaces the tables with everything in them.
   function refresh() {
     const own = translator(setting(), plan);
     let total = 0,
@@ -357,12 +401,14 @@ export function namesStep({ draft, api, plan }) {
         })
       : t("No ha llegado ningún nombre que emparejar.");
   }
+  // Makes the step from `found`, with a section for each domain that has names to look at
   function draw() {
     for (const d of Object.keys(boxes)) delete boxes[d];
     const own = translator(setting(), plan),
       parts = domains
         .filter((d) => found[d].length && listOf(d, own).length)
         .map((domain) => {
+          // The section opens if something in it has no match. refresh() fills its box.
           const box = {
             head: el("small"),
             rules: el("div", { className: "stack" }),
@@ -387,14 +433,16 @@ export function namesStep({ draft, api, plan }) {
     );
     refresh();
   }
+  // Asks for the names that the data bring. The connector reads them all for it, so it may take a
+  // minute. While `position` is undefined, it also guesses it.
   async function read() {
     body.replaceChildren(para(t("Leyendo los nombres del TOS…")));
     try {
       const answer = await api("found", {});
       found = answer.names;
-      if (!own.tables && !position) {
+      if (position === undefined) {
         const texts = found.place.map(([text]) => text);
-        position = guessPosition(texts.slice(0, 400), setting(), plan);
+        position = guessPosition(texts.slice(0, 400), setting(), plan) ?? undefined;
       }
       draw();
     } catch (e) {
@@ -411,6 +459,7 @@ export function namesStep({ draft, api, plan }) {
       "A la izquierda, cómo llama tu TOS a cada cosa. A la derecha, lo que es en el plano. Revisa lo que está sin emparejar.",
     ),
     body,
+    // An empty rule does not count, but a half written one stops here: setting() would lose it.
     async next() {
       const wrong = domains.flatMap((d) => rules[d]).find((r) => (r.from || r.to) && !valid(r));
       if (wrong) throw Error(t("Hay una regla a medias. Termínala o quítala."));

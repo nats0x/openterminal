@@ -2,13 +2,14 @@
 import { locale, t } from "../i18n/index.js";
 import { phrase } from "../i18n/phrase.js";
 import { ago, span } from "../model/arrivals.js";
-import { clashes, listed, occupancy, planned, quaysOf } from "../model/berthing.js";
+import { clashes, heir, listed, occupancy, planned, quaysOf } from "../model/berthing.js";
 import { callsBetween } from "../model/calls.js";
 import { maxCranes } from "../model/layout.js";
 import { cost, remedies, replan } from "../model/ripple.js";
 import { colors } from "../model/sim.js";
 import { G, port } from "../scene/plan.js";
 import { zone } from "../scene/stage.js";
+import { serverNow } from "./clock.js";
 import { $, all, make, text } from "./dom.js";
 import { fleet, real } from "./live.js";
 
@@ -16,21 +17,27 @@ const hour = 3600,
   half = hour / 2,
   day = 24 * hour,
   before = 12 * hour;
+// Formatter in the language of the interface and with the hour of the terminal
 const format = (options) => new Intl.DateTimeFormat(locale, { timeZone: zone, ...options }),
   clock = format({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" }),
   date = format({ weekday: "short", day: "numeric" }),
+  // Hour and minutes of a time in UTC seconds
   at = (t) => clock.format(t * 1000),
+  // and its day of the week and of the month, without the comma
   dayOf = (t) => date.format(t * 1000).replace(",", "");
+// Dark or white, whichever reads better on a colour given as a number
 const ink = (hex) =>
   0.3 * (hex >> 16) + 0.59 * ((hex >> 8) & 255) + 0.11 * (hex & 255) > 140 ? "#101b23" : "#fff";
 
-// `stow` shows the load of a call on its ship, and `show` moves the scene to an instant of a
-// call: its arrival or its departure.
+// `stow` shows the load of a call on its ship, and `show` moves the scene to a moment of a call:
+// its arrival, its work or its departure.
 export function berthing(stow, show) {
   const quays = quaysOf(G),
     total = quays.reduce((s, q) => s + q.length, 0),
     grid = $("#berthGrid"),
     scroll = $("#berthScroll");
+  // The panel grows with the metres of quay, so that the names fit on their ships.
+  $("#berthing").style.setProperty("--wide", `${Math.max(880, total * 0.53)}px`);
   let days = 3,
     calls = [],
     start = 0,
@@ -39,13 +46,21 @@ export function berthing(stow, show) {
     planning = [], // the calls as planned
     changes = {}, // what is being tried, by call
     times = new Map(), // and what comes out of it
-    fixing = 0;
+    fixing = 0,
+    seen = "", // the list that is drawn
+    held = false; // a ship is being dragged
   const cranes = quays.map((q) => q.cranes.length),
+    // Whether any change of the plan is being tried
     trying = () => Object.keys(changes).length > 0,
+    // Cranes that fit on the metres of a call
     most = (c) => maxCranes(c.to - c.from);
+  // Whether the calls are those of the connector and not the simulated ones
   const fromList = () => Boolean(fleet && (real || fleet.calls.length)),
+    // Pixels from the top of the plan to a time: 13 for each hour, and 7 in the week
     y = (t) => ((t - start) / hour) * (days > 3 ? 7 : 13);
 
+  // Top row: each quay with its length, how much of it is taken in the days ahead and the numbers
+  // of its cranes where they stand.
   function head() {
     const row = make("div", "quays");
     row.append(make("span", "hours"));
@@ -69,6 +84,8 @@ export function berthing(stow, show) {
     }
     return row;
   }
+  // Button of a call: its height is its time at the quay and its width the metres that it takes.
+  // `bad` has the ids of the ones that clash.
   function block(c, bad) {
     const b = make("button", "call"),
       { length } = quays[c.quay],
@@ -112,7 +129,9 @@ export function berthing(stow, show) {
       time2: at(c.etd),
     });
     b.dataset.id = c.id;
+    // Its data goes below the plan.
     b.onclick = () => choose(c);
+    // It may be the start of a drag.
     b.onpointerdown = (e) => delay(e, c);
     return b;
   }
@@ -120,6 +139,7 @@ export function berthing(stow, show) {
   function trace(c) {
     const plan = planning.find((o) => o.id === c.id),
       { due, wait } = times.get(c.id) ?? {};
+    // Empty box on the metres of the call, between two times
     const box = (className, from, to) => {
       const e = make("span", className);
       e.style.top = `${Math.max(0, y(from))}px`;
@@ -140,6 +160,8 @@ export function berthing(stow, show) {
       return;
     const from = e.clientY + scroll.scrollTop,
       before = changes[c.id]?.late ?? 0;
+    // Under 4 pixels it is still a click. From there on the delay goes by half hours, up to two
+    // days, and each step draws the whole plan again.
     const move = (m) => {
       const by = ((m.clientY + scroll.scrollTop - from) / (y(hour) - y(0))) * hour,
         late = Math.min(48 * hour, Math.max(0, Math.round((before + by) / half) * half));
@@ -148,15 +170,20 @@ export function berthing(stow, show) {
       chosen = c;
       change(c.id, { late });
     };
+    // The listeners are in the window because render() replaces the button that was pressed.
     const end = () => {
+      held = false;
       removeEventListener("pointermove", move);
       removeEventListener("pointerup", end);
       removeEventListener("pointercancel", end);
     };
+    held = true;
     addEventListener("pointermove", move);
     addEventListener("pointerup", end);
     addEventListener("pointercancel", end);
   }
+  // Adds something to try to a call, such as { late } in seconds, and draws again. A value of 0 or
+  // null takes it away.
   function change(id, set) {
     const next = { ...changes[id], ...set };
     for (const k in next) if (!next[k]) delete next[k];
@@ -182,10 +209,13 @@ export function berthing(stow, show) {
         : t("Todos salen a su hora"),
     );
     const placed = planning.filter((c) => !c.loose),
+      // Visit of a call, or its name in a list, by its id
       title = (id) => {
         const c = placed.find((o) => String(o.id) === String(id));
         return c.visit ?? c.name;
       },
+      // Button of a decision. With the seconds that it saves it is a proposal, and without them
+      // it is one already taken.
       fix = (id, set, saves) => {
         const b = make(
           "button",
@@ -196,6 +226,7 @@ export function berthing(stow, show) {
         );
         b.ariaPressed = String(!saves);
         if (saves) b.append(make("small", "", t("ahorra {time}", { time: span(saves) })));
+        // Takes it or, if it was taken, drops it
         b.onclick = () =>
           change(id, saves ? set : Object.fromEntries(Object.keys(set).map((k) => [k, null])));
         return b;
@@ -216,8 +247,14 @@ export function berthing(stow, show) {
       250,
     );
   }
+  // The calls of the connector as text, to tell when they change. Empty with the simulated ones
+  const listText = () => (fromList() ? JSON.stringify(fleet.calls) : "");
+  let known = []; // ids of the list of the last draw()
+  // Takes the calls again, for the days in sight, and passes on what is being tried to their new
+  // ids. After a change of the list, of the days or of the hour at the top.
   function draw() {
     const end = start + before + days * day;
+    seen = listText();
     planning = fromList()
       ? listed(fleet.calls, quays)
           .filter((c) => c.loose || (c.etd > start && c.etb < end))
@@ -229,9 +266,24 @@ export function berthing(stow, show) {
             }),
           }))
       : planned(callsBetween(port, start, end), quays);
-    for (const id in changes) if (!planning.some((c) => String(c.id) === id)) delete changes[id];
+    // Ships that have left the plan take their changes with them, and also the ones that wait for
+    // them.
+    const here = new Map(planning.filter((c) => !c.loose).map((c) => [String(c.id), c.id])),
+      list = (fleet?.calls ?? []).map((c) => String(c.id)),
+      // Id in the plan of a call of the last draw(), or undefined
+      next = (id) => here.get(String(id)) ?? here.get(heir(String(id), known, list)),
+      kept = {};
+    for (const [id, { after, ...own }] of Object.entries(changes)) {
+      const set = { ...own, ...(next(after) && { after: next(after) }) };
+      if (next(id) && Object.keys(set).length) kept[next(id)] = set;
+    }
+    changes = kept;
+    if (chosen) chosen = { id: next(chosen.id) };
+    known = list;
     render();
   }
+  // Works out what comes of the changes and draws all the plan in new elements. It runs on each
+  // step of a drag, with the calls that draw() took.
   function render() {
     const end = start + before + days * day,
       placed = planning.filter((c) => !c.loose);
@@ -247,10 +299,10 @@ export function berthing(stow, show) {
     body.append(axis);
     // Hours of the terminal, also when the clocks change.
     for (let t = Math.ceil(start / hour) * hour; t < end; t += hour) {
-      const h = Number(at(t).slice(0, 2));
-      if (h % (days > 3 ? 12 : 6)) continue;
-      const mark = make("span", h ? "" : "day", h ? at(t) : dayOf(t)),
-        rule = make("hr", h ? "" : "day");
+      const first = dayOf(t) !== dayOf(t - hour);
+      if (!first && Number(at(t).slice(0, 2)) % (days > 3 ? 12 : 6)) continue;
+      const mark = make("span", first ? "day" : "", first ? dayOf(t) : at(t)),
+        rule = make("hr", first ? "day" : "");
       mark.style.top = rule.style.top = `${y(t)}px`;
       axis.append(mark);
       body.append(rule);
@@ -289,6 +341,8 @@ export function berthing(stow, show) {
     mark();
     tell();
   }
+  // Puts the line of the present in its place, after every render() and every 20 s. It measures the
+  // blocks, so they have to be in the page.
   const mark = () => {
     $("#berthGrid .now").style.top = `${y(now)}px`;
     // The line of the present does not cross the text of a block.
@@ -299,6 +353,8 @@ export function berthing(stow, show) {
       b.style.paddingTop = covered ? `${gap + 5}px` : "";
     }
   };
+  // Shows a call below the plan, with the times of what is being tried, or hides that part with
+  // null. frame() calls it again with the same one, because its texts count from now.
   function choose(c) {
     chosen = c;
     for (const b of all("#berthGrid .call"))
@@ -317,6 +373,7 @@ export function berthing(stow, show) {
     text($("#berthName"), [c.visit, c.ship?.vessel ?? c.name].filter(Boolean).join(", "));
     text($("#berthState"), state);
     const bollards = c.ship ? [c.ship.bollardFrom, c.ship.bollardTo] : [c.bollardFrom, c.bollardTo];
+    // Name and hour for the list below, or nothing without the hour
     const when = (name, t) => t && [name, `${dayOf(t)}, ${at(t)}`],
       { asked } = c;
     const data = [
@@ -371,18 +428,26 @@ export function berthing(stow, show) {
     text($("#berthLateIs"), late ? span(late) : t("a su hora"));
     text($("#berthDownIs"), down ? span(down) : t("ninguna"));
   }
+  // Hours that the chosen ship is late
   $("#berthLate").oninput = (e) => change(chosen.id, { late: e.target.value * hour });
+  // and hours that one of its cranes is stopped
   $("#berthDown").oninput = (e) => change(chosen.id, { down: e.target.value * hour });
+  // Forgets everything that was being tried
   $("#berthPlan").onclick = () => {
     changes = {};
     render();
   };
+  // The view of its load. These four buttons are only for the simulated ships.
   $("#berthCargo").onclick = () => stow(chosen);
+  // The scene when it arrives,
   $("#berthIn").onclick = () => show(chosen, "in");
+  // at work
   $("#berthWork").onclick = () => show(chosen, "work");
+  // and when it leaves
   $("#berthOut").onclick = () => show(chosen, "out");
   for (const b of all("[data-days]"))
     b.onclick = () => {
+      // Three days or a week. The present goes back to its place.
       days = Number(b.dataset.days);
       for (const o of all("[data-days]")) o.setAttribute("aria-pressed", String(o === b));
       draw();
@@ -393,16 +458,24 @@ export function berthing(stow, show) {
     scroll.scrollTop = y(now) - 90;
   };
   return {
+    // When the panel opens. What was being tried is still there.
     open() {
-      now = Date.now() / 1000;
+      now = serverNow();
       start = Math.floor((now - before) / hour) * hour;
       draw();
       home();
     },
+    // On every frame, and works every 20 s while the panel is open and no ship is being dragged.
+    // With another hour at the top or another list it draws again, and if not it moves the line.
     frame() {
-      const t = Date.now() / 1000;
-      if ($("#berthing").hidden || t - now < 20) return;
+      const t = serverNow();
+      if ($("#berthing").hidden || held || Math.abs(t - now) < 20) return;
       now = t;
+      const first = Math.floor((now - before) / hour) * hour;
+      if (first !== start || seen !== listText()) {
+        start = first;
+        return draw();
+      }
       mark();
       if (chosen) choose(chosen);
     },

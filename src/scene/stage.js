@@ -1,11 +1,13 @@
 import * as T from "three";
-import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { locale, t } from "../i18n/index.js";
+import { connected } from "../ui/connector.js";
 import { notice, timer } from "../ui/dom.js";
-import { fleet, real } from "../ui/live.js";
+import { real, zone } from "../ui/live.js";
+import { orbit } from "./orbit.js";
 import { G, scale } from "./plan.js";
 
 const scene = new T.Scene(),
+  // A new vector on every call. Code that runs on each frame should keep one and set it.
   V = (...v) => new T.Vector3(...v),
   cam = new T.PerspectiveCamera(39, 1, 0.45, G.span);
 let r;
@@ -15,8 +17,11 @@ try {
     powerPreference: "high-performance",
   });
 } catch (e) {
+  document.body.classList.remove("loading");
   notice(t("Activa WebGL 2 para ver la terminal."));
   clearTimeout(timer);
+  // The driver of a screen that has just been turned on, or that has failed, may need a while.
+  if (connected) setTimeout(() => location.reload(), 60000);
   throw e;
 }
 document.body.appendChild(r.domElement);
@@ -24,15 +29,27 @@ scene.background = new T.Color(0xc0dfeb);
 scene.fog = new T.FogExp2(0xc0d9e7, 0.00124);
 const gl = r.getContext(),
   dbg = gl.getExtension("WEBGL_debug_renderer_info");
-const software = dbg && /swiftshader|llvmpipe/i.test(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL));
+const software =
+  dbg && /swiftshader|llvmpipe|basic render/i.test(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL));
+// Asking whether each program is right would wait for it, and they could not get ready side by side.
+r.debug.checkShaderErrors = Boolean(import.meta.env?.DEV);
 r.shadowMap.enabled = true;
-r.shadowMap.autoUpdate = !software;
+r.shadowMap.autoUpdate = false; // animate() asks for them in one frame out of two
 r.shadowMap.needsUpdate = true;
 r.shadowMap.type = T.PCFSoftShadowMap;
-const ctrl = new OrbitControls(cam, r.domElement);
+// The order of three.js for what is not transparent, with the instances of each material before the
+// rest: every time it goes from one kind to the other it has to look for the program again.
+r.setOpaqueSort(
+  (a, b) =>
+    a.groupOrder - b.groupOrder ||
+    a.renderOrder - b.renderOrder ||
+    a.material.id - b.material.id ||
+    !a.object.isInstancedMesh - !b.object.isInstancedMesh ||
+    a.z - b.z ||
+    a.id - b.id,
+);
+const ctrl = orbit(cam, r.domElement);
 ctrl.maxPolarAngle = 1.56;
-ctrl.enableDamping = true;
-ctrl.dampingFactor = 0.16;
 ctrl.minTargetRadius = 0;
 ctrl.maxTargetRadius = (real ? 1500 : 880) * scale;
 ctrl.minDistance = 10;
@@ -60,7 +77,6 @@ const skyLight = {
   warmth: { value: 0 },
   sunlight: { value: new T.Vector3() },
 };
-const zone = fleet?.zone ?? "Europe/Madrid";
 const localTime = new Intl.DateTimeFormat(locale, {
   timeZone: zone,
   hourCycle: "h23",

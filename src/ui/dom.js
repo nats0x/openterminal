@@ -1,4 +1,6 @@
+// First element of the page that matches, or null
 const $ = (s) => document.querySelector(s),
+  // All of them, as an array
   all = (s) => [...document.querySelectorAll(s)];
 // The public demo has no connection to a TOS. The installed application does.
 for (const e of all(__DEMO__ ? "[data-app]" : "[data-demo]")) e.hidden = true;
@@ -25,6 +27,7 @@ const icons = {
   home: "M2 11l10-9 10 9M5 9v12h14V9M10 21v-7h4v7",
   search: "M4 10.5a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0-13 0 M15.5 15.5L21 21",
   pointer: "M5 3l14 8-6 2-3 6z",
+  several: "M3 8V3h5M12 3h3M19 3h2v3M21 10v3M3 12v3M3 19v2h2M9 21h3M12 11l9 4-4 1.500-1.500 4z",
   road: "M8 3L4 21M16 3l4 18M12 4v3m0 4v3m0 4v3",
   area: "M4 4h16v16H4zM4 12L12 4M4 20L20 4M12 20l8-8",
   undo: "M9 7L4 12l5 5M4 12h10a6 6 0 0 1 6 6",
@@ -41,13 +44,16 @@ const icons = {
   check: "M4 13l5 5L20 7",
   cross: "M6 6l12 12M18 6L6 18",
   full: "M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6",
+  turn: "M4 12a8 8 0 1 0 2.6-5.9M4 3v5h5",
 };
+// A new SVG with one of the icons above. A name that is not there draws nothing.
 const icon = (name) => {
   const box = document.createElement("template");
   box.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[name]}"/></svg>`;
   return box.content.firstChild;
 };
 for (const b of all("[data-icon]")) b.prepend(icon(b.dataset.icon));
+// New element with its class and its text, which never counts as HTML
 const make = (tag, className, content = "") => {
   const e = document.createElement(tag);
   e.className = className;
@@ -55,12 +61,16 @@ const make = (tag, className, content = "") => {
   return e;
 };
 let timer;
+// Shows a message for 3.8 s. There is only one, so a new one replaces it. stage.js stops `timer` to
+// leave the one about WebGL for good.
 function notice(s) {
   $("#toast").textContent = s;
   $("#toast").hidden = false;
   clearTimeout(timer);
   timer = setTimeout(() => ($("#toast").hidden = true), 3800);
 }
+// Writes only when the text is another, so it can run on every frame. `v` goes as a string: a
+// number never matches and is written every time.
 const text = (el, v) => {
   if (el.textContent !== v) el.textContent = v;
 };

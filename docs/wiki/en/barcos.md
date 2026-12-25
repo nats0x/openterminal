@@ -6,13 +6,13 @@ Times worked out from the position are estimates, so they are not for navigation
 
 ![A container ship enters the port with two tugs](../../../web/img/barcos.jpg)
 
-## What you need
+## Requirements
 
 1. A [list of calls](ficheros.md#list-of-calls), preferably with the IMO number of each ship.
 2. A source of AIS positions.
 3. The latitude and longitude of both ends of the quay.
 
-## Where the positions come from
+## Position sources
 
 Merchant ships broadcast their position by radio, in the open, with a system called AIS.
 
@@ -25,7 +25,7 @@ Merchant ships broadcast their position by radio, in the open, with a system cal
 
 Prices are approximate, from December 2026. Your own receiver reaches 10 to 30 miles and depends on nobody else.
 
-## The ship list
+## Ship list
 
 Open it from **Berthing**. Each row says what the ship is doing, how far away it is, its expected time and the time from its position. Click it and the camera goes to the ship. If it is outside the scene, the camera points to where it is coming from.
 
@@ -41,19 +41,19 @@ Open it from **Berthing**. Each row says what the ship is doing, how far away it
 | Out of range | Not received yet and more than an hour to go |
 | Later | Another, later call of the same ship |
 | No position | The call is over and the ship is not received |
-| Expected | There is no source of positions |
+| Expected | There is no source of positions, or the call has no hours |
 
 Ships 15 minutes late or more, without signal or with doubts are shown first.
 
-## The time from the position
+## Estimated time from the position
 
 It is worked out in a straight line to the quay at the current speed. It does not count channels, pilots or waiting, so far from the port it is usually too early. If the ship is stopped, moving away or without signal, no time is given.
 
-## How each ship is recognised
+## Ship identification
 
 In this order: IMO, MMSI, call sign and name. If two ships fit or the data disagrees, none is chosen and the list says so.
 
-## What is real
+## Real and simulated data
 
 The place, heading, length, beam and name of the ship are real. The hull is generic and the deck is empty, because AIS does not say what cargo it carries.
 

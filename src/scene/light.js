@@ -1,7 +1,7 @@
 import * as T from "three";
 
 // Night lighting. All lamps are painted once into a single map seen from above and
-// every material samples it, so the ground, containers and vehicles are lit evenly
+// every material of lit() samples it, so the ground, containers and vehicles are lit evenly
 // with one texture read instead of hundreds of real lights.
 const blank = new T.DataTexture(new Uint8Array(4), 1, 1);
 blank.needsUpdate = true;
@@ -17,7 +17,11 @@ export function addLight(x, z, radius, warm = false, power = 1, head = null) {
   lampsOn.push([x, z, radius, warm, power]);
   if (head) heads.push([...head, warm]);
 }
+// Makes a standard material take the light of the lamps, and gives it back. `tint` is for the
+// geometry of bake(). clone() does not copy the two functions set here: see own() in cutaway.js.
 export function lit(material, tint = false) {
+  // three.js calls it when it compiles the shader. The light is whole up to 16 m high and gone at
+  // 42, and walls take just over half of it. Every material shares the same uniforms.
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
@@ -57,9 +61,13 @@ vec2 lampIn=step(vec2(0.),lampUv)*step(lampUv,vec2(1.));
 totalEmissiveRadiance+=diffuseColor.rgb*texture2D(lampMap,lampUv).rgb*lampK*lampIn.x*lampIn.y*mix(.55,1.,smoothstep(.2,.8,vLampUp))*(1.-smoothstep(16.,42.,vLampPos.y));`,
       );
   };
+  // The key of three.js is the text of the function above, the same with tint and without it, and
+  // one kind could end up with the program of the other.
   material.customProgramCacheKey = () => (tint ? "lamp-tint" : "lamp");
   return material;
 }
+// Paints every light into the map, seen from above, for the ground from x0, z0 to x1, z1 in metres.
+// Its longest side takes 2048 pixels. Once, with all the lights in place: a later one is not seen.
 export function bakeLights(x0, z0, x1, z1) {
   const k = 2048 / Math.max(x1 - x0, z1 - z0),
     canvas = document.createElement("canvas");
@@ -104,6 +112,8 @@ gl_FragColor=vec4(vTone*(pow(1.-d,3.)*.9+smoothstep(.22,.05,d))*k*vFade*.75,1.);
   depthWrite: false,
   blending: T.AdditiveBlending,
 });
+// The lamps that have a head, as points of light from 7 to 46 pixels wide, in one draw call. They
+// fade with the lamps by day. It goes after the last addLight().
 export function glows() {
   const geo = new T.BufferGeometry();
   geo.setAttribute(
@@ -124,6 +134,9 @@ export function glows() {
   points.frustumCulled = false;
   return points;
 }
+// Returns how strong they were.
 export function setLamps(k) {
+  const before = uniforms.lampK.value;
   uniforms.lampK.value = k;
+  return before;
 }

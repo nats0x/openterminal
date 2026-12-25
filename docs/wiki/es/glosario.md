@@ -56,7 +56,17 @@ Cabeza tractora que lleva contenedores entre el muelle y el patio sin salir de l
 
 Camión externo que entra por la puerta a dejar o a recoger un contenedor.
 
-![Un camión de calle en los carriles de entrada](../../../web/img/wiki/camion.jpg)
+![Camiones de calle en los carriles de salida de la puerta](../../../web/img/wiki/camion.jpg)
+
+### Shuttle
+
+Máquina sobre neumáticos que lleva el contenedor entre sus patas y trabaja entre el muelle y el patio. Lo coge del suelo y lo deja en el suelo. En inglés, *shuttle carrier*.
+
+![Un shuttle con un contenedor](../../../web/img/wiki/shuttle.jpg)
+
+### AGV
+
+*Automated guided vehicle*. Vehículo sin conductor que lleva el contenedor encima entre el muelle y el patio.
 
 ### Dúo tráiler
 
@@ -82,6 +92,10 @@ Posición a lo ancho dentro de una bahía.
 
 Nivel en la pila, contado desde el suelo. En el barco, los niveles de cubierta empiezan en 80 u 82.
 
+### Zona de transferencia
+
+Extremo de un bloque automático donde los shuttles o los camiones dejan y recogen los contenedores.
+
 ### Explanada
 
 Zona del patio sin grúa de bloque.
@@ -98,11 +112,23 @@ Días que un contenedor pasa en el patio. En inglés, *dwell time*.
 
 Contenedor frigorífico. Necesita enchufe en el patio y a bordo.
 
+![Un bloque de reefers con sus tomas](../../../web/img/wiki/reefers.jpg)
+
+### Mercancía peligrosa
+
+Carga que puede arder, explotar, corroer o intoxicar. El código IMDG la reparte en nueve clases, y el contenedor lleva el rombo de la suya en los cuatro costados.
+
 ### Puerta
 
 Control por el que entran y salen los camiones de calle. En inglés, *gate*.
 
 ![La puerta con sus carriles de entrada y salida](../../../web/img/wiki/puerta.jpg)
+
+### Intercambio
+
+Zona junto a la puerta donde los shuttles cargan y descargan los camiones de calle, que así no entran en el patio.
+
+![El intercambio, con los camiones en sus muelles numerados](../../../web/img/wiki/intercambio.jpg)
 
 ## Muelle y barcos
 
@@ -115,6 +141,14 @@ Pieza del muelle donde se amarran los cabos. Van numerados y dicen qué tramo oc
 ### Dársena
 
 Zona de agua entre muelles donde los barcos atracan y maniobran.
+
+### Práctico
+
+Marino que conoce el puerto y sube a bordo para dirigir la entrada y la salida del barco.
+
+### Remolcador
+
+Barco pequeño y con mucha fuerza que empuja o tira de otro para atracarlo y desatracarlo.
 
 ### Eslora
 

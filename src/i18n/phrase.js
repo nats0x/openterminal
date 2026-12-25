@@ -8,6 +8,9 @@ export const patterns = [
   "Bolardos {from} – {to}",
   "Cola de {block}",
   "Camión hacia {block}",
+  "Camión desde {block}",
+  "Shuttle hacia {block}",
+  "Shuttle desde {block}",
   "Vía {n}",
   "Celda {cell}",
   "Buque {cell}",
@@ -25,6 +28,8 @@ const forms = patterns.map((p) => [
   p,
   new RegExp(`^${p.replace(/\./g, "\\.").replace(/\{(\w+)\}/g, "(?<$1>.+)")}$`),
 ]);
+// The text as it came when the interface is in Spanish or there is no translation. What fills the
+// holes of a pattern is translated too.
 export function phrase(text) {
   if (lang === "es" || !text) return text;
   // A whole sentence goes before the patterns: «Transporte a muelle» is not a transport.

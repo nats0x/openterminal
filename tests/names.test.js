@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { setFlagsFromString } from "node:v8";
+import { runInNewContext } from "node:vm";
 import { preset, terminal } from "../src/model/layout.js";
 import {
   collect,
@@ -8,6 +10,7 @@ import {
   guessPosition,
   itsShip,
   known,
+  maxNames,
   original,
   placesOf,
   rule,
@@ -44,6 +47,19 @@ test("No se empareja lo que no se sabe", () => {
   }
   assert.equal(auto.quay("36A").ok, false);
   assert.equal(auto.status("40WORKING").ok, false);
+  // Two that read the same are nobody: neither is chosen in silence.
+  const twins = translator(
+    {},
+    {
+      ...plan,
+      blocks: ["A1", "A-1"],
+      quays: ["Muelle 1", "Atraque 1"].map((name) => ({ name, bollards: [] })),
+    },
+  );
+  assert.deepEqual([twins.place("a_1").ok, twins.quay("1").ok], [false, false]);
+  // A ship with a short name does not take the blocks that begin like it.
+  assert.equal(auto.place("A03-08", "A03").to, "A03-08");
+  assert.notEqual(auto.place("A03-08", "A0").kind, "ship");
 });
 
 test("Las grúas de patio van con su bloque y las tractoras se quedan como vienen", () => {
@@ -121,6 +137,8 @@ test("Las reglas se explican cuando están mal", () => {
   wrong("QC{n", "STS", /llave/);
   wrong("QC{n}", "STS-{m}", /no está en el nombre/);
   wrong("{n}{n}", "{n}", /hasta tres huecos/);
+  wrong("{n}-{m}-{x}-{y}", "{n}", /hasta tres huecos/);
+  wrong("Q".repeat(61), "STS", /demasiado larga/);
   wrong("", "STS", /dos partes/);
   // What looks like an expression is only text.
   assert.equal(rule({ from: "A.*{n}", to: "{n}" })("AXX1"), null);
@@ -129,12 +147,28 @@ test("Las reglas se explican cuando están mal", () => {
   assert.ok(performance.now() - start < 500);
 });
 
+test("En el texto de una regla los espacios y los guiones dan igual", () => {
+  for (const [from, text] of [
+    ["GRUA MUELLE {n}", "GRUA MUELLE 3"],
+    ["GRUA MUELLE {n}", "grúa-muelle-03"],
+    ["GRUAMUELLE{n}", "GRUA MUELLE 3"],
+    ["BLOQUE A-{n}", "BLOQUE A-3"],
+    ["BLOQUE A-{n}", "BLOQUEA3"],
+  ])
+    assert.equal(rule({ from, to: "X{n}" })(text), "X3", `${from} con ${text}`);
+});
+
 test("Muelles y bolardos", () => {
   for (const name of ["Muelle 1", "BERTH 01", "QUAY-1", "M1", "1"])
     assert.equal(auto.quay(name).to, "Muelle 1", name);
   for (const name of ["B12", "12", "BOL 12", "bolardo-012", "N12", "12+5"])
     assert.equal(auto.bollard(name, "Muelle 1").to, "B12", name);
   assert.equal(auto.bollard("B99", "Muelle 1").ok, false);
+  // Each quay has its own: the short one does not reach B25.
+  assert.deepEqual(
+    ["Muelle 1", "Muelle 2"].map((quay) => auto.bollard("B25", quay).ok),
+    [true, false],
+  );
 });
 
 test("Una orden y una escala guardan lo que escribió el TOS, y se puede volver atrás", () => {
@@ -189,6 +223,8 @@ test("Los nombres distintos se cuentan una vez y sin los barcos", () => {
     ["2", 1, "1"],
     ["9", 1, "1"],
   ]);
+  const many = Array.from({ length: maxNames + 9 }, (_, i) => ({ ...job, equipment: `E${i}` }));
+  assert.equal(collect(many, []).equipment.length, maxNames);
 });
 
 test("Un sitio se busca por el principio de la posición", () => {
@@ -199,4 +235,21 @@ test("Un sitio se busca por el principio de la posición", () => {
   assert.equal(at("A030803"), undefined);
   assert.equal(at("BL12"), undefined);
   assert.equal(at("Puerta"), gate);
+  // The longest name goes first.
+  const twice = placesOf({ blocks: ["Reefer"], zones: ["Reefer 2"], ships: [] });
+  assert.equal(findPlace("Reefer 2-01", twice).name, "Reefer 2");
+});
+
+test("Traducir la misma lista una y otra vez no ocupa cada vez más memoria", () => {
+  setFlagsFromString("--expose-gc");
+  const clean = runInNewContext("gc"),
+    read = () => {
+      for (let i = 0; i < 20000; i++) auto.call({ quay: "Muelle 1", bollardFrom: "B02" });
+      clean();
+      return process.memoryUsage().heapUsed / 1e6;
+    },
+    before = read();
+  read();
+  const after = read();
+  assert.ok(after - before < 3, `${(after - before).toFixed(1)} MB más en dos lecturas`);
 });

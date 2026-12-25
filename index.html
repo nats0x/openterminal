@@ -2,7 +2,7 @@
 <html lang="es">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1" />
     <link
       rel="icon"
       type="image/svg+xml"
@@ -14,9 +14,9 @@
       content="Prueba OpenTerminal en el navegador: diseña el muelle, los bloques y la puerta de una terminal de contenedores y mira cómo trabajan grúas, camiones y tren en 3D."
     />
     <link rel="canonical" href="https://demo.openterminal.eu/" />
-    <link rel="manifest" href="./app.webmanifest" />
+    <link rel="manifest" href="./app.webmanifest" crossorigin="use-credentials" />
   </head>
-  <body>
+  <body class="loading">
     <header>
       <svg class="logo" viewBox="0 0 64 64" aria-hidden="true">
         <path fill="currentColor" d="M8 6H56a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4H51V54a4 4 0 0 1-4 4H42a4 4 0 0 1-4-4V19H8a4 4 0 0 1-4-4V10A4 4 0 0 1 8 6z"/><path fill="#f05222" fill-rule="evenodd" d="M10 27H26a6 6 0 0 1 6 6V52a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6V33a6 6 0 0 1 6-6zM15 36.5a1.5 1.5 0 0 0-1.5 1.5V47a1.5 1.5 0 0 0 1.5 1.5h6A1.5 1.5 0 0 0 22.5 47V38a1.5 1.5 0 0 0-1.5-1.5z"/></svg
@@ -67,6 +67,7 @@
         <div class="strip"></div>
         <b id="job"></b>
         <p id="route"></p>
+        <p id="care"></p>
         <p id="berth"></p>
         <p id="unit"></p>
         <details id="technical">
@@ -116,17 +117,17 @@
           <h2 id="cargoName"></h2>
           <button id="cargoClose">Cerrar ×</button>
         </div>
-        <p>Carga de ejemplo, con los datos de cada contenedor al pulsarlo.</p>
+        <div id="cargoBays" role="group" aria-label="Bahías, de popa a proa"></div>
+        <p>Carga de ejemplo, pulsa una bahía o un contenedor para verlos de cerca.</p>
         <div class="tabs" role="group" aria-label="Color de los contenedores">
-          <button data-by="move" aria-pressed="true">Movimiento</button
-          ><button data-by="line" aria-pressed="false">Naviera</button
+          <button data-by="line" aria-pressed="true">Naviera</button
+          ><button data-by="move" aria-pressed="false">Movimiento</button
           ><button data-by="crane" aria-pressed="false">Grúa</button>
         </div>
         <div class="row"><b id="cargoWhen"></b><button id="cargoPlay" class="primary">Reproducir</button></div>
         <input type="range" id="cargoAt" min="0" max="1" step="0.001" aria-label="Momento de la escala" />
-        <div class="row"><button id="cargoIn">Al llegar</button><button id="cargoOut">Al salir</button></div>
+        <div class="row"><button id="cargoIn">Al llegar</button><button id="cargoNow">Ahora</button><button id="cargoOut">Al salir</button></div>
         <ul id="cargoKey"></ul>
-        <label class="row">Bahía<select id="cargoBay"></select></label>
         <div id="cargoBox" class="moves" role="status" hidden></div>
         <ul id="cargoCranes"></ul>
       </section>
@@ -317,6 +318,7 @@
         <button data-view="above">Desde arriba</button
         ><button data-view="water">Desde el agua</button>
       </div>
+      <button id="guideOpen">Cómo moverse</button>
       <label
         >Iluminación
         <select id="lighting">
@@ -334,12 +336,29 @@
       ><label
         ><input id="boxes" type="checkbox" checked /> Contenedores en
         reposo</label
+      ><label
+        ><input id="limits" type="checkbox" /> Límites de bloques y
+        zonas</label
+      ><label
+        ><input id="signal" type="checkbox" /> Señal GPS</label
+      ><button data-panel="signals">Máquinas con señal</button
+      ><label
+        ><input id="paint" type="checkbox" /> Color de cada
+        fabricante</label
       ><label data-app
           ><input id="sensors" type="checkbox" checked /> Posiciones
         externas</label
       >
       <p id="feed" data-app></p>
       <p id="credit">OpenTerminal, de <a href="https://github.com/nats0x" target="_blank" rel="noreferrer">nats0x</a></p>
+    </aside>
+    <aside id="signals" hidden>
+      <div class="row">
+        <h2>Máquinas con señal</h2>
+        <button data-close aria-label="Cerrar máquinas con señal">Cerrar ×</button>
+      </div>
+      <ul id="signalRows"></ul>
+      <p id="signalEmpty" hidden>Ninguna máquina manda su posición ahora.</p>
     </aside>
     <aside id="setup" data-app hidden></aside>
     <aside id="editor" hidden>
@@ -348,15 +367,14 @@
         <button id="undoPlan" data-icon="undo" title="Deshacer (Ctrl Z)" aria-label="Deshacer"></button>
         <button id="redoPlan" data-icon="redo" title="Rehacer (Ctrl Y)" aria-label="Rehacer"></button>
         <span class="fill"></span>
-        <button id="resetPlan">Empezar de cero</button>
-        <label class="filelabel" tabindex="-1">Abrir<input id="importPlan" type="file" accept=".json" hidden /></label>
-        <button id="exportPlan">Guardar archivo</button>
+        <button id="plans" aria-expanded="false" aria-controls="gallery">Planos</button>
         <button id="dismiss">Cancelar</button>
         <button class="primary" id="save">Aplicar en 3D</button>
       </div>
       <div class="board">
         <div id="drawTools" role="toolbar" aria-label="Herramientas de dibujo">
           <button data-tool="select" data-icon="pointer">Mover</button>
+          <button data-tool="several" data-icon="several">Varias</button>
           <button data-tool="roads" data-icon="road">Calle</button>
           <button data-tool="blocks" data-icon="grid">Bloque</button>
           <button data-tool="zones" data-icon="area">Zona</button>
@@ -365,17 +383,57 @@
         </div>
         <div class="sheet">
           <canvas id="plan" tabindex="0" aria-label="Plano de la terminal"></canvas>
+          <canvas id="planMarks" aria-hidden="true"></canvas>
           <p id="toolHint" role="status"></p>
+          <button id="planFaults" hidden></button>
           <div class="zoom">
-            <button id="planOut" data-icon="minus" aria-label="Alejar el plano"></button
+            <button id="planTurn" data-icon="turn" title="Girar el plano (Q y E)" aria-label="Girar el plano"></button
+            ><button id="planLean" data-icon="cube" title="Ver en relieve (R y F)" aria-label="Ver en relieve"></button
+            ><button id="planOut" data-icon="minus" aria-label="Alejar el plano"></button
             ><button id="planFit" data-icon="full" aria-label="Ver el plano entero"></button
             ><button id="planIn" data-icon="plus" aria-label="Acercar el plano"></button>
           </div>
         </div>
         <div id="inspector"></div>
+        <div id="gallery" hidden>
+          <div class="bar">
+            <h3>Empezar con otro plano</h3>
+            <span class="fill"></span>
+            <label class="filelabel" tabindex="-1">Abrir<input id="importPlan" type="file" accept=".json" hidden /></label>
+            <button id="exportPlan">Guardar archivo</button>
+          </div>
+          <div class="models" id="beginnings"></div>
+        </div>
       </div>
     </aside>
     <div hidden id="toast"></div>
+    <div id="guide" role="group" aria-label="Cómo moverse" hidden>
+      <ul>
+        <li data-step="move">
+          <span class="keys mouse" aria-hidden="true"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span>
+          <svg class="touch" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="3" /><circle cx="16" cy="15" r="3" /><path d="M12 9V2M9 5l3-3 3 3" /></svg>
+          <span class="mouse">W, A, S y D para moverte</span><span class="touch">Dos dedos para moverte</span>
+        </li>
+        <li data-step="turn">
+          <span class="turns mouse" aria-hidden="true"
+            ><svg viewBox="0 0 24 24"><path class="on" d="M12 3v7H6V9a6 6 0 0 1 6-6z" /><path d="M6 9a6 6 0 0 1 12 0v6a6 6 0 0 1-12 0z" /></svg
+            ><kbd>Q</kbd><kbd>E</kbd><kbd>R</kbd><kbd>F</kbd></span
+          >
+          <svg class="touch" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="15" r="3" /><path d="M3 8q9-7 18 0M17 8h4V4" /></svg>
+          <span class="mouse">Arrastra, o Q, E, R y F, para girar</span><span class="touch">Un dedo para girar</span>
+        </li>
+        <li data-step="zoom">
+          <svg class="mouse" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0v6a6 6 0 0 1-12 0z" /><path class="on" d="M11 6h2v5h-2z" /></svg>
+          <svg class="touch" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="16" r="3" /><circle cx="16" cy="8" r="3" /><path d="M4 20l-2 2M20 4l2-2" /></svg>
+          <span class="mouse">Rueda para acercarte</span><span class="touch">Pellizca para acercarte</span>
+        </li>
+        <li data-step="follow">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l14 8-6 2-3 6z" /></svg>
+          <span class="mouse">Pulsa una grúa para seguirla</span><span class="touch">Toca una grúa para seguirla</span>
+        </li>
+      </ul>
+      <button id="guideClose" aria-label="Cerrar">×</button>
+    </div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

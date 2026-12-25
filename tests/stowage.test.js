@@ -56,6 +56,7 @@ test("El plano de carga no deja contenedores flotando ni repetidos", () => {
       const k = Math.round((c.y - firstTier) / tier);
       assert.ok(Math.abs(c.y - firstTier - k * tier) < 1e-9);
       assert.ok(k === 0 || cells.has(`${c.x}|${c.z}|${k - 1}`), name(ship));
+      assert.ok(Number.isInteger(c.line) && c.line >= 0 && c.line < 8, name(ship));
     }
   }
 });

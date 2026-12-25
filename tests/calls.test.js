@@ -20,10 +20,24 @@ import { laneUnit, movements } from "../src/model/history.ts";
 import { bestColumns, preset, repair, terminal, validate } from "../src/model/layout.js";
 import { place, within } from "../src/model/motion.js";
 import { proforma, week } from "../src/model/proforma.js";
-import { cargoAt, clocks, cycleSeconds, jobAt, laneRtg, spanOf, stsAt } from "../src/model/sim.js";
+import { compose, shapes } from "../src/model/shapes.js";
+import {
+  cargoAt,
+  clocks,
+  cycleSeconds,
+  jobAt,
+  laneFeet,
+  laneRtg,
+  liftsOf,
+  round,
+  spanOf,
+  splitAt,
+  stsAt,
+} from "../src/model/sim.js";
+import { half } from "../src/model/sizes.js";
 import { craneTrucks, dispatch, trailerOf } from "../src/model/traffic.js";
 import { tugBase } from "../src/model/tugs.js";
-import { hullOf, meet, tugOf } from "./outlines.js";
+import { aboard, hullOf, meet, tugOf } from "./outlines.js";
 
 function port(quay, lengths, rest) {
   const p = Object.assign(preset(), { quay }, rest);
@@ -44,9 +58,16 @@ const G = terminal(preset()),
   lanes = P.traffic.cranes.map((l, i) => ({ l, c: G.cranes[i], berth: P.berths[l.berth] }));
 const both = terminal(validate(repair({ ...preset(), double: true, duo: true }))),
   twin = portCalls(both, dispatch(both));
+// The template with shuttles or AGV: the terminal and its calls
+const served = (type) => {
+  const site = terminal(validate({ ...preset(), carrier: { type, maker: "kalmar" } }));
+  return [site, portCalls(site, dispatch(site))];
+};
 const modes = [
   ["remolque sencillo", G, P],
   ["doble remolque", both, twin],
+  ["AGV", ...served("agv")],
+  ["shuttles", ...served("shuttle")],
 ];
 const ports = [
   ["plantilla", { G, P }],
@@ -113,6 +134,49 @@ test("El plan se repite cada semana, con escalas de 9 a 26 h y un 65-80 % de ocu
   assert.ok(mean(330) > mean(180) + 3 * hour);
 });
 
+test("El plan semanal siempre se cierra, por muchas dársenas hondas que haya", () => {
+  for (let n = 1; n <= 9; n++)
+    for (const slow of [n, Math.ceil(n / 2), 0])
+      for (const cranes of [1, 3, 6]) {
+        const plans = proforma(
+            Array.from({ length: n }, (_, i) => ({
+              length: 130 + 30 * i,
+              cranes,
+              main: i >= slow,
+              slow: i < slow,
+            })),
+          ),
+          moves = plans.map((p) => p.flatMap((c) => [c.etb, (c.etb + c.stay) % week])),
+          when = `${n} atraques, ${slow} lentos, ${cranes} STS`;
+        assert.equal(new Set(moves.flat()).size, moves.flat().length, when);
+        // Nothing else moves half an hour before or after a slow one.
+        for (const [i, own] of moves.entries())
+          for (const t of i < slow ? own : [])
+            for (const other of moves.filter((m) => m !== own).flat())
+              assert.ok(Math.abs(((t - other + 1.5 * week) % week) - week / 2) > 1800, when);
+        for (const { stay } of plans.flat()) assert.ok(stay >= 9 * hour && stay <= 26 * hour, when);
+      }
+});
+
+test("Ninguna escala se queda sin barco, y dos seguidas no son de la misma naviera", () => {
+  const feeders = [
+    [160, 160, 130],
+    [150, 140, 120, 140],
+    [120, 130, 140, 150, 160],
+    Array(8).fill(130),
+  ];
+  for (const quay of [830, 900, 1200, 1600])
+    for (const lengths of feeders)
+      for (const side of [true, false]) {
+        const { P } = port(quay, lengths, { bands: 4, side });
+        for (const { ships } of P.berths)
+          for (const [i, ship] of ships.entries()) {
+            assert.ok(ship?.design, `${quay} m con ${lengths}: escala ${i} sin barco`);
+            assert.notEqual(ship.line, ships[(i + 1) % ships.length].line, `${quay} m, ${i}`);
+          }
+      }
+});
+
 test("Siempre hay un buque trabajando en el Muelle 1", () => {
   for (const [name, { G, P }] of ports) {
     const main = P.berths.filter((b) => !b.ship.frame.angle);
@@ -167,13 +231,17 @@ test("Cada escala del plan de siete días es la que se ve en el muelle y la que 
         count = (kind) => log.filter((e) => e.kind === kind).length;
       assert.deepEqual({ in: count("Descarga"), out: count("Carga") }, c.moves, c.visit);
       assert.ok(log.every((e) => `${e.from} ${e.to}`.includes(c.ship.vessel)));
-      const rate = log.length / c.cranes.length / ((c.etd - c.etb) / hour);
+      // One each 150 s, and one more for each pair of 20 ft that goes one by one
+      const lifts = c.cranes.reduce((sum, n) => sum + liftsOf(P.traffic.cranes[n - 1]) / round, 0),
+        rate = log.length / lifts / ((c.etd - c.etb) / hour);
       assert.ok(rate > 21.5 && rate <= 24, `${rate}`);
       assert.deepEqual(movesAt(P, b, c.call, c.etb), { in: 0, out: 0 });
-      const half = movements(G, P.traffic, c.etb, middle, P).filter(
-        (e) => e.kind === "Carga" && c.cranes.includes(Number(e.equipment.slice(4))),
-      );
-      assert.equal(movesAt(P, b, c.call, middle).out, half.length);
+      const half = log.filter((e) => e.t < middle),
+        done = (kind) => half.filter((e) => e.kind === kind).length;
+      assert.deepEqual(movesAt(P, b, c.call, middle), {
+        in: done("Descarga"),
+        out: done("Carga"),
+      });
     }
   }
   // A call belongs to the list from the moment when the ship is in sight until it lets go.
@@ -384,13 +452,35 @@ test("El buque que entra tiene otro nombre, otra naviera y otra carga", () => {
   }
 });
 
+test("La salida de un barco a la hora en punto sale en la franja que empieza ahí", () => {
+  const [c] = callsBetween(P, start, start + day),
+    leaves = (from) =>
+      movements(G, P.traffic, from, from + hour, P).filter(
+        (m) => m.text === "Zarpa" && m.t === c.etd,
+      );
+  assert.equal(leaves(c.etd).length, 1);
+  assert.equal(leaves(c.etd - hour).length, 0);
+});
+
+test("Un barco de la semana no se llama como un bloque ni como una zona del plano", () => {
+  const plan = preset(),
+    [, one, two] = P.berths[0].ships.map((s) => s.vessel);
+  plan.blocks[0].name = one;
+  plan.blocks.find((b) => b.use !== "stack").name = two;
+  const G = terminal(validate(plan)),
+    { berths } = portCalls(G, { cranes: G.cranes.map(() => null), stations: [] }),
+    names = berths.flatMap((b) => b.ships.map((s) => s.vessel));
+  assert.ok(names.length > 10 && !names.includes(one) && !names.includes(two));
+});
+
 test("La STS solo sale sobre el agua con el buque amarrado y se mueve sin saltos", () => {
   for (const { l, berth } of lanes)
     for (const [from, to] of next(P, berth, 2).flatMap((c) => around(c, hour))) {
       let a = null;
       for (let t = from; t < to; t += 0.1) {
-        const m = stsAt(clocks(t, l).sts, l.calls);
+        const m = stsAt(clocks(t, l).sts, l.calls, l);
         if (a) {
+          assert.ok(Math.abs(m.dx - a.dx) < 0.08, `grúa en ${t}`);
           assert.ok(Math.abs(m.crane - a.crane) < 0.35, `carro en ${t}`);
           assert.ok(Math.abs(m.hook - a.hook) < 0.35, `gancho en ${t}`);
         }
@@ -415,7 +505,7 @@ test("Las plumas suben para que el buque entre y salga, y bajan para trabajar", 
         if (shipsAt(P, berth, t).some((s) => s.state !== "moored"))
           assert.equal(up, 1, `pluma bajada con el buque en marcha en ${t}`);
         for (const { l } of lanes.filter((v) => v.berth === berth)) {
-          const m = stsAt(clocks(t, l).sts, l.calls);
+          const m = stsAt(clocks(t, l).sts, l.calls, l);
           if (m.crane > -9.9 || m.locked) assert.equal(up, 0, `trabaja con la pluma alta en ${t}`);
         }
       }
@@ -436,18 +526,19 @@ for (const [name, site, port] of modes)
         berth = port.berths[l.berth],
         [first, count] = spanOf(next(port, berth, 1)[0].call, l.calls),
         cycles = [0, 1, 2, 3, 5, 7, 9, 11].flatMap((k) => [first + k, first + count - 1 - k]);
-      for (const cycle of cycles) {
+      for (const cycle of [...cycles, ...cycles.map((k) => k + 0.5)]) {
+        if (cycle % 1 && !splitAt(l, cycle)) continue;
         const call = callOf(cycle, l.calls),
-          at = cycle * cycleSeconds - l.phase;
+          at = Math.floor(cycle) * cycleSeconds - l.phase;
         let a = null;
         for (let t = at - 1000; t < at + 700; t += 0.1) {
           const m = cargoAt(t, l, c, cycle),
             s = shipAt(port, berth, call, t);
-          if (m.where === "sts") {
-            assert.equal(s?.state, "moored");
+          if (m.where === "sts") assert.equal(s?.state, "moored");
+          if (m.where === "sts" || m.where === "quay")
             Object.assign(m, place(c.ship.frame, m.x, m.z));
-          }
-          if (m.where === "truck") Object.assign(m, trailerOf(l, craneTrucks(l, t), cycle));
+          if (m.where === "truck")
+            Object.assign(m, aboard(m, trailerOf(l, craneTrucks(l, t), cycle)));
           if (m.where === "ship" && s) Object.assign(m, place(s, m.x, m.z));
           const gone = m.where === "ship" && !s;
           if (a && !gone) assert.ok(Math.hypot(m.x - a.x, m.z - a.z) < 1.6, `${m.where} en ${t}`);
@@ -510,6 +601,42 @@ test("El buque actual es el amarrado y siempre hay contenedores que seguir", () 
     }
 });
 
+test("Un contenedor no se da la vuelta al cambiar de manos", () => {
+  // Rad between two headings, from 0 to PI
+  const apart = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+  const dock = terminal(compose(shapes.docks())),
+    plans = [...modes, ["dos muelles", dock, portCalls(dock, dispatch(dock))]];
+  for (const [name, G, P] of plans) {
+    const hands = new Set();
+    for (const [i, lane] of P.traffic.cranes.entries()) {
+      if (!lane) continue;
+      const l = { ...lane, crane: G.cranes[i] };
+      let before = new Map();
+      for (let t = start; t < start + 4 * cycleSeconds; t++) {
+        const poses = craneTrucks(l, t),
+          now = new Map();
+        for (const [cycle, p] of laneCargo(P, l, t)) {
+          const { angle } = p.where === "truck" ? trailerOf(l, poses, cycle) : p,
+            old = before.get(cycle);
+          now.set(cycle, { where: p.where, angle });
+          if (!old || old.where === p.where) continue;
+          hands.add(`${old.where} ${p.where}`);
+          const turn = apart(angle, old.angle);
+          assert.ok(
+            turn < 0.1,
+            `${name}, STS ${i + 1}: ${turn.toFixed(2)} de ${old.where} a ${p.where}`,
+          );
+        }
+        before = now;
+      }
+    }
+    // From the ship to the block and from the block to the ship. A shuttle carrier takes it from the
+    // ground and leaves it there at both ends.
+    const changes = P.traffic.cranes.some((l) => l?.carrier === "shuttle") ? 12 : 8;
+    assert.equal(hands.size, changes, `${name}: ${[...hands]}`);
+  }
+});
+
 test("Fuera de la escala no hay orden de trabajo", () => {
   const { calls } = lanes[0].l;
   for (const call of [0, 1, 500, -3]) {
@@ -536,7 +663,7 @@ for (const [name, site, port] of modes) {
               now = new Map(
                 laneCargo(port, l, t).map(([cycle, p]) => [
                   cycle,
-                  p.where === "truck" ? { ...p, ...trailerOf(l, poses, cycle), y: 2.76 } : p,
+                  p.where === "truck" ? { y: 2.76, ...aboard(p, trailerOf(l, poses, cycle)) } : p,
                 ]),
               );
             const fresh = [...now].filter(([k]) => before && !before.has(k)),
@@ -550,10 +677,19 @@ for (const [name, site, port] of modes) {
               }
             }
             // At rest the box that comes gives way to the one that goes, in the same place and
-            // of the same carrier. The rest come and go with their ship.
-            const same = ([k, p], [n, q]) =>
-              Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z) < 0.3 &&
-              laneUnit(k, l.index) % 8 === laneUnit(n, l.index) % 8;
+            // of the same carrier. The rest come and go with their ship. Two of 20 ft may come
+            // together and go one by one, or the other way round.
+            const pair = (k) => laneFeet(l, k) === 20,
+              alone = (k) => splitAt(l, k),
+              same = ([k, p], [n, q]) => {
+                const far = Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z),
+                  apart = alone(k) === alone(n) ? 0 : half;
+                return (
+                  Math.abs(far - apart) < 0.3 &&
+                  pair(k) === pair(n) &&
+                  laneUnit(k, l.index) % 8 === laneUnit(n, l.index) % 8
+                );
+              };
             const away = ([, p]) => p.where === "ship" && Math.abs(p.x) > 1500;
             for (const f of fresh)
               assert.ok(away(f) || lost.some((o) => same(f, o)), `aparece ${f[0]} en ${t}`);
@@ -587,8 +723,10 @@ for (const [name, site, port] of modes) {
         before?.forEach((p, i) => {
           if (Boolean(p) === Boolean(now[i])) return;
           changes++;
-          const at = p ?? now[i];
-          assert.ok(Math.hypot(at.x - block.x, at.z - block.lane) < 0.1, `camión ${i} en ${t}`);
+          // A shuttle waits 20 m behind, out of the way of the crane.
+          const at = p ?? now[i],
+            far = Math.hypot(at.x - block.x, at.z - block.lane);
+          assert.ok(Math.abs(far - (l.carrier === "shuttle" ? 20 : 0)) < 0.1, `${i} en ${t}`);
         });
         before = now;
       }
@@ -598,7 +736,8 @@ for (const [name, site, port] of modes) {
 
   test(`Con ${name} el patio ni se vacía ni crece en 30 días, ni cambia en un año`, () => {
     for (const l of lanes) {
-      const stock = (t) => laneCargo(port, l, t).filter(([, p]) => p.where === "block");
+      const stock = (t) =>
+        laneCargo(port, l, t).filter(([k, p]) => p.where === "block" && k % 1 === 0);
       let [low, high] = [Infinity, 0];
       for (let t = start; t < start + 30 * day; t += 211) {
         const n = stock(t).length;

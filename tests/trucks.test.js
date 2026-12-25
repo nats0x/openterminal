@@ -72,6 +72,21 @@ test("El volante gira sin saltos y dentro de lo que gira un camión", () => {
   }
 });
 
+test("Las ruedas delanteras giran hacia donde va la cabeza", () => {
+  for (const { at, total } of routes(dispatch(template(16)))) {
+    let turns = 0;
+    for (let t = 0.5; t < total; t += 0.5) {
+      const [a, b] = [at(t - 0.25), at(t + 0.25)],
+        turned = wrap(b.angle + b.hitch - a.angle - a.hitch),
+        { steer } = at(t);
+      if (Math.abs(turned) < 0.02 || Math.abs(steer) < 0.05) continue;
+      turns++;
+      assert.equal(Math.sign(steer), Math.sign(turned), `${t} s: ${steer} y ${turned}`);
+    }
+    assert.ok(turns > 5, `${turns} giros`);
+  }
+});
+
 test("El remolque llega recto a cada parada", () => {
   for (const road of [12, 14, 17])
     for (const { at, total } of routes(dispatch(template(road)))) {

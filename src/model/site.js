@@ -1,5 +1,7 @@
 // Where the main quay is on the map. Everything is given in the metres of the plan: X along
 // the quay from its centre, Z towards the water.
+import { shipClass } from "./stowage.js";
+
 const degree = (Math.PI * 6371000) / 180;
 export const knot = 1852 / 3600;
 const rad = Math.PI / 180;
@@ -19,6 +21,8 @@ export function readEnds(text = "") {
     );
   return ends;
 }
+// What turns places and courses of the map into the axes of the plan, from the two ends of the quay
+// as [lat, lon] in degrees. `length` is in metres.
 export function quaySite([left, right]) {
   const lat0 = (left[0] + right[0]) / 2,
     lon0 = (left[1] + right[1]) / 2;
@@ -31,22 +35,21 @@ export function quaySite([left, right]) {
     b = flat(...right),
     length = Math.hypot(b[0] - a[0], b[1] - a[1]),
     [e, n] = [(b[0] - a[0]) / length, (b[1] - a[1]) / length],
+    // From east and north to the axes of the plan
     turn = ([east, north]) => ({ x: east * e + north * n, z: east * n - north * e });
   return {
     length,
     center: [lat0, lon0],
+    // Metres of the plan of a place in degrees
     local: (lat, lon) => turn(flat(lat, lon)),
     // Unit vector of a compass course.
     course: (deg) => turn([Math.sin(deg * rad), Math.cos(deg * rad)]),
-    bearing: (lat, lon) => {
-      const [east, north] = flat(lat, lon);
-      return (Math.atan2(east, north) / rad + 360) % 360;
-    },
   };
 }
 // Hull of a ship from the position of its antenna, which may be at either end of the ship.
 export function locate(ship, site) {
   const { a, b, c, d } = ship,
+    length = (a ?? 0) + (b ?? 0) || null,
     at = site.local(ship.lat, ship.lon),
     speed = (ship.speed ?? 0) * knot,
     way = site.course(ship.course ?? ship.heading ?? 0),
@@ -59,13 +62,13 @@ export function locate(ship, site) {
     t: ship.t,
     ...at,
     angle: null,
-    length: (a ?? 0) + (b ?? 0) || null,
-    beam: (c ?? 0) + (d ?? 0) || null,
+    length,
+    // Some ships only send their length, and the scene draws them with the beam of their class.
+    beam: (c ?? 0) + (d ?? 0) || (length > 30 ? shipClass(length, 0).beam : null),
     speed,
     vx: way.x * speed,
     vz: way.z * speed,
     status: ship.status,
-    bearing: site.bearing(ship.lat, ship.lon),
   };
   if (heading === undefined) return hull;
   const f = site.course(heading);

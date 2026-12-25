@@ -1,6 +1,6 @@
-# Moving around the terminal
+# Controls
 
-You move the camera with the mouse, the keyboard or your fingers, and it goes by itself to whatever you click.
+You move the camera with the mouse, the keyboard or your fingers, and it goes by itself to whatever you click. The first time, a guide shows the controls, and **How to move around**, in **Settings**, opens it again.
 
 | What you want to do | With a mouse | On a touch screen |
 | --- | --- | --- |
@@ -10,33 +10,45 @@ You move the camera with the mouse, the keyboard or your fingers, and it goes by
 
 On the keyboard, **W**, **A**, **S** and **D** take you forward, left, back and right. The farther the camera is, the faster they go, and if you were following something you stop following it.
 
+**Q** and **E** turn the view to the left and to the right without leaving the spot, and **R** and **F** raise and lower it. While you drive the rail crane by hand, **R** and **F** hoist and lower its load.
+
 The buttons at the bottom right zoom in and out, go back to the general view and switch to full screen.
 
-## Follow a machine or a ship
+## Machine and ship tracking
 
-Click an STS, an RTG, a ship, a truck, the train or the gate. The camera goes there and follows it. Its name and what it is doing appear at the top.
+Click a crane, a ship, a truck, a shuttle, the train or the gate. The camera goes there and follows it. Its name and what it is doing appear at the top.
 
 **Exit** or the Escape key go back to the general view.
 
-![The camera follows a container on its way to the quay and the card shows its order](../../../web/img/muelle-en.jpg)
+![The camera follows a container on its way to the yard and the card shows its order](../../../web/img/muelle-en.jpg)
 
-![The terminal gate with a truck arriving](../../../web/img/wiki/puerta.jpg)
+![The terminal gate with a truck leaving](../../../web/img/wiki/puerta.jpg)
 
-## Find a container
+## Container search
 
 Type the number, or part of it, in the search box at the top right. Pick one from the list and the camera goes to it, whether it is in the yard, on a ship or on a truck.
 
-## Look at a container
+## Container card
 
 Click a container to open its card, with its number, shipping line and place. If it is on the move, the card also shows the order, origin, destination and stage, and the camera follows it.
 
-## Change the speed
+For a reefer it also says whether it has power, and for dangerous goods, their IMO class.
+
+![A reefer block, with its rows of plugs and a light for each container](../../../web/img/wiki/reefers.jpg)
+
+Each plug has a light: green with power, red without it and yellow if the container still has to be plugged in.
+
+## Speed
 
 The selector at the bottom right speeds the simulation up to 4× or 12×. At 1× it runs at the current time.
 
 ## Camera, light and labels
 
-In **Settings** you can see the terminal from above or from the water, choose the light and show the equipment labels. You can also hide the containers at rest.
+In **Settings** you can see the terminal from above or from the water, choose the light and show the equipment labels. You can also hide the containers at rest. If the plan says who makes the cranes, **Manufacturer colours** paints them like theirs.
+
+**GPS signal** gives every machine a ring that beats with each position, an arrow for its heading and the trail of the last few seconds: blue if the signal is good, orange if it is low and red if it is lost, as happens for a while under the quay crane. **Machines with signal** opens the list with the speed and the load of each one. Click one and the camera follows it.
+
+**Boundaries of blocks and zones** marks the outline of each one on the ground: blue for reefers, orange for dangerous goods, purple for zones and white for the rest. The row where somebody is plugging in turns red with stripes.
 
 On **Automatic**, the light follows the time at the terminal: if it is night there, you see it at night. You can also set dawn, day, dusk or night.
 

@@ -63,6 +63,33 @@
   color: var(--soft);
   font-size: 15px;
 }
+/* The page of the author has a card with the person where the others have the index. */
+.persona {
+  font-size: 16px;
+}
+.persona img {
+  height: auto;
+  border-radius: calc(var(--round) * 0.6);
+}
+.persona dl {
+  margin-top: 20px;
+  border: 0;
+}
+.persona dl div {
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 0;
+  padding: 8px 0;
+}
+.persona dd {
+  color: #2f3d47;
+}
+.persona ul {
+  margin-top: 14px;
+  list-style: none;
+}
+.persona li {
+  padding: 4px 0;
+}
 article,
 #resultados {
   font-size: 18px;
@@ -107,6 +134,14 @@ article ol {
 article ul,
 article ol {
   padding-left: 24px;
+}
+.persona + main :is(p, ul) {
+  max-width: none;
+}
+.persona + main :is(p, li) {
+  hyphens: auto;
+  hyphenate-limit-chars: 10 4 4;
+  text-align: justify;
 }
 article li {
   margin-bottom: 6px;
@@ -310,6 +345,25 @@ td code {
   }
   .wiki search {
     flex: 1;
+  }
+  .wiki .persona {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: 0 24px;
+    align-items: start;
+    max-height: none;
+  }
+  .persona img {
+    max-width: 220px;
+  }
+  .persona dl {
+    margin-top: 0;
+  }
+  .persona ul {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 24px;
   }
   .wiki aside .abre {
     min-height: 48px;

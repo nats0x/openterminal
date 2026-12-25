@@ -2,7 +2,7 @@ import Papa from "papaparse";
 import { t } from "../i18n/index.js";
 import { phrase } from "../i18n/phrase.js";
 import { isEdifact, readEdifact } from "./edifact.js";
-// Orders at once and characters per file.
+// Orders at once, and size of a file: its characters here, its bytes where it is opened.
 export const maxOrders = 20000,
   maxSize = 10_000_000;
 export const berthFields = {
@@ -13,6 +13,8 @@ export const berthFields = {
   bollardFrom: "Bolardo inicial",
   bollardTo: "Bolardo final",
 };
+// Ship, length, quay and bollards of an order, as far as it has them, in the language of the
+// interface. The viewer asks for it on every frame, for the selected quay crane.
 export function berthText(j) {
   return [
     j.vessel,
@@ -51,6 +53,7 @@ const aliases = {
   equipment: ["equipo", "maquina", "che", "cheid", "equipmentid", "crane", "grua"],
   status: ["estado", "state", "jobstatus", "movestatus"],
   stage: ["fase", "step", "currentstage", "paso"],
+  iso: ["isocode", "isotype", "tipoiso", "codigoiso", "sizetype", "typeiso", "iso6346"],
   vessel: ["buque", "barco", "vesselname", "shipname", "nombrebuque"],
   vesselLengthM: ["loa", "loam", "eslora", "esloram", "vessellength"],
   quay: ["muelle", "quayname", "quayid", "berth", "pier"],
@@ -82,11 +85,14 @@ const aliases = {
 };
 export const fields = Object.keys(aliases);
 export const required = ["id", "container", "origin", "destination"];
+// How headers are compared: «Eslora (m)» is esloram. The aliases are already written like that.
 const key = (s) =>
   s
     .toLowerCase()
     .normalize("NFD")
     .replace(/[^a-z0-9]/g, "");
+// The header of each field, or "" when there is none. A header with the name of the field goes
+// before one of its aliases. `known` has the fields to look for, by default the ones of an order.
 export function guess(headers, known = aliases) {
   return Object.fromEntries(
     Object.keys(known).map((f) => [
@@ -97,9 +103,11 @@ export function guess(headers, known = aliases) {
     ]),
   );
 }
-// Among the templates whose columns are all in the file, the one that uses the most.
+// The `map` of the template that uses the most columns, among those with all of them in the file.
 export function choose(headers, templates, names = fields) {
+  // The headers of a template in the order of the fields, so that two of them can be compared
   const columns = (map) => names.map((f) => map[f] || ""),
+    // How many fields a template fills
     count = ({ map }) => columns(map).filter(Boolean).length,
     fits = templates.filter(({ map }) => columns(map).every((h) => !h || headers.includes(h))),
     most = Math.max(...fits.map(count)),
@@ -120,6 +128,9 @@ export function decode(bytes) {
     throw Error(t("No es un archivo de texto. Si es de Excel, guárdalo como CSV."));
   return text;
 }
+// Rows of a file as they come, be it EDIFACT, JSON or delimited text: normalise() or readCalls()
+// check what is in them. Only EDIFACT fills `format`, `skipped` (units without a container number)
+// and `calls` (its ships). Throws a text that is ready to show.
 export function parseInput(input) {
   const str = input.trim();
   if (str.length > maxSize) throw Error(t("Máximo {n} MB.", { n: maxSize / 1e6 }));
@@ -149,6 +160,8 @@ export function parseInput(input) {
     const headers = data.shift().map((x) => x.trim());
     if (headers.includes("") || new Set(headers).size !== headers.length)
       throw Error(t("Hay cabeceras vacías o repetidas."));
+    // Before the rows are made: thousands of them with hundreds of columns take the memory.
+    if (headers.length > 100) throw Error(t("Se esperan entre 1 y 100 columnas."));
     rows = data.map((a, i) => {
       if (a.length !== headers.length)
         throw Error(t("Registro {n} con columnas de más o de menos.", { n: i + 1 }));
@@ -166,24 +179,29 @@ export function parseInput(input) {
   if (!headers.length || headers.length > 100) throw Error(t("Se esperan entre 1 y 100 columnas."));
   return { rows, headers, format, skipped, calls };
 }
+// The rows as orders: every field as text, "" when it is missing, the container without spaces or
+// dashes and the lengths in metres with a decimal point. `map` tells the header of each field.
 export function normalise({ rows, headers }, map = guess(headers)) {
   const used = fields.map((f) => map[f]).filter(Boolean);
   if (required.some((f) => !map[f]) || used.some((h) => !headers.includes(h)))
     throw Error(t("Asigna orden, contenedor, origen y destino, y revisa las columnas."));
   if (new Set(used).size !== used.length) throw Error(t("Cada columna solo puede usarse una vez."));
   const ids = new Set();
+  // One wrong row refuses the whole list, so server/tos.js passes them one by one.
   return rows.map((r, i) => {
     const job = {};
     for (const f of fields) {
       const v = map[f] && Object.hasOwn(r, map[f]) ? (r[map[f]] ?? "") : "";
       if (!["number", "string"].includes(typeof v) || String(v).length > 120)
         throw Error(t("Dato no válido en el registro {n}.", { n: i + 1 }));
-      job[f] = String(v).trim();
+      // PostgreSQL refuses a null character, and with it the other orders that go along.
+      job[f] = String(v).replaceAll("\0", "").trim();
     }
     if (required.some((f) => !job[f])) throw Error(t("Registro {n} incompleto.", { n: i + 1 }));
     if (ids.has(job.id)) throw Error(t("Orden duplicada en el registro {n}.", { n: i + 1 }));
     ids.add(job.id);
     job.container = job.container.toUpperCase().replace(/[ -]/g, "");
+    job.iso = job.iso.toUpperCase();
     if (!/^[A-Z]{4}\d{7}$/.test(job.container))
       throw Error(t("Registro {n}: se esperan cuatro letras y siete cifras.", { n: i + 1 }));
     for (const field of ["quayLengthM", "vesselLengthM"]) {
@@ -198,6 +216,6 @@ export function normalise({ rows, headers }, map = guess(headers)) {
     return job;
   });
 }
-export const example = `id;type;container;origin;destination;equipment;status;operator;vessel;vesselLengthM;quay;quayLengthM;bollardFrom;bollardTo
-DEMO-01;Descarga;MSCU1234566;Barcelona Express;A03-008-03-04;STS-03;Asignada;MSC;Barcelona Express;228;Muelle 1;620;B02;B16
-DEMO-02;Carga;MSKU0004640;A04;Maersk Namsos;RTG-A04;Pendiente;MAERSK;Maersk Namsos;172;Muelle 1;620;B17;B27`;
+export const example = `id;type;container;origin;destination;equipment;status;operator;vessel;vesselLengthM;quay;quayLengthM;bollardFrom;bollardTo;iso
+DEMO-01;Descarga;MSCU1234566;Barcelona Express;A03-008-03-04;STS-03;Asignada;MSC;Barcelona Express;228;Muelle 1;620;B02;B16;22G1
+DEMO-02;Carga;MSKU0004640;A04;Maersk Namsos;RTG-A04;Pendiente;MAERSK;Maersk Namsos;172;Muelle 1;620;B17;B27;45R1`;

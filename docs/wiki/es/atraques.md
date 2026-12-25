@@ -1,10 +1,10 @@
-# Plan de atraques
+# Berthing
 
 **Berthing** enseña los atraques de los próximos 3 o 7 días. El muelle va a lo ancho y el tiempo hacia abajo. La línea naranja es la hora actual.
 
-![El plan de atraques, con dos muelles y sus escalas](../../../web/img/berthing.jpg)
+![El plan de atraques, con cada muelle y sus escalas](../../../web/img/berthing.jpg)
 
-## Leer un bloque
+## Datos de cada escala
 
 Cada bloque es una escala. Su ancho es el muelle que ocupa el barco y su alto, el tiempo que está atracado. Dentro van el código y el viaje, el nombre, las horas, los movimientos y las STS.
 
@@ -14,7 +14,7 @@ Sobre cada muelle salen su longitud, su ocupación en los días que se ven y la 
 
 Los bolardos son las piezas donde se amarran los cabos. Van numerados cada 20 metros y sirven para decir qué tramo ocupa un barco.
 
-## Abrir una escala
+## Ficha de la escala
 
 Al pulsar un bloque sale su ficha:
 
@@ -29,20 +29,25 @@ Al pulsar un bloque sale su ficha:
 
 Desde la ficha puedes ver en 3D la llegada, el trabajo o la salida de ese barco.
 
-## Ver la carga del barco
+## Plan de estiba
 
-**Ver la carga**, en la ficha, enseña el barco solo, con el casco transparente. Se ve qué contenedores se descargan, cuáles se cargan y cuáles siguen a bordo, en cubierta y en bodega.
+**Ver la carga**, en la ficha, enseña el barco en alta mar con el costado abierto. Se ven todos sus contenedores, en cubierta y en bodega: cuáles se descargan, cuáles se cargan y cuáles siguen a bordo.
 
-![La carga de un barco en 3D a mitad de la escala, con lo que falta por descargar, lo que ya se ha cargado y la bahía de cada STS](../../../web/img/carga.jpg)
+![Un barco en alta mar con el costado abierto y cada contenedor del color de su naviera](../../../web/img/carga.jpg)
 
-- **El tiempo.** Mueve el control o pulsa **Reproducir** para ver la escala entera, de la llegada a la salida. Lo que falta por cargar sale medio transparente.
-- **El color.** Por movimiento, por naviera o por grúa.
-- **Un contenedor.** Púlsalo, o elige su bahía en la lista, para ver esa bahía sola con su fila, su nivel, la STS que lo mueve y la hora.
+- **El tiempo.** **Al llegar** es la carga que trae el barco y **Al salir**, la que se lleva. Si está atracado, **Ahora** enseña lo que llevan hecho las STS y avanza con la hora. Mueve el control o pulsa **Reproducir** para ver la escala entera en su muelle, con el sitio de lo que falta por cargar dibujado con líneas.
+- **El color.** Por naviera, por movimiento o por grúa.
+- **Una bahía.** Púlsala en el perfil del barco para cortarlo por ella y ver toda la sección. Púlsala otra vez para volver al barco entero.
+- **Un contenedor.** Púlsalo para ver su bahía, su fila, su nivel, la STS que lo mueve y la hora.
 - **Cada STS.** Qué bahía trabaja y cuántos movimientos lleva.
+
+![El barco en su muelle a mitad de la escala, con lo que falta por descargar, lo que ya se ha cargado y las STS que lo mueven](../../../web/img/carga-muelle.jpg)
+
+![El barco cortado por una bahía, con cada contenedor de cubierta y de bodega del color de su naviera](../../../web/img/carga-bahia.jpg)
 
 La carga es de ejemplo. Suma los movimientos de la escala y respeta el orden: nada sale con otro contenedor encima, y la bodega se abre cuando su cubierta está libre. No tiene en cuenta pesos, estabilidad, puertos de destino ni mercancías peligrosas. Con las escalas de tu TOS todavía no está.
 
-## Probar un retraso o una avería
+## Simulación de retrasos y averías
 
 Arrastra hacia abajo un barco que aún no ha atracado, o pulsa un bloque y usa sus dos controles:
 
@@ -60,7 +65,7 @@ Así se calcula:
 
 No cuenta mareas, prácticos, turnos ni el tiempo de mover una grúa. Es una prueba: no cambia el 3D ni tu TOS.
 
-## Con las escalas de tu terminal
+## Escalas de tu terminal
 
 La aplicación instalada usa tu [listado de escalas](ficheros.md#listado-de-escalas), si lo hay.
 

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { header } from "../server/frame.js";
 import { markdown } from "../server/markdown.js";
-import { wiki } from "../server/wiki.js";
+import { news, wiki } from "../server/wiki.js";
 
 test("convierte títulos, listas, tablas, código y enlaces, y escapa el HTML", () => {
   const { html, headings } = markdown(`# Uno & dos
@@ -49,7 +49,7 @@ test("los enlaces de la wiki llevan a páginas y apartados que existen", () => {
         .map(([file, html]) => [`/${file.replace("index.html", "")}`, html]),
     ),
     own = ["/", "/en/", "/sobre-mi/", "/en/about/", "/contacto/", "/en/contact/"];
-  assert.equal(pages.size, 32);
+  assert.equal(pages.size, 34);
   for (const [url, html] of pages)
     for (const [, href] of html.matchAll(/<a [^>]*href="([/#][^"]*)"/g)) {
       const [path, id] = href.split("#"),
@@ -68,6 +68,33 @@ test("cada página de la wiki tiene los mismos apartados en los dos idiomas", ()
       count = (page) => page.match(/<h[123]\b/g).length;
     assert.equal(count(html), count(pages.get(`${other}index.html`)), file);
   }
+});
+
+test("las novedades de la portada llevan a su apartado, cada una con su foto y su fecha", () => {
+  const pages = new Map(wiki());
+  for (const [lang, file] of [
+    ["es", "wiki/novedades/"],
+    ["en", "en/wiki/updates/"],
+  ]) {
+    const page = pages.get(`${file}index.html`),
+      cards = [
+        ...news(lang).matchAll(/<li><a href="\/([^#]*)#([^"]*)"><img src="([^"]*)".*?<\/li>/g),
+      ];
+    assert.equal(cards.length, 6);
+    for (const [card, path, id, src] of cards) {
+      assert.equal(path, file);
+      const after = page.slice(page.indexOf(` id="${id}"`));
+      assert.equal(/<img src="([^"]*)"/.exec(after)[1], src, id);
+      assert.match(card, /<span>\d+ (de )?\w+ (de )?20\d\d<\/span>/);
+    }
+  }
+});
+
+test("la cabecera marca solo Novedades en su página, y la wiki en las demás", () => {
+  const marked = (url) =>
+    header("es", { es: url, en: "/en/" }).match(/aria-current="page">[^<]*</g);
+  assert.deepEqual(marked("/wiki/novedades/"), ['aria-current="page">Novedades<']);
+  assert.deepEqual(marked("/wiki/tos/"), ['aria-current="page">Wiki<']);
 });
 
 test("la cabecera marca el idioma y enlaza la misma página en el otro", () => {

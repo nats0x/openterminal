@@ -48,7 +48,7 @@ The application, the website and this wiki are in Spanish and English.
 
 ## What server do I need?
 
-It depends on the TEU the terminal moves per year. The requirements and the minimum, recommended and redundant architectures are in [What you need to install it](instalar.md), and to set it up you can write to [hello@openterminal.eu](mailto:hello@openterminal.eu).
+It depends on the TEU the terminal moves per year. The requirements and the minimum, recommended and redundant architectures are in [Installation requirements](instalar.md), and to set it up you can write to [hello@openterminal.eu](mailto:hello@openterminal.eu).
 
 ## Can I contribute?
 

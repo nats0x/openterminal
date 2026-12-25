@@ -49,7 +49,7 @@ OpenTerminal espera a que el archivo lleve 10 segundos sin cambiar y después lo
 | `leidos` | Archivos cargados, con la fecha y la hora delante del nombre |
 | `errores` | Archivos que no se han podido cargar, cada uno con un `.txt` que explica el motivo |
 
-Si un archivo tiene un error, no se carga ninguna de sus órdenes. Corrígelo y vuelve a dejarlo en la carpeta. Cuando `leidos` ocupe demasiado, vacíala tú.
+Si un archivo tiene un error, no se carga ninguna de sus órdenes. Corrígelo y vuelve a dejarlo en la carpeta. La carpeta `leidos` no se vacía sola. En [LINUX.md](LINUX.md) está cómo borrar cada día los archivos antiguos.
 
 | Motivo | Qué hacer |
 | --- | --- |
@@ -119,7 +119,7 @@ No se ha encontrado documentación pública sobre las versiones de los mensajes,
 ## Límites
 
 - 20.000 órdenes a la vez y 10 MB por archivo.
-- Una orden que vuelve a llegar se sustituye, y una que deja de venir en los archivos sigue en la lista.
+- Una orden que vuelve a llegar se sustituye, y una que deja de venir en los archivos sigue en la lista. Un COPRAR repetido o corregido no reabre lo que un COARRI del mismo viaje ya había completado.
 - Cuando no caben más, salen de la lista las órdenes en estado Completada o Anulada, escrito así. Los contenedores de un BAPLIE no tienen estado y se quedan hasta reiniciar el conector.
 - Al reiniciar el conector, la lista empieza vacía y el histórico se conserva. Para recuperar las órdenes, copia de nuevo en la carpeta los últimos archivos de `leidos`.
 - El histórico enseña hasta 20.000 cambios por consulta, los más recientes.

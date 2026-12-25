@@ -1,15 +1,16 @@
 // Finishes the website after the builds: the wiki, what the pages share, the map for search
-// engines, the version number for the update notice, and a mark of its content on every file
-// address, because servers and browsers keep files for years.
+// engines, the version number for the update notice, and a mark of its content on the address of
+// every file but the font, because servers and browsers keep files for years.
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { futuros } from "../src/web/futuros.js";
 import { alternates, footer, header, origin, texts } from "./frame.js";
-import { groups, pairOf, wiki } from "./wiki.js";
+import { groups, news, pairOf, wiki } from "./wiki.js";
 
 const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")),
   site = new URL("../site/", import.meta.url),
+  // A file of site/, where the builds before this one leave theirs.
   read = (file) => readFileSync(new URL(file, site), "utf8"),
+  // Also in site/, with the folders that it needs.
   write = (file, content) => {
     mkdirSync(new URL(".", new URL(file, site)), { recursive: true });
     writeFileSync(new URL(file, site), content);
@@ -28,7 +29,7 @@ for (const pair of own)
       read(file)
         .replace("<!--idiomas-->", () => alternates(lang, pair))
         .replace("<!--cabecera-->", () => header(lang, pair))
-        .replace("<!--futuros-->", () => futuros(lang))
+        .replace("<!--novedades-->", () => news(lang))
         .replace("<!--pie-->", () => footer(lang)),
     ]);
   }
@@ -47,16 +48,17 @@ for (const [file, content] of wiki())
   else write(file, content);
 
 const marks = new Map(),
+  // The first 8 digits of the SHA-256 of a file.
   hash = (file) =>
     createHash("sha256")
       .update(readFileSync(new URL(file, site)))
       .digest("hex")
       .slice(0, 8),
+  // What goes after the address of a file. One that is not there stops the build.
   mark = (file) => {
     if (!marks.has(file)) {
-      const there = existsSync(new URL(file, site));
-      if (!there) console.warn(`Falta ${file} en la web`);
-      marks.set(file, there ? `?v=${hash(file)}` : "");
+      if (!existsSync(new URL(file, site))) throw Error(`Falta ${file} en la web`);
+      marks.set(file, `?v=${hash(file)}`);
     }
     return marks.get(file);
   };

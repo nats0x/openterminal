@@ -75,11 +75,28 @@ test("Una STS parada alarga la escala lo que deja de mover", () => {
     [10, 23],
   );
 });
+test("Un barco que ya está atracado no llega tarde, y salir antes no tapa el retraso de otro", () => {
+  near(hours(replan([call("A", 10, 20)], { A: { late: 6 * h } }, 15 * h), "A"), [10, 20]);
+  assert.equal(cost(new Map(Object.entries({ A: { slip: -h }, B: { slip: 2 * h } }))), 2 * h);
+});
+test("No propone que ceda el paso un barco ya atracado, ni una grúa donde no cabe", () => {
+  const one = { cranes: [1] },
+    calls = [call("A", 10, 16, one), call("B", 17, 23, one), call("C", 24, 30, one)],
+    // The only crane of A breaks for 40 hours while it works, with the other two behind.
+    offer = (most) => remedies(calls, { A: { down: 40 * h } }, 15 * h, [2], () => most);
+  assert.deepEqual(offer(1), []);
+  assert.deepEqual([offer(2)[0].kind, offer(2)[0].id], ["extra", "A"]);
+});
 test("Una grúa más solo ayuda mientras el muelle tenga una libre", () => {
   const calls = [call("A", 10, 20), call("D", 10, 20, { from: 250, to: 400 })];
   near(hours(replan(calls, { A: { extra: true } }, 0, [4]), "A"), [10, 20]);
   // 19 crane hours between three
   near(hours(replan(calls, { A: { extra: true } }, 0, [5]), "A"), [10, 10.5 + 19 / 3]);
+  // If both ships ask for it, it goes to the second one when the first one ends: 19 / 3 hours with
+  // two cranes and the rest with three.
+  const both = replan(calls, { A: { extra: true }, D: { extra: true } }, 0, [5]);
+  near(hours(both, "A"), [10, 10.5 + 19 / 3]);
+  near(hours(both, "D"), [10, 10.5 + 19 / 3 + 19 / 9]);
 });
 test("Propone lo que más retraso quita, y se cumple al aplicarlo", () => {
   const calls = [call("A", 10, 34), call("B", 36, 42)],
@@ -91,6 +108,7 @@ test("Propone lo que más retraso quita, y se cumple al aplicarlo", () => {
   for (const [i, o] of list.entries()) {
     const next = replan(calls, { ...changes, [o.id]: { ...changes[o.id], ...o.set } }, 0, [3]);
     assert.ok(Math.abs(whole - cost(next) - o.saves) < 1);
+    assert.ok(o.saves >= h / 4, `${o.kind} ${o.id} ahorra ${o.saves} s`);
     if (i) assert.ok(o.saves <= list[i - 1].saves);
   }
   assert.ok(maxCranes(172) === 3);
@@ -103,4 +121,78 @@ test("El plan de una semana se rehace en lo que dura un fotograma", () => {
     at = performance.now();
   for (let i = 0; i < 10; i++) replan(calls, { [calls[3].id]: { late: i * h } }, from, [5, 3]);
   assert.ok(performance.now() - at < 1000);
+});
+test("Un barco que lleva semanas en el muelle no deja a los demás sin hora", () => {
+  const day = 24 * h;
+  for (const long of [15, 60, 20000]) {
+    const calls = [
+        call("PARADO", 0, 0, { from: 300, to: 500, etb: -long * day, etd: 5 * day }),
+        call("A", 10, 20),
+        call("B", 22, 32),
+      ],
+      at = performance.now(),
+      times = replan(calls, { A: { late: 6 * h } }, 0, [4]);
+    near(hours(times, "PARADO"), [-24 * long, 120]);
+    near(hours(times, "A"), [16, 26]);
+    near(hours(times, "B"), [27, 37]);
+    assert.ok(performance.now() - at < 1000);
+  }
+});
+test("Al ceder el paso nadie se queda esperando en círculo", () => {
+  const calls = [call("A", 4, 14), call("X", 16, 26), call("B", 28, 33)];
+  for (const late of [23.5, 20, 11.5, 5, 0]) {
+    const times = replan(calls, { A: { late: late * h, after: "B" } }, 0, [2]);
+    for (const { id } of calls) assert.ok(times.get(id).etd < 100 * h, `${id}, ${late} h tarde`);
+    assert.ok(times.get("A").etb >= times.get("B").etd + h - 60, `${late} h tarde`);
+  }
+  // The other one is no longer in the list.
+  near(hours(replan(calls.slice(0, 2), { A: { after: "B" } }, 0, [2]), "A"), [4, 14]);
+});
+test("Ninguna propuesta deja barcos esperándose en círculo", () => {
+  // ALFA already waits for HOY. If HOY waited for MAÑANA, the three would wait for each other.
+  const calls = [call("HOY", 2, 6), call("ALFA", 8, 24), call("MAÑANA", 26, 30)],
+    changes = { HOY: { late: 8 * h }, ALFA: { after: "HOY" } },
+    list = remedies(calls, changes, 0, [8], () => 3);
+  assert.ok(list.length);
+  for (const { id, set } of list) {
+    const all = [
+      ...replan(calls, { ...changes, [id]: { ...changes[id], ...set } }, 0, [8]).values(),
+    ].sort((a, b) => a.etb - b.etb);
+    for (const [i, s] of all.slice(1).entries())
+      assert.ok(all[i].etd <= s.etb, `${id}, ${JSON.stringify(set)}`);
+  }
+});
+test("Un barco con dos semanas de escala también puede dejar pasar a otro", () => {
+  const calls = [call("CORTO", 30, 47), call("LARGO", 56, 56 + 13.7 * 24)],
+    changes = { CORTO: { late: 30 * h } },
+    [best] = remedies(calls, changes, 0, [8], () => 2);
+  assert.deepEqual([best?.id, best?.set], ["LARGO", { after: "CORTO" }]);
+  assert.ok(best.saves > 300 * h, `ahorra ${best.saves} s`);
+});
+test("Con cualquier listado y cualquier cambio todas las horas son fechas", () => {
+  let seed = 7;
+  const pick = (a, b) => {
+    seed = (seed * 48271) % 2147483647;
+    return a + (seed % (b - a + 1));
+  };
+  for (let n = 0; n < 60; n++) {
+    const calls = Array.from({ length: pick(2, 9) }, (_, i) => {
+        const etb = pick(-40, 90),
+          from = 50 * pick(0, 6);
+        return call(`C${i}`, etb, etb + pick(1, 60), { from, to: from + 50 * pick(2, 6) });
+      }),
+      changes = Object.fromEntries(
+        calls.map(({ id }) => [
+          id,
+          {
+            late: pick(-6, 30) * h,
+            down: pick(0, 1) * pick(0, 400) * h,
+            extra: pick(0, 3) === 0,
+            after: pick(0, 2) === 0 ? `C${pick(0, 9)}` : undefined,
+          },
+        ]),
+      );
+    for (const [id, s] of replan(calls, changes, 0, [4]))
+      for (const v of Object.values(s)) assert.ok(Number.isFinite(v), `${n}, ${id}: ${v}`);
+  }
 });

@@ -42,6 +42,6 @@ The time zone of the server is not that of the terminal, or the list comes in UT
 
 Next to it there is a `.txt` with the reason. The most common ones are in [Error messages](ficheros.md#error-messages).
 
-## None of this fixes it
+## Support
 
 Write to [hello@openterminal.eu](mailto:hello@openterminal.eu) or open an issue on [GitHub](https://github.com/nats0x/openterminal/issues). Say which browser you use, what you were doing and what came up, without real data from your terminal.

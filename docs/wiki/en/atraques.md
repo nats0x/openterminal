@@ -1,10 +1,10 @@
-# Berth plan
+# Berthing
 
 **Berthing** shows the berths of the next 3 or 7 days. The quay runs across and time runs down. The orange line is the current time.
 
-![The berth plan, with two quays and their calls](../../../web/img/berthing-en.jpg)
+![The berth plan, with each quay and its calls](../../../web/img/berthing-en.jpg)
 
-## Read a block
+## Details of each call
 
 Each block is a call. Its width is the quay that the ship takes up and its height is the time alongside. Inside are the code and voyage, the name, the times, the moves and the STS.
 
@@ -14,7 +14,7 @@ Above each quay are its length, its occupancy over the days in view and the posi
 
 The bollards are the pieces where the ropes are made fast. They are numbered every 20 metres and say which stretch a ship takes up.
 
-## Open a call
+## Call card
 
 Click a block to open its card:
 
@@ -29,20 +29,25 @@ Click a block to open its card:
 
 From the card you can see the arrival, the work or the departure of that ship in 3D.
 
-## See the load of the ship
+## Stowage plan
 
-**See the load**, on the card, shows the ship on its own with a see-through hull. It tells which containers come off, which go on and which stay on board, on deck and in the hold.
+**See the load**, on the card, shows the ship at sea with its side open. You see all its containers, on deck and in the hold: which come off, which go on and which stay on board.
 
-![The load of a ship in 3D halfway through its call, with what is still to come off, what has gone on and the bay of each STS](../../../web/img/carga-en.jpg)
+![A ship at sea with its side open and every container in the colour of its carrier](../../../web/img/carga-en.jpg)
 
-- **Time.** Move the slider or click **Play** to watch the whole call, from arrival to departure. What is still to be loaded is half transparent.
-- **Colour.** By move, by carrier or by crane.
-- **One container.** Click it, or choose its bay in the list, to see that bay on its own with the row, the tier, the STS that moves it and the time.
+- **Time.** **On arrival** is the load that the ship brings and **On departure**, the one that it takes away. If it is berthed, **Now** shows what the STS have done so far and moves on with the clock. Move the slider or click **Play** to watch the whole call at its quay, with the place of what is still to be loaded drawn with lines.
+- **Colour.** By carrier, by move or by crane.
+- **One bay.** Click it on the profile of the ship to cut the ship there and see the whole section. Click it again to go back to the whole ship.
+- **One container.** Click it to see its bay, its row, its tier, the STS that moves it and the time.
 - **Each STS.** Which bay it is working and how many moves it has done.
+
+![The ship at its quay halfway through its call, with what is still to come off, what has gone on and the STS that move it](../../../web/img/carga-muelle-en.jpg)
+
+![The ship cut at a bay, with every container on deck and in the hold in the colour of its carrier](../../../web/img/carga-bahia-en.jpg)
 
 The load is an example. It adds up to the moves of the call and keeps to the order: nothing comes off with another container on top, and the hold is opened once its deck is clear. It takes no account of weights, stability, ports of destination or dangerous goods. It is not available yet for the calls of your TOS.
 
-## Try a delay or a breakdown
+## Delay and breakdown simulation
 
 Drag down a ship that has not berthed yet, or click a block and use its two controls:
 
@@ -60,7 +65,7 @@ This is how it is worked out:
 
 It does not count tides, pilots, shifts or the time to move a crane. It is a trial: it changes neither the 3D view nor your TOS.
 
-## With the calls of your terminal
+## Calls of your terminal
 
 The installed application uses your [list of calls](ficheros.md#list-of-calls), if there is one.
 

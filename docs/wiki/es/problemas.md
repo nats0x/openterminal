@@ -22,7 +22,7 @@ La búsqueda mira los contenedores que hay ahora en la terminal. Si ya salió, b
 
 ## El plano que dibujé ha desaparecido
 
-El plano se guarda en el navegador de ese equipo. Se pierde si borras los datos del sitio o usas una ventana privada. Guárdalo en un archivo con **Guardar archivo**, dentro de **Diseñar**.
+El plano se guarda en el navegador de ese equipo. Se pierde si borras los datos del sitio o usas una ventana privada. Guárdalo en un archivo con **Guardar archivo**, en los **Planos** de **Diseñar**.
 
 ## Una orden sale en la lista y no en el plano
 
@@ -42,6 +42,6 @@ La zona horaria del servidor no es la de la terminal, o el listado viene en UTC 
 
 Junto a él hay un `.txt` con el motivo. Los más habituales están en [Mensajes de error](ficheros.md#mensajes-de-error).
 
-## Nada de esto lo arregla
+## Soporte
 
 Escribe a [hello@openterminal.eu](mailto:hello@openterminal.eu) o abre una incidencia en [GitHub](https://github.com/nats0x/openterminal/issues). Cuenta qué navegador usas, qué hacías y qué ha salido, sin datos reales de tu terminal.

@@ -13,11 +13,14 @@ const draw = {
   anchor:
     "M11 7a3 3 0 1 1 2 0v2h4v2h-4v8c3 0 5-2 6-5l2 1c-1 5-4 7-9 7s-8-2-9-7l2-1c1 3 3 5 6 5v-8H7V9h4z",
 };
+// Material of a panel `ratio` times as wide as tall, with an icon of `draw`. It is painted the
+// first time, and all the equal panels share it.
 function face(text, icon, ratio, back, accent) {
   const id = [text, icon, ratio.toFixed(2), back, accent].join();
   if (faces.has(id)) return faces.get(id);
   const H = 96,
     W = Math.round(H * ratio);
+  // The icon on a square of the accent colour and the text in the rest, squeezed when it is long
   const m = paint(W, H, (g) => {
     g.fillStyle = hex(back);
     g.fillRect(0, 0, W, H);
@@ -44,10 +47,10 @@ function face(text, icon, ratio, back, accent) {
   faces.set(id, m);
   return m;
 }
-// Panel on a thin frame. turn = 0 faces +Z and Math.PI faces -Z.
+// Panel on a thin frame. It faces +Z, turned by `turn` radians.
 export function label(text, icon, x, y, z, w, h, { back = 0x17303f, accent = 0x119689, turn = 0 }) {
-  const d = turn ? -1 : 1;
-  box(x, y, z, w + 0.3, h + 0.3, 0.2, 0xdfe5e6);
+  box(x, y, z, w + 0.3, h + 0.3, 0.2, 0xdfe5e6).rotation.y = turn;
   // Slightly proud of its frame.
-  box(x, y, z + d * 0.13, w, h, 0.06, face(text, icon, w / h, back, accent)).rotation.y = turn;
+  const out = [x + 0.13 * Math.sin(turn), z + 0.13 * Math.cos(turn)];
+  box(out[0], y, out[1], w, h, 0.06, face(text, icon, w / h, back, accent)).rotation.y = turn;
 }

@@ -2,6 +2,7 @@
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const dist = new URL("../dist/", import.meta.url),
+  // A file of dist/ as text.
   read = (path) => readFileSync(new URL(path, dist), "utf8");
 const assets = readdirSync(new URL("assets/", dist));
 const [script, style] = [".js", ".css"].map((ext) => {

@@ -4,7 +4,8 @@ import { wheelbase } from "../model/traffic.js";
 import { bake, box, cylinder, dark, paint, steel } from "./kit.js";
 import { axle } from "./trailers.js";
 
-// Solid with a constant side profile, given as [x, y] corners and centred on Z.
+// Solid with a constant side profile, given as [x, y] corners and centred on Z. It gets an index,
+// though it shares no corner, because bake() cannot merge it with the boxes without one.
 export function prism(points, width) {
   const g = new T.ExtrudeGeometry(new T.Shape(points.map((p) => new T.Vector2(...p))), {
     depth: width,
@@ -13,7 +14,8 @@ export function prism(points, width) {
   g.setIndex([...Array(g.attributes.position.count).keys()]);
   return g;
 }
-// Vertical strip that follows a profile. u runs along Z and v from bottom to top.
+// Vertical strip that follows a profile, given from the bottom up, `off` metres out of it. With
+// `facing` 1 it looks to +X and with -1 to -X. u runs along Z and v from bottom to top.
 export function wrapFront(points, width, facing, off = 0.02) {
   const total = points.slice(1).reduce((a, p, i) => a + Math.hypot(...sub(p, points[i])), 0),
     position = [],
@@ -25,6 +27,7 @@ export function wrapFront(points, width, facing, off = 0.02) {
       [dx, dy] = sub(b, a),
       len = Math.hypot(dx, dy),
       n = [(facing * dy) / len, (-facing * dx) / len, 0];
+    // Adds a vertex: the point p of the profile at the edge of side, 1 for +Z and -1 for -Z
     const corner = (p, side, v) => {
       position.push(p[0] + n[0] * off, p[1] + n[1] * off, (side * width) / 2);
       normal.push(...n);
@@ -47,7 +50,10 @@ export function wrapFront(points, width, facing, off = 0.02) {
   }
   return attributes(position, normal, uv);
 }
+// From b to a, both as [x, y]
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1]];
+// Geometry from flat lists of numbers. It has no index, like the ones of sidePanels(), because
+// atlas() only merges geometries of the same kind.
 function attributes(position, normal, uv) {
   const g = new T.BufferGeometry();
   for (const [name, list, size] of [
@@ -60,6 +66,7 @@ function attributes(position, normal, uv) {
 }
 // Both sides of a body, as flat panels.
 export function sidePanels(x0, x1, y0, y1, z) {
+  // One side: d is 1 for the one at +z and -1 for the other, which looks the opposite way
   const panel = (d) =>
     new T.PlaneGeometry(x1 - x0, y1 - y0)
       .rotateY(d < 0 ? Math.PI : 0)
@@ -67,7 +74,9 @@ export function sidePanels(x0, x1, y0, y1, z) {
       .toNonIndexed();
   return [panel(1), panel(-1)];
 }
-// Put each geometry on its own vertical band of a shared texture.
+// Merges geometries that share a texture, given as [geometry, u0, u1, v0, v1]: the rectangle of
+// each one, with 0 at the left and at the bottom. A u0 over its u1 mirrors the picture. It changes
+// the geometries that it is given.
 export function atlas(parts) {
   return mergeGeometries(
     parts.map(([g, u0, u1, v0 = 0, v1 = 1]) => {
@@ -78,6 +87,8 @@ export function atlas(parts) {
     }),
   );
 }
+// Material with a picture of w by h pixels that draw(context) paints. Where it leaves the canvas
+// empty, or less than half opaque, nothing is drawn and what is below shows.
 export function decal(w, h, draw) {
   const m = paint(w, h, draw);
   m.alphaTest = 0.5;
@@ -102,6 +113,9 @@ const makes = [
       [-2.1, 3.98],
     ],
     glass: [2.15, 3.2],
+    // Picture of the front for badge(), in metres: x goes across from 0 to 2.46 and y is the height
+    // over the road, but measured along the front, so where this slopes it comes out lower. The
+    // windscreen goes on top of it, from the first number of `glass` up.
     face(g) {
       g.fillStyle = black;
       g.fillRect(0.32, 0.95, 1.82, 1.0);
@@ -138,6 +152,7 @@ const makes = [
     ],
     glass: [2.3, 3.25],
     visor: [-4.42, 3.42],
+    // Grille that narrows downwards, with four bars, and the name in chrome above it
     face(g) {
       g.fillStyle = black;
       poly(
@@ -177,6 +192,7 @@ const makes = [
       [-2.1, 3.95],
     ],
     glass: [2.12, 3.25],
+    // The star in a ring, in the middle of the grille. This make has no name in letters.
     face(g) {
       poly(
         g,
@@ -219,6 +235,7 @@ const makes = [
       [-2.1, 3.85],
     ],
     glass: [2.12, 3.15],
+    // The name on a black band under the glass, with the grille below
     face(g) {
       g.fillStyle = black;
       g.fillRect(0.1, 1.68, 2.26, 0.38);
@@ -259,6 +276,7 @@ const makes = [
       [-2.1, 3.8],
     ],
     glass: [2.14, 3.2],
+    // The name, a grille of upright bars and a second opening below it
     face(g) {
       word(g, "IVECO", 1.23, 1.97, 0.24, 0.95, black);
       g.fillStyle = black;
@@ -291,6 +309,7 @@ const makes = [
       [-2.1, 3.98],
     ],
     glass: [2.2, 3.3],
+    // The name on a black band and, under it, the grille with the diamond
     face(g) {
       g.fillStyle = black;
       g.fillRect(0.06, 1.72, 2.34, 0.4);
@@ -350,6 +369,7 @@ const makes = [
     glass: [1.98, 2.86],
     back: -2.75,
     stacks: true,
+    // Plain grille and square lamps in a chrome frame
     face(g) {
       g.fillStyle = black;
       g.fillRect(0.5, 0.85, 1.46, 0.85);
@@ -377,6 +397,7 @@ const makes = [
     horns: true,
     stacks: true,
     drive: [-0.65, 0.65],
+    // Chrome bumper, grille across the whole front and two round lamps on each side
     face(g) {
       g.fillStyle = chrome;
       g.fillRect(0.22, 0.5, 2.02, 0.22);
@@ -391,7 +412,7 @@ const makes = [
     },
   },
   {
-    // Long-haul cab with a deep windscreen, side skirts and a lifting axle
+    // Long-haul cab with a deep windscreen, side skirts and two rear axles, both on the road
     front: [
       [-4.3, 0.42],
       [-4.52, 0.95],
@@ -403,6 +424,7 @@ const makes = [
     glass: [1.8, 3.15],
     skirt: true,
     drive: [-0.65, 0.65],
+    // Black band, low opening and lamps that are two thin lines on each side
     face(g) {
       g.fillStyle = black;
       g.fillRect(0.12, 1.42, 2.22, 0.3);
@@ -423,18 +445,21 @@ const makes = [
     },
   },
 ];
+// Filled shape with [x, y] corners. The first lineTo() of a path works as a moveTo().
 function poly(g, points, color) {
   g.fillStyle = color;
   g.beginPath();
   for (const p of points) g.lineTo(...p);
   g.fill();
 }
+// Filled circle. 7 radians are enough to go all the way round.
 function disc(g, x, y, r, color) {
   g.fillStyle = color;
   g.beginPath();
   g.arc(x, y, r, 0, 7);
   g.fill();
 }
+// Straight stroke, w wide in the same units as its ends
 function line(g, x0, y0, x1, y1, w, color) {
   g.strokeStyle = color;
   g.lineWidth = w;
@@ -443,7 +468,8 @@ function line(g, x0, y0, x1, y1, w, color) {
   g.lineTo(x1, y1);
   g.stroke();
 }
-// The canvas is in metres with Y up, so the text is turned back.
+// Text centred at x, y with its capitals about h tall, squeezed if it is wider than `max`. The
+// canvas is in metres with Y up, so the text is turned back.
 export function word(g, text, x, y, h, max, color, font = "Arial") {
   g.save();
   g.translate(x, y);
@@ -455,7 +481,8 @@ export function word(g, text, x, y, h, max, color, font = "Arial") {
   g.fillText(text, 0, 6, (max * 100) / h);
   g.restore();
 }
-// Draw in metres inside a region of the canvas.
+// Draws in metres inside a rectangle of the canvas, clipped to it. The first list is in pixels
+// from the top left, and the second one says which metres it spans, with Y up.
 export function region(g, [x, y, w, h], [x0, y0, x1, y1], draw) {
   g.save();
   g.beginPath();
@@ -470,6 +497,8 @@ export function region(g, [x, y, w, h], [x0, y0, x1, y1], draw) {
 
 const width = 2.46,
   rearWall = -2.1; // clear of the corners of the trailer in the tightest turn
+// Body of a cab with its chassis, in one geometry: kingpin at the origin, facing -X. White takes
+// the colour of each truck. The front wheels are not part of it, because they steer: see fleet().
 function cab({ front, visor, glass: [low], back = rearWall, drive = [0], stacks, skirt, horns }) {
   const top = front.at(-1)[1],
     nose = front[0][0];
@@ -521,6 +550,8 @@ function cab({ front, visor, glass: [low], back = rearWall, drive = [0], stacks,
   for (const x of drive) axle(x, 0.6);
   return bake();
 }
+// The painted layer of a cab: front and both sides in one picture, two or three centimetres off the
+// body. In the result `map` is its material, not the texture.
 function badge({ front, glass: [low, high], face, back = rearWall }) {
   const length = front.slice(1).reduce((a, p, i) => a + Math.hypot(...sub(p, front[i])), 0),
     top = front.at(-1)[1];
@@ -535,6 +566,7 @@ function badge({ front, glass: [low, high], face, back = rearWall }) {
     }
     return s;
   };
+  // X of the front at a real height, so that the window and the door follow its slope
   const edge = (y) => {
     const i = Math.max(
         1,
@@ -543,10 +575,12 @@ function badge({ front, glass: [low, high], face, back = rearWall }) {
       [a, b] = [front[i - 1], front[i]];
     return a[0] + ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]);
   };
+  // The front, unrolled, takes the left half of the picture, and both sides share the right half.
   const map = decal(512, 384, (g) => {
+    // The windscreen, its wipers and the number plate go over what face() has painted.
     region(g, [0, 0, 254, 384], [0, 0, width, length], () => {
       g.save();
-      // The strip starts at the bumper, 0.5 m above the road.
+      // The strip starts at the bumper, about 0.5 m above the road.
       g.translate(0, -0.5);
       g.fillStyle = "#2b363d";
       g.fillRect(0, 0.5, width, 0.2);
@@ -578,6 +612,7 @@ function badge({ front, glass: [low, high], face, back = rearWall }) {
       g.fillStyle = "#e8edee";
       g.fillRect(0.95, 0.06, 0.56, 0.12);
     });
+    // A side, with x and y as in the body: window, door with its handle and arch of the wheel
     region(g, [258, 0, 254, 384], [-4.6, 0.5, back, top], () => {
       const x = edge(low + 0.05) + 0.22;
       poly(

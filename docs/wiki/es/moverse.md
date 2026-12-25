@@ -1,6 +1,6 @@
-# Moverse por la terminal
+# Controles
 
-La cámara se maneja con el ratón, con el teclado o con los dedos, y va sola hasta lo que pulses.
+La cámara se maneja con el ratón, con el teclado o con los dedos, y va sola hasta lo que pulses. La primera vez sale una guía con los controles, y **Cómo moverse**, en **Ajustes**, la vuelve a abrir.
 
 | Qué quieres hacer | Con ratón | En pantalla táctil |
 | --- | --- | --- |
@@ -10,33 +10,45 @@ La cámara se maneja con el ratón, con el teclado o con los dedos, y va sola ha
 
 Con el teclado, **W**, **A**, **S** y **D** te llevan hacia delante, a la izquierda, atrás y a la derecha. Cuanto más lejos está la cámara, más deprisa van, y si seguías algo dejas de seguirlo.
 
+**Q** y **E** giran la vista a la izquierda y a la derecha sin que te muevas del sitio, y **R** y **F** la suben y la bajan. Mientras llevas a mano la grúa del tren, **R** y **F** suben y bajan su carga.
+
 Abajo a la derecha están los botones para acercar, alejar, volver a la vista general y poner la pantalla completa.
 
-## Seguir una máquina o un barco
+## Seguimiento de máquinas y barcos
 
-Pulsa una STS, una RTG, un barco, un camión, el tren o la puerta. La cámara va hasta allí y lo sigue. Arriba sale su nombre y lo que está haciendo.
+Pulsa una grúa, un barco, un camión, un shuttle, el tren o la puerta. La cámara va hasta allí y lo sigue. Arriba sale su nombre y lo que está haciendo.
 
 **Salir** o la tecla Escape vuelven a la vista general.
 
-![La cámara sigue a un contenedor camino del muelle y la ficha enseña su orden](../../../web/img/muelle.jpg)
+![La cámara sigue a un contenedor camino del patio y la ficha enseña su orden](../../../web/img/muelle.jpg)
 
-![La puerta de la terminal con un camión que llega](../../../web/img/wiki/puerta.jpg)
+![La puerta de la terminal con un camión que sale](../../../web/img/wiki/puerta.jpg)
 
-## Buscar un contenedor
+## Buscador de contenedores
 
 Escribe la matrícula, o parte de ella, en **Buscar contenedor**, arriba a la derecha. Elige uno de la lista y la cámara va a él, esté en el patio, en un barco o en un camión.
 
-## Ver un contenedor
+## Ficha del contenedor
 
 Pulsa un contenedor para abrir su ficha, con la matrícula, la naviera y su sitio. Si está en movimiento, la ficha enseña también la orden, el origen, el destino y la fase, y la cámara lo sigue.
 
-## Cambiar la velocidad
+En un reefer dice además si tiene corriente, y en una mercancía peligrosa, su clase IMO.
+
+![Un bloque de reefers, con sus hileras de tomas y una luz por contenedor](../../../web/img/wiki/reefers.jpg)
+
+Cada toma tiene una luz: verde con corriente, roja sin ella y amarilla si falta enchufar el contenedor.
+
+## Velocidad
 
 El selector de abajo a la derecha acelera la simulación a 4× o 12×. A 1× va a la hora actual.
 
 ## Cámara, luz y etiquetas
 
-En **Ajustes** puedes ver la terminal desde arriba o desde el agua, elegir la luz y poner los identificadores de los equipos. También puedes ocultar los contenedores en reposo.
+En **Ajustes** puedes ver la terminal desde arriba o desde el agua, elegir la luz y poner los identificadores de los equipos. También puedes ocultar los contenedores en reposo. Si en el plano has puesto quién hace las grúas, **Color de cada fabricante** las pinta como las suyas.
+
+**Señal GPS** pone a cada máquina un anillo que late con cada posición, la flecha del rumbo y la estela de los últimos segundos: azul si la señal es buena, naranja si es baja y rojo si se ha perdido, como pasa un rato debajo de la grúa de muelle. **Máquinas con señal** abre la lista con la velocidad y la carga de cada una. Al pulsar una, la cámara la sigue.
+
+**Límites de bloques y zonas** marca en el suelo el contorno de cada uno: azul los reefers, naranja las mercancías peligrosas, morado las zonas y blanco el resto. La hilera donde alguien está enchufando sale en rojo y con rayas.
 
 En **Automática**, la luz sigue la hora de la terminal: si allí es de noche, se ve de noche. También puedes fijar amanecer, día, atardecer o noche.
 

@@ -8,13 +8,15 @@ En tu equipo, `npm ci && npm run site`. Copia el contenido de `site/` a la carpe
 
 ### Avisar de versiones nuevas
 
-No hace falta otro servidor. Junto a la web van `OpenTerminal.html`, que es la descarga, y `version.json`, con el número de versión.
+No hace falta otro servidor. Junto a la web va `version.json`, con el número de versión.
 
-- **La demo y la aplicación instalada** cargan siempre la última versión al abrirse con conexión. Si alguien la deja abierta, ve **Actualizar a** en la cabecera al volver a ella.
-- **El archivo descargado** lee el número al abrirse y muestra **Descargar versión** si es mayor que el suyo.
+- **La demo**, también instalada como aplicación desde el navegador, carga la última versión al abrirse con conexión. Para eso `live.conf` manda `Cache-Control: no-cache`.
+- **Quien la deja abierta** en `https://openterminal.eu/demo/` ve **Actualizar a** en la cabecera al volver a ella. En otra dirección, como `demo.openterminal.eu`, no sale ese aviso, ni queda una copia para abrirla sin conexión: la versión nueva llega al recargar la página.
+- **El archivo único**, `OpenTerminal.html`, lee el número al abrirse. Si es mayor que el suyo, muestra **Descargar versión**, que lleva al repositorio.
 
 1. Sube el número en `package.json` con `npm version minor --no-git-tag-version`.
-2. Ejecuta `npm run site` y copia `site/` como siempre, con `version.json` en último lugar. Así nadie recibe el aviso antes de que esté la descarga.
+2. Ejecuta `npm run standalone` y sube el repositorio.
+3. Ejecuta `npm run site` y copia `site/` como siempre, con `version.json` en último lugar. Así nadie recibe el aviso antes de que esté la descarga.
 
 ## 2. Servicio de posiciones
 
@@ -32,7 +34,7 @@ Si ya hay una versión anterior, copia antes `/opt/porttwin` y la unidad para po
 
 ## 3. Nginx
 
-Incluye el contenido de `live.conf` dentro del bloque `server` HTTPS del dominio, comprueba con `sudo nginx -t` y recarga.
+Incluye el contenido de `live.conf` dentro del bloque `server` HTTPS del dominio, y en el de la demo si va en un subdominio. Comprueba con `sudo nginx -t` y recarga.
 
 Si usas otro dominio, cambia `TWIN_ORIGINS` en `porttwin.service`. Admite varios separados por comas.
 
@@ -42,7 +44,7 @@ Si usas otro dominio, cambia `TWIN_ORIGINS` en `porttwin.service`. Admite varios
 systemctl status porttwin
 ```
 
-En el visor, **Luz y capas** muestra `reloj del servidor`.
+En la aplicación, **Ajustes** muestra `reloj del servidor`.
 
 ## Antes de usar datos reales
 

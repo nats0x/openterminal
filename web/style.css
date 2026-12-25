@@ -246,57 +246,41 @@ section + section {
   margin-bottom: clamp(28px, 3.4vw, 56px);
   padding-inline: clamp(4px, 1vw, 16px);
 }
-.retrasos {
-  padding: clamp(20px, 3.4vw, 56px);
-  border-radius: var(--round);
-  background: #f1f4f5;
+.titulo a {
+  justify-self: end;
 }
-.retrasos dl {
-  border: 0;
+.novedades {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(28px, 3.4vw, 56px) var(--side);
+  list-style: none;
 }
-.retrasos dl div {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
-  align-items: center;
-  padding: 0 0 clamp(20px, 2vw, 32px);
-  border: 0;
+.novedades a {
+  display: grid;
+  text-decoration: none;
 }
-.retrasos dt {
-  font-size: clamp(18px, 1.5vw, 23px);
-  line-height: 1.25;
+.novedades img {
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: calc(var(--round) * 0.7);
+  object-fit: cover;
 }
-.retrasos dd {
-  position: relative;
-  color: var(--ink);
+.novedades :is(span, b) {
+  padding-inline: clamp(4px, 1vw, 16px);
 }
-.retrasos i {
-  display: block;
-  height: clamp(52px, 5vw, 76px);
-  border-radius: 12px;
-  background: var(--accent);
-}
-.retrasos b {
-  position: absolute;
-  inset: 0 auto 0 18px;
-  display: flex;
-  align-items: center;
-  font-size: clamp(20px, 2vw, 32px);
-  font-variant-numeric: tabular-nums;
-  font-weight: 680;
-  letter-spacing: -0.02em;
-}
-.escala {
-  display: flex;
-  justify-content: space-between;
-  max-width: none;
-  margin-left: calc(25% + 18px);
+.novedades span {
+  margin-top: 14px;
+  color: var(--soft);
   font-size: 15px;
 }
-/* Each hour is centred on its place. */
-.escala span {
-  display: flex;
-  justify-content: center;
-  width: 0;
-  white-space: nowrap;
+.novedades b {
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+.novedades a:hover b {
+  text-decoration: underline;
 }
 figcaption {
   display: grid;
@@ -306,12 +290,6 @@ figcaption b {
   font-size: 21px;
   font-weight: 600;
   letter-spacing: -0.015em;
-}
-.nota {
-  max-width: 100ch;
-  margin-top: 28px;
-  padding-inline: clamp(4px, 1vw, 16px);
-  font-size: 15px;
 }
 .muestras {
   display: grid;
@@ -489,49 +467,6 @@ dt {
 .preguntas div {
   grid-template-columns: 1fr;
 }
-.texto p {
-  margin-bottom: 20px;
-  color: var(--ink);
-  font-size: clamp(19px, 1.6vw, 24px);
-  line-height: 1.45;
-}
-.texto .boton {
-  margin-top: 12px;
-}
-/* The dark of the panel is that of the background of the photograph. */
-.ficha {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(130px, 15vw, 230px);
-  gap: 32px;
-  padding: clamp(28px, 4.4vw, 76px);
-  border-radius: var(--round);
-  background: #171717;
-  color: #fff;
-}
-.ficha > div {
-  display: flex;
-  flex-direction: column;
-  gap: 32px;
-}
-.ficha img {
-  height: auto;
-  border-radius: calc(var(--round) * 0.7);
-}
-.ficha h1 {
-  font-size: clamp(46px, 7.4vw, 124px);
-  line-height: 0.94;
-}
-.ficha p {
-  color: #d9d9d9;
-  font-size: clamp(20px, 1.8vw, 28px);
-  line-height: 1.35;
-}
-.ficha ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 28px;
-  list-style: none;
-}
 .contacto {
   padding-top: clamp(32px, 5vw, 80px);
 }
@@ -641,17 +576,10 @@ footer p {
   .portada video {
     object-position: 70% 100%;
   }
-  .ficha {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .portada div {
     flex-direction: column;
     align-items: start;
     justify-content: end;
-  }
-  .ficha img {
-    width: 120px;
-    order: -1;
   }
   .muestras .captura {
     aspect-ratio: 4 / 3;
@@ -660,28 +588,19 @@ footer p {
   dl div {
     grid-template-columns: minmax(0, 1fr);
   }
-  .retrasos dl div {
-    position: relative;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
+  .titulo a {
+    justify-self: start;
   }
-  .retrasos dt {
-    max-width: 58%;
+  /* One beside another, to go through with the finger */
+  .novedades {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 82%;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
   }
-  .retrasos dd {
-    position: static;
-  }
-  .retrasos i {
-    height: 30px;
-    border-radius: 8px;
-  }
-  .retrasos b {
-    inset: 0 0 auto auto;
-    font-size: 18px;
-    line-height: 1.25;
-  }
-  .escala {
-    margin-left: 0;
+  .novedades li {
+    scroll-snap-align: start;
   }
 }
 @media (max-width: 520px) {

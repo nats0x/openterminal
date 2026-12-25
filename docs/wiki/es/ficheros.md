@@ -13,7 +13,7 @@ OpenTerminal lee cuatro mensajes EDIFACT y listados en CSV o JSON. En la aplicac
 
 Se siguen los manuales públicos de [SMDG](https://smdg.org/). Las demás versiones se rechazan con un aviso.
 
-- El COARRI de un contenedor que ya estaba en un COPRAR del mismo viaje completa esa orden.
+- El COARRI de un contenedor que ya estaba en un COPRAR del mismo viaje completa esa orden, y un COPRAR repetido o corregido no la reabre.
 - La carga suelta y los contenedores sin matrícula no se cargan, y se indica cuántos son.
 - Las horas de llegada y salida solo se usan cuando el mensaje las trae.
 
@@ -30,6 +30,7 @@ Se siguen los manuales públicos de [SMDG](https://smdg.org/). Las demás versio
 | `stage` | No | Fase de la orden |
 | `equipment` | No | `STS-03` |
 | `operator` | No | `MSC` |
+| `iso` | No | `22G1`, `45R1`, `L5G1`. De él sale si es de 20, 40 o 45 pies |
 | `vessel` | No | `Barcelona Express` |
 | `vesselLengthM` | No | `228` |
 | `quay` | No | `Muelle 1` |
@@ -43,7 +44,7 @@ id;container;origin;destination
 WI-884213;MSCU1234566;Barcelona Express;A03-008-03-04
 ```
 
-Los nombres de origen y destino se escriben como en tu TOS. Cómo se lee una posición está en [Cómo funciona una terminal](terminal.md#como-se-dice-donde-esta-un-contenedor).
+Los nombres de origen y destino se escriben como en tu TOS. Cómo se lee una posición está en [Cómo funciona una terminal](terminal.md#posicion-de-un-contenedor).
 
 ![Un bloque visto desde su extremo: bahías a lo largo, filas a lo ancho y alturas](../../../web/img/wiki/bloque.jpg)
 
@@ -85,7 +86,7 @@ Cada listado de escalas sustituye al anterior, así que tiene que venir completo
 - El JSON es una lista de objetos, o un objeto con la lista en `jobs`, `orders`, `calls` o `data`.
 - Se leen textos en UTF-8 y en la codificación de Windows. Los libros de Excel no se leen: guárdalos como CSV.
 
-## Si tus columnas se llaman de otra manera
+## Nombres de columna propios
 
 Se reconocen los nombres más habituales en español e inglés. Para los demás:
 

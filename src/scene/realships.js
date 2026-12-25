@@ -1,5 +1,6 @@
 import { alongside, distance } from "../model/arrivals.js";
 import { shipDesign } from "../model/stowage.js";
+import { serverNow } from "../ui/clock.js";
 import { fleet, real } from "../ui/live.js";
 import { tag, untag } from "../ui/tags.js";
 import { group } from "./kit.js";
@@ -15,6 +16,8 @@ const drawn = new Map(),
   pin = real && tag("", 0, 0, 0, "ship");
 if (pin) pin.hide = true;
 
+// What is drawn of a ship: its name and, if it is known to be over 30 m long, a hull designed like
+// those of the terminal. `key` tells later on whether its name or its size have changed.
 function make(hull, key) {
   const { length, beam } = hull,
     name = hull.name || `MMSI ${hull.mmsi}`,
@@ -31,6 +34,8 @@ function make(hull, key) {
   }
   return item;
 }
+// Takes a ship and its name off the scene. The caller also has to take it out of `drawn`, because a
+// second time would drop the label of something else.
 function drop(item) {
   untag(item.label);
   if (item.body) dismantle(item.body);
@@ -47,10 +52,14 @@ function place(hull, now) {
     };
   return { x: hull.x + hull.vx * dt, z: hull.z + hull.vz * dt, angle: hull.angle };
 }
+// In sight, and on the water side of the main quay
 const near = ({ x, z }) => Math.hypot(x, z) < reach && z > 0;
 
-// Hulls in the form that the water shading takes.
+// Ships at the quay and in sight, in the form that the water shading takes. No others.
 export let afloat = [];
+// Runs on every frame, and does nothing without AIS. `now` is the hour of the server, in seconds,
+// and not that of the simulation, so a replay asks for `hidden`. The ships glide to their place, or
+// jump when it is over 400 m away.
 export function updateReal(now, dt, hidden) {
   if (!real) return;
   for (const [mmsi, item] of drawn)
@@ -66,6 +75,7 @@ export function updateReal(now, dt, hidden) {
     // The name and the size arrive later than the first position.
     if (item && item.key !== key) {
       drop(item);
+      drawn.delete(mmsi);
       item = null;
     }
     if (!item) {
@@ -94,7 +104,7 @@ export function updateReal(now, dt, hidden) {
 }
 // Camera for a ship. One that is out of sight gets its name on the horizon.
 export function sight(hull, name) {
-  const at = place(hull, Date.now() / 1000),
+  const at = place(hull, serverNow()),
     { x: sx, z: sz } = drawn.get(hull.mmsi) ?? at,
     length = hull.length ?? 120;
   pin.hide = true;
@@ -106,6 +116,7 @@ export function sight(hull, name) {
   pin.hide = false;
   return [V(x * 160, 20, z * 160), V(-x * 380 * scale, 95 * scale, -z * 380 * scale)];
 }
+// Takes away the name that sight() leaves on the horizon
 export const unpin = () => {
   if (pin) pin.hide = true;
 };

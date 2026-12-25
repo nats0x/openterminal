@@ -4,7 +4,7 @@
 
 ## En curso
 
-Es la lista de órdenes que se están haciendo. El icono y su color dicen el tipo: descarga en naranja, carga en azul y recepción por la puerta en ocre. Debajo del contenedor está su naviera, y la barra enseña cuánto lleva hecho el movimiento.
+Es la lista de órdenes que se están haciendo. El icono y su color dicen el tipo: descarga en naranja, carga en azul, recepción por la puerta en ocre y entrega a un camión de calle en morado. Debajo del contenedor está su naviera, y la barra enseña cuánto lleva hecho el movimiento.
 
 ![Las órdenes en curso, con el icono de su tipo, su recorrido y la barra de lo que llevan hecho](../../../web/img/en-curso.jpg)
 
@@ -22,11 +22,11 @@ Elige una franja de hasta 24 horas dentro de la última semana. Los botones **Ú
 - Filtra por descarga, carga, patio, puerta, tren o buque.
 - **Descargar CSV** guarda todos los resultados. En pantalla salen los 300 más recientes.
 
-## Volver a ver un movimiento
+## Reproducción en 3D
 
 Pulsa una fila y la terminal vuelve a ese momento en 3D. Con la barra de abajo te mueves por la franja. **Volver al directo** regresa a la hora actual.
 
-## De dónde salen los datos
+## Origen de los datos
 
 En la demo los movimientos se calculan a partir de la simulación. La misma franja con el mismo plano da siempre el mismo resultado.
 

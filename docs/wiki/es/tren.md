@@ -2,13 +2,21 @@
 
 Pulsa el tren o su grúa pórtico para abrir la terminal ferroviaria. Hace falta que el plano tenga al menos una vía.
 
-![La grúa del tren carga un contenedor en un vagón](../../../web/video/tren.jpg)
+![Un tren entra en la terminal entre otros que esperan en sus vías](../../../web/video/tren.jpg)
 
-![La grúa pórtico del tren, con los vagones debajo y los contenedores al lado](../../../web/img/wiki/rmg.jpg)
+![Una grúa pórtico del tren, con los vagones debajo y los contenedores al lado](../../../web/img/wiki/rmg.jpg)
 
 ## Automática
 
 La grúa carga y descarga los trenes sola. El panel dice en qué vía trabaja y cuántos vagones lleva.
+
+Con 4 vías o más hay hasta cuatro grúas a la vez y cada una atiende su parte del tren. El panel dice qué tren entra o sale y qué hace cada grúa.
+
+## Locomotoras
+
+Los trenes son de Renfe Mercancías, Alsa, Captrain, Medway, Continental Rail, Logitren y Transfesa, que mueven mercancías en España con esas mismas locomotoras. Hasta 3 vías llegan con una diésel, y desde 4 también con eléctricas, que suben el pantógrafo donde hay cable.
+
+![Ocho locomotoras de varios operadores, cada una al final de su vía y con su tren detrás](../../../web/img/wiki/locomotoras.jpg)
 
 ## Manual
 

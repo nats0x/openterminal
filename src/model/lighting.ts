@@ -13,7 +13,15 @@ type Terminal = {
   R: number;
   rear: number;
   roads: { h: Street[]; v: Street[] };
-  blocks: { lane: number; lo: End; hi: End; turn: number }[];
+  blocks: {
+    lane: number;
+    lo: End;
+    hi: End;
+    turn: number;
+    end: number; // other than 0 with a transfer area, which opens from `top` to `bottom`
+    top: number;
+    bottom: number;
+  }[];
 };
 const spacing = 30,
   kerb = 0.8; // the poles stand on the 1 m strip between road and block
@@ -32,10 +40,11 @@ export function roadLamps({ roads, blocks, rear }: Terminal): Lamp[] {
       // The rear road has the gate road on its far side.
       d = flat ? (r.at === rear ? 1 : -1) : (r.inland ?? (r.at === east ? -1 : 1)),
       edge = r.at + d * (r.width / 2 + kerb);
-    // Truck lanes that open on that side
-    const lanes = blocks
-      .filter((b) => b[(flat ? -d : d) > 0 ? "lo" : "hi"]?.road === r)
-      .map((b) => b.lane);
+    // Truck lanes and transfer areas that open on that side
+    const mouths = blocks.filter((b) => b[(flat ? -d : d) > 0 ? "lo" : "hi"]?.road === r),
+      lanes = mouths.filter((b) => !b.end).map((b) => b.lane),
+      docks = mouths.filter((b) => b.end),
+      done: number[] = []; // poles that stand next to a transfer area
     const cuts = r.cross.map((c) => [c.at - c.width / 2, c.at + c.width / 2]);
     let from = r.lo;
     for (const [a, b] of [...cuts, [r.hi, r.hi]]) {
@@ -46,6 +55,12 @@ export function roadLamps({ roads, blocks, rear }: Terminal): Lamp[] {
           const clear = Math.max(11, 27 - r.width),
             lane = lanes.find((l) => Math.abs(l - at) < clear);
           let u = at;
+          const dock = docks.find((b) => at > b.top - 1 && at < b.bottom + 1);
+          if (dock) {
+            u = at - dock.top < dock.bottom - at ? dock.top : dock.bottom;
+            if (u < from || u > a || done.some((v) => Math.abs(v - u) < 12)) continue;
+            done.push(u);
+          }
           if (lane !== undefined) {
             const side = Math.sign(at - lane || 1);
             u = lane + side * clear;

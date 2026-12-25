@@ -3,12 +3,14 @@
 import { t } from "../i18n/index.js";
 import { phrase } from "../i18n/phrase.js";
 import { colors, lines } from "../model/sim.js";
+import { feetOf } from "../model/sizes.js";
 import { icon, make, text } from "./dom.js";
 
 const looks = {
   Descarga: ["discharge", "#d9531e"],
   Carga: ["load", "#1f6fae"],
   Recepción: ["truck", "#b07400"],
+  Entrega: ["truck", "#8d5a9e"],
   Entrada: ["truck", "#b07400"],
   Salida: ["leave", "#8d5a9e"],
   Patio: ["rtg", "#0f8374"],
@@ -16,22 +18,26 @@ const looks = {
   Tren: ["train", "#7a4fc0"],
   Buque: ["ship", "#456579"],
 };
+// Colour of a kind of order, or grey for one that is not above
 export const tone = (type) => looks[type]?.[1] ?? "#5d7079";
 const states = { Pendiente: "clock", Asignada: "clock", Completada: "check", Anulada: "cross" };
 
+// Icon of a kind of order in its colour, or a cube for one that is not above
 export function kind(type) {
   const e = make("span", "kind");
   e.style.setProperty("--tone", tone(type));
   e.append(icon(looks[type]?.[0] ?? "cube"));
   return e;
 }
-// The colour of the carrier, when it is one of those that the scene knows.
-export function unit(number, line, tag = "b") {
+// The colour of the carrier, when it is one of those that the scene knows. `size` is in feet, as
+// text.
+export function unit(number, line, tag = "b", size = "") {
   const e = make("div", "unit"),
-    known = lines.findIndex((l) => l.toUpperCase() === line?.toUpperCase());
+    known = lines.findIndex((l) => l.toUpperCase() === line?.toUpperCase()),
+    about = [line, size && t("{n} pies", { n: size })].filter(Boolean).join(", ");
   e.append(make(tag, "", number || "—"));
-  if (line) {
-    const small = make("small", "", line);
+  if (about) {
+    const small = make("small", "", about);
     if (known >= 0) {
       small.className = "line";
       small.style.setProperty("--line-is", `#${colors[known].toString(16).padStart(6, "0")}`);
@@ -42,13 +48,17 @@ export function unit(number, line, tag = "b") {
 }
 const signs = [
   [/^(puerta|gate|ciudad|city|carril|lane)\b/i, "gate"],
-  [/^(cam-|camión|truck|transporte|tractor)/i, "truck"],
+  [/^(cam-|agv-|shc-|camión|truck|transporte|tractor)/i, "truck"],
   [/^(vía|track|tren|train|pila del tren)\b/i, "train"],
   [/^(mar|sea)$/i, "sea"],
   [/^(bolardo|bollard|muelle|quay)/i, "berth"],
 ];
+// Name of the icon of a place, by how its name begins. Any other is a ship when `ship` is true, and
+// a block if not.
 const placeIcon = (name, ship) =>
   signs.find(([form]) => form.test(name))?.[1] ?? (ship ? "ship" : "grid");
+// From where to where, each place with its icon. A load goes to a ship and a discharge leaves from
+// one. fill() looks for the two spans right under it.
 export function route({ type, from, to }) {
   const e = make("div", "route");
   for (const [i, name] of [from, to].entries()) {
@@ -89,6 +99,7 @@ export function fill(row, o) {
     state.append(bar);
   }
   const way = route({ type: o.type, from: o.origin, to: o.destination }),
+    // Name that the TOS gives, as a tooltip on the one of the plan
     said = (e, name) => {
       if (name) e.title = t("En el TOS: {name}", { name });
     };
@@ -100,7 +111,13 @@ export function fill(row, o) {
   row.dataset.state = o.status ?? "";
   row.style.setProperty("--tone", tone(o.type));
   row.replaceChildren(
-    ...[what, unit(o.container, o.operator, "button"), way, gear, state].map((e) => {
+    ...[
+      what,
+      unit(o.container, o.operator, "button", o.size ?? feetOf(o.iso)),
+      way,
+      gear,
+      state,
+    ].map((e) => {
       const cell = document.createElement("td");
       cell.append(e);
       return cell;
@@ -114,9 +131,12 @@ export function filters(box, pick) {
   let picked = "";
   const buttons = new Map();
   return {
+    // Kind that is chosen, or an empty text for all of them
     get picked() {
       return picked;
     },
+    // Call it with the kind of every order when the list changes. If the chosen one has none left
+    // it goes back to all of them without calling `pick`, so filter the list afterwards.
     count(types) {
       const many = new Map([["", types.length]]);
       for (const type of types) many.set(type, (many.get(type) ?? 0) + 1);
@@ -131,6 +151,7 @@ export function filters(box, pick) {
             make("span", "", type ? phrase(type) : t("Todo")),
             make("b", ""),
           );
+          // Chooses its kind and tells whoever has the list
           b.onclick = () => {
             picked = type;
             for (const [k, o] of buttons) o.ariaPressed = String(k === picked);

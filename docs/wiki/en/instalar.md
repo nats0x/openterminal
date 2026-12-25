@@ -1,4 +1,4 @@
-# What you need to install it
+# Installation requirements
 
 OpenTerminal is installed on a server at the terminal and used from the browser of each workstation. To set it up, write to [hello@openterminal.eu](mailto:hello@openterminal.eu) and say which terminal it is and which TOS it uses.
 
@@ -40,7 +40,7 @@ The figures are worked out with 1.5 TEU per container, 2.5 orders per container,
 
 OpenTerminal takes up to 20,000 unfinished orders at once. From 3 M TEU on, ask the TOS only for those of the next few hours.
 
-## What else is needed
+## Other requirements
 
 | What | How much |
 | --- | --- |
@@ -51,7 +51,7 @@ OpenTerminal takes up to 20,000 unfinished orders at once. From 3 M TEU on, ask 
 | ![](../../../web/img/wiki/icono-tos.svg) From the TOS | A folder with exports or a read-only database user |
 | ![](../../../web/img/wiki/icono-plano.svg) Layout | The measurements of the terminal and the names of the blocks, as in the TOS |
 
-## Who is needed
+## People needed
 
 - Someone from IT, for the server and the certificate.
 - Whoever administers the TOS, for the exports.
@@ -63,6 +63,6 @@ OpenTerminal takes up to 20,000 unfinished orders at once. From 3 M TEU on, ask 
 - The TOS data is read with a user that has no write permission, and it stays on the server.
 - If you use an AIS source on the internet, the server asks it for the ships in the area without sending your calls.
 
-## Before showing it in the control room
+## Preliminary checks
 
 For a week, compare ten random orders per shift with the TOS screen, and look above all at the block names, which fail most often.

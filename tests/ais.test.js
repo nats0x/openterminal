@@ -4,7 +4,7 @@ import { follow } from "../server/ais.js";
 
 const center = [60.2136, 25.19],
   key = "AH_clave_secreta",
-  ok = (json) => ({ ok: true, json: async () => json });
+  ok = (json) => new Response(JSON.stringify(json));
 function source(kind, answer) {
   const asked = [],
     heads = [],
@@ -56,11 +56,32 @@ test("Si la fuente se cae, quedan las últimas posiciones y se dice una vez", as
   assert.equal(s.ships.size, 0);
 });
 
+test("Una respuesta vacía se explica en español", async () => {
+  const s = source("aishub", () => ok(null));
+  await s.update(now);
+  assert.equal(s.state.error, "No se entiende su respuesta.");
+});
+
+test("A una fuente que no contesta se la deja a los veinte segundos", async (t) => {
+  const { timeout } = AbortSignal,
+    limit = t.mock.method(AbortSignal, "timeout", () => timeout.call(AbortSignal, 1)),
+    s = follow({
+      kind: "openwaters",
+      center,
+      log() {},
+      get: (_, { signal }) =>
+        new Promise((_, fail) => signal.addEventListener("abort", () => fail(signal.reason))),
+    });
+  await s.update(now);
+  assert.deepEqual(limit.mock.calls[0].arguments, [20000]);
+  assert.equal(s.state.error, "Tarda demasiado en responder.");
+});
+
 test("La clave no sale en los registros ni en lo que recibe el visor", async () => {
   const answers = [
     () => ok([{ ERROR: true, ERROR_MESSAGE: `Invalid username ${key}` }]),
     () => ({ ok: false, status: 403 }),
-    () => ({ ok: true, json: async () => JSON.parse(`<${key}`) }),
+    () => new Response(`<${key}`),
     () => Promise.reject(Object.assign(Error(key), { name: "TimeoutError" })),
   ];
   const s = source("aishub", (_, n) => answers[n - 1]());
@@ -72,6 +93,43 @@ test("La clave no sale en los registros ni en lo que recibe el visor", async () 
   assert.ok(s.asked[0].includes(key));
   assert.ok(!JSON.stringify([s.logs, s.state, [...s.ships.values()]]).includes(key));
   assert.throws(() => follow({ kind: "aishub", center }), /QUAY_AIS_KEY/);
+});
+
+test("Una respuesta del AIS que no acaba se corta", async () => {
+  let given = 0;
+  const pull = (stream) => {
+    given++;
+    stream.enqueue(new Uint8Array(1e6));
+  };
+  const s = source("aishub", () => new Response(new ReadableStream({ pull })));
+  await s.update(now);
+  assert.equal(s.state.error, "No se entiende su respuesta.");
+  assert.ok(given < 40, `${given} MB`);
+});
+
+test("Una fuente que manda disparates ni cuelga la pantalla ni llena la memoria", async () => {
+  let first = 0;
+  const long = "x".repeat(5000),
+    s = source("aishub", (_, turn) => {
+      if (turn === 1)
+        return ok([{ ERROR: false }, [{ ...ship, A: 4294967295, C: 64, D: 20, NAME: long }]]);
+      if (turn === 2) return ok([{ ERROR: true, ERROR_MESSAGE: long }]);
+      first += 60000;
+      const more = Array.from({ length: 60000 }, (_, i) => ({ ...ship, MMSI: first + i }));
+      return ok([{ ERROR: false }, more]);
+    }),
+    free = source("openwaters", () => ok({ features: [], attribution: { a: 7, b: long } }));
+  await s.update(now);
+  const { a, c, d, name } = s.ships.get(7);
+  assert.deepEqual([a, c, d, name.length], [undefined, undefined, 20, 40]);
+  await s.update(now + 61);
+  assert.ok(s.state.error.length <= 200, `${s.state.error.length} letras`);
+  for (const seconds of [122, 183, 244]) await s.update(now + seconds);
+  assert.equal(s.ships.size, 100000);
+  assert.equal(s.logs.filter((l) => /más de 100000 barcos/.test(l)).length, 1);
+  assert.ok(s.ships.has(first + 59999), "se quedan los últimos que se han oído");
+  await free.update(now);
+  assert.deepEqual([free.state.error, free.state.credit.length], ["", 300]);
 });
 
 test("Digitraffic une posiciones y datos del barco, y estos los pide menos veces", async () => {
@@ -95,6 +153,7 @@ test("Digitraffic une posiciones y datos del barco, y estos los pide menos veces
   await s.update(now + 61);
   assert.equal(s.asked.filter((u) => u.includes("/vessels")).length, 1);
   assert.equal(s.asked.filter((u) => u.includes("/locations")).length, 2);
+  assert.match(s.asked[1], /latitude=60\.214&longitude=25\.190&radius=93$/); // 50 miles
   const { name, a, lat, t } = s.ships.get(7);
   assert.deepEqual([name, a, lat, t], ["MARBURG", 148, 60.21, now]);
   assert.match(s.state.credit, /CC BY 4.0/);

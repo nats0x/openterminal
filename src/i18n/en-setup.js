@@ -23,8 +23,8 @@ export default {
   "Sin conexión con el conector.": "No connection to the connector.",
   "El servidor responde {n}.": "The server answers {n}.",
   "Clave de instalación": "Installation key",
-  "La escribe el conector al arrancar, y se queda en un fichero del servidor. Pídesela a quien lo haya instalado.":
-    "The connector writes it when it starts, and it stays in a file on the server. Ask whoever installed it.",
+  "Está en un fichero del servidor, y el conector dice en cuál al arrancar. Pídesela a quien lo haya instalado.":
+    "It is in a file on the server, and the connector says which one when it starts. Ask whoever installed it.",
   Clave: "Key",
   Entrar: "Enter",
   "Esa no es la clave de instalación.": "That is not the installation key.",
@@ -107,6 +107,9 @@ export default {
   "Escribe los nombres de las tablas separados por comas.":
     "Enter the names of the tables separated by commas.",
   "Hay un dato no válido.": "One of the values is not valid.",
+  "Escribe el servidor sin espacios ni barras.": "Enter the server without spaces or slashes.",
+  "El puerto es un número entre 1 y 65535.": "The port is a number between 1 and 65535.",
+  "El TOS se puede leer cada 15 a 3600 segundos.": "The TOS can be read every 15 to 3600 seconds.",
   "Ruta no encontrada": "Path not found",
 
   // What the database answers
@@ -119,6 +122,8 @@ export default {
   "{host}:{port} no contesta. Suele ser el cortafuegos.":
     "{host}:{port} does not reply. It is usually the firewall.",
   "El usuario o la contraseña no son correctos.": "The user or the password is not correct.",
+  "La base ha bloqueado la cuenta de este usuario. Pide que la desbloqueen.":
+    "The database has locked the account of this user. Ask for it to be unlocked.",
   "No hay ninguna base llamada {database}, o el usuario no puede entrar en ella.":
     "There is no database called {database}, or the user cannot enter it.",
   "La base no acepta el cifrado. Quita «Cifrar la conexión» o pide que lo activen.":
@@ -177,6 +182,8 @@ export default {
   "Movimientos de carga": "Load moves",
   "Falta la consulta.": "The query is missing.",
   "La consulta es demasiado larga.": "The query is too long.",
+  "Separa los números de las palabras con un espacio.":
+    "Put a space between the numbers and the words.",
   "No se entiende la consulta: revisa las comillas y los comentarios.":
     "The query is not understood: check the quotes and the comments.",
   "Escribe una sola consulta, sin punto y coma en medio.":
@@ -186,8 +193,12 @@ export default {
   "La consulta lleva {word}, y aquí solo se puede leer.":
     "The query has {word}, and here you can only read.",
   "Ya no llega la columna {name}.": "The column {name} no longer comes.",
+  "Llegan más de {n} escalas. Pide solo las recientes y las que están por venir.":
+    "More than {n} calls come. Ask only for the recent ones and those to come.",
   "Llegan más de {n} órdenes. Pide solo las pendientes y las recién hechas.":
     "More than {n} orders come. Ask only for the pending ones and those just done.",
+  "Cada fila trae demasiado texto. Pide solo las columnas que se van a usar.":
+    "Each row brings too much text. Ask only for the columns that will be used.",
   "Faltan columnas: hacen falta la orden, el contenedor, el origen y el destino.":
     "Columns are missing: the order, the container, the origin and the destination are needed.",
 
@@ -280,4 +291,11 @@ export default {
   "Falta elegir de dónde se leen los datos.": "Choose where the data are read from.",
   "Falta el paso de las órdenes o el de los atraques.":
     "The step of the orders or the one of the berths is missing.",
+  "Las pantallas tendrán este plano cuando se guarden los cambios.":
+    "The screens will have this plan when the changes are saved.",
+  "Volver al plano de las pantallas": "Back to the plan of the screens",
+  "Este cambio solo se guarda con «Siguiente», y al volver atrás se pierde.":
+    "This change is only kept with “Next”, and going back loses it.",
+  "El plano que se va a guardar no es el que hay dibujado en este equipo, y ese se quita. Si lo quieres, sácalo antes a un archivo desde Diseñar.":
+    "The plan about to be saved is not the one drawn on this computer, and that one goes away. To keep it, save it to a file from Design first.",
 };

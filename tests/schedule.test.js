@@ -23,6 +23,14 @@ test("Una hora con zona se respeta y una sin zona es la local de la terminal", (
     ["202612221020", "ETA", "2026-12-22T09:20"],
     ["22/12/2026 10:20", "ETA", "2026-12-22T09:20"],
     ["3.4.26 9:05", "ETA", "2026-04-03T07:05"],
+    // PostgreSQL writes the zone with the hours alone.
+    ["2026-12-22 10:20:00+01", "ETA", "2026-12-22T09:20"],
+    ["2026-12-22 10:20:00.123456-03", "ETA", "2026-12-22T13:20"],
+    ["22/12/2026 10:20", "ETA (UTC+1)", "2026-12-22T09:20"],
+    ["22/12/2026 10:20", "ETA GMT-03:30", "2026-12-22T13:50"],
+    ["2026-12-22 10:20:00Z", "ETA UTC+1", "2026-12-22T10:20"],
+    ["2026-12-22 10:20:00", "ETA UTC+530", "2026-12-22T04:50"],
+    ["2026-12-22 10:20:00", "ETA (UTC-330)", "2026-12-22T13:50"],
   ])
     assert.equal(iso(readTime(text, column)), utc, text);
   for (const text of [
@@ -54,6 +62,27 @@ test("Un listado con otras columnas entra con su plantilla y uno de órdenes no 
   assert.equal(callMap(["Nave", "Entra", "Sale"]), undefined);
   assert.equal(iso(read(text, [{ name: "a", map }])[0].eta), "2026-12-22T03:00");
   assert.equal(callMap(["id", "container", "origin", "destination", "vessel", "eta"]), undefined);
+  // Orders with the arrival of their ship and a name of their own for the container
+  const orders = {
+    name: "b",
+    map: { id: "WI", container: "Unit Nbr", origin: "From", destination: "To", vessel: "Vessel" },
+  };
+  assert.equal(callMap(["WI", "Unit Nbr", "From", "To", "Vessel", "ETA"], [orders]), undefined);
+});
+
+test("La eslora, las grúas y los movimientos salen como números y nombres, o no salen", () => {
+  const head = "buque;eta;eslora;gruas;descarga;carga\nUno;2026-12-22 10:00;",
+    row = (text) => {
+      const [{ length, cranes, discharge, load }] = read(head + text);
+      return [length, cranes, discharge, load];
+    };
+  assert.deepEqual(row("228,5;QC1, QC2/QC3;420;0"), [228.5, ["QC1", "QC2", "QC3"], 420, 0]);
+  assert.deepEqual(row("3000;;muchos;1,5"), [null, null, null, null]);
+});
+
+test("Dos escalas del mismo barco son dos, y la misma dos veces es una", () => {
+  const line = (day) => `\nUno;2026-12-${day} 10:00`;
+  assert.equal(read(`buque;eta${line(22)}${line(29)}${line(29)}`).length, 2);
 });
 
 test("Un IMO que no puede ser se deja fuera y se dice", () => {

@@ -5,6 +5,7 @@ import { portCalls } from "../src/model/calls.js";
 import { movements } from "../src/model/history.ts";
 import {
   bestColumns,
+  draw,
   planLink,
   preset,
   repair,
@@ -13,7 +14,7 @@ import {
   validate,
 } from "../src/model/layout.js";
 import { place } from "../src/model/motion.js";
-import { cargoAt, cycleSeconds } from "../src/model/sim.js";
+import { cargoAt, cycleSeconds, splitAt, turnsOf } from "../src/model/sim.js";
 import {
   axles,
   bodies,
@@ -28,6 +29,7 @@ import {
   trailerOf,
 } from "../src/model/traffic.js";
 import { fleet } from "../src/scene/yard.js";
+import { aboard } from "./outlines.js";
 
 const template = (changes) => terminal(validate(repair(Object.assign(preset(), changes))));
 const both = { double: true, duo: true },
@@ -44,7 +46,7 @@ const doubles = ({ cranes, stations }) => [
     .filter((l) => l?.boxes === 2)
     .map((l) => ({ at: l.at, total: l.trucks * 300, axle: axles.terminal })),
   ...stations
-    .filter((s) => s.boxes === 2)
+    .filter((s) => s.boxes === 2 && !s.loose)
     .map((s) => ({ at: s.at, total: s.total, axle: axles.road })),
 ];
 
@@ -52,7 +54,7 @@ test("El plano guarda los dobles y los planos de antes siguen siendo sencillos",
   const old = preset();
   assert.ok(!("double" in old) && !("duo" in old));
   const { cranes, stations } = dispatch(terminal(validate(old)));
-  assert.ok([...cranes, ...stations].every((l) => l.boxes === 1));
+  assert.ok([...cranes, ...stations].every((l) => l.boxes === 1 || l.loose));
   const plan = { ...preset(), ...both };
   assert.deepEqual(sharedPlan(planLink(plan)), plan);
   assert.equal(sharedPlan(planLink({ ...plan, duo: "sí" })), null);
@@ -62,7 +64,7 @@ test("En la plantilla caben en todas las STS del Muelle 1 y en parte de los de c
   // The road of Muelle 2 is too narrow.
   for (const [i, c] of G.cranes.entries())
     assert.equal(traffic.cranes[i].boxes, c.ship.frame.angle ? 1 : 2);
-  const duos = traffic.stations.filter((s) => s.boxes === 2).length;
+  const duos = traffic.stations.filter((s) => s.boxes === 2 && !s.loose).length;
   assert.ok(duos > 0 && duos < traffic.stations.length / 2, `${duos}`);
   const solo = dispatch(template({}));
   assert.equal(traffic.stations.length, solo.stations.length);
@@ -105,14 +107,15 @@ test("Ningún eje de un doble resbala y el dolly no se suelta del primer remolqu
 test("Cada contenedor pasa por su plataforma sin saltos, en carga y en descarga", () => {
   G.cranes.forEach((c, i) => {
     const lane = traffic.cranes[i];
-    for (const cycle of [0, 1, 2, 3, -1]) {
+    for (const cycle of [0, 1, 2, 3, -1, 6, 6.5, 7, 7.5]) {
+      if (cycle % 1 && !splitAt(lane, cycle)) continue;
       let before = null;
-      const start = cycle * cycleSeconds - lane.phase;
+      const start = Math.floor(cycle) * cycleSeconds - lane.phase;
       for (let t = start; t < start + lane.delay + 2 * cycleSeconds; t += 0.05) {
         const m = cargoAt(t, lane, c, cycle);
         const p =
           m.where === "truck"
-            ? trailerOf(lane, craneTrucks(lane, t), cycle)
+            ? aboard(m, trailerOf(lane, craneTrucks(lane, t), cycle))
             : m.where === "ship" || m.where === "sts"
               ? place(c.ship.frame, m.x, m.z)
               : m;
@@ -135,38 +138,53 @@ test("Las STS mueven lo mismo y el histórico cuadra contenedor a contenedor", (
   };
   const one = log({}),
     two = log(both);
-  const quay = (l) => l.filter((e) => e.kind === "Descarga" || e.kind === "Carga").length;
+  // Containers, because not all the cranes take two of 20 ft at once
+  const quay = (l) =>
+    l
+      .filter((e) => e.kind === "Descarga" || e.kind === "Carga")
+      .reduce((sum, e) => sum + e.unit.split(" + ").length, 0);
   assert.equal(quay(two), quay(one));
   // Each container appears once in every step, and in order.
   const steps = new Map();
   for (const e of two) {
-    if (!["Descarga", "Carga", "Patio", "Puerta"].includes(e.kind) || /^Sale .* vacío/.test(e.text))
+    if (!["Descarga", "Carga", "Patio", "Puerta"].includes(e.kind) || / vacío$/.test(e.text))
       continue;
-    const list = steps.get(e.unit) || [];
-    assert.ok(!list.includes(e.text), `${e.unit}: ${e.text} dos veces`);
-    list.push(e.text);
-    steps.set(e.unit, list);
+    for (const unit of e.unit.split(" + ")) {
+      const list = steps.get(unit) || [];
+      assert.ok(!list.includes(e.text), `${unit}: ${e.text} dos veces`);
+      list.push(e.text);
+      steps.set(unit, list);
+    }
   }
   const whole = [
     "Descargado al camión>Apilado en bloque",
     "Sale del bloque>Estibado a bordo",
-    "Entra camión>Apilado en bloque",
-    "Entra dúo tráiler>Apilado en bloque",
+    ...["camión", "dúo tráiler"].map(
+      (name) => `Entra ${name}>Apilado en bloque>Sale del bloque>Sale ${name}`,
+    ),
   ];
   const seen = new Set();
   for (const [unit, list] of steps) {
     const path = list.join(">");
-    if (list.length === 1) continue; // it goes on outside the window
-    assert.ok(whole.includes(path), `${unit}: ${path}`);
-    seen.add(path);
+    // One that is not whole begins before the window or goes on after it.
+    assert.ok(
+      whole.some((w) => w.includes(path)),
+      `${unit}: ${path}`,
+    );
+    if (whole.includes(path)) seen.add(path);
   }
   assert.equal(seen.size, whole.length);
   const gate = (text) => two.filter((e) => e.text === text).length;
-  assert.ok(Math.abs(gate("Entra dúo tráiler") - 2 * gate("Sale dúo tráiler vacío")) <= 8);
+  // Of five doubles, two leave empty, two come empty and one leaves a container and takes another.
+  const [comes, leaves, out, back] = ["Entra %", "Sale %", "Sale % vacío", "Entra % vacío"].map(
+    (text) => gate(text.replace("%", "dúo tráiler")),
+  );
+  assert.ok(comes > 100 && Math.abs(comes - leaves) <= 30, `${comes} y ${leaves}`);
+  assert.ok(Math.abs(out - back) <= 12 && Math.abs(2 * comes - 5 * out) <= 60, `${out} y ${back}`);
 });
 
 test("El dúo tráiler deja cada contenedor parado bajo la RTG cuando esta lo coge", () => {
-  for (const s of traffic.stations.filter((v) => v.boxes === 2))
+  for (const s of traffic.stations.filter((v) => v.boxes === 2 && !v.loose))
     for (const [k, x] of [
       [0, 0],
       [1, s.period],
@@ -222,7 +240,21 @@ test("Si no caben se quedan en sencillo y se dice el motivo", () => {
   const narrow = template({ ...both, quay: 620, cols: [1, 1, 1, 1, 1] }),
     plan = dispatch(narrow);
   assert.equal(doubles(plan).length, 0);
-  assert.match(doubleNotes(narrow, plan).join(" "), /0 de 8 STS.*5: bloque de menos de 122 m/);
+  assert.match(
+    doubleNotes(narrow, plan).join(" "),
+    /0 de 8 STS.*4: bloque de menos de 104 m.*1: bloque de menos de 113 m/,
+  );
+  const drawn = (w, cargo) => {
+    const p = draw(validate(repair(Object.assign(preset(), both))));
+    for (const b of p.blocks) Object.assign(b, { w, cargo });
+    const site = terminal(p);
+    return doubleNotes(site, dispatch(site)).join(" ");
+  };
+  assert.match(drawn(103), /bloque de menos de 104 m/);
+  assert.doesNotMatch(drawn(104), /bloque de menos/, "el largo que se pide es el que hace falta");
+  // The racks of the reefers take room.
+  assert.match(drawn(112, "reefer"), /bloque de menos de 113 m/);
+  assert.doesNotMatch(drawn(113, "reefer"), /bloque de menos/);
   assert.match(
     doubleNotes(G, traffic).join(" "),
     /^Doble remolque en 5 de 8 STS\. En sencillo, 3: .*Muelle 2 .*\. Dúo tráiler en/,
@@ -306,4 +338,35 @@ test("El doble se dibuja con dos remolques y un dolly bajo el segundo", () => {
     [at(low, 0), from(p.rear, kingpin)],
   ])
     assert.ok(Math.hypot(got[0] - want[0], got[1] - want[1]) < 1e-3);
+});
+
+test("Con los bloques muy lejos se queda en camiones sencillos", () => {
+  // The yard is a kilometre from the water, in the corner that is furthest from the ship.
+  const deep = 1000,
+    p = Object.assign(preset(), { quay: 1600, bands: 12, side: false, rail: 0 });
+  p.cols = Array(bestColumns(p)).fill(1);
+  p.gate = { x: 300, lanes: 2 };
+  const cranes = [{ on: true, loading: false }];
+  p.ships = [{ name: "Lejano", length: 250, x: -600, line: 0, cranes }];
+  const d = structuredClone(draw(repair(p))),
+    xs = d.roads.flatMap((r) => r.x ?? []).sort((a, b) => a - b),
+    [first, near, last] = [xs[0], xs.at(-2), xs.at(-1)],
+    width = 16;
+  d.double = true;
+  d.roads = [first, near, last].map((x) => ({ x, from: -deep, to: -26, width }));
+  d.roads.push({ z: -deep, from: first, to: last, width });
+  d.blocks = [0, 1].map((k) => ({
+    name: `L0${k + 1}`,
+    x: (near + last) / 2,
+    z: 25.65 - deep + k * 33.3,
+    w: last - near - width - 18,
+    rows: 5,
+    tiers: 4,
+    dir: 1,
+    turn: 0,
+    mode: "manual",
+  }));
+  d.gate = { x: 300, z: -deep - 93, lanes: 2 };
+  const [lane] = dispatch(terminal(validate(d))).cranes;
+  assert.ok(turnsOf(lane) <= 6, `${lane.trucks} camiones de ${lane.boxes}`);
 });

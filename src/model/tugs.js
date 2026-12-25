@@ -2,11 +2,12 @@
 // coast to the west, out of the terminal, where no ship goes. For each manoeuvre the pair sails with the time needed to
 // meet the ship and comes back when it is over. Everything is a function of time.
 import { creepsAt } from "./basin.js";
+import { coastOf } from "./coast.js";
 import { accel, place, shift, smooth, tugLength } from "./motion.js";
 import { halfBreadth } from "./stowage.js";
 
+export const speed = 5.6; // m/s
 const quarter = Math.PI / 2,
-  speed = 5.6, // m/s
   pickup = 0.1, // m/s²
   bend = 25, // radius of the turns, m
   loop = 22, // of the one before the pontoon
@@ -20,39 +21,48 @@ const quarter = Math.PI / 2,
   escort = 60; // and with the ship under way
 
 // The pontoon, from z0 to z1, and the moorings on both sides. The tugs look to the south, so that
-// they sail ahead. The coast is nearer the further north it goes, and they turn before it.
-export function tugBase({ half, gate, west }) {
-  const x = -half - 120 - west,
-    z = Math.max(-114, Math.min(-14, gate.fence / 2 + 88));
+// they sail ahead. The coast is nearer the further north it goes: the pontoon lies as close to it as
+// the turn of the tugs behind their moorings allows, next to the yard of the harbour services.
+export function tugBase(G) {
+  const x = -G.half - 120 - G.west,
+    land = coastOf(G);
+  let z = -14;
+  while (land(z - 87) < x - 80) z -= 5;
   return { x, wide: 4, z0: z - 44, z1: z + 12, out: x - 7.6, inner: x + 7.6, z: [z, z - 30] };
 }
-// Seconds to cover a distance between two speeds, and the distance covered at each moment.
-function ride(length, v0, v1) {
-  const top = Math.min(speed, Math.sqrt(pickup * length + (v0 * v0 + v1 * v1) / 2)),
-    up = (top - v0) / pickup,
-    down = (top - v1) / pickup,
+// Seconds to cover a distance between two speeds, and the distance covered at each moment. `most` is
+// the highest speed and `pull` how fast it changes: those of a tug, unless they are given.
+export function ride(length, v0, v1, most = speed, pull = pickup) {
+  const top = Math.min(most, Math.sqrt(pull * length + (v0 * v0 + v1 * v1) / 2)),
+    up = (top - v0) / pull,
+    down = (top - v1) / pull,
     even = (length - ((v0 + top) * up + (top + v1) * down) / 2) / top,
     time = up + even + down;
   return {
     time,
+    // Metres covered t seconds after the start, with t from 0 to `time`
     at(t) {
-      if (t < up) return t * (v0 + (pickup * t) / 2);
+      if (t < up) return t * (v0 + (pull * t) / 2);
       const left = time - t;
-      if (left < down) return length - left * (v1 + (pickup * left) / 2);
+      if (left < down) return length - left * (v1 + (pull * left) / 2);
       return (up * (v0 + top)) / 2 + top * (t - up);
     },
   };
 }
 // Track made of straight legs and turns. Headings grow to port and 0 is east.
-function track(x, z, heading) {
+export function track(x, z, heading) {
   const legs = [];
   let length = 0;
-  const add = (size, at) => {
-    legs.push({ from: length, at });
+  // Adds a leg of `size` metres and moves the end of the track there. `at` gives the pose s metres
+  // into the leg.
+  const add = (size, at, r) => {
+    legs.push({ from: length, size, r, at });
     length += size;
     ({ x, z, heading } = at(size));
   };
   return {
+    legs, // each one with the metres `from` the start, its `size` and the radius `r` of a turn
+    // Straight on for d metres. Like turn(), it returns the track, to go on adding legs.
     ahead(d) {
       const [a, b, h] = [x, z, heading];
       add(d, (s) => ({ x: a + s * Math.cos(h), z: b - s * Math.sin(h), heading: h }));
@@ -63,15 +73,21 @@ function track(x, z, heading) {
       const d = Math.sign(quarters),
         h = heading,
         [a, b] = [x - d * r * Math.sin(h), z - d * r * Math.cos(h)];
-      add(Math.abs(quarters) * quarter * r, (s) => {
-        const now = h + (d * s) / r;
-        return { x: a + d * r * Math.sin(now), z: b + d * r * Math.cos(now), heading: now };
-      });
+      add(
+        Math.abs(quarters) * quarter * r,
+        (s) => {
+          const now = h + (d * s) / r;
+          return { x: a + d * r * Math.sin(now), z: b + d * r * Math.cos(now), heading: now };
+        },
+        r,
+      );
       return this;
     },
+    // Metres of all the legs so far
     get length() {
       return length;
     },
+    // Pose s metres from the start. Past the end it goes on along the last leg.
     at(s) {
       const leg = legs.findLast((l) => l.from <= s) ?? legs[0];
       return leg.at(s - leg.from);
@@ -118,8 +134,8 @@ export function mission(base, { frame, design: d, ship, leaving, dock }) {
     fast = leaving ? -20 : meets + escort,
     free = leaving ? clears : 12,
     gone = free + close;
-  // Metres from the hull before coming alongside and after casting off. Next to a ship at
-  // Muelle 1 they are those of the way along the quay.
+  // Metres from the hull before coming alongside and after casting off. Next to a ship at a
+  // quay of the front they are those of the way along the quay.
   const [near, far] = [leaving, !leaving].map((along) =>
     places.map(({ hull }) => (along && !side ? lane - hull : gap)),
   );
@@ -134,6 +150,7 @@ export function mission(base, { frame, design: d, ship, leaving, dock }) {
       ? beside(t, p, touch + (near[i] - touch) * k, 1 - came * k, -came * run)
       : beside(t, p, touch + run, 1);
   };
+  // Pose of a tug that let go of the ship s seconds ago, measured from where the ship was then
   const goes = (p, i, s) => {
     const k = smooth(s / close),
       run = glide(s, close, slow);
@@ -148,6 +165,7 @@ export function mission(base, { frame, design: d, ship, leaving, dock }) {
     there = ship(meets - (east + quarter * bend + 20) / speed),
     straight = leaving || (east > 0 && !(there?.x + d.bow > exit - 40)),
     back = Math.min(exit - bend - 80, goals[0].x - 40);
+  // Track from the mooring at z to the place where the tug begins to come alongside the ship
   const first = ({ x, z: row }, z) => {
     const way = track(exit, z, -quarter);
     if (leaving && side)
@@ -169,6 +187,7 @@ export function mission(base, { frame, design: d, ship, leaving, dock }) {
       .turn(-2)
       .ahead(x - back);
   };
+  // Track back to the mooring at z, from the place where the tug is clear of the ship
   const last = (p, i, z) => {
     const from = goes(p, i, close),
       inside = side && !leaving,
@@ -193,8 +212,9 @@ export function mission(base, { frame, design: d, ship, leaving, dock }) {
       .turn(-2, loop)
       .ahead(z - top);
   };
-  // The first to sail is the one of the bow, and the first to come back that of the stern. They
-  // take the mooring at the front, so that none has to pass by the other.
+  // The first to sail is the one of the bow, and the first to come back that of the stern. To or
+  // from a berth with the bow out to sea it is the other way round. They take the mooring at the
+  // front, so that none has to pass by the other.
   const tugs = places.map((p, i) => {
     // With the bow out to sea, the one astern is the one that goes further in.
     const out = first(goals[i], base.z[came < 0 ? i : 1 - i]),
@@ -202,6 +222,8 @@ export function mission(base, { frame, design: d, ship, leaving, dock }) {
       [go, come] = [ride(out.length, 0, leaving ? slow : speed), ride(home.length, slow, 0)];
     return { p, i, out, home, go, come, start: meets - go.time, end: gone + come.time };
   });
+  // Pose of a tug t seconds after the hour of the manoeuvre, or before it with a negative t. It is
+  // moored until it sails and once it is back.
   const pose = ({ p, i, out, home, go, come, start, end }, t) => {
     if (t <= start) return { ...out.at(0), x: base.out };
     if (t >= end) return { ...home.at(home.length), x: base.out };

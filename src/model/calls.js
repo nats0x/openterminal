@@ -1,20 +1,27 @@
-// Port calls. Ships come in from the west, work their stay with every crane of the berth and
-// leave to the east, one at a time. Everything is a function of time.
+// Port calls. Ships come in from the west, work their stay with the cranes of the berth that have
+// trucks and leave to the east, nearly always one at a time. Everything is a function of time.
 import { basinPose } from "./basin.js";
 import { dockPose, dockTime } from "./dock.js";
 import { codeOf, fleets, voyage } from "./fleet.js";
 import { inDock } from "./front.js";
 import { channel, place, sail, shift, smooth, tugLength } from "./motion.js";
+import { pilotTrip } from "./pilot.js";
 import { proforma, week } from "./proforma.js";
-import { callOf, cargoAt, clocks, cycleSeconds, jobAt, spanOf } from "./sim.js";
+import { callOf, cargoAt, clocks, cycleSeconds, jobAt, spanOf, splitAt } from "./sim.js";
 import { shipDesign } from "./stowage.js";
-import { fleetAt, mission, tugBase } from "./tugs.js";
+import { fleetAt, mission, speed, tugBase } from "./tugs.js";
 
 export { callOf, channel, sail, shift, tugLength };
 
-const start = 6; // cycles from the last line ashore to the first crane move, and at the end
+// Cycles from the last line ashore to the first crane move, and at the end, by the clock of each
+// crane, which goes up to five minutes ahead.
+const start = 6;
 
+// Remainder from 0 to k - 1, also when n is negative
 const mod = (n, k) => ((n % k) + k) % k;
+// Berths with their calls of the week, which the rest of this file works from. It runs once, on
+// load. `traffic` has to come from dispatch(G) with this same G, and the result has a copy of it
+// whose lanes know their `berth` and their `calls`.
 export function portCalls(G, traffic) {
   const taken = new Set([
       ...G.berths.map((b) => b.vessel.toUpperCase()),
@@ -27,43 +34,58 @@ export function portCalls(G, traffic) {
     let design;
     own.code = codeOf(own.vessel, codes);
     codes.add(own.code);
-    return Object.defineProperty(own, "design", { get: () => (design ??= shipDesign(own)) });
+    return Object.defineProperty(own, "design", {
+      // Only the first read works it out
+      get: () => (design ??= shipDesign(own)),
+    });
   };
   const planned = G.berths.map((b) => vessel({ ...b }));
-  // Ships of the week, of about the length of the berth. Two in a row are never of the same
-  // carrier. When there are no more of that size, one that has already called comes again.
+  // Ships of the week: the planned one and copies of it with the name and carrier of real ones of
+  // about its length. Two in a row are never of the same carrier. After four, when no more of that
+  // size are left, one of the list comes again or, if none of them fits, a new one of any size.
   function roster(ship, n) {
     const list = [ship],
+      // Metres of difference between its length and that of the planned ship
       away = (s) => Math.abs(s.length - ship.length),
+      // Calls that a carrier already has. In the choice each one counts as 15 m of difference.
       used = (line) => list.filter((s) => s.line === line).length;
     while (list.length < n) {
       const v = list.length,
+        // Not of the carrier before nor, for the last call, of the first one: the week repeats
         fits = (s) => s.line !== list[v - 1].line && !(v === n - 1 && s.line === ship.line);
       const found = pool
         .filter((s) => fits(s) && !taken.has(s.name.toUpperCase()))
         .sort((a, b) => away(a) + 15 * used(a.line) - away(b) - 15 * used(b.line))[0];
-      if (v < 4 || away(found) < ship.length / 4) {
+      if (found && (v < 4 || away(found) < ship.length / 4 || !list.some(fits))) {
         const { name, line } = found;
         taken.add(name.toUpperCase());
         list.push(vessel({ ...ship, name, vessel: name, line }));
       } else {
+        // Calls that a ship already has
         const times = (s) => list.filter((o) => o === s).length;
-        list.push(list.filter(fits).sort((a, b) => times(a) - times(b))[0]);
+        list.push(list.filter(fits).sort((a, b) => times(a) - times(b))[0] ?? ship);
       }
     }
     return list;
   }
+  // Numbers, from 1 as on the screen, of the cranes of a ship that have trucks. The rest are idle.
   const cranesOf = (ship) =>
     G.cranes.flatMap((c, i) => (c.ship === ship && traffic.cranes[i] ? [i + 1] : []));
+  const base = tugBase(G);
+  // `main` are the berths parallel to the front. One without cranes counts as if it had one.
   const plans = proforma(
     G.berths.map((b) => ({
       length: b.length,
       cranes: Math.max(1, cranesOf(b).length),
       main: !b.frame.angle,
-      // Its tugs are away from their pontoon for more than a quarter of an hour.
-      slow: docked(G.sea ?? {}, b.frame) && dockTime(G.sea.lane, b, { ...b, centre: 0 }) > 510,
+      // Its tugs sail more than a quarter of an hour before it makes fast, and are back that long
+      // after it lets go, with up to 220 s for the work itself.
+      slow:
+        docked(G.sea ?? {}, b.frame) &&
+        dockTime(G.sea.lane, b, { ...b, centre: 0 }) + (b.frame.x - base.x) / speed > 900 - 220,
     })),
   );
+  // `ship` is the planned one, which gives the place, and `ships` the one of each call of the week.
   const berths = G.berths.map((ship, index) => ({
     index,
     ship,
@@ -89,7 +111,8 @@ export function portCalls(G, traffic) {
   const lane = G.sea?.lane; // where the ships of the docks turn
   return {
     berths,
-    base: tugBase(G),
+    end: Math.max(G.half, G.side?.x ?? 0),
+    base,
     lane,
     far: 1900 * scale + G.half,
     traffic: { ...traffic, cranes },
@@ -108,12 +131,14 @@ function lastCall({ plan }, t) {
     at = t - w * week;
   return w * plan.length + plan.findLastIndex(({ etb }) => etb <= at);
 }
+// Ship of a call. The list starts again every week.
 export const shipOf = ({ ships }, call) => ships[mod(call, ships.length)];
 // Code and voyage of a call, as in the berth plan. Each ship has its own count, which goes up
 // every time that it returns.
 export function visit(berth, call) {
   const { ships } = berth,
     ship = shipOf(berth, call),
+    // Calls of this ship in a list
     turns = (list) => list.filter((s) => s === ship).length;
   return `${ship.code} ${voyage(
     Math.floor(call / ships.length) * turns(ships) +
@@ -126,15 +151,25 @@ export function movesAt(port, berth, call, t) {
   const moves = { in: 0, out: 0 },
     [first, count] = spanOf(call, berth.calls);
   for (const n of berth.cranes) {
-    const done = (t + port.traffic.cranes[n - 1].phase) / cycleSeconds - first,
-      // A container is ashore 73 s after its cycle begins, or aboard at 121.
-      ended = (at) => Math.min(count / 2, Math.max(0, Math.floor((done - at) / 2) + 1));
-    moves.in += ended(73 / cycleSeconds);
-    moves.out += ended(1 + 121 / cycleSeconds);
+    const lane = port.traffic.cranes[n - 1],
+      done = (t + lane.phase) / cycleSeconds - first,
+      // How many of the jobs that go one way have got to a second of their cycle
+      ended = (way, at) =>
+        Math.min(count / 2, Math.max(0, Math.floor((done - way - at / cycleSeconds) / 2) + 1)),
+      // And the lifts of the other one of 20 ft, in the jobs of a round that have two
+      more = (way, at) =>
+        [0, 2, 4, 6, 8, 10]
+          .filter((k) => splitAt(lane, first + way + k))
+          .reduce((sum, k) => sum + Math.max(0, Math.ceil((ended(way, at) - k / 2) / 6)), 0);
+    // A container is ashore 73 s after its cycle begins, or aboard at 121.
+    moves.in += ended(0, 73) + more(0, 133);
+    moves.out += ended(1, 121) + more(1, 34);
   }
   return moves;
 }
-// Calls whose ship is at sea or at the quay at some moment between two times, by berthing time.
+// Calls whose ship is on its way in or at the quay at some moment between two times, by berthing
+// time. Both have to be finite numbers: with others it may throw or never end. `moves` are lifts of
+// the cranes, and `places` those of 40 ft on board that they empty and fill again.
 export function callsBetween(port, from, to) {
   const list = [];
   for (const b of port.berths)
@@ -152,6 +187,7 @@ export function callsBetween(port, from, to) {
         eta,
         ...times,
         moves: movesAt(port, b, call, times.etd),
+        places: (spanOf(call, b.calls)[1] / 2) * b.cranes.length,
         cranes: b.cranes,
       });
     }
@@ -173,8 +209,10 @@ function approach(port, berth, call) {
   return ship.approach;
 }
 
+// Whether the ships of a berth come in as dock.js says. Only a chain of quays gives a `lane`: the
+// ones of Muelle 2 of any other plan follow basin.js.
 const docked = (port, frame) => port.lane && inDock(frame);
-// Frame of the ship of a given call. Moored, it is the one of its quay.
+// Frame of the ship of a given call, or null out of sight. Moored, it is the one of its quay.
 export function shipAt(port, berth, call, t) {
   const { etb, etd } = timesOf(berth, call),
     u = t - etb,
@@ -189,6 +227,7 @@ export function shipAt(port, berth, call, t) {
     return pose && { call, ...pose };
   }
   const across = channel - shipOf(berth, call).design.centre;
+  // x is metres from the berth along the quay, and side goes from 0 alongside to 1 in the fairway
   const pose = (state, x, side) => ({
     call,
     state,
@@ -217,19 +256,20 @@ export function boomAt(berth, t) {
     raised = smooth((t - etd + clearance + lifting) / lifting);
   return 1 - lowered + raised;
 }
-// The ship of a berth in sight, if any. Two calls are always hours apart.
+// The ship of a berth in sight, as a list of one or none. Two calls are always hours apart.
 export function shipsAt(port, berth, t) {
   const call = lastCall(berth, t);
   return [call, call + 1].map((c) => shipAt(port, berth, c, t)).filter(Boolean);
 }
-// The ship at the quay or on its way out and, once it is out of sight, the next one.
+// The call whose ship is at the quay or on its way out and, once it is out of sight, the next one.
 export function currentCall(port, berth, t) {
   const call = lastCall(berth, t);
   return shipAt(port, berth, call, t) ? call : call + 1;
 }
 // Containers of a lane in sight, as [cycle, place]. A cell of the ship or a place in the block
 // always holds one box or none. At rest, a box that has just come in takes the number of the
-// next one to go out, of the same carrier.
+// next one to go out, of the same carrier. Two of 20 ft that a quay crane takes one by one are two
+// entries, the second one with half a cycle more.
 export function laneCargo(port, lane, t) {
   const { calls } = lane,
     berth = port.berths[lane.berth],
@@ -239,6 +279,7 @@ export function laneCargo(port, lane, t) {
     list = [];
   // A move is over when the clock of that end goes past the end of its cycle.
   const stowed = (cycle) => sts >= (cycle + 1) * cycleSeconds,
+    // The same at the block, by the clock of the RTG
     stacked = (cycle) => rtg >= (cycle + 1) * cycleSeconds;
   for (const call of [current, current + 1]) {
     const [first, count] = spanOf(call, calls),
@@ -256,11 +297,14 @@ export function laneCargo(port, lane, t) {
         if (cycle - reach < first ? !ship : !stowed(cycle - reach)) continue;
         if (stacked(cycle)) continue;
       }
-      const p = cargoAt(t, lane, lane.crane, cycle);
-      // At the quay the crane works in the frame of its berth.
-      if (p.where === "ship") Object.assign(p, place(ship, p.x, p.z));
-      else if (p.where === "sts") Object.assign(p, place(berth.ship.frame, p.x, p.z));
-      list.push([cycle, p]);
+      for (const key of splitAt(lane, cycle) ? [cycle, cycle + 0.5] : [cycle]) {
+        const p = cargoAt(t, lane, lane.crane, key);
+        // At the quay the crane works in the frame of its berth.
+        const quay = berth.ship.frame,
+          frame = { ship, sts: quay, quay }[p.where];
+        if (frame) Object.assign(p, place(frame, p.x, p.z), { angle: frame.angle + p.angle });
+        list.push([key, p]);
+      }
     }
   }
   return list;
@@ -279,15 +323,55 @@ export function tugsAt(port, t) {
       }
     }
   }
-  const { berth, call, at, leaving } = near;
+  return fleetAt(port.base, mission(port.base, manoeuvre(port, near)), t - near.at);
+}
+// A ship that comes in or leaves at a time, as those who help it need it
+function manoeuvre(port, { berth, call, at, leaving }) {
   const { frame } = berth.ship,
     { design } = shipOf(berth, call);
-  const work = mission(port.base, {
+  return {
+    at,
     frame,
     design,
     dock: docked(port, frame) && dockTime(port.lane, berth.ship, design),
+    // Pose of the ship u seconds after the manoeuvre, or before it when u is negative
     ship: (u) => shipAt(port, berth, call, at + u),
     leaving,
+  };
+}
+// The manoeuvres of a week, in order, and the trip that each pilot boat is making
+const pilots = new WeakMap();
+// The two pilot boats, as frames like those of the tugs. They take turns, since a trip out to sea
+// may not be over when the next one begins.
+export function pilotsAt(port, t) {
+  if (!pilots.has(port)) {
+    const jobs = port.berths
+      .flatMap((berth) =>
+        berth.plan.flatMap((_, call) => {
+          const { etb, etd } = timesOf(berth, call);
+          return [etb, etd].map((at) => ({ berth, call, at: mod(at, week), leaving: at === etd }));
+        }),
+      )
+      .sort((a, b) => a.at - b.at);
+    pilots.set(port, { jobs, trips: [] });
+  }
+  const { jobs, trips } = pilots.get(port);
+  // Each boat takes every other job. It is doing the nearest one of its own, or waits at the
+  // pontoon.
+  return [0, 1].map((boat) => {
+    let away = Infinity; // seconds since the nearest one of its own, or until it when negative
+    let job;
+    for (let i = boat; i < jobs.length; i += 2) {
+      const own = mod(t - jobs[i].at + week / 2, week) - week / 2;
+      if (Math.abs(own) < Math.abs(away)) [away, job] = [own, jobs[i]];
+    }
+    if (trips[boat]?.job !== job) {
+      const { berth, call, leaving } = job,
+        // The list starts at the first week, and the ships are the same ones every week.
+        { etb, etd } = timesOf(berth, call),
+        at = leaving ? etd : etb;
+      trips[boat] = { job, work: pilotTrip(port, boat, manoeuvre(port, { ...job, at })) };
+    }
+    return trips[boat].work(away);
   });
-  return fleetAt(port.base, work, t - at);
 }

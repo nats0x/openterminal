@@ -23,6 +23,14 @@ const plans = {
   // Two ships in a row on each wall and another one across the bottom
   "dársena larga con fondo": () =>
     compose([quay(0, 300), quay(1, 640), quay(0, 420), quay(-1, 640), quay(0, 300)]),
+  // The wall is so far from the pontoon that the tugs take long to be back
+  "muelle largo en L": () => compose([quay(0, 1600), quay(1, 345)], { bands: 2, tracks: 0 }),
+  // Near the pontoon but so deep that the tugs take long to be back
+  "dársena honda": () =>
+    compose([quay(0, 380), quay(1, 540), quay(0, 270), quay(-1, 710), quay(0, 100)], {
+      bands: 2,
+      tracks: 1,
+    }),
   escalones: () => compose([quay(-1, 200), quay(0, 400), quay(-1, 300), quay(0, 400)]),
 };
 for (const [name, make] of Object.entries(plans)) {
@@ -109,8 +117,9 @@ for (const [name, make] of Object.entries(plans)) {
     for (const [i, t] of times.entries()) {
       const later = times[i + 1];
       if (later)
-        for (const g of tugsAt(P, (t + later) / 2 - 1))
-          assert.ok(Math.abs(g.x - base.x) < 8, `lejos del pontón entre ${t} y ${later}`);
+        for (const side of [-1, 1])
+          for (const g of tugsAt(P, (t + later) / 2 + side))
+            assert.ok(Math.abs(g.x - base.x) < 8, `lejos del pontón entre ${t} y ${later}`);
     }
   });
 }

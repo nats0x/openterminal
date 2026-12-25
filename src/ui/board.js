@@ -7,6 +7,7 @@ import { currentCall, shipAt, shipOf, timesOf } from "../model/calls.js";
 import { place, within } from "../model/motion.js";
 import { G, layout, port } from "../scene/plan.js";
 import { zone } from "../scene/stage.js";
+import { serverNow } from "./clock.js";
 import { $, all, text } from "./dom.js";
 import { cut, fleet, real } from "./live.js";
 
@@ -28,6 +29,7 @@ const hour = new Intl.DateTimeFormat(locale, {
     minute: "2-digit",
   }),
   day = new Intl.DateTimeFormat(locale, { timeZone: zone, weekday: "short", day: "numeric" });
+// Hour of the terminal, with its day when it is not today. Both times are in UTC seconds.
 const when = (t, now) =>
   (day.format(t * 1000) === day.format(now * 1000) ? "" : `${day.format(t * 1000)}, `) +
   hour.format(t * 1000);
@@ -37,6 +39,9 @@ function simulated(t) {
   return port.berths.flatMap((berth) => {
     const first = currentCall(port, berth, t),
       { ship } = berth;
+    // The present call and the next one. The places now and a second ago give the speed. The hull
+    // is like those of locate(), without `status` and what else only an AIS gives, and `at` is its
+    // place in the scene.
     return [first, first + 1].map((n) => {
       const { vessel, design: d } = shipOf(berth, n),
         { etb: eta, etd } = timesOf(berth, n),
@@ -64,13 +69,16 @@ function simulated(t) {
       if (port.berths.some((b) => b.ship.quay !== ship.quay))
         call.quay = `${phrase(ship.quay)}, ${call.quay}`;
       const row = status(call, hull, { half: ship.quayLengthM / 2, now: t, stay });
-      // A simulated call is so short that a ship turning in looks like one that has left.
+      // A ship turning in would look like one that has left if its departure were less than an hour
+      // away. In the weekly plan it is at least nine.
       return pose?.state === "arriving" && row.over
         ? { ...row, state: "Entrando", over: false }
         : row;
     });
   });
 }
+// A row for each call of the connector, and for each ship at the main quay that is in none of them.
+// `now` is the hour of the server, in seconds.
 function received(now) {
   const half = fleet.site?.length / 2,
     rows = fleet.calls.map((c) => {
@@ -89,6 +97,7 @@ function received(now) {
 // A list without positions still tells what to expect.
 const listed = () => Boolean(fleet && (real || fleet.calls.length));
 
+// Where all this comes from, as [text, whether something is wrong]
 function source(now) {
   if (!listed())
     return [
@@ -121,6 +130,8 @@ function source(now) {
     false,
   ];
 }
+// Texts of a row of status(), already translated: its hours, where it is, how late it goes and its
+// warnings.
 function describe(r, now) {
   const times = [];
   if (r.state === "Atracado") {
@@ -158,7 +169,10 @@ function describe(r, now) {
   };
 }
 
+// The list of ships of #fleet. Returns the function that main.js calls on every frame, and `pick`
+// gets the row that is pressed.
 export function board(pick) {
+  // The rows by the id of their call, and a section for each group, hidden while it is empty
   const nodes = new Map(),
     lists = groups.map((name) => {
       const section = document.createElement("div"),
@@ -169,7 +183,9 @@ export function board(pick) {
       $("#fleetRows").append(section);
       return { section, list };
     });
+  // An icon as text for innerHTML. Its path is always one of the ones above.
   const drawing = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+  // Makes the row of a call, empty. update() fills it, and takes it away when the call has gone.
   function node(id) {
     const li = document.createElement("li"),
       button = document.createElement("button"),
@@ -181,20 +197,24 @@ export function board(pick) {
     }
     li.append(button);
     const item = { li, button, parts };
+    // `row` is always the latest one, because update() changes it.
     button.onclick = () => pick(item.row);
     nodes.set(id, item);
     return item;
   }
-  let order = "",
+  let order = null,
     last = 0;
+  // `time` is the hour of the scene, in seconds. It works every 0.9 s, and never in the demo, which
+  // has no such panel. It marks the buttons that lead here when there are warnings and, with the
+  // panel open, changes what is different in the rows.
   return function update(time) {
     if (__DEMO__) return;
     if (performance.now() - last < 900) return;
     last = performance.now();
-    const now = listed() ? Date.now() / 1000 : time,
+    const now = listed() ? serverNow() : time,
       rows = sort(listed() ? received(now) : simulated(time)),
       alerts = rows.filter((r) => r.group === 0).length;
-    for (const b of all('#menuButton,#menu [data-panel="fleet"]')) {
+    for (const b of all('#menuButton,#menu [data-panel="berthing"],[data-panel="fleet"]')) {
       b.classList.toggle("alerting", alerts > 0);
       b.ariaDescription = alerts ? t("Avisos: {n}", { n: alerts }) : "";
     }

@@ -93,6 +93,23 @@ for (const [name, make] of Object.entries(plans)) {
   });
 }
 
+test("Los horarios de camión que no caben se descartan sin calcularlos enteros", () => {
+  const G = terminal({ ...compose(shapes.mixed()), double: true, duo: true }),
+    { cos } = Math;
+  // Every pose that is tried takes at least two cosines. Computing each plan in full takes 4.2 million.
+  let count = 0;
+  Math.cos = (a) => {
+    count++;
+    return cos(a);
+  };
+  try {
+    dispatch(G);
+  } finally {
+    Math.cos = cos;
+  }
+  assert.ok(count < 2.6e6, `${count} cosenos`);
+});
+
 test("El patio se reparte también en escaleras y en tramos seguidos", () => {
   const front = (list) => list.map(([dir, length]) => ({ dir, length, berth: true }));
   for (const list of [
@@ -212,6 +229,20 @@ test("Avisa de lo que no cabe en el agua", () => {
   p.blocks[0].x = 0;
   p.blocks[0].z = -100;
   assert.ok(problems(terminal(p)).some((o) => o.stop && /Encima del agua: A01/.test(o.text)));
+  // A dock as deep as the terminal, with the gate and the streets at its sides
+  const deep = Object.assign(compose(dock(170)), {
+    front: [E(300, false), N(640), E(170, false), S(640), E(300, false)],
+    ships: two,
+    blocks: [],
+    zones: [],
+    rail: { tracks: 0 },
+    roads: [-385, 100].map((x) => ({ z: -500, from: x, to: x + 285, width: 16 })),
+  });
+  deep.gate.x = -300;
+  assert.throws(() => validate(deep), /llega hasta la valla/);
+  const dry = small([E(620), N(150, false)]);
+  dry.ships = [ship("Uno", 1, 75, 120, 1)];
+  assert.throws(() => validate(dry), /buque sin muelle/);
 });
 
 test("Al abrir una dársena el patio se rehace si estorba y los muelles nuevos tienen barco", () => {
@@ -244,4 +275,17 @@ test("Al abrir una dársena el patio se rehace si estorba y los muelles nuevos t
   });
   assert.equal(settle(p), false);
   assert.deepEqual(p.blocks, blocks);
+  // Neither does one with a block that was already in the way.
+  p.blocks[1] = { ...p.blocks[1], x: p.blocks[0].x + 10, z: p.blocks[0].z };
+  const before = structuredClone(p);
+  p.front[0].name = "Poniente";
+  assert.equal(settle(p, before), false);
+  assert.deepEqual(p.blocks, before.blocks);
+  assert.equal(settle(p), true);
+  // One that leaves a street in the way does, even if there was already another one.
+  const near = compose([E(640)]);
+  near.roads.push({ z: -20, from: -90, to: 250, width: 16 });
+  const old = structuredClone(near);
+  reshape(near, (front) => [S(300), ...front]);
+  assert.equal(settle(near, old), true);
 });

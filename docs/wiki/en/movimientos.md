@@ -4,7 +4,7 @@
 
 ## In progress
 
-This is the list of orders being carried out. The icon and its colour tell the kind: discharge in orange, load in blue and receival at the gate in ochre. The carrier is under the container, and the bar shows how much of the move is done.
+This is the list of orders being carried out. The icon and its colour tell the kind: discharge in orange, load in blue, receival at the gate in ochre and delivery to a road truck in purple. The carrier is under the container, and the bar shows how much of the move is done.
 
 ![The orders in progress, with the icon of their kind, their route and the bar of what is done](../../../web/img/en-curso-en.jpg)
 
@@ -22,11 +22,11 @@ Choose a period of up to 24 hours within the last week. There are buttons for th
 - Filter by discharge, load, yard, gate, rail or ship.
 - The CSV file has all the results. The screen shows the latest 300.
 
-## See a move again
+## 3D replay
 
 Click a row and the terminal goes back to that moment in 3D. Use the bar at the bottom to move through the period. **Back to live** returns to the current time.
 
-## Where the data comes from
+## Source of the data
 
 In the demo the moves are worked out from the simulation. The same period with the same layout always gives the same result.
 

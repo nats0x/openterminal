@@ -5,70 +5,92 @@ import { lang, languages, locale, setLanguage, t } from "./i18n/index.js";
 import { phrase } from "./i18n/phrase.js";
 import { berthText } from "./model/adapter.js";
 import { callOf, currentCall, shipAt, shipOf, timesOf, visit } from "./model/calls.js";
-import { laneUnit } from "./model/history.ts";
+import { fleet } from "./model/carriers.js";
+import { laneMate, laneUnit } from "./model/history.ts";
+import { classAt, classes } from "./model/imo.js";
+import { refused } from "./model/layout.js";
+import { makerNames } from "./model/makers.js";
 import { place } from "./model/motion.js";
 import { findPlace, gate } from "./model/names.js";
+import { isCold, plug, plugAt, plugNames } from "./model/reefer.js";
+import { sharpness } from "./model/sharpness.js";
 import {
   clocks,
-  code,
   colors,
   cycleSeconds,
   flows,
   jobAt,
   jobOrder,
+  laneFeet,
+  liftsOf,
   lines,
   mph,
+  round,
+  splitAt,
   stsAt,
+  unitText,
 } from "./model/sim.js";
+import { bayText, long, longOf, sizeOf } from "./model/sizes.js";
 import { gantries } from "./scene/blocks.js";
 import { storage } from "./scene/containers.js";
 import { aimShadow, updateLighting } from "./scene/daylight.js";
 import { fenceZ } from "./scene/ground.js";
 import { cylinder, group, hex } from "./scene/kit.js";
+import { limits, updateLimits } from "./scene/limits.js";
+import { ownColours } from "./scene/makers/colores.js";
 import { camera } from "./scene/obstacles.js";
 import { updateLane } from "./scene/operations.js";
+import { commitOutsiders, outside, typeNames, unitAt } from "./scene/outsiders.js";
 import { G, layout, port, scale } from "./scene/plan.js";
 import { railway } from "./scene/rail.js";
 import { named, afloat as realAfloat, sight, unpin, updateReal } from "./scene/realships.js";
+import { updateReefers } from "./scene/reefers.js";
 import { updateIdle } from "./scene/rtg.js";
 import { highlight, outline, pickables, preview, stations } from "./scene/selection.js";
 import { aboard, updateShips, vessels } from "./scene/ships.js";
+import { drawSignals, listen, signals } from "./scene/signal.js";
 import { cam, ctrl, r, scene, skyLight, software, V, zone } from "./scene/stage.js";
 import { lanes, updateBooms } from "./scene/sts.js";
 import { animateHarbour } from "./scene/surroundings.js";
 import { targetAt } from "./scene/targets.js";
 import { updateTugs } from "./scene/tugs.js";
-import { animateEntrance, trucks } from "./scene/vehicles.js";
+import { animateEntrance, fleets, trucks } from "./scene/vehicles.js";
 import { walk } from "./scene/walk.js";
-import { updateWake, water } from "./scene/water.js";
+import { drift, updateWake, water } from "./scene/water.js";
 import { berthing } from "./ui/berthing.js";
 import { board } from "./ui/board.js";
 import { cargo } from "./ui/cargo.js";
-import { clock, tick } from "./ui/clock.js";
+import { clock, serverNow, serverTime, tick } from "./ui/clock.js";
 import { connected } from "./ui/connector.js";
-import { $, all, notice, text, typing } from "./ui/dom.js";
+import { $, all, icon, make, notice, text, typing } from "./ui/dom.js";
 import { editor } from "./ui/editor.js";
-import { dropTracks, loadTracks, serverTime, updateFeed } from "./ui/feed.js";
+import { dropMarkers, stateOf, units, updateFeed } from "./ui/feed.js";
 import { finder } from "./ui/finder.js";
+import { guide } from "./ui/guide.js";
 import { history } from "./ui/history.js";
 import { integrate } from "./ui/integration.js";
-import { real } from "./ui/live.js";
+import { again, plan as common, real, renewing } from "./ui/live.js";
 import { fill, filters } from "./ui/moves.js";
 import { railPanel } from "./ui/railpanel.js";
 import { setup } from "./ui/setup.js";
+import { kmh, signalList } from "./ui/signals.js";
 import { bollards, tag, tags } from "./ui/tags.js";
 import { checkUpdate } from "./ui/update.js";
 
 let inspected = null,
   flight = null,
-  pendingHover = null,
-  selected = busiest(Date.now() / 1000),
+  pendingHover = null, // movement of the pointer that animate() has not looked at yet
+  hovered = null, // what is under the pointer, with `event`, `hit` and the ms at which it was found
+  selected = busiest(serverNow()),
   view = "home",
   focus = null, // what the camera follows
-  prevFrame = false;
+  learnt = null, // marks a step of the card that teaches how to move around
+  prevFrame = false,
+  shade = false; // whether this frame asks for the shadows
 // The lane at work that is nearest to the middle
 function busiest(t) {
   const middle = Math.floor(lanes.length / 2),
+    // Whether its crane has a job in the cycle of t, in UTC seconds
     works = (l) => Boolean(jobAt(Math.floor(clocks(t, l).sts / cycleSeconds), l.calls));
   return lanes
     .map((l, i) => i + (works(l) ? 0 : 1000))
@@ -79,6 +101,8 @@ function busiest(t) {
 // Centre of the selected container and of what the camera follows, updated on every frame.
 const chosen = V(0, 0, 0),
   spot = V(0, 0, 0);
+// Starts a flight of 0.85 s to look at `to` from `offset` metres away. `to` is not copied, so a
+// flight to `spot` ends where it has got to meanwhile.
 function glide(to, offset) {
   flight = {
     start: performance.now(),
@@ -88,6 +112,8 @@ function glide(to, offset) {
     offset,
   };
 }
+// On every frame, with `now` in ms. It goes on with the flight or, when there is none, moves the
+// camera as much as what it follows. If `spot` jumps more than 25 m, it flies to it.
 function moveCamera(now) {
   if (flight) {
     const f = Math.min(1, Math.max(0, (now - flight.start) / 850)),
@@ -98,24 +124,43 @@ function moveCamera(now) {
       flight = null;
       if (focus) camera.set(true, spot, focus.over);
     }
-  } else if (!camera.track(spot)) glide(spot, cam.position.clone().sub(ctrl.target));
+  } else {
+    const own = cam.position.clone();
+    if (!camera.track(spot)) glide(spot, own.sub(ctrl.target));
+  }
+}
+// Ends a flight where it is. What was followed is followed from there.
+function land() {
+  if (flight && focus) camera.set(true, spot, focus.over);
+  flight = null;
 }
 // The list of ships stays next to the scene, when both fit.
 const beside = () => innerWidth >= 1280,
+  // Pixels that the list takes from the scene while it is open next to it, or 0
   docked = () => (beside() && !$("#fleet").hidden ? $("#fleet").offsetWidth + 16 : 0);
 // The scene keeps its centre in the part that the list leaves free.
-const dock = () =>
-  cam.setViewOffset(innerWidth, innerHeight, docked() / 2, 0, innerWidth, innerHeight);
+// A frame that has not been shown yet measures nothing.
+function dock() {
+  const w = innerWidth || 1280,
+    h = innerHeight || 720;
+  cam.setViewOffset(w, h, docked() / 2, 0, w, h);
+}
+let sharp = Math.min(1.6, devicePixelRatio);
+const sharpen = sharpness(sharp);
+// On load and when the window changes size. dock() also leaves the projection up to date.
 function resize() {
   cam.aspect = innerWidth / innerHeight;
   dock();
-  r.setPixelRatio(Math.min(1.6, devicePixelRatio));
+  r.setPixelRatio(sharp);
   r.setSize(innerWidth, innerHeight);
 }
 resize();
 window.onresize = resize;
-// The camera goes to a target and moves with it, until it is out of sight.
+// How many times farther the camera goes on a narrow screen, up to `most`
 const wide = (most = 1.75) => Math.max(1, Math.min(most, 1.25 / cam.aspect));
+// The camera goes to a target and moves with it, until it is out of sight. `next` has its kind,
+// name and detail(), its point in at(), or null when it has gone, the `offset` of the camera in
+// metres and the `over` of camera.set(). animate() calls the functions on every frame.
 function follow(next) {
   const at = next.at();
   if (!at) return;
@@ -125,15 +170,21 @@ function follow(next) {
   focus = next;
   spot.copy(at);
   camera.set(true, spot, next.over);
-  glide(spot, next.offset);
+  // A ship is seen from its side, also between the cranes. For the rest that camera.set() does not
+  // raise the camera, it starts over what is in between.
+  glide(spot, next.over || next.kind === "ship" ? next.offset : camera.above(spot, next.offset));
   showFocus();
+  learnt?.("follow");
 }
+// Stops following, and also any flight. The camera stays where it is.
 function release() {
   focus = null;
   flight = null;
   camera.set(false, spot);
   showFocus();
 }
+// The bar of what is followed, the panel of the rail crane and the button of the card. Call it
+// after a change of `focus`. animate() writes the detail.
 function showFocus() {
   $("#focus").hidden = !focus;
   $("#railPanel").hidden = focus?.kind !== "rail";
@@ -150,28 +201,35 @@ const facing = () => {
     d = row > 1.5 * (b.rows - 1) ? b.dir : -b.dir;
   return V(15, 17, 30 * d).applyAxisAngle(V(0, 1, 0), b.frame.angle);
 };
+// Follows the container of the card: the one that was chosen or the one of the selected crane
 const followBox = () =>
   follow({
     kind: "box",
+    // Its number as the card has it: the selected crane goes on to another container
     get name() {
       return $("#number").textContent;
     },
+    // Its stage with a quay crane, or else its tier, which the ones on the train do not have
     detail: () => $("#stage").textContent,
+    // Always the same vector, which animate() moves
     at: () => chosen,
     offset: facing(),
     over: true,
   });
+// Follows the yard crane of a block, seen from the side of its truck lane
 const followRtg = (block) =>
   follow({
     kind: "rtg",
     block,
     name: `RTG ${block.name.trim()}`,
+    // What it does for the road trucks, with how many wait, or which quay crane it works with
     detail() {
       const s = stations.find((o) => o.block === block),
         l = lanes.find((o) => o.block === block);
       if (s) return `${phrase(s.state.stage)}, ${t("{n} en cola", { n: s.waiting })}`;
       return l ? t("Trabaja con la STS {id}", { id: l.id }) : t("Ordenando el bloque");
     },
+    // Over the first row of its block, at the bay where the crane is now
     at: () => {
       const p = block.at(block.craneX, block.lane + block.dir * 6);
       return V(p.x, 5, p.z);
@@ -180,6 +238,8 @@ const followRtg = (block) =>
       .applyAxisAngle(V(0, 1, 0), block.frame.angle)
       .multiplyScalar(wide()),
   });
+// Follows a quay crane, by its place in G.cranes, from the water and 58 m to one side. If it has
+// trucks it is also the selected one, and the card folds to leave it in sight.
 function followSts(index) {
   const { x, ship } = G.cranes[index],
     id = String(index + 1).padStart(2, "0"),
@@ -193,29 +253,37 @@ function followSts(index) {
     kind: "sts",
     index,
     name: `STS ${id}`,
+    // What it is doing now. A crane without trucks has no lane and no work.
     detail() {
       const l = lanes[lane];
       if (!l) return t("Sin trabajo");
       if (l.waiting) return t("Esperando al buque");
       return `${l.served.vessel}, ${l.m.locked ? t("con carga") : t("en vacío")}`;
     },
+    // It only goes 3 m along its quay, so the camera stays still and its travel is seen.
     at: () => at,
     offset: V(from.x - to.x, 16, from.z - to.z).multiplyScalar(wide()),
   });
 }
+// The camera on the gate, from outside the fence
 const followGate = () =>
   follow({
     kind: "gate",
     name: t("Puerta"),
+    // It is always the same.
     detail: () => t("Los camiones paran en el control y siguen hasta su bloque"),
+    // So is its place, 4 m over the ground.
     at: () => V(G.gate.x, 4, G.gate.portal + 4),
     offset: V(-46, 30, -108).multiplyScalar(wide()),
   });
+// Follows the rail crane, from the land side. showFocus() opens its panel.
 const followRail = () =>
   follow({
     kind: "rail",
     name: t("Terminal de tren"),
+    // How many tracks there are
     detail: () => `${G.rail.trackZ.length} ${G.rail.trackZ.length > 1 ? t("vías") : t("vía")}`,
+    // Where the crane is along the tracks, by hand or on its own
     at: () => V((rail.state || railway.crane).x, 6, G.rail.trackZ[0] + 4),
     offset: V(-G.rail.dir * 46, 34, G.rail.legs[1] - 66 - G.rail.trackZ[0]).multiplyScalar(wide()),
   });
@@ -227,6 +295,7 @@ const shipOffset = (ship, frame) => {
     Math.max(1, 1.35 / cam.aspect),
   );
 };
+// Follows a simulated ship. `vessel` is one of `vessels` and has to be in sight, with its pose.
 const followShip = (vessel) => {
   const { ship } = vessel,
     berth = port.berths.find((b) => b.ships.includes(ship)),
@@ -235,11 +304,13 @@ const followShip = (vessel) => {
     kind: "ship",
     vessel,
     name: `${visit(berth, call)}, ${ship.vessel}`,
+    // On its way in or out, or the hour at which it leaves
     detail: () =>
       ({ arriving: t("Llegando"), leaving: t("Zarpando") })[vessel.pose?.state] ??
       t("Trabajando, sale a las {time}", {
         time: hour.format(timesOf(berth, call).etd * 1000),
       }),
+    // The middle of its hull, or null once it has gone, and then animate() lets go of it
     at() {
       if (!vessel.pose) return null;
       const { x, z } = place(vessel.pose, (ship.design.stern + ship.design.bow) / 2, 0);
@@ -248,23 +319,65 @@ const followShip = (vessel) => {
     offset: shipOffset(ship, berth.ship.frame),
   });
 };
-function followTruck({ rig, lane, station }) {
+// Name of the shuttles or the AGV of a lane and who made them, or undefined when they are trucks or
+// come by road
+const machineName = (lane) => {
+  const kind = fleet[lanes[lane]?.carrier];
+  return kind && `${kind.name} ${makerNames[G.plan.carrier.maker]}`;
+};
+// Follows a truck as ownerOf() gives it: its `rig` for poseOf() and an index, in `lanes` when it
+// is of the terminal, or in `stations` when it comes by road. `name` is that of the list of signals.
+function followTruck({ rig, lane, station }, name) {
+  // Place of the truck now, with its load, or nothing once it is off the terminal
+  const pose = () => (lane === undefined ? trucks : lanes[lane].fleet).poseOf(rig),
+    // Whether one of the terminal has a container on any of its trailers
+    laden = () => pose()?.load ?? pose()?.rear?.load;
   follow({
     kind: "truck",
-    name: lane === undefined ? t("Camión de calle") : t("Camión de la terminal"),
+    name:
+      name ??
+      (lane === undefined
+        ? t("Camión de calle")
+        : (machineName(lane) ?? t("Camión de la terminal"))),
+    // The yard crane that it goes to, or the quay crane that it works with
     detail: () =>
       lane === undefined
         ? t("Va a la RTG {id}", { id: stations[station].id })
-        : t("Trabaja con la STS {id}", { id: lanes[lane].id }),
+        : `${t("Trabaja con la STS {id}", { id: lanes[lane].id })}, ${laden() ? t("con carga") : t("en vacío")}`,
+    // Without a pose it is out of sight, and animate() lets go of it.
     at() {
-      const p = trucks.poseOf(rig);
-      return p && V(p.x, 2, p.z);
+      const p = pose();
+      // Half way up a shuttle, or at the height of the wheels of any other
+      return p && V(p.x, p.type === "shuttle" ? 5 : 2, p.z);
     },
     offset: V(24, 19, 34).multiplyScalar(wide(1.4)),
     over: true,
   });
 }
+// Follows a unit whose position comes from outside
+const followUnit = (u) =>
+  follow({
+    kind: "unit",
+    name: u.id,
+    // Its type, its speed, its load and the state of its signal
+    detail: () =>
+      [t(typeNames[u.type] ?? "Equipo externo"), kmh(u.speed), u.load, stateOf(u)]
+        .filter(Boolean)
+        .join(", "),
+    // Once it has gone, animate() lets go of it.
+    at: () => (units.get(u.id) === u ? V(u.pose.x, Math.min(u.top / 2, 12), u.pose.z) : null),
+    offset: V(24, 19, 34).multiplyScalar(wide(1.4) * (u.size ?? 1)),
+    over: true,
+  });
+const updateSignals = signalList((u) => {
+  endPlan();
+  closePanels();
+  if (u.lane) followTruck({ rig: u.rig, lane: lanes.indexOf(u.lane) }, u.name);
+  else followUnit(u);
+});
 const extent = Math.max(layout.quay / 620, -fenceZ / 424);
+// Place of the camera and point where it looks for the present `view`, as six numbers in metres.
+// From above it needs the aspect of the camera, which resize() sets.
 function viewpoint() {
   if (view === "above") {
     // Straight down, far enough to see the whole plot between the header and the lower bar
@@ -276,12 +389,13 @@ function viewpoint() {
   }
   // Low over the water, off the bow of the ships
   if (view === "water") return [G.half * 0.45, 30, 215, -G.half * 0.12, 14, -30];
-  // Room to the east for the ships that turn into Muelle 2.
+  // Room to the east for the ships that turn into a quay at an angle.
   const more = G.berths.some((b) => b.frame.angle) ? 70 : 0,
     e = extent * (1 + (1.9 * more) / layout.quay);
   return [200 * e + more, 200 * e, 437 * e, more, 0, -153 * e];
 }
-// The whole terminal: the usual view, from above or from the water.
+// The whole terminal: the usual view, from above or from the water. It stops following, folds the
+// card and unmarks the ships. The first time, before any frame, it does not fly.
 function setView(next) {
   view = next;
   unpin();
@@ -293,7 +407,7 @@ function setView(next) {
   const dest = V(a, b, c),
     offset = V(x, y, z).sub(dest);
   if (view === "home")
-    offset.multiplyScalar(wide()).multiplyScalar(innerWidth / (innerWidth - docked()));
+    offset.multiplyScalar(wide()).multiplyScalar(innerWidth / (innerWidth - docked()) || 1);
   // On a tall screen the whole plan needs more height than the usual zoom limit.
   ctrl.maxDistance = Math.max(ctrl.maxDistance, offset.length() * 1.05);
   // From the farthest point the city behind the terminal is still in sight.
@@ -306,51 +420,85 @@ function setView(next) {
   } else glide(dest, offset);
 }
 setView("home");
+// The whole terminal again. setView() also stops following.
 $("#focusExit").onclick = () => setView("home");
 for (const button of all("[data-view]"))
   button.onclick = () => {
+    // From above or from the water. The settings close to leave the scene in sight.
     closePanels();
     endPlan();
     setView(button.dataset.view);
   };
+// Takes the camera to f times its distance, at once. It ends a flight where it is, but does not
+// leave what it follows. The next ctrl.update() keeps it within the limits.
 const zoom = (f) => {
-  flight = null;
+  land();
   cam.position.sub(ctrl.target).multiplyScalar(f).add(ctrl.target);
 };
+// One step closer
 $("#plus").onclick = () => zoom(0.78);
+// and the same step back
 $("#minus").onclick = () => zoom(1.28);
+// The usual view. Another listener, near the end of this file, ends the route of an order.
 $("#reset").onclick = () => setView("home");
-$("#full").onclick = () =>
-  document.fullscreenElement
-    ? document.exitFullscreen()
-    : document.documentElement
-        .requestFullscreen()
-        .catch(() => notice(t("Pantalla completa no disponible")));
+// In and out of full screen, which the browser may refuse
+$("#full").onclick = async () => {
+  try {
+    // Some phones do not even have the function.
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  } catch {
+    notice(t("Pantalla completa no disponible"));
+  }
+};
+// Folds the card, or opens it again
 $("#expand").onclick = () => $("#card").classList.toggle("fold");
+// Follows the container of the card, or stops following it
 $("#follow").onclick = () => (focus?.kind === "box" ? release() : followBox());
+// What is typed in a field, and the keys of the drawing board and of the rail crane driven by hand
+const apart = (e) => typing(e) || !$("#editor").hidden || rail.takes(e);
 const steps = walk(cam, ctrl, {
-  ignored: (e) => typing(e) || !$("#editor").hidden,
+  ignored: apart,
+  // The first key lets go of what is followed and ends any flight.
   leave() {
     if (focus) release();
     flight = null;
   },
+  free: () => !focus,
 });
-// Turning or zooming keeps the camera on the container. It only cancels a flight.
-ctrl.addEventListener("start", () => {
-  if (flight && focus) camera.set(true, spot, focus.over);
-  flight = null;
-});
+// Turning or zooming keeps the camera on what it follows. It only cancels a flight.
+ctrl.addEventListener("start", land);
+// The yard, the ships and the cranes read storage.visible on every frame. If a container was
+// chosen, the first lane takes its place on the card.
 $("#boxes").onchange = (e) => {
   storage.visible = e.target.checked;
   preview.visible = false;
-  if (inspected && !storage.visible) selectLane(0);
+  if (inspected && !storage.visible) drop();
   r.shadowMap.needsUpdate = true;
 };
+// Shows the limits of the blocks and the zones, or hides them.
+$("#limits").onchange = (e) => (limits.visible = e.target.checked);
+// Shows the ring, the arrow and the trail of each machine with a signal, or hides them.
+$("#signal").onchange = (e) => (signals.visible = e.target.checked);
+// Only a terminal with machines of some maker has their colours to choose.
+$("#paint").onchange = (e) => ownColours(e.target.checked);
+$("#paint").closest("label").hidden = !(
+  G.blocks.some((b) => b.maker) ||
+  G.plan.sts?.maker ||
+  G.plan.carrier
+);
 // Panels that share a button of the menu
-const family = { jobs: ["jobs", "history"], berthing: ["berthing", "fleet"] },
+const family = {
+    jobs: ["jobs", "history"],
+    berthing: ["berthing", "fleet"],
+    layers: ["layers", "signals"],
+  },
+  // Whether a panel, or another one that shares its button, is open
   isOpen = (id) => (family[id] ?? [id]).some((p) => !$(`#${p}`).hidden);
 for (const button of all("[data-panel]"))
   button.onclick = () => {
+    // Opens its panel alone. From the menu a second press closes it, and from inside a panel it
+    // always opens. The panels that fill themselves when they open are called here.
     const { panel: id } = button.dataset,
       open = button.closest("aside") ? true : !isOpen(id);
     closePanels();
@@ -359,23 +507,28 @@ for (const button of all("[data-panel]"))
     if (open && id === "editor") refreshEditor();
     if (open && id === "history") log.open();
     if (open && id === "berthing") berths.open();
-    if (open && id === "setup") assistant.enter();
+    if (open && id === "setup") assistant?.enter();
   };
+// Closes every panel and the menu, the drawing board and the assistant included. With `keep`, the
+// list of ships stays if it fits next to the scene.
 function closePanels(keep) {
   all("aside").forEach((e) => (e.hidden ||= !(keep && e.id === "fleet" && beside())));
   toggleMenu(false);
   markMenu();
 }
-// The menu shows which panel is open. On small screens it unfolds under its button.
+// The menu shows which panel is open, and the scene takes what the list of ships leaves free. Call
+// it after opening or closing any panel.
 function markMenu() {
   dock();
   for (const b of all("#menu [data-panel]"))
     b.setAttribute("aria-expanded", String(isOpen(b.dataset.panel)));
 }
+// Unfolds or folds the menu, which small screens keep behind its button
 function toggleMenu(open) {
   $("#menu").classList.toggle("open", open);
   $("#menuButton").setAttribute("aria-expanded", String(open));
 }
+// The menu takes the place of the panel that was open.
 $("#menuButton").onclick = () => {
   const open = !$("#menu").classList.contains("open");
   closePanels();
@@ -383,14 +536,19 @@ $("#menuButton").onclick = () => {
 };
 r.domElement.addEventListener("pointerdown", () => toggleMenu(false));
 window.onkeydown = (e) => {
-  if (e.key !== "Escape") return;
+  // The assistant is only left with its button, which forgets the key.
+  if (e.key !== "Escape" || !$("#setup").hidden || (many && $("#ships :popover-open"))) return;
   if (all("aside").every((a) => a.hidden) && focus) setView("home");
+  const drawing = !$("#editor").hidden;
   closePanels();
+  if (drawing) assistant?.back();
 };
 for (let i = 0; i < flows.length; i++) $(".strip").append(document.createElement("i"));
 const bars = all(".strip i");
-for (const b of all("#closeJobs,[data-close],#closeView")) b.onclick = () => closePanels();
+for (const b of all("#closeJobs,[data-close],#closeView")) // the event must not count as `keep`
+  b.onclick = () => closePanels();
 const rows = [...lanes, ...stations],
+  // Hides the rows that are not of the chosen kind, if there is one
   sift = () => {
     for (const { row } of rows)
       row.hidden = Boolean(byKind.picked) && row.dataset.type !== byKind.picked;
@@ -404,6 +562,7 @@ function tell({ row }, order) {
 }
 for (const [i, l] of rows.entries()) {
   l.row = $("#orders").insertRow();
+  // The camera goes to the container of a quay crane, or to a yard crane with road trucks.
   l.row.onclick = () => {
     if (i < lanes.length) {
       selectLane(i, true);
@@ -414,6 +573,9 @@ for (const [i, l] of rows.entries()) {
     followRtg(l.block);
   };
 }
+// Closes the panels and puts a lane on the card, with the container that it has at work. With
+// `track` the camera follows that container, and without it stops following anything. When there
+// are no lanes, as with real ships, the selection is dropped and what is followed goes on.
 function selectLane(i, track = false) {
   endPlan();
   inspected = null;
@@ -424,6 +586,14 @@ function selectLane(i, track = false) {
   chosen.copy(lanes[i].load.position);
   if (track) followBox();
   else if (focus) release();
+}
+// Takes the container that was chosen off the card, which goes back to the first lane. The camera
+// lets go of it, and goes on with anything else.
+function drop() {
+  inspected = null;
+  selected = 0;
+  $("#card").classList.remove("static");
+  if (focus?.kind === "box") release();
 }
 const hour = new Intl.DateTimeFormat(locale, {
   timeZone: zone,
@@ -437,10 +607,34 @@ const states = {
   moored: "",
   due: `${t("a las")} `,
 };
+const tally = (n, m) => t("{n} en muelle, {m} por llegar", { n, m });
+const inList = { arriving: t("Llegando"), leaving: t("Zarpando"), moored: t("En muelle") };
+// With more ships than fit side by side, one button counts them and opens their list, first those that
+// are here and then the next ones by their hour. A browser that cannot open it keeps the row.
+const many = port.berths.length > 3 && "popover" in HTMLElement.prototype,
+  summary = make("button", ""),
+  shipList = make("div", "");
+if (many) {
+  summary.id = "shipCount";
+  summary.append(icon("ship"), make("span", ""), icon("down"));
+  shipList.id = "shipList";
+  shipList.popover = "auto";
+  summary.popoverTargetElement = shipList;
+  shipList.addEventListener("beforetoggle", (e) => {
+    const order = ({ button }) => Number(button.dataset.order);
+    if (e.newState === "open")
+      shipList.append(...port.berths.toSorted((a, b) => order(a) - order(b)).map((b) => b.button));
+  });
+  $("#ships").classList.add("many");
+  $("#ships").append(summary, shipList);
+}
 for (const berth of port.berths) {
   const { ship } = berth,
     b = document.createElement("button");
   berth.button = b;
+  if (many) b.append(make("b", ""), make("small", ""), make("span", ""));
+  // Follows the ship of the berth, or looks at its place while there is none. setView() unmarks all
+  // these buttons, so this one is marked at the end.
   b.onclick = () => {
     endPlan();
     closePanels();
@@ -454,10 +648,12 @@ for (const berth of port.berths) {
       glide(V(x, 10, z), shipOffset(ship, ship.frame));
     }
     b.setAttribute("aria-pressed", "true");
+    if (many) shipList.hidePopover();
   };
-  $("#ships").append(b);
+  (many ? shipList : $("#ships")).append(b);
 }
-// Each button names the ship that is at the berth, or on its way to or from it.
+// On every frame. Each button names the ship of its berth that is in sight or, if there is none,
+// the next one with the hour when it berths.
 function updateButtons(t) {
   for (const berth of port.berths) {
     const call = currentCall(port, berth, t),
@@ -466,21 +662,43 @@ function updateButtons(t) {
     const name = innerWidth < 720 * Math.max(1, port.berths.length - 1) ? "" : `, ${vessel}`;
     const pose = shipAt(port, berth, call, t),
       next = hour.format(timesOf(berth, call).etb * 1000),
-      state = pose ? states[pose.state] : `, ${innerWidth < 720 ? "" : states.due}${next}`;
-    text(berth.button, visit(berth, call) + name + state);
-    const title = `${vessel}, ${phrase(berth.ship.quay)}`;
+      state = pose ? states[pose.state] : `, ${innerWidth < 720 ? "" : states.due}${next}`,
+      title = `${vessel}, ${phrase(berth.ship.quay)}`;
+    if (many) {
+      const [code, where, doing] = berth.button.children;
+      text(code, visit(berth, call));
+      text(where, title);
+      text(doing, pose ? inList[pose.state] : next);
+      berth.button.dataset.order = pose ? 0 : timesOf(berth, call).etb;
+      berth.button.dataset.state = pose?.state ?? "due";
+    } else text(berth.button, visit(berth, call) + name + state);
     if (berth.button.title !== title) berth.button.title = title;
     berth.button.style.setProperty("--ship", hex(colors[line]));
   }
+  if (!many) return;
+  const count = (...states) =>
+      port.berths.filter(({ button }) => states.includes(button.dataset.state)).length,
+    followed = port.berths.find(({ button }) => button.ariaPressed === "true");
+  text(
+    summary.children[1],
+    followed
+      ? followed.button.firstChild.textContent
+      : tally(count("moored"), count("arriving", "due")),
+  );
 }
+// Simulated ships in sight, the only ones with containers that can be chosen
 const afloat = () => vessels.filter((v) => v.pose);
 const ray = new T.Raycaster(),
   pointer = new T.Vector2();
+// What is under the pointer: a `target` of targetAt(), a `vehicle` of ownerOf(), a `unit` from
+// outside or a container of boxOf(). Nothing on the ground, a parked truck or a real ship. It tests every container, so while
+// the pointer moves animate() calls it once a frame at most.
 function pick(e) {
   pointer.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
   ray.setFromCamera(pointer, cam);
   const candidates = [
-    ...trucks.meshes,
+    ...fleets.flatMap((f) => f.meshes),
+    ...outside(),
     ...lanes.flatMap((l) => [...l.cargo.values()].filter((o) => o.visible)),
     ...pickables.filter((m) => m.visible),
   ];
@@ -495,8 +713,10 @@ function pick(e) {
     ["index", "block", "vessel"].every((k) => target?.[k] === focus?.[k]);
   if (target && !same && !(hit?.distance < target.distance)) return { target };
   if (!hit) return;
-  const { object } = hit;
-  if (trucks.meshes.includes(object)) {
+  const { object } = hit,
+    unit = unitAt(object, hit.instanceId);
+  if (unit) return { unit, point: hit.point };
+  if (object.userData.owners) {
     const truck = trucks.ownerOf(object, hit.instanceId);
     return truck && { vehicle: truck, point: hit.point };
   }
@@ -506,6 +726,7 @@ function pick(e) {
     return { target: { kind: "ship", vessel: carrier, point: hit.point } };
   return boxOf(object, hit.instanceId, carrier);
 }
+// The ship that carries a mesh of containers, or undefined when it is ashore
 const carrierOf = (object) => afloat().find((v) => v.cargo === object.parent);
 // The container that a mesh draws, on its own or as one of its instances
 function boxOf(object, instance, carrier) {
@@ -515,6 +736,8 @@ function boxOf(object, instance, carrier) {
       cycle: object.userData.cycle,
       position: object.position,
       rotation: object.rotation,
+      feet: object.userData.feet,
+      mate: object.userData.mate,
     };
   if (object.userData.details) return object.userData.details;
   const item = object.userData.inventory?.[instance];
@@ -526,28 +749,54 @@ function boxOf(object, instance, carrier) {
       position: aboard(carrier, item.position),
     };
   if (item?.place)
-    return { position: V(item.x, item.y, item.z), n: item.n, area: item.place, rail: true };
+    return {
+      position: V(item.x, item.y, item.z),
+      angle: item.angle,
+      n: item.n,
+      feet: item.feet,
+      area: item.place,
+      rail: true,
+    };
   return item;
+}
+// Takes a container of boxOf() to where it is now: with its ship, or with the train or the crane of
+// the rail terminal. The rest have the place of their mesh. Returns false once it is out of sight.
+function trail(item) {
+  if (item.lane !== undefined) return Boolean(lanes[item.lane].cargo.get(item.cycle)?.visible);
+  if (item.rotation) return pickables.some((m) => m.visible && m.userData.details === item);
+  if (item.carrier) {
+    if (!item.carrier.pose) return false;
+    item.position.copy(aboard(item.carrier, item.onDeck));
+  } else if (item.rail) {
+    const now = railway.cargo.find((u) => u.n === item.n);
+    if (!now) return false;
+    item.position.set(now.x, now.y, now.z);
+    item.angle = now.angle;
+    item.area = now.place;
+  }
+  return true;
+}
+// Forgets what was under the pointer
+function unhover() {
+  pendingHover = hovered = null;
+  hint.hide = true;
+  preview.visible = false;
 }
 let start;
 const canvas = r.domElement;
 canvas.addEventListener("pointerdown", (e) => {
   closePanels(true);
   start = e.isPrimary && e.button === 0 ? [e.clientX, e.clientY] : null;
-  hint.hide = true;
-  preview.visible = false;
-  pendingHover = null;
+  unhover();
 });
 canvas.addEventListener("pointermove", (e) => {
   if (e.buttons || e.pointerType === "touch") return;
   pendingHover = e;
 });
-canvas.addEventListener("pointerleave", () => {
-  pendingHover = null;
-  hint.hide = true;
-  preview.visible = false;
-});
+canvas.addEventListener("pointerleave", unhover);
 canvas.addEventListener("pointercancel", () => (start = null));
+// A press that moves 5 pixels at most is a click: the camera follows what it finds, and a
+// container goes to the card.
 canvas.addEventListener("pointerup", (e) => {
   const origin = start;
   start = null;
@@ -557,8 +806,12 @@ canvas.addEventListener("pointerup", (e) => {
   endPlan();
   if (hit.target) return go(hit.target);
   if (hit.vehicle) return followTruck(hit.vehicle);
+  if (hit.unit) return followUnit(hit.unit);
   choose(hit);
 });
+// Selects a container of boxOf(). One that a quay crane handles selects its lane and is followed,
+// and `hold` keeps it there even if its work is over. Any other only goes to the card, and is
+// followed too when a road truck, or the crane that unloads it, has it.
 function choose(hit) {
   if (hit.lane !== undefined) {
     const l = lanes[hit.lane];
@@ -577,8 +830,9 @@ function choose(hit) {
   // On a truck it is on the move.
   if (hit.truck) followBox();
 }
-// Every container in sight, with where it is and how to go to it
+// For finder(), as [number, where, open]: the orders of the TOS and every container in sight
 function* containers() {
+  // Returns how to go to a container. boxOf() only runs for the one that is chosen.
   const open = (object, i, carrier) => () => {
     endPlan();
     closePanels(true);
@@ -589,11 +843,16 @@ function* containers() {
   for (const job of orders()) yield [job.container, () => `TOS ${job.id}`, () => locate(job)];
   for (const l of lanes)
     for (const [cycle, object] of l.cargo)
-      if (object.visible) yield [laneUnit(cycle, l.index), () => `STS-${l.id}`, open(object)];
+      if (object.visible) {
+        yield [laneUnit(cycle, l.index), () => `STS-${l.id}`, open(object)];
+        if (laneFeet(l, cycle) === 20 && !splitAt(l, cycle))
+          yield [laneMate(cycle, l.index), () => `STS-${l.id}`, open(object)];
+      }
   for (const object of pickables)
     if (object.visible && object.userData.details) {
-      const { n, area } = object.userData.details;
+      const { n, mate, area } = object.userData.details;
       yield [n, () => phrase(area), open(object)];
+      if (mate !== undefined) yield [mate, () => phrase(area), open(object)];
     }
   const stores = storage.visible
     ? [...storage.children, ...afloat().flatMap((v) => v.cargo.children)]
@@ -603,15 +862,18 @@ function* containers() {
       carrier = carrierOf(object);
     for (let i = 0; i < Math.min(items.length, object.count); i++) {
       const { n, area, place } = items[i],
+        // Its ship, its block or its place in the rail terminal
         where = () => (carrier ? carrier.ship.vessel : phrase(area ?? place ?? ""));
       yield [n, where, open(object, i, carrier)];
     }
   }
 }
 finder(containers);
+// Follows a container, which the first click has already selected
 canvas.ondblclick = (e) => {
   if (pick(e)?.position) followBox();
 };
+// Follows a target of targetAt(), with the card folded
 function go({ kind, index, block, vessel }) {
   if (kind === "sts") followSts(index);
   else if (kind === "rtg") followRtg(block);
@@ -620,34 +882,65 @@ function go({ kind, index, block, vessel }) {
   else followShip(vessel);
   $("#card").classList.add("fold");
 }
+// Name of a target of targetAt(), for the label next to the pointer
 const nameOf = ({ kind, index, block, vessel }) =>
   ({
+    // The number that the crane has painted on it
     sts: () => `STS ${String(index + 1).padStart(2, "0")}`,
+    // The name of its block
     rtg: () => `RTG ${block.name.trim()}`,
+    // There is only one gate,
     gate: () => t("Puerta"),
+    // and only one rail terminal.
     rail: () => t("Terminal de tren"),
+    // Without the code of its visit
     ship: () => vessel.ship.vessel,
   })[kind]();
+// Turn of a container around Y, in radians: its own, that of its block or that of its ship
 const turnOf = (load) => load.rotation?.y || load.angle || load.carrier?.pose?.angle || 0;
+// How long its outline is, against that of a container of 40 ft
+const spanOf = ({ feet, mate }) => (mate === undefined ? longOf(feet) / long[40] : 1);
+// Line of the card about what needs care: the plug of a reefer, with its state at second `now`, or
+// the class of dangerous goods. `cold` is a reefer that no rack feeds yet.
+function showCare({ plug: at, cold, imo }, now) {
+  const line = $("#care"),
+    state = at ? plugAt(now, ...at) : cold ? plug.out : undefined;
+  text(line, imo ? `IMO ${imo}, ${t(classes[imo])}` : state ? t(plugNames[state]) : "");
+  if (line.dataset.plug !== String(state)) line.dataset.plug = state;
+}
+// The card of a container at rest, on a ship, on the train or on a road truck. On every frame while
+// it is selected, because it may be moving.
 function showInventory(item) {
-  const { position: p, n, area, tier, vessel } = item;
+  const { position: p, n, area, tier, vessel, mate, feet = 40 } = item,
+    size = { n: sizeOf(feet, mate !== undefined) };
   text(
     $("#job"),
-    item.truck ? t("Recepción, 40 pies") : vessel ? t("A bordo, 40 pies") : t("En patio, 40 pies"),
+    item.truck
+      ? item.leaves
+        ? t("Entrega, {n} pies", size)
+        : t("Recepción, {n} pies", size)
+      : vessel
+        ? t("A bordo, {n} pies", size)
+        : item.rail
+          ? t("Tren, {n} pies", size)
+          : t("En patio, {n} pies", size),
   );
-  text($("#number"), code(n));
+  text($("#number"), unitText(n, mate));
   text($("#route"), `${lines[n % 8]}, ${phrase(area)}`);
-  text($("#stage"), t("Nivel {tier}", { tier }));
+  text($("#stage"), tier ? t("Nivel {tier}", { tier }) : "");
   text($("#unit"), `X ${p.x.toFixed(1)}  Z ${p.z.toFixed(1)}`);
 }
 const rail = railPanel((manual) => {
   if (focus?.kind !== "rail") return;
   glide(spot, manual ? V(G.rail.dir * -10, 17, -34) : focus.offset);
 });
+// Looks down at what is under the spreader. From then on the camera goes along the tracks with the
+// crane, but not across them with its trolley.
 $("#railCab").onclick = () => {
   const c = rail.state || railway.crane;
   glide(V(c.x, 2, c.z), V(0.1, 15, 9));
 };
+// A press on a row of the list takes the camera to its ship. Without a position it says so.
 const updateBoard = board((ship) => {
   if (!ship.hull) return notice(t("No hay posición de {name}.", { name: ship.name }));
   closePanels(true);
@@ -668,46 +961,54 @@ if (real) {
   markMenu();
   setView("home");
 }
-const refreshEditor = editor(layout, notice, () => {
-  closePanels();
-  assistant?.back();
-});
+const refreshEditor = editor(
+  layout,
+  notice,
+  () => {
+    closePanels();
+    assistant?.back();
+  },
+  common,
+);
 const assistant =
   !__DEMO__ && connected
-    ? setup(layout, (panel) => {
+    ? setup(layout, (panel, plan) => {
         closePanels();
         if (panel) $(`#${panel}`).hidden = false;
-        if (panel === "editor") refreshEditor();
+        if (panel === "editor") refreshEditor(plan);
         markMenu();
       })
     : null;
+if (!assistant) $('[data-panel="setup"]').hidden = true;
 for (const [id, name] of Object.entries(languages))
   $("#language").add(new Option(name, id, id === lang, id === lang));
+// It loads the page again.
 $("#language").onchange = (e) => setLanguage(e.target.value);
+// Speed of the scene. Out of a replay, 1× brings it back to the present hour.
 $("#speed").onchange = (e) => {
+  if (clock.window && !clock.scale) return; // paused: it is read when it goes on
   clock.scale = Number(e.target.value);
   clock.live = clock.scale === 1 && !clock.window;
 };
 // Another shared plan pasted in the address opens at once.
 addEventListener("hashchange", () => location.reload());
 const log = history({
-  onReplay(range, planned) {
+  // At the start of every replay, to leave the scene in sight
+  onReplay() {
     closePanels();
-    if (planned) dropTracks();
-    else loadTracks(range);
+    dropMarkers(); // their past is not recorded
   },
-  onLive: dropTracks,
 });
 const stow = cargo();
 // From the berth plan to the scene, at the arrival, the work or the departure of a ship.
 const berths = berthing(stow.open, (call, moment) => {
-  const now = Date.now() / 1000,
+  const now = serverNow(),
     { ship, etb, etd } = call,
     { frame } = ship;
   endPlan();
   setView("home");
   if (moment === "work" && etb < now && now < etd) {
-    if (clock.window) log.live();
+    if (!clock.live) log.live();
     closePanels();
   } else {
     const at = { in: etb - 110, work: (etb + etd) / 2, out: etd - 20 }[moment];
@@ -719,46 +1020,67 @@ const berths = berthing(stow.open, (call, moment) => {
     offset = V(away.x - p.x, 120, away.z - p.z);
   glide(V(p.x, 10, p.z), offset.multiplyScalar(Math.max(1, 1.35 / cam.aspect)));
 });
-// Part of the week that a crane has a ship
+// Part of the week that a crane has work, without the quarter of an hour at each end of a stay
 const share = ({ list, weekly }) => list.reduce((sum, [, count]) => sum + count, 0) / weekly;
+// The two of 20 ft that go one by one are two lifts of the same job.
 for (const e of all(".totalRate"))
-  text(e, Math.round(mph * lanes.reduce((sum, l) => sum + share(l.calls), 0)));
+  text(
+    e,
+    Math.round((mph / round) * lanes.reduce((sum, l) => sum + share(l.calls) * liftsOf(l), 0)),
+  );
 text(
   $("#rate"),
-  `${(real ? G.cranes : lanes).length} STS, ${gantries.length} RTG${railway ? `, ${t("1 grúa de tren")}` : ""}`,
+  `${(real ? G.cranes : lanes).length} STS, ${gantries.length} RTG${railway ? `, ${railway.cranes?.length > 1 ? t("{n} grúas de tren", { n: railway.cranes.length }) : t("1 grúa de tren")}` : ""}`,
 );
 {
-  const t = Date.now() / 1000;
+  const t = serverNow();
   lanes.forEach((l, i) => updateLane(l, i, t, selected));
 }
-const stowText = ({ bay }, { row, tier, load, tonnes }) =>
+// What a lane is doing, with the size of its container
+const jobText = ({ type, size, id }) => `${type}, ${t("{n} pies", { n: size })} / ${id}`;
+// Place on board and tonnes of a job of jobAt(), with the bay of its crane. Tier 4 is 88. The rows
+// are always 04, 02 and 00, as on a ship centred at z = 25, so on most ships the view of the load
+// gives other ones. Only what is loaded has a VGM. `end` is that of bayText().
+const stowText = ({ bay }, { row, tier, load, tonnes }, feet, end) =>
   t("Bahía {bay}, fila {row}, nivel {tier}, {mass} t", {
-    bay: String(bay).padStart(2, "0"),
+    bay: bayText(bay, feet, end),
     row: ["04", "02", "00"][row],
     tier: 80 + tier * 2,
     mass: (load ? "VGM " : "") + tonnes,
   });
 let prev = 0;
+// Whether a panel fills the screen. Any other one that does has to be added here.
 const covered = () => ["#editor", "#setup"].some((id) => !$(id).hidden);
+// One frame, with `now` in ms. Returns false when it draws nothing: less than 24 ms after the last
+// one, or 125 without a graphics card, and while a panel covers the screen. `t` is the hour of the
+// scene, which #speed and the replays change, and `time` the one of the server, in UTC seconds.
 function animate(now) {
   // Nothing moves behind the drawing board or the assistant, which cover the screen.
-  if (now - prev < (software ? 125 : 24) || (prev && covered())) return;
-  const dt = Math.min(0.2, (now - prev) / 1000);
+  if (now - prev < (software ? 125 : 24) || (prev && covered())) return false;
+  const dt = Math.min(0.2, (now - prev) / 1000),
+    ratio = software ? sharp : sharpen(now - prev);
+  if (ratio !== sharp) {
+    sharp = ratio;
+    r.setPixelRatio(sharp);
+  }
   prev = now;
+  // The shadows cost as much as the rest of the scene, and in every other frame nobody misses them.
+  shade = !shade;
+  if (shade && !software) r.shadowMap.needsUpdate = true;
   if (stow.frame(now)) return;
   prevFrame = true;
   const time = serverTime(now),
     t = tick(time, dt);
   updateLighting(t);
-  updateFeed(time, t);
+  updateFeed(time);
   log.frame();
   berths.frame();
-  water.material.uniforms.t.value = t % 600;
+  drift(water, t);
   animateEntrance(t);
   rail.frame(t, dt);
   updateIdle(t);
   updateShips(t);
-  updateReal(Date.now() / 1000, dt, Boolean(clock.window));
+  updateReal(serverNow(), dt, Boolean(clock.window));
   updateWake(real ? realAfloat : vessels);
   updateTugs(t);
   updateBooms(t);
@@ -771,40 +1093,22 @@ function animate(now) {
       s.lastStage = o.stage;
       s.lastNumber = s.number;
       tell(s, {
-        type: "Recepción",
+        type: o.take ? "Entrega" : "Recepción",
         container: s.number,
+        size: s.size,
         operator: s.number && lines[s.line],
-        origin: "Puerta",
-        destination: s.id,
+        origin: o.take ? s.id : "Puerta",
+        destination: o.take ? "Puerta" : s.id,
         equipment: `RTG-${s.id}`,
-        status: o.s >= 61 ? "Completada" : "En curso",
+        status: o.part === 1 ? "Completada" : "En curso",
         stage: o.stage,
-        part: o.s / 61,
+        part: o.part,
       });
     }
     s.row.classList.toggle("active", focus?.block === s.block);
     s.point.hide = focus?.block !== s.block;
   }
-  if (
-    inspected?.rotation &&
-    !pickables.some((m) => m.visible && m.userData.details === inspected)
-  ) {
-    inspected = null;
-    selected = 0;
-    $("#card").classList.remove("static");
-    if (focus?.kind === "box") release();
-  }
-  // A container on board travels with its ship, until it is out of sight.
-  if (inspected?.carrier) {
-    if (inspected.carrier.pose)
-      inspected.position.copy(aboard(inspected.carrier, inspected.onDeck));
-    else {
-      inspected = null;
-      selected = 0;
-      $("#card").classList.remove("static");
-      if (focus?.kind === "box") release();
-    }
-  }
+  if (inspected && !trail(inspected)) drop();
   for (const [i, l] of lanes.entries()) {
     updateLane(l, i, t, selected);
     const phase = l.load.userData.phase,
@@ -817,9 +1121,13 @@ function animate(now) {
       l.step = phase;
       l.waiting = waiting;
       l.served = shipOf(berth, call);
-      l.order = jobOrder({ n, phase, loading: jobAt(l.track, l.calls).load }, l.id, {
+      const feet = laneFeet(l, l.track),
+        twin = feet === 20 && !splitAt(l, l.track),
+        mate = twin ? laneMate(l.track, l.index) : undefined;
+      l.order = jobOrder({ n, phase, loading: jobAt(l.track, l.calls).load, feet, mate }, l.id, {
         ...l.crane,
         ship: l.served,
+        carrier: l.carrier,
       });
       if (waiting) Object.assign(l.order, { status: "Pendiente", stage: "Esperando al buque" });
       tell(l, { ...l.order, part: phase / 14 });
@@ -829,7 +1137,8 @@ function animate(now) {
     l.tag.hide = view === "above" && innerWidth < 1000 && i !== selected;
     l.tag.el.classList.toggle("selected", selected === i);
     if (i !== selected) continue;
-    const back = stsAt(clocks(t - 0.05, l).sts, l.calls);
+    const back = stsAt(clocks(t - 0.05, l).sts, l.calls, l);
+    // Metres per minute, from two places 0.05 s apart
     const speed = (v, w) => Math.round((v - w) * 1200);
     const hoisting = speed(l.m.hook, back.hook);
     text(
@@ -842,23 +1151,45 @@ function animate(now) {
     const order = l.order,
       job = jobAt(l.track, l.calls);
     text($("#berth"), berthText(l.served));
-    text($("#job"), `${order.type} / ${order.id}`);
+    text($("#job"), jobText(order));
     text($("#number"), order.container);
     text($("#route"), `${order.operator}, ${order.origin} → ${order.destination}`);
-    text($("#stow"), stowText(l.crane, job));
+    // The front one of two that go one by one is on the side of the bow.
+    const end = splitAt(l, l.track) ? Number(l.track % 1 > 0) : undefined;
+    text($("#stow"), stowText(l.crane, job, laneFeet(l, l.track), end));
     text($("#stage"), order.stage);
     text($("#unit"), order.equipment);
     bars.forEach((b, k) => b.classList.toggle("done", k <= phase));
   }
-  trucks.commit();
+  for (const f of fleets) f.commit();
+  commitOutsiders();
+  updateReefers(t);
+  updateLimits(t);
+  const listed = !$("#signals").hidden;
+  if (signals.visible || listed) listen(t);
+  if (listed) updateSignals(t);
+  if (signals.visible) {
+    drawSignals(t, $("#sensors").checked ? units.values() : [], clock.scale <= 1);
+  }
   for (const b of bollards) b.hide = focus?.kind !== "sts" && focus?.kind !== "ship";
   for (const b of [...G.blocks, ...G.zones]) b.tag.hide = view !== "above" || innerWidth < 800;
   if (inspected) showInventory(inspected);
+  const at = lanes[selected]?.block;
+  showCare(
+    inspected ?? {
+      cold: at && isCold(at, at.rtgBay),
+      imo: at?.cargo === "imo" ? classAt(at, at.rtgBay) : undefined,
+    },
+    t,
+  );
   const load = inspected || lanes[selected]?.load || { position: chosen };
   chosen.copy(load.position);
   outline.visible = highlight.visible =
     $("#planned").hidden && Boolean(inspected || lanes[selected]);
   outline.rotation.y = highlight.rotation.y = turnOf(load);
+  // As long as the container, or as both of a pair
+  outline.scale.x = spanOf(load.userData ?? load);
+  highlight.scale.x = 12.18 * outline.scale.x;
   outline.position.copy(chosen);
   highlight.position.copy(chosen);
   if (focus) {
@@ -867,7 +1198,8 @@ function animate(now) {
       spot.copy(at);
       text($("#focusName"), focus.name);
       text($("#focusDetail"), focus.detail());
-    } else release();
+    } else if (focus.kind === "ship") setView("home");
+    else release();
   }
   steps(dt);
   moveCamera(now);
@@ -880,25 +1212,35 @@ function animate(now) {
     cam.updateProjectionMatrix();
   }
   cam.updateMatrixWorld();
-  // The list of ships gives way to what the camera follows, unless both fit.
+  // The buttons of the ships give way to the route of an order, to the other views and to what the
+  // camera follows, unless it is a ship and both fit. The note of real ships, only to the route.
   $("#ships").hidden =
     (!real && (view !== "home" || (focus && (focus.kind !== "ship" || innerWidth <= 1000)))) ||
     !$("#planned").hidden;
   animateHarbour(t, cam);
+  // With the pointer still, what was under it may go away: it looks again five times a second.
+  if (hovered && now - hovered.at > 200) pendingHover ??= hovered.event;
   if (pendingHover && $("#planned").hidden) {
     const hit = pick(pendingHover);
+    hovered = hit ? { event: pendingHover, hit, at: now } : null;
     pendingHover = null;
     preview.visible = Boolean(hit?.position);
-    hint.hide = !hit?.target && !hit?.vehicle;
+    hint.hide = !hit?.target && !hit?.vehicle && !hit?.unit;
     if (!hint.hide) {
       hint.pos.copy((hit.target ?? hit).point);
-      hint.el.textContent = hit.target ? nameOf(hit.target) : phrase("Camión");
-    }
-    if (hit?.position) {
-      preview.position.copy(hit.position);
-      preview.rotation.y = turnOf(hit);
+      hint.el.textContent = hit.target
+        ? nameOf(hit.target)
+        : (hit.unit?.id ?? machineName(hit.vehicle.lane) ?? phrase("Camión"));
     }
     canvas.style.cursor = hit ? "pointer" : "grab";
+  }
+  // The outline goes with its container.
+  if (preview.visible) {
+    const { hit } = hovered;
+    preview.visible = trail(hit);
+    preview.position.copy(hit.position);
+    preview.rotation.y = turnOf(hit);
+    preview.scale.x = spanOf(hit);
   }
 
   for (const item of tags) {
@@ -928,7 +1270,33 @@ function animate(now) {
   camera.restore();
 }
 const projected = V(0, 0, 0);
-r.setAnimationLoop(animate);
+// A frame that fails does not stop the ones after it. With half a minute of bad ones, or without
+// the graphics card, the page loads again.
+let bad = 0,
+  last = 0,
+  told = "";
+// Adds up the ms of the bad frames in a row. The ones that animate() skips do not count, and one
+// after a pause, as in a hidden tab, counts as a second at most.
+function draw(now) {
+  let ok = false;
+  try {
+    if (animate(now) === false) return;
+    document.body.classList.remove("loading");
+    ok = !r.getContext().isContextLost();
+  } catch (e) {
+    camera.restore();
+    if (told !== String(e)) console.error(e);
+    told = String(e);
+  }
+  bad = ok ? 0 : bad + Math.min(1000, now - last);
+  last = now;
+  if (bad > 30000) again();
+}
+// The graphics card gets all its programs ready at once, and not one after another in the first frame,
+// which does not wait for them more than a few seconds.
+const roll = () => r.setAnimationLoop(draw);
+r.compileAsync(scene, cam).finally(roll);
+setTimeout(roll, 6000);
 
 const pins = [tag("", 0, 0, 0, "sensor"), tag("", 0, 0, 0, "selected")];
 // Name of the machine under the pointer
@@ -958,6 +1326,7 @@ const segments = new T.InstancedMesh(
 segments.renderOrder = 13;
 segments.frustumCulled = false;
 routeLine.add(segments);
+// Hides the route that locate() has drawn and shows the card again. Without one it does no harm.
 function endPlan() {
   for (const pin of pins) pin.hide = true;
   routeLine.visible = false;
@@ -968,10 +1337,12 @@ endPlan();
 $("#exitPlan").onclick = endPlan;
 for (const button of all("#reset,[data-panel]")) button.addEventListener("click", endPlan);
 
+// Places that an order may name, each with its point: blocks, zones, the gate and the ships. The
+// longest names go first, because findPlace() takes the first one that fits.
 function locations() {
   return [
     ...G.blocks.map((b) => {
-      const { x, z } = b.at(b.x, b.rowZ(2));
+      const { x, z } = b.at(b.bays[b.rtgBay], b.rowZ(2));
       return { name: b.name.trim(), point: V(x, 5, z) };
     }),
     ...G.zones.map((o) => ({ name: o.name.trim(), point: V(o.x, 5, o.z) })),
@@ -985,6 +1356,8 @@ function locations() {
     ...named(),
   ].sort((a, b) => b.name.length - a.name.length);
 }
+// Draws the route of an order of the TOS, with a pin at each end that is on the plan, and shows its
+// data in place of the card. If neither is on the plan, it only says so.
 function locate(job) {
   const places = locations();
   const ends = [job.origin, job.destination].map((value) => findPlace(value, places));
@@ -1013,6 +1386,7 @@ function locate(job) {
           ? t("Destino sin ubicar")
           : t("Origen sin ubicar")),
   );
+  // A pin 13 m over each place that was found
   ends.forEach((place, i) => {
     if (!place) return;
     const pin = pins[i];
@@ -1050,6 +1424,65 @@ function locate(job) {
   const factor = Math.max(1, (distance + 20) / 72) * Math.max(1, 0.85 / cam.aspect);
   glide(center, V(28, 85, 62).multiplyScalar(factor));
 }
-const orders = integrate(locate);
+// A page that loads again on its own comes back as it was: its panels, its orders, its settings
+// and, if the terminal has the same size and the scene was well, its camera. One that went after a
+// container or a truck may have been left behind a stack, so it goes back to the whole terminal.
+const memory = "ot3d.view",
+  size = `${layout.quay} ${fenceZ}`;
+let kept = null;
+try {
+  kept = JSON.parse(sessionStorage.getItem(memory));
+  sessionStorage.removeItem(memory);
+} catch {}
+const { orders, chosen: byTos } = integrate(locate, Boolean(kept?.tos));
+try {
+  if (kept) comeBack(kept);
+} catch {} // another version wrote it
+// Leaves the page as it was when the listener below kept it
+function comeBack({ panels, days, ticked, light, real: was, view, size: before, eye, target }) {
+  // The list of ships, which opens by itself with positions, stays the first time that they come.
+  for (const a of all("aside")) a.hidden = !panels.includes(a.id) && (a.hidden || was === real);
+  if (!$("#history").hidden) log.open();
+  if (!$("#berthing").hidden) {
+    berths.open();
+    $(`[data-days="${days}"]`).click();
+  }
+  for (const e of all("#layers input")) {
+    e.checked = ticked.includes(e.id);
+    e.dispatchEvent(new Event("change"));
+  }
+  $("#lighting").value = light;
+  markMenu();
+  setView(view);
+  if (before !== size) return;
+  ctrl.target.copy(target);
+  cam.position.copy(eye);
+  ctrl.update();
+}
+addEventListener("pagehide", () => {
+  // When somebody loads the page again, or leaves it, nothing is kept.
+  if (!renewing) return;
+  const panels = all("aside").filter((a) => !a.hidden && !["editor", "setup"].includes(a.id)),
+    ticked = all("#layers input").filter((e) => e.checked),
+    sailing = ["arriving", "leaving"].includes(focus?.vessel?.pose?.state);
+  try {
+    sessionStorage.setItem(
+      memory,
+      JSON.stringify({
+        tos: byTos(),
+        panels: panels.map((a) => a.id),
+        days: $('[data-days][aria-pressed="true"]').dataset.days,
+        ticked: ticked.map((e) => e.id),
+        light: $("#lighting").value,
+        real,
+        view,
+        size: bad || focus?.over || sailing ? "" : size,
+        eye: cam.position,
+        target: ctrl.target,
+      }),
+    );
+  } catch {} // it keeps nothing for this page
+});
 checkUpdate();
-if (!real) notice(t("Pulsa una grúa, un barco, un camión o la puerta para seguirlo."));
+if (refused) notice(t("El plano guardado no se puede abrir y se ve otro. {why}", { why: refused }));
+learnt = guide({ canvas, ignored: apart, first: !real && !refused });

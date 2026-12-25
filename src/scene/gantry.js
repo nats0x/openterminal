@@ -1,5 +1,6 @@
 import * as T from "three";
 import { bake, beam, box, cylinder, yellow } from "./kit.js";
+import { fall, guide } from "./makers/reels.js";
 
 const paint = 0xffffff, // replaced by the colour of each instance
   dark = 0x1f2f3b,
@@ -11,9 +12,21 @@ const post = new T.CylinderGeometry(0.5, 0.72, 1, 4, 1).rotateY(Math.PI / 4).toN
 post.computeVertexNormals();
 post.setIndex([...Array(post.attributes.position.count).keys()]);
 
-// Portal crane that runs along X with its trolley along Z. The same frame serves the
-// yard cranes on tyres and the rail crane. sides holds the Z of both rows of legs.
-export function portal(sides, onRails = false) {
+// The cable reel of the yard cranes on rails, in front of the legs of the lane, for reels.js
+export const portalReel = {
+  x: 4.2,
+  y: 6.4,
+  z: 7.45,
+  R: 2.2,
+  c: 0xd3dadb,
+  hub: dark,
+  side: 1,
+  back: -1,
+};
+// Portal crane that runs along X with its trolley along Z. The same frame serves the rail crane and
+// the yard cranes, on tyres or, if they are automatic, on rails. sides holds the Z of both rows of
+// legs. `reeled` adds what holds the reel and its cable.
+export function portal(sides, onRails = false, reeled = false) {
   const [front, back] = sides,
     mid = (front + back) / 2,
     span = Math.abs(front - back),
@@ -97,16 +110,24 @@ export function portal(sides, onRails = false) {
   box(2.4, 6.3, back, 0.28, 1.4, 0.28, dark, null, cylinder);
   box(-b + 1.6, 4, back, 0.9, 1.6, 0.9, yellow, null, cylinder).rotation.x = Math.PI / 2;
   box(b, 18.35, front, 0.35, 0.7, 0.35, 0xff8a1f, null, cylinder);
+  if (reeled) {
+    const { x: u, y } = portalReel;
+    box(u, (3.3 + y) / 2, front, 0.7, y - 2.7, 0.7, paint);
+    box(u, y, front + 0.6, 0.7, 0.7, 1.2, dark);
+    guide(portalReel, [2.75, front + 0.4]);
+    fall(portalReel, 1);
+  }
   return bake();
 }
-// Trolley of the portal cranes: it rides on both girders, 2.35 m above the origin.
-export function trolley(cab = true) {
+// Trolley of the portal cranes: it rides on both girders, 2.35 m above the origin. `c` is the colour
+// of its frame.
+export function trolley(cab = true, c = yellow) {
   for (const d of [-1, 1]) {
     box(d * 7.4, 2.75, 0, 0.55, 0.65, 5.2, dark);
     for (const z of [-2, 2])
       box(d * 7.4, 2.45, z, 0.62, 0.3, 0.62, steel, null, cylinder).rotation.z = Math.PI / 2;
   }
-  for (const z of [-2.2, 2.2]) box(0, 2.85, z, 14.8, 0.6, 0.45, yellow);
+  for (const z of [-2.2, 2.2]) box(0, 2.85, z, 14.8, 0.6, 0.45, c);
   box(0, 3.12, 0, 13.4, 0.1, 4.4, steel);
   for (const d of [-1, 1]) {
     box(d * 2.4, 3.85, 0, 1.35, 3.1, 1.35, dark, null, cylinder).rotation.z = Math.PI / 2;

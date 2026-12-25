@@ -3,18 +3,23 @@ const box = document.querySelector("#buscar"),
   out = document.querySelector("#resultados"),
   rest = document.querySelectorAll("article, .pasos, .grupos"),
   most = 20;
+// Small letters without accents. It has to be as long as the text: result() counts on it.
 const plain = (s) =>
   s
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
 let entries;
+// The index of the wiki, asked for on the first use. Without an answer it gives undefined.
 const load = () => {
   entries ??= fetch(box.dataset.index)
     .then((r) => r.json())
     .then((list) =>
       list.map((e) => ({ ...e, inTitle: plain(e.title), inText: plain(`${e.page} ${e.text}`) })),
-    );
+    )
+    .catch(() => {
+      entries = undefined; // the next letter asks again
+    });
   return entries;
 };
 // How well an entry answers: 0 when a word is missing, and more when it is in the title.
@@ -29,6 +34,7 @@ function points(entry, words) {
   }
   return sum;
 }
+// Link to a part of the wiki, with a piece of its text around the first word that was written
 function result(entry, word) {
   const a = document.createElement("a"),
     title = document.createElement("b"),
@@ -46,12 +52,13 @@ function result(entry, word) {
   a.append(title, text);
   return a;
 }
+// Runs on every letter. While there is something written, the results take the place of the page.
 async function search() {
   const words = plain(box.value).match(/[a-z0-9]+/g) ?? [];
   if (words.length) {
     const list = await load(),
       asked = plain(box.value).match(/[a-z0-9]+/g) ?? [];
-    if (asked.join() !== words.join()) return; // more was typed meanwhile
+    if (!list || asked.join() !== words.join()) return; // more was typed meanwhile
     const found = list
       .map((e) => ({ e, p: points(e, words) }))
       .filter((f) => f.p)

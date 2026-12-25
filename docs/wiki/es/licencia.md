@@ -2,7 +2,7 @@
 
 OpenTerminal es open source: puedes usarlo, modificarlo, distribuirlo y venderlo, también en una empresa, si nombras a su autor.
 
-## Qué tienes que poner
+## Atribución
 
 Este texto, donde lo vean los usuarios, por ejemplo en la interfaz, en la web o en la documentación:
 
@@ -17,9 +17,9 @@ OpenTerminal, by nats0x (https://github.com/nats0x)
 
 El programa se entrega tal cual, sin garantía de ningún tipo. El autor no responde de los daños que cause su uso.
 
-## Lo que no cubre
+## Exclusiones
 
-- Los nombres y los logotipos de navieras y de fabricantes de TOS son de sus dueños.
+- Los nombres y los logotipos de navieras, de operadores ferroviarios y de fabricantes de TOS son de sus dueños.
 - Los componentes de terceros conservan su propia licencia. Three.js y Papa Parse usan la MIT.
 
 Esta página es un resumen y el texto que vale es el del fichero [LICENSE](https://github.com/nats0x/openterminal/blob/main/LICENSE), una licencia MIT con mención al autor, escrita en inglés.

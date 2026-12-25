@@ -37,7 +37,7 @@
             "@id": "https://openterminal.eu/#app",
             "name": "OpenTerminal",
             "url": "https://demo.openterminal.eu/",
-            "description": "Open source 3D simulator for container terminals: ships, STS and RTG cranes, trucks, rail and a log of moves.",
+            "description": "Open source 3D simulator for container terminals: ships, quay and yard cranes, shuttles, trucks, rail and a log of moves.",
             "applicationCategory": "BusinessApplication",
             "operatingSystem": "Browser with WebGL 2",
             "inLanguage": ["es", "en"],
@@ -54,93 +54,85 @@
     <!--cabecera-->
     <main>
       <div class="portada">
-        <video src="/video/portada.mp4" poster="/video/portada.jpg" aria-label="A day at the terminal: a ship arrives, a crane lowers a container onto a truck, then the yard, the gate and the train" muted loop playsinline preload="none"></video>
+        <video src="/video/portada.mp4" poster="/video/portada.jpg" aria-label="A day at the terminal: a ship arrives, a crane lowers a container, a shuttle takes it to the yard, and trucks and trains come and go" muted loop playsinline preload="none"></video>
         <div>
           <h1>Your container terminal <b>in 3D</b></h1>
           <a class="boton claro" href="https://demo.openterminal.eu/?lang=en">View demo</a>
         </div>
       </div>
       <section>
-        <div class="titulo">
-          <h2>A yard crane down for four hours</h2>
-          <p>How late the ship finishes, depending on what you decide.</p>
-        </div>
-        <!--futuros-->
-        <p class="nota">Simplified calculation: 800 containers, 30 trucks, 4 STS and 8 RTG.</p>
-      </section>
-      <section>
-        <h2 class="titulo">Around the terminal</h2>
+        <h2 class="titulo">Features</h2>
         <div class="muestras">
           <figure class="ancha">
             <img class="media captura" src="/img/berthing-en.jpg" alt="The berth plan: each ship on its stretch of quay, with its times and its cranes" width="1440" height="810" loading="lazy" />
-            <figcaption><b>Which ship goes to each stretch of quay</b></figcaption>
+            <figcaption><b>Berthing</b></figcaption>
           </figure>
           <figure>
-            <video class="media" src="/video/llegada.mp4" poster="/video/llegada.jpg" aria-label="A ship enters the port with two tugs" muted loop playsinline preload="none"></video>
-            <figcaption><b>A ship arriving with tugs</b></figcaption>
+            <video class="media" src="/video/estiba.mp4" poster="/video/estiba.jpg" aria-label="A ship sails with its side open and is cut at a bay to see its containers, on deck and in the hold" muted loop playsinline preload="none"></video>
+            <figcaption><b>Stowage plan</b></figcaption>
           </figure>
           <figure>
-            <video class="media" src="/video/puerta.mp4" poster="/video/puerta.jpg" aria-label="Trucks entering and leaving through the terminal gate" muted loop playsinline preload="none"></video>
-            <figcaption><b>Trucks in and out</b></figcaption>
+            <video class="media" src="/video/viaje.mp4" poster="/video/viaje.jpg" aria-label="A quay crane leaves a container on the ground, a shuttle takes it to the yard and another crane stacks it" muted loop playsinline preload="none"></video>
+            <figcaption><b>Quay and yard operations</b></figcaption>
           </figure>
           <figure class="ancha">
-            <img class="media captura" src="/img/muelle-en.jpg" alt="The camera follows a container on its way to the quay and the card shows its order" width="1440" height="810" loading="lazy" />
-            <figcaption><b>Click a container and follow it</b></figcaption>
+            <img class="media captura" src="/img/muelle-en.jpg" alt="The camera follows a container on its way to the yard and the card shows its order" width="1440" height="810" loading="lazy" />
+            <figcaption><b>Container tracking</b></figcaption>
           </figure>
           <figure>
-            <video class="media" src="/video/tren.mp4" poster="/video/tren.jpg" aria-label="The rail crane loading a container onto a wagon" muted loop playsinline preload="none"></video>
-            <figcaption><b>Loading the train</b></figcaption>
+            <video class="media" src="/video/puerta.mp4" poster="/video/puerta.jpg" aria-label="Trucks at the barriers of the gate and a shuttle loading one in the exchange" muted loop playsinline preload="none"></video>
+            <figcaption><b>Gate operations</b></figcaption>
           </figure>
           <figure>
-            <video class="media" src="/video/viaje.mp4" poster="/video/viaje.jpg" aria-label="A quay crane lowers a container onto a truck, which takes it to the yard, where another crane stacks it" muted loop playsinline preload="none"></video>
-            <figcaption><b>From ship to yard</b></figcaption>
+            <video class="media" src="/video/tren.mp4" poster="/video/tren.jpg" aria-label="A train comes into the terminal and a gantry crane puts a container on a wagon" muted loop playsinline preload="none"></video>
+            <figcaption><b>Rail operations</b></figcaption>
           </figure>
           <figure class="ancha">
             <img class="media captura" src="/img/historico-en.jpg" alt="The history of moves with its search box and the table of results" width="1440" height="810" loading="lazy" />
-            <figcaption><b>Moves of the last 24 hours</b></figcaption>
+            <figcaption><b>Move history</b></figcaption>
           </figure>
           <figure class="ancha">
-            <img class="media captura" src="/img/editor-en.jpg" alt="The editor: streets, blocks, buildings and tracks on a plan to scale, with the square metres of each" width="1440" height="810" loading="lazy" />
-            <figcaption><b>Draw your terminal</b></figcaption>
+            <img class="media captura" src="/img/editor-en.jpg" alt="The editor: streets, blocks, buildings and tracks on a plan to scale seen at an angle, with the measurements of the chosen block" width="1440" height="810" loading="lazy" />
+            <figcaption><b>Terminal design</b></figcaption>
           </figure>
         </div>
       </section>
       <section>
-        <h2 class="titulo">With your terminal’s own data</h2>
+        <h2 class="titulo">Your terminal’s data</h2>
         <div class="muestras">
           <figure>
             <div class="dato">
               <img src="/img/plano.jpg" alt="The terminal from above, with the size of each block" width="1280" height="800" loading="lazy" />
-              <svg viewBox="0 0 1280 800" aria-hidden="true"><path class="linea" d="M365 200h548v111H365zM365 311h548v111H365zM365 482h548v111H365zM365 593h548v111H365z"/><path class="cota" d="M365 164h548M365 150v28M913 150v28M951 200v222M937 200h28M937 422h28"/></svg><span class="etiqueta" style="left: 50%; top: 20.5%">165 m</span><span class="etiqueta" style="left: 74.4%; top: 38.8%">67 m</span><span class="nombre" style="left: 50%; top: 32%">A01</span><span class="nombre" style="left: 50%; top: 45.8%">A04</span><span class="nombre" style="left: 50%; top: 67.2%">B01</span><span class="nombre" style="left: 50%; top: 81%">B04</span>
+              <svg viewBox="0 0 1280 800" aria-hidden="true"><path class="linea" d="M246 734 250 585 1030 585 1034 734ZM250 585 254 439 1026 439 1030 585ZM255 380 259 238 1021 238 1025 380ZM259 238 263 99 1017 99 1021 238Z"/><path class="cota" d="M263 62H1017M263 48v28M1017 48v28M1064 99v281M1050 99h28M1050 380h28"/></svg><span class="etiqueta" style="left: 50%; top: 7.8%">194 m</span><span class="etiqueta" style="left: 83.1%; top: 30%">73 m</span><span class="nombre" style="left: 32.8%; top: 16.4%">R04</span><span class="nombre" style="left: 32.8%; top: 43.1%">R03</span><span class="nombre" style="left: 32.8%; top: 59.3%">R02</span><span class="nombre" style="left: 32.8%; top: 87.2%">R01</span>
             </div>
-            <figcaption><b>Your layout</b><span>Draw quay, streets, blocks, gate and tracks to scale, and see it in 3D.</span></figcaption>
+            <figcaption><b>Layout to scale</b><span>Quay, streets, blocks, gate and tracks with their real measurements.</span></figcaption>
           </figure>
           <figure>
             <div class="dato">
               <img src="/img/orden.jpg" alt="A container in the yard with the details of its work order" width="1280" height="800" loading="lazy" />
-              <svg viewBox="0 0 1280 800" aria-hidden="true"><path class="punta" d="M640 240V432"/><circle class="punto" cx="640" cy="440" r="13"/></svg><dl class="orden" style="left: 50%; top: 6%"><div><dt>Order</dt><dd>WI-884213</dd></div><div><dt>Container</dt><dd>EGHU 330217 4</dd></div><div><dt>From</dt><dd>A05-08-03-2</dd></div><div><dt>To</dt><dd>STS-02</dd></div></dl>
+              <svg viewBox="0 0 1280 800" aria-hidden="true"><path class="punta" d="M400 240V525"/><circle class="punto" cx="400" cy="533" r="13"/></svg><dl class="orden" style="left: 31.3%; top: 6%"><div><dt>Order</dt><dd>WI-884213</dd></div><div><dt>Container</dt><dd>EGHU 330217 4</dd></div><div><dt>From</dt><dd>A05-08-03-5</dd></div><div><dt>To</dt><dd>STS-02</dd></div></dl>
             </div>
-            <figcaption><b>Your TOS</b><span>Every work order, at its place in the layout.</span></figcaption>
+            <figcaption><b>Work orders</b><span>Those of your TOS, each at its place in the layout.</span></figcaption>
           </figure>
           <figure>
             <div class="dato">
-              <img src="/img/barcos.jpg" alt="A container ship enters the port with two tugs and its route marked to the quay" width="1280" height="800" loading="lazy" />
-              <svg viewBox="0 0 1280 800" aria-hidden="true"><path class="estela" d="M-20 188 90 234 284 313"/><path class="ruta" d="M786 556C880 588 940 560 948 500L940 452"/><circle class="punto" cx="940" cy="440" r="12"/></svg><span class="etiqueta" style="left: 42%; top: 29%">6.2 knots</span><span class="etiqueta" style="left: 73.5%; top: 49%">Berths at 14:20</span>
+              <img src="/img/barcos.jpg" alt="A container ship enters the port with its route marked to the quay" width="1280" height="800" loading="lazy" />
+              <svg viewBox="0 0 1280 800" aria-hidden="true"><path class="estela" d="M-20 585 33 573 152 545"/><path class="ruta" d="M912 362C990 350 1030 334 960 317L892 312"/><circle class="punto" cx="880" cy="311" r="12"/></svg><span class="etiqueta" style="left: 14%; top: 78.5%">9.7 knots</span><span class="etiqueta" style="left: 74%; top: 30%">Berths at 14:20</span>
             </div>
-            <figcaption><b>Your ships</b><span>Their real position by AIS and the time they arrive.</span></figcaption>
+            <figcaption><b>Ships by AIS</b><span>Real position and time of arrival at the quay.</span></figcaption>
           </figure>
           <figure>
             <div class="dato">
               <img src="/img/red.jpg" alt="The operations building at night, with the terminal behind it" width="1280" height="800" loading="lazy" />
-              <svg viewBox="0 0 1280 800" aria-hidden="true"><path class="valla" d="M286 330 470 285 838 306 848 432 668 500 300 470Z"/><path class="ruta" d="M560 292V140H238V268M560 140H1010V250"/><circle class="punto" cx="238" cy="270" r="11"/><circle class="punto" cx="1010" cy="252" r="11"/><circle class="punto" cx="560" cy="296" r="13"/></svg><span class="etiqueta" style="left: 43.7%; top: 17.5%">Server</span><span class="nombre" style="left: 18.6%; top: 29%">Yard</span><span class="nombre" style="left: 78.9%; top: 27%">Gate</span>
+              <svg viewBox="0 0 1280 800" aria-hidden="true"><path class="valla" d="M497 540 703 671 1044 540 808 469Z"/><path class="ruta" d="M709 322V150H430V455M709 150H1180V330"/><circle class="punto" cx="430" cy="460" r="11"/><circle class="punto" cx="1180" cy="335" r="11"/><circle class="punto" cx="709" cy="330" r="13"/></svg><span class="etiqueta" style="left: 55.4%; top: 18.75%">Server</span><span class="nombre" style="left: 33.6%; top: 68%">Yard</span><span class="nombre" style="left: 84.8%; top: 41.9%">Quay</span>
             </div>
-            <figcaption><b>Your network</b><span>It is installed on a server at the terminal and the data stays there.</span></figcaption>
+            <figcaption><b>Installed on your network</b><span>On a server at the terminal, and the data never leaves it.</span></figcaption>
           </figure>
         </div>
       </section>
       <section>
         <div class="titulo">
-          <h2>Connects to your TOS</h2>
+          <h2>TOS integration</h2>
           <p>It reads its COPRAR, COARRI, CODECO and BAPLIE messages, and its lists in CSV or JSON.</p>
         </div>
         <ul class="logos">
@@ -148,7 +140,6 @@
           <li><img src="/tos/cyberlogitec.svg" alt="CyberLogitec" width="200" height="30" style="height: 30px" />OPUS Terminal</li>
           <li><img src="/tos/tsb.png" alt="Total Soft Bank" width="200" height="29" style="height: 29px" />CATOS</li>
         </ul>
-        <p class="nota">Tested with sample files, not yet with a real TOS. <a href="/en/wiki/tos/">How it connects</a></p>
       </section>
       <section class="dos">
         <h2>Questions</h2>
@@ -159,6 +150,13 @@
           <div><dt>What server does it need?</dt><dd>For 1 M TEU per year, 2 cores and 2 GB of memory are enough. The wiki has the <a href="/en/wiki/installing/">minimum, recommended and redundant architectures</a> up to 5 M TEU.</dd></div>
           <div><dt>What do I need to try it?</dt><dd>The <a href="https://demo.openterminal.eu/?lang=en">demo</a> opens in the browser, with nothing to sign up for, and runs on invented data.</dd></div>
         </dl>
+      </section>
+      <section>
+        <div class="titulo">
+          <h2>Updates</h2>
+          <a href="/en/wiki/updates/">See all</a>
+        </div>
+        <!--novedades-->
       </section>
       <section>
         <div class="cierre">

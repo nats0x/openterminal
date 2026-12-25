@@ -13,7 +13,7 @@ OpenTerminal reads four EDIFACT messages, and lists in CSV or JSON. In the insta
 
 They follow the public manuals of [SMDG](https://smdg.org/). Other versions are refused with a message.
 
-- The COARRI of a container that was already in a COPRAR for the same voyage completes that order.
+- The COARRI of a container that was already in a COPRAR for the same voyage completes that order, and a COPRAR that comes again or corrected does not reopen it.
 - Break-bulk cargo and containers without a number are not loaded, and you are told how many there are.
 - Arrival and departure times are only used when the message has them.
 
@@ -30,6 +30,7 @@ They follow the public manuals of [SMDG](https://smdg.org/). Other versions are 
 | `stage` | No | Stage of the order |
 | `equipment` | No | `STS-03` |
 | `operator` | No | `MSC` |
+| `iso` | No | `22G1`, `45R1`, `L5G1`. It tells whether it is a 20, 40 or 45 ft container |
 | `vessel` | No | `Barcelona Express` |
 | `vesselLengthM` | No | `228` |
 | `quay` | No | `Muelle 1` |
@@ -43,7 +44,7 @@ id;container;origin;destination
 WI-884213;MSCU1234566;Barcelona Express;A03-008-03-04
 ```
 
-Origins and destinations are written as in your TOS. How to read a position is in [How a terminal works](terminal.md#how-to-say-where-a-container-is).
+Origins and destinations are written as in your TOS. How to read a position is in [How a terminal works](terminal.md#position-of-a-container).
 
 ![A block seen from its end: bays along it, rows across it and tiers](../../../web/img/wiki/bloque.jpg)
 
@@ -85,7 +86,7 @@ Each list of calls replaces the previous one, so it must be complete.
 - JSON is a list of objects, or an object with the list in `jobs`, `orders`, `calls` or `data`.
 - Text can be in UTF-8 or in the Windows encoding. Excel workbooks are not read: save them as CSV.
 
-## If your columns have other names
+## Your own column names
 
 The usual names in Spanish and English are recognised. For the rest:
 

@@ -16,6 +16,7 @@ export default defineConfig({
         ...(process.env.ESCENA && { escena: "src/web/escena.js" }),
       },
       formats: ["es"],
+      // The pages ask for these names, and server/site.js adds a mark of the content to them.
       fileName: (_, name) => `${name}.js`,
     },
     rolldownOptions: { output: { chunkFileNames: "js/[name]-[hash].js" } },

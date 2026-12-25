@@ -6,13 +6,13 @@ Las horas por posición son una estimación, así que no sirven para navegar ni 
 
 ![Un portacontenedores entra en el puerto acompañado por dos remolcadores](../../../web/img/barcos.jpg)
 
-## Qué hace falta
+## Requisitos
 
 1. Un [listado de escalas](ficheros.md#listado-de-escalas), mejor con el IMO de cada barco.
 2. Una fuente de posiciones AIS.
 3. La latitud y la longitud de los dos extremos del muelle.
 
-## De dónde salen las posiciones
+## Fuentes de posición
 
 Los barcos mercantes emiten su posición por radio, en abierto, con un sistema que se llama AIS.
 
@@ -25,7 +25,7 @@ Los barcos mercantes emiten su posición por radio, en abierto, con un sistema q
 
 Los precios son orientativos, de diciembre de 2026. Un receptor propio alcanza de 10 a 30 millas y no depende de nadie.
 
-## La lista de barcos
+## Lista de barcos
 
 Está en **Berthing**, en **Lista de barcos**. Cada fila dice qué hace el barco, a cuánto está, su hora prevista y la que sale de su posición. Al pulsarla, la cámara va al barco. Si está fuera de la escena, señala por dónde viene.
 
@@ -41,19 +41,19 @@ Está en **Berthing**, en **Lista de barcos**. Cada fila dice qué hace el barco
 | Fuera de alcance | Aún no se recibe y falta más de una hora |
 | Más adelante | Otra escala posterior del mismo barco |
 | Sin posición | La escala ya pasó y no se recibe el barco |
-| Prevista | No hay fuente de posiciones |
+| Prevista | No hay fuente de posiciones, o la escala viene sin horas |
 
 En **Atención** salen los que llevan 15 minutos o más de retraso, los que no tienen señal y los que tienen dudas.
 
-## La hora por posición
+## Hora estimada por posición
 
 Se calcula en línea recta hasta el muelle y a la velocidad actual. No cuenta canales, prácticos ni esperas, así que lejos del puerto suele salir demasiado temprana. Si el barco está parado, se aleja o no tiene señal, no se da ninguna.
 
-## Cómo se reconoce cada barco
+## Identificación de los barcos
 
 Por este orden: IMO, MMSI, indicativo y nombre. Si dos barcos encajan o los datos se contradicen, no se elige ninguno y la lista lo dice.
 
-## Qué es real
+## Datos reales y simulados
 
 Del barco son reales su sitio, su rumbo, su eslora, su manga y su nombre. El casco es genérico y la cubierta va vacía, porque el AIS no dice qué carga lleva.
 

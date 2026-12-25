@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blockBox, boxOf, problems, surfaces } from "../src/model/drawing.js";
-import { draw, preset, terminal, validate } from "../src/model/layout.js";
+import {
+  blockBox,
+  boxOf,
+  checkFront,
+  drawLimits,
+  problems,
+  surfaces,
+} from "../src/model/drawing.js";
+import { draw, openDrawing, preset, repair, terminal, validate } from "../src/model/layout.js";
 import { bodies, craneTrucks, dispatch, stationTrucks, touching } from "../src/model/traffic.js";
 
 // A terminal drawn by hand: a manual block, two turned automatic ones and a remote one.
@@ -91,10 +98,51 @@ test("Los camiones de la terminal mixta no se tocan ni salen de lo pavimentado",
       }
   }
 });
-test("Avisa de la grúa que no tiene calles a los lados", () => {
+// They do not stop the 3D view: the crane or the block without trucks stays idle.
+for (const [what, spoil, texts] of [
+  [
+    "falta la calle de la izquierda",
+    (p) => p.roads.splice(2, 1),
+    [
+      "M1 no tiene calle en los dos extremos",
+      "R1 no tiene calle en los dos extremos",
+      "1 STS sin bloque: faltan bloques con calle",
+      "Buque 1 necesita una calle a cada lado de sus grúas",
+    ],
+  ],
+  [
+    "la puerta queda más allá de la calle",
+    (p) => (p.gate.x = 315),
+    ["La puerta no llega a ninguna calle"],
+  ],
+])
+  test(`Avisa si ${what}, y deja seguir`, () => {
+    const plan = mixed();
+    spoil(plan);
+    const said = problems(terminal(plan));
+    for (const text of texts)
+      assert.ok(
+        said.some((p) => p.text === text && !p.stop),
+        `${text}: ${said.map((p) => p.text)}`,
+      );
+  });
+test("Un dibujo a medias se puede abrir para seguir, pero no aplicar", () => {
   const plan = mixed();
-  plan.roads[2].x = -280;
-  assert.ok(problems(terminal(plan)).some((p) => p.kind === "ships" && !p.stop));
+  plan.blocks[1].x += 40;
+  plan.blocks[1].z = plan.blocks[0].z;
+  assert.throws(() => validate(structuredClone(plan)), /Se pisan/);
+  assert.deepEqual(openDrawing(structuredClone(plan)), plan);
+  assert.throws(() => openDrawing({ ...plan, roads: "ninguna" }), /Formato de plano incorrecto/);
+  assert.equal(openDrawing(preset()).version, 3);
+});
+test("El tope de piezas y de tramos se dice con su número", () => {
+  const plan = mixed(),
+    zone = { name: "Z", use: "apron", x: 0, z: -230, w: 10, d: 10, h: 3 };
+  plan.zones = Array.from({ length: 151 }, (_, i) => ({ ...zone, name: `Z${i}` }));
+  assert.ok(problems(terminal(plan)).some((o) => o.stop && /Caben 150 piezas/.test(o.text)));
+  assert.throws(() => openDrawing(plan), /Caben 150 piezas/);
+  const front = Array.from({ length: 16 }, () => ({ length: 100, dir: 0, berth: true }));
+  assert.throws(() => checkFront({ quay: 1600, side: 0, front }), /Caben 15 tramos/);
 });
 test("Las superficies suman lo que mide cada pieza", () => {
   const s = surfaces(terminal(mixed()));
@@ -103,6 +151,25 @@ test("Las superficies suman lo que mide cada pieza", () => {
   assert.ok(Math.abs(s.blocks.manual.area - 280 * 33.3) < 1);
   assert.equal(s.blocks.manual.teu, 2 * 21 * 5 * 4);
   assert.equal(s.total, 640 * 482);
+});
+test("El relleno del patio con muchas columnas se puede guardar", () => {
+  for (const [quay, cols] of [
+    [300, 3],
+    [400, 4],
+    [500, 5],
+    [620, 6],
+  ]) {
+    const plan = repair({ ...preset(), quay, cols: Array(cols).fill(1) }),
+      drawn = draw(plan);
+    assert.deepEqual(
+      problems(terminal(drawn)).filter((p) => p.stop),
+      [],
+      `${quay} m`,
+    );
+    validate(structuredClone(drawn));
+    // The editor keeps to these limits when somebody pulls from a block.
+    for (const { w } of drawn.blocks) assert.ok(w >= drawLimits.long[0], `${quay} m: ${w}`);
+  }
 });
 for (const [what, spoil, text] of [
   ["dos bloques encimados", (p) => (p.blocks[1].z = -60), /pisa/],
@@ -114,7 +181,36 @@ for (const [what, spoil, text] of [
   ["una pieza fuera del recinto", (p) => (p.zones[0].x = -400), /fuera de la terminal/i],
   ["dos nombres iguales", (p) => (p.zones[0].name = "m1"), /repetido/],
   ["un bloque de 30 alturas", (p) => (p.blocks[0].tiers = 30), /bloque no válido/],
+  ["la puerta a cien kilómetros", (p) => (p.gate.x = 1e5), /Formato de plano incorrecto/],
   ["la puerta pegada a la calle", (p) => (p.gate.z = -340), /85 m/],
+  ["un muelle de 50 m", (p) => (p.quay = 50), /El muelle debe medir/],
+  ["un muelle lateral de cinco kilómetros", (p) => (p.side = 5000), /Formato de plano incorrecto/],
+  ["un patio sin fondo", (p) => (p.gate.z = 0), /El fondo debe medir/],
+  ["una cola de nueve camiones", (p) => (p.queue = 9), /Formato de plano incorrecto/],
+  [
+    "unas vías sin sentido de entrada",
+    (p) => (p.rail = { tracks: 2, z: -350, dir: 0 }),
+    /Formato de plano incorrecto/,
+  ],
+  [
+    "unas vías que no caben junto a la puerta",
+    (p) => {
+      p.gate.x = 200;
+      p.rail = { tracks: 1, z: -350, dir: 1 };
+    },
+    /Las vías no caben/,
+  ],
+  ["una calle de dos metros de ancho", (p) => (p.roads[0].width = 2), /calle no válida/],
+  ["una zona sin uso conocido", (p) => (p.zones[0].use = "playa"), /zona no válida/],
+  ["un buque sin nombre", (p) => (p.ships[0].name = " "), /nombre vacío/],
+  [
+    "un bloque sin sitio para girar en su extremo",
+    (p) => {
+      p.blocks[0].x = -142;
+      p.blocks[0].w = 306;
+    },
+    /M1 necesita 9 m hasta la calle/,
+  ],
 ])
   test(`Rechaza ${what}`, () => {
     const plan = mixed();

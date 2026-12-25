@@ -1,0 +1,155 @@
+# Novedades
+
+Qué ha cambiado en OpenTerminal, con lo más reciente primero.
+
+## 25 de diciembre de 2026
+
+### Plan de estiba en alta mar
+
+![Un barco en alta mar con el costado abierto y cada contenedor del color de su naviera](../../../web/img/carga.jpg)
+
+[Ver la carga](atraques.md#plan-de-estiba) enseña el barco navegando, con la carga que trae o con la que se lleva. Al reproducir la escala va a su muelle, donde trabajan las STS.
+
+### Contenedores de 20, 40 y 45 pies
+
+![El spreader coge dos contenedores de 20 pies a la vez en la bodega de un barco](../../../web/img/wiki/tallas.jpg)
+
+Los bloques y los barcos [los llevan mezclados](terminal.md#contenedores-de-20-40-y-45-pies), y el spreader se abre a la medida de cada uno. Los de 20 van de dos en dos o de uno en uno, también en los camiones de calle, que a veces traen un remolque corto.
+
+### Operadores ferroviarios
+
+![Locomotoras de varios operadores, cada una al final de su vía](../../../web/img/wiki/locomotoras.jpg)
+
+Once locomotoras con los colores de Renfe Mercancías, Alsa, Captrain, Medway, Continental Rail, Logitren y Transfesa.
+
+### Editor en 3D
+
+![El catálogo de Diseñar, con la miniatura de cada bloque sobre el plano en relieve](../../../web/img/wiki/catalogo.jpg)
+
+En [Diseñar](disenar.md) el plano se gira y se inclina, y los bloques y edificios salen de un catálogo con miniaturas. Al moverlos se ven las distancias, puedes cambiar varios a la vez y hay diez planos para empezar.
+
+### Zona de intercambio de camiones
+
+![Un shuttle deja un contenedor sobre un camión de calle en el intercambio](../../../web/img/wiki/intercambio.jpg)
+
+Los camiones entran marcha atrás en su muelle y el shuttle les pone el contenedor encima.
+
+### Cámara con teclado
+
+**Q** y **E** giran a los lados y **R** y **F** suben y bajan la vista sin moverte del sitio. Con el ratón se gira más despacio, y la primera vez sale una guía con [todos los controles](moverse.md).
+
+### Rendimiento en el móvil
+
+La nitidez baja sola si el teléfono va justo, y la página cabe entera a lo ancho.
+
+### Orilla y túneles
+
+Hay rocas en todo el borde del agua, una carretera hasta los remolcadores y túneles de tren con su monte y su portal.
+
+## 24 de diciembre de 2026
+
+### Terminales con varios muelles
+
+![La terminal con varios muelles desde el aire](../../../web/img/wiki/terminal.jpg)
+
+Hay dos planos nuevos: uno con cuatro muelles, que es el que abre la demo, y otro automático con 2.350 m de muelle.
+
+### Shuttles y AGV
+
+![Un shuttle con un contenedor entre sus patas, en la calle del muelle](../../../web/img/wiki/shuttle.jpg)
+
+Entre el muelle y el patio pueden ir shuttles o AGV en vez de camiones, y los bloques automáticos tienen zonas de transferencia en sus extremos.
+
+### Reefers y mercancías peligrosas
+
+![Un bloque de reefers, con sus hileras de tomas y una luz por contenedor](../../../web/img/wiki/reefers.jpg)
+
+Los reefers tienen sus tomas, con una luz que dice si llega la corriente, y las mercancías peligrosas llevan el rombo de su clase IMO. Desde Ajustes se marcan en el suelo [los límites de cada bloque](moverse.md#camara-luz-y-etiquetas).
+
+### Fabricantes de grúas
+
+![Grúas de muelle sobre un portacontenedores](../../../web/img/wiki/sts.jpg)
+
+Puedes elegir modelos de Konecranes, ZPMC, Kalmar, Liebherr y Künz, y el color de las grúas de muelle y de patio.
+
+### Señal GPS de las máquinas
+
+![Las máquinas con su anillo de señal, su rumbo y su estela](../../../web/img/wiki/gps.jpg)
+
+Se ven la posición, el rumbo y la calidad de la señal de cada máquina, y una lista con su velocidad y su carga. La aplicación instalada también puede recibir las posiciones de máquinas de verdad.
+
+### Tipos de puerta
+
+![La puerta de la terminal con sus carriles](../../../web/img/wiki/puerta.jpg)
+
+La puerta puede ser de cabinas, un pórtico automático, una gran marquesina o un intercambio con shuttles, con hasta seis carriles por sentido, y los edificios se eligen entre diez formatos.
+
+### Terminal ferroviaria de diez vías
+
+![Una grúa pórtico del tren, con los vagones debajo](../../../web/img/wiki/rmg.jpg)
+
+La [terminal ferroviaria](tren.md) llega a diez vías con trenes de 700 m, desvíos, señales y catenaria.
+
+### Ciudad, montañas y puerto
+
+El entorno es nuevo, con una ciudad, un puente atirantado, montañas y un puerto para los remolcadores y los prácticos.
+
+### Tiempo de arranque
+
+La terminal se prepara en un tercio menos de tiempo.
+
+## 23 de diciembre de 2026
+
+### Plan de estiba en 3D
+
+![Un barco con el costado abierto a mitad de la escala](../../../web/img/carga-muelle.jpg)
+
+[Ver la carga](atraques.md#plan-de-estiba) enseña el barco en su muelle con el costado abierto, con lo que descarga, lo que carga y la bahía de cada STS.
+
+### Simulación de retrasos y averías
+
+![El plan de atraques con cada muelle y sus escalas](../../../web/img/berthing.jpg)
+
+En [Berthing](atraques.md#simulacion-de-retrasos-y-averias) puedes retrasar un barco o parar una STS y ver a qué barcos afecta y qué decisiones lo reducen.
+
+### Muelles en L, en U y espigones
+
+![Dos dársenas dibujadas en el editor](../../../web/img/muelle-forma-editor.jpg)
+
+El muelle se dibuja [por tramos](disenar.md#forma-del-muelle) y los barcos entran en las dársenas con sus remolcadores.
+
+### Movimientos con iconos
+
+![Las órdenes en curso, con el icono de su tipo y su recorrido](../../../web/img/en-curso.jpg)
+
+Cada tipo de movimiento tiene su icono y su color.
+
+### Servidores redundados
+
+Con la [arquitectura redundada](instalar.md#arquitectura-redundada), el segundo servidor sigue solo cuando el primero falla.
+
+## 22 de diciembre de 2026
+
+### Conexión con la base de datos del TOS
+
+Un asistente [la conecta](tos.md) desde el navegador en seis pasos, con un usuario que solo puede leer.
+
+### Editor de la terminal
+
+El primer editor de planos, con calles, bloques, edificios, buques y vías en metros.
+
+### Berthing
+
+[Berthing](atraques.md) enseña los barcos de los próximos días, con sus horas, sus bolardos y sus grúas.
+
+### Barcos reales por AIS
+
+La aplicación instalada enseña los barcos en [su posición real](barcos.md).
+
+### Español e inglés
+
+La aplicación, la web y esta guía están en los dos idiomas.
+
+### Mensajes EDIFACT
+
+Se pueden abrir los [mensajes](ficheros.md) COPRAR, COARRI, CODECO y BAPLIE.

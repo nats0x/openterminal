@@ -1,16 +1,26 @@
 import * as T from "three";
-import { code, colors, lines } from "../model/sim.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { code, colors, firsts, lines } from "../model/sim.js";
+import { half, long, longOf } from "../model/sizes.js";
 import { mark } from "./brands.js";
 import { box, group, hex, paint, random } from "./kit.js";
 
-// One atlas per livery: sides on top, roof, doors and front below. A reefer is white, with
-// the name in the colour of its line and the cooling unit at the front.
-function skins(i, n, reefer) {
-  const base = reefer ? "#eef1f1" : hex(colors[i]);
+const white = 0xffffff;
+
+// One atlas per livery: sides on top, roof, doors and front below, and under the roof the side of
+// one of 20 ft. A reefer is white, with the name in the colour of its line and the cooling unit at
+// the front. With the number `mate` it is for two of 20 ft, whose sides take the place of the long
+// one.
+function skins(i, n, reefer, mate) {
+  const number = typeof n === "number" ? code(n) : n,
+    base = reefer ? "#eef1f1" : hex(colors[i] ?? white);
   // Drawn at twice the size of its coordinates, so the names stay sharp up close
-  return paint(1024, 512, (g) => {
+  const skin = paint(1024, 512, (g) => {
     g.scale(2, 2);
-    const side = (w, h) => {
+    // Side with the livery of its carrier, and the number if the atlas is for one container. The
+    // ends of the long one go on past its corner posts in one of 45 ft, so the number keeps away
+    // from them.
+    const side = (w, h, own = number) => {
       g.fillStyle = base;
       g.fillRect(0, 0, w, h);
       for (let j = 7; j < w - 7; j += 11) {
@@ -19,17 +29,21 @@ function skins(i, n, reefer) {
         g.fillStyle = "#fff3";
         g.fillRect(j + 4, 6, 2, h - 12);
       }
-      mark(g, i, lines, reefer ? hex(colors[i]) : undefined);
-      g.fillStyle = reefer || i === 0 || i === 1 || i === 7 ? "#132432" : "white";
+      mark(g, i, lines, reefer ? hex(colors[i]) : undefined, w);
+      g.fillStyle =
+        reefer || i === undefined || i === 0 || i === 1 || i === 7 ? "#132432" : "white";
       g.textAlign = "center";
       if (n !== undefined) {
-        g.font = "bold 15px monospace";
-        g.fillText(code(n), 446, 24);
+        // On one of 20 ft it is smaller, to stay in its corner and not over the logo.
+        const [size, x, y] = w < 512 ? [11, w - 50, 19] : [15, 414, 22];
+        g.font = `bold ${size}px monospace`;
+        g.fillText(own, x, y);
       }
       g.strokeStyle = "#0004";
       g.lineWidth = 5;
       g.strokeRect(0, 0, w, h);
     };
+    // Roof, with its corrugations across
     const top = (w, h) => {
       g.fillStyle = base;
       g.fillRect(0, 0, w, h);
@@ -43,6 +57,7 @@ function skins(i, n, reefer) {
       g.lineWidth = 3;
       g.strokeRect(0, 0, w, h);
     };
+    // Doors with their locking bars, and the number. Of the carriers, only COSCO has its mark here.
     const end = (w, h) => {
       g.fillStyle = base;
       g.fillRect(0, 0, w, h);
@@ -66,9 +81,9 @@ function skins(i, n, reefer) {
         g.restore();
       }
       if (n !== undefined) {
-        g.fillStyle = reefer ? "#132432" : "#fff";
+        g.fillStyle = reefer || i === undefined ? "#132432" : "#fff";
         g.font = "bold 12px monospace";
-        g.fillText(code(n), 69, 32, 55);
+        g.fillText(number, 69, 32, 55);
       }
     };
     // Blind end, which looks forward on a trailer
@@ -114,7 +129,20 @@ function skins(i, n, reefer) {
     };
     for (const [draw, x, y, w, h] of [
       [reefer ? unit : front, 400, 124, 112, 128],
-      [side, 0, 0, 512, 112],
+      ...(mate === undefined
+        ? [[side, 0, 0, 512, 112]]
+        : [
+            [side, 0, 0, 256, 112],
+            [(w, h) => side(w, h, code(mate)), 256, 0, 256, 112],
+          ]),
+      [
+        (w, h) => {
+          // Flattened, to fit there. It comes out right on the container.
+          g.scale(1, h / 112);
+          side(w, 112);
+        },
+        ...[0, 191, 256, 64],
+      ],
       [top, 0, 124, 256, 64],
       [end, 272, 124, 128, 128],
     ]) {
@@ -128,45 +156,98 @@ function skins(i, n, reefer) {
       g.restore();
     }
   });
+  skin.map.wrapS = T.RepeatWrapping;
+  // A mesh or an instance says its size with its scale, and all of them go in the same draw call.
+  const light = skin.onBeforeCompile;
+  skin.onBeforeCompile = (shader) => {
+    light(shader);
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nattribute vec2 uv20;attribute vec2 uv45;")
+      .replace(
+        "#include <uv_vertex>",
+        `#include <uv_vertex>
+#ifdef USE_INSTANCING
+float metres=length(instanceMatrix[0].xyz);
+#else
+float metres=length(modelMatrix[0].xyz);
+#endif
+if(metres>5.&&metres<9.)vMapUv=uv20;else if(metres>13.)vMapUv=uv45;`,
+      );
+  };
+  skin.customProgramCacheKey = () => "container";
+  return skin;
 }
-const crate = new T.BoxGeometry();
-{
-  const uv = crate.attributes.uv,
-    areas = [
-      [272, 124, 128, 128],
-      [400, 124, 112, 128],
-      [0, 124, 256, 64],
-      [0, 124, 256, 64],
-      [0, 0, 512, 112],
-      [0, 0, 512, 112],
-    ];
-  for (let i = 0; i < uv.count; i++) {
-    const [x, y, w, h] = areas[i >> 2];
-    uv.setXY(
-      i,
-      (x + 1 + uv.getX(i) * (w - 2)) / 512,
-      1 - (y + 1 + (1 - uv.getY(i)) * (h - 2)) / 256,
-    );
+const doors = [272, 124, 128, 128],
+  front = [400, 124, 112, 128],
+  roof = [0, 124, 256, 64],
+  flank = [0, 0, 512, 112],
+  flank20 = [0, 191, 256, 64];
+// Box of 1 m with a side of the atlas on each of its long faces, and its corners in the atlas as
+// the attribute `name`
+function mapped(geometry, side, name = "uv", stretch = 1) {
+  const from = new T.BoxGeometry().attributes.uv,
+    list = new Float32Array(2 * from.count);
+  for (let i = 0; i < from.count; i++) {
+    const face = i >> 2,
+      [x, y, w, h] = [doors, front, roof, roof, side, side][face],
+      u = face < 4 ? from.getX(i) : 0.5 + (from.getX(i) - 0.5) * stretch;
+    list[2 * i] = (x + 1 + u * (w - 2)) / 512;
+    list[2 * i + 1] = 1 - (y + 1 + (1 - from.getY(i)) * (h - 2)) / 256;
   }
+  return geometry.setAttribute(name, new T.BufferAttribute(list, 2));
+}
+const crate = mapped(new T.BoxGeometry(), flank);
+mapped(crate, flank20, "uv20");
+mapped(crate, flank, "uv45", long[45] / long[40]);
+// Two of 20 ft in the place of one of 40, for the ones that a crane takes together: with the skin
+// of their carrier, and with the one that has their numbers. The first number goes at +X, by the
+// doors.
+const pairs = [
+  [flank20, flank20],
+  [
+    [0, 0, 256, 112],
+    [256, 0, 256, 112],
+  ],
+].map((sides) =>
+  mergeGeometries(
+    sides.map((side, i) =>
+      mapped(new T.BoxGeometry(), side)
+        .scale(long[20] / long[40], 1, 1)
+        .translate(((i ? -1 : 1) * half) / long[40], 0, 0),
+    ),
+  ),
+);
+// Gives a mesh of container() another size. `twin` is for two of 20 ft, and `numbered` for a skin
+// with both numbers.
+function resize(mesh, feet, twin, numbered) {
+  mesh.geometry = twin ? pairs[numbered ? 1 : 0] : crate;
+  mesh.scale.x = longOf(twin ? 40 : feet);
 }
 
 const palettes = lines.map((_, i) => skins(i)),
   cold = [],
+  // White skin of the reefers of a carrier. It is painted the first time and kept, as the yard asks
+  // for it on every frame.
   reefers = (i) => {
     cold[i] ||= skins(i, undefined, true);
     return cold[i];
   },
   storage = group();
 let serial = 0;
-function container(x, y, z, i = Math.floor(random() * 8), parent, area, n) {
-  const mesh = box(x, y, z, 12.12, 2.62, 2.44, palettes[i], parent, crate);
+// Container centred at x, y, z, with the skin that all those of its carrier share. With a parent it
+// is a mesh of its own, that can move. Without one it waits for flush() and becomes an instance.
+// Without i its carrier comes from the seeded random(), and all that is built later changes too.
+function container(x, y, z, i = Math.floor(random() * 8), parent, area, n, reefer, feet = 40) {
+  const skin = reefer ? reefers(i) : palettes[i],
+    mesh = box(x, y, z, longOf(feet), 2.62, 2.44, skin, parent, crate);
   if (!parent) {
     const vessel = z > 0;
     const tier = 1 + Math.round((y - (vessel ? 7.65 : 1.38)) / 2.64);
     mesh.userData.cargo = {
-      n: 8 * (n ?? 10000 + serial++) + i,
+      n: 8 * (n ?? firsts.yard / 8 + serial++) + i,
       position: mesh.position,
       area,
+      feet,
       tier,
       vessel,
     };
@@ -174,4 +255,4 @@ function container(x, y, z, i = Math.floor(random() * 8), parent, area, n) {
   return mesh;
 }
 
-export { container, crate, palettes, reefers, skins, storage };
+export { container, crate, palettes, reefers, resize, skins, storage };

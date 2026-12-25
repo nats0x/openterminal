@@ -1,21 +1,26 @@
 // What the TOS calls each thing, told with the names of the plan. A name is looked up in the
-// table of the terminal, then in its rules and at last by its number, whatever its prefix.
+// table of the terminal, then in its rules and at last by its name or its number, with any of the
+// usual prefixes.
 import { quaysOf } from "./berthing.js";
 import { fault } from "./fault.js";
 
+// Capitals without accents, trimmed. The signs and the spaces inside stay. Nothing at all gives "".
 const flat = (s) =>
   String(s ?? "")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toUpperCase()
     .trim();
+// How two names are compared: letters and digits only, so «sts-03» is STS03.
 const plain = (s) => flat(s).replace(/[^A-Z0-9]/g, "");
 // The same without the zeros on the left of each number.
 const short = (s) => plain(s).replace(/(^|[A-Z])0+(?=\d)/g, "$1");
+// The parts of a position between its separators, without the empty ones
 const cut = (s) =>
   flat(s)
     .split(/[-. /_:]+/)
     .filter(Boolean);
+// For the lists below, which are compared with plain(): in capitals, without accents or signs.
 const words = (s) => s.split(" ");
 
 // Usual prefixes of each machine.
@@ -62,11 +67,12 @@ export const gate = "Puerta",
 
 // Names of the plan.
 export function known(G) {
+  // The plan may keep spaces around a name
   const names = (list) => list.map((o) => o.name.trim());
   return {
     sts: G.cranes.map((_, i) => `STS-${String(i + 1).padStart(2, "0")}`),
-    rtg: names(G.blocks).map((name) => `RTG-${name}`),
-    blocks: names(G.blocks),
+    rtg: names(G.plan.blocks).map((name) => `RTG-${name}`),
+    blocks: names(G.plan.blocks),
     zones: names(G.zones),
     ships: G.berths.map((b) => b.vessel),
     quays: quaysOf(G).map(({ name, bollards }) => ({ name, bollards: bollards.map((b) => b.id) })),
@@ -76,6 +82,7 @@ export function known(G) {
 // letters and digits: 1A0304 is in 1A.
 export const findPlace = (value, places) =>
   places.find(({ name }) => {
+    // The first name that fits wins, so the longest ones have to come first. Accents count.
     const code = value.toUpperCase(),
       area = name.toUpperCase();
     if (code === area) return true;
@@ -86,13 +93,16 @@ export const findPlace = (value, places) =>
       code.startsWith(area) && (/[-. /_:]/.test(next) || digit.test(last) !== digit.test(next))
     );
   });
+// The list for findPlace(), the longest names first: «Reefer 2» is not to be taken for «Reefer».
 export const placesOf = ({ blocks, zones, ships }) =>
   [...blocks, ...zones, ...ships, gate, "GATE"]
     .map((name) => ({ name }))
     .sort((a, b) => b.name.length - a.name.length);
 
-// ---- Rules: «QC{n}» → «STS-{n:2}». {n} and {m} are numbers, {x} and {y} any text.
+// ---- Rules: «QC{n}» → «STS-{n:2}». {n} and {m} are numbers, {x} and {y} letters and digits
+// without separators.
 const hole = /\{([^{}]*)\}/;
+// One side of a rule as a list of { text } and { name, size, digits }. A size of 0 is any length.
 function pieces(pattern) {
   const list = pattern.split(hole).map((text, i) => {
     if (i % 2 === 0) return { text };
@@ -104,6 +114,8 @@ function pieces(pattern) {
   return list;
 }
 const holes = { a: "{n}", b: "{x}" };
+// A rule as a function that gives the new name, or null when the text does not fit. A wrong rule
+// throws here, and that is how the assistant and the server check it.
 export function rule({ from, to }) {
   if (!from.trim() || !to.trim()) throw fault("Rellena las dos partes de la regla.");
   if (from.length > 60 || to.length > 60) throw fault("La regla es demasiado larga.");
@@ -116,13 +128,15 @@ export function rule({ from, to }) {
   const gap = "[-. /_:]*",
     form = read
       .map((p) => {
-        if (!p.name) return plain(p.text);
+        if (!p.name) return [...plain(p.text)].join(gap);
         if (!p.digits) return p.size ? `([A-Z0-9]{${p.size}})` : "([A-Z0-9]+?)";
         return p.size ? `(\\d{${p.size}})` : "(\\d+)";
       })
       .filter(Boolean)
       .join(gap),
     whole = new RegExp(`^${gap}${form}${gap}$`);
+  // Separators do not count, and neither do the zeros on the left of a number without a size: for
+  // QC{n}, QC7 and «qc-007» are the same.
   return (text) => {
     const found = whole.exec(flat(text));
     if (!found) return null;
@@ -138,6 +152,8 @@ export function rule({ from, to }) {
 
 // ---- Positions: how many characters, or how many parts, the block and the rest take.
 export const slots = ["skip", "block", "bay", "row", "tier"];
+// The block of a position and then its bay, row and tier, as far as `how` has them, or null when
+// the text does not fit. With separators, all that goes after the block stays as it comes.
 function split(text, how) {
   if (!how?.mode) return null;
   const { skip, block } = how;
@@ -158,10 +174,13 @@ function split(text, how) {
   if (how.bay && !/\d/.test(out[1])) return null;
   return out;
 }
-// The way that fits most of the positions, when they do not fit as they come.
+// Characters of bay, row and tier by how many are left after the block
 const usual = { 2: [2, 0, 0], 3: [2, 1, 0], 4: [2, 1, 1], 5: [2, 2, 1], 6: [2, 2, 2] };
 usual[7] = [3, 2, 2];
+// The way that finds the most texts in the plan, or null unless it beats no way at all by more than
+// a fifth of them. It places each text in each way, so the assistant only gives it some hundreds.
 export function guessPosition(texts, names, plan) {
+  // How many of the texts are found in the plan when their positions are read in a way
   const count = (how) => {
       const { place } = translator({ ...names, position: how }, plan);
       return texts.filter((s) => place(s).ok).length;
@@ -184,17 +203,23 @@ export function guessPosition(texts, names, plan) {
 
 export const domains = ["equipment", "place", "quay", "bollard", "status", "type"];
 export const label = (s) => flat(s).slice(0, 120); // how a name is written in the table
-// Every answer has the name for the plan, whether it was found and the part to look up.
+// Every answer has the name for the plan in `to` and whether it was found in `ok`. `key` is the
+// part to look up in the table, and the name of a ship or of no place at all goes without it.
 export function translator({ tables = {}, rules = {}, position } = {}, plan) {
   const made = Object.fromEntries(domains.map((d) => [d, (rules[d] ?? []).map(rule)])),
     places = placesOf(plan),
     areas = [...plan.blocks, ...plan.zones],
+    cranes = [...plan.sts, ...plan.rtg],
+    bollards = [...new Set(plan.quays.flatMap((q) => q.bollards))],
+    // The only one that passes the test, or undefined when none or several do
     only = (list, test) => {
       const found = list.filter(test);
       return found.length === 1 ? found[0] : undefined;
     };
   // What the terminal wrote by hand is right even if the plan does not have it.
   const byHand = (domain, text) => Object.hasOwn(tables[domain] ?? {}, label(text));
+  // What the terminal has said: its table or, if not, the first of its rules that fits. undefined
+  // when it has said nothing. An empty name in the table leaves the text as it came.
   const own = (domain, text) => {
     if (byHand(domain, text)) return tables[domain][label(text)] || text;
     for (const apply of made[domain]) {
@@ -202,15 +227,35 @@ export function translator({ tables = {}, rules = {}, position } = {}, plan) {
       if (to !== null) return to;
     }
   };
-  const numbered = (text) => /^([A-Z]*)0*(\d+)$/.exec(plain(text)),
-    same = (list, text) =>
-      only(list, (o) => plain(o) === plain(text)) ?? only(list, (o) => short(o) === short(text));
+  // Letters and number of a name such as QC-03, or null when it is made in another way
+  const numbered = (text) => /^([A-Z]*)0*(\d+)$/.exec(plain(text));
+  // The names of a list by how they are read, so that looking one up does not go through all of
+  // them: this is done several times for each of thousands of orders. Two alike are nobody. The
+  // lists have to be always the same ones, as each new one is indexed again.
+  const indexes = new WeakMap();
+  // A list by plain() and by short(), read once.
+  function index(list) {
+    const made = [plain, short].map((read) => {
+      const at = new Map();
+      for (const o of list) at.set(read(o), at.has(read(o)) ? undefined : o);
+      return at;
+    });
+    indexes.set(list, made);
+    return made;
+  }
+  // The name of a list that reads like the text, with or without its zeros on the left
+  const same = (list, text) => {
+    const [whole, bare] = indexes.get(list) ?? index(list);
+    return whole.get(plain(text)) ?? bare.get(short(text));
+  };
 
+  // Kind of machine of a name (sts, rtg, truck or other) and its crane in the plan, if there is one
   function machine(text) {
     const s = plain(text),
       [, word, n] = numbered(text) ?? [],
+      // The kind of machine that a word names, if any
       kind = (w) => Object.keys(machines).find((k) => machines[k].includes(w));
-    const whole = same([...plan.sts, ...plan.rtg], text);
+    const whole = same(cranes, text);
     if (whole) return { to: whole, kind: plan.sts.includes(whole) ? "sts" : "rtg" };
     if (word && kind(word) === "sts")
       return { kind: "sts", to: only(plan.sts, (o) => Number(o.slice(4)) === Number(n)) };
@@ -222,6 +267,7 @@ export function translator({ tables = {}, rules = {}, position } = {}, plan) {
       }
     return { kind: kind(word ?? s.replace(/\d.*$/, "")) ?? "other" };
   }
+  // A crane or a truck. Any truck is right, because the plan has no names for them.
   function equipment(text) {
     const auto = machine(text),
       set = own("equipment", text),
@@ -235,11 +281,15 @@ export function translator({ tables = {}, rules = {}, position } = {}, plan) {
       key: label(text),
     };
   }
+  // The block or zone of a name, or what the terminal has said that it is, such as the gate
   const area = (name) => own("place", name) ?? same(areas, name),
+    // Whether a name is in the plan. What the terminal wrote by hand always counts as if it were.
     real = (name, text) =>
       Boolean(findPlace(name, places)) || name === itsShip || byHand("place", text);
-  // `ship` is the one of the order, and `ships` tells whether a text is the name of any.
+  // `ship` is the one of the order, and `ships` tells whether a text is the name of any. The names
+  // of ships go before the table.
   function place(text, ship = "", ships) {
+    // Here `itsShip` becomes the ship of the order. `key` is the part of the text to look up.
     const answer = (to, key = label(text), ok = true) => {
       if (to === itsShip) return { to: ship || text, ok, key, kind: "ship" };
       return { to, ok, key };
@@ -272,23 +322,27 @@ export function translator({ tables = {}, rules = {}, position } = {}, plan) {
       return answer(second ? to + text.trim().slice(first.length) : to, first, real(to, first));
     return answer(text, second && /\d/.test(text) ? first : label(text), false);
   }
+  // Name of a quay without the word for quay, unless it has nothing else
   const bare = (s) =>
     short(plain(s).replace(/^(MUELLE|ATRAQUE|BERTH|QUAY|PIER|DOCK|WHARF|MOLL)(?=.)/, ""));
+  const quays = plan.quays.map((q) => q.name);
+  // By what the terminal has said, its name or its number. A plan with one quay takes any name.
   function quay(text) {
-    const names = plan.quays.map((q) => q.name),
-      number = (s) => /^[A-Z]?(\d+)$/.exec(bare(s))?.[1];
+    // Number of a quay with one letter in front at most, such as M1
+    const number = (s) => /^[A-Z]?(\d+)$/.exec(bare(s))?.[1];
     const to =
       own("quay", text) ??
-      same(names, text) ??
-      only(names, (o) => bare(o) === bare(text)) ??
-      only(names, (o) => number(o) && number(o) === number(text)) ??
-      (names.length === 1 ? names[0] : undefined);
-    return { to: to ?? text, ok: names.includes(to) || byHand("quay", text), key: label(text) };
+      same(quays, text) ??
+      only(quays, (o) => bare(o) === bare(text)) ??
+      only(quays, (o) => number(o) && number(o) === number(text)) ??
+      (quays.length === 1 ? quays[0] : undefined);
+    return { to: to ?? text, ok: quays.includes(to) || byHand("quay", text), key: label(text) };
   }
   // `where` is the quay, already with its name in the plan.
   function bollard(text, where) {
     const here = plan.quays.find((q) => q.name === where),
-      list = here?.bollards ?? [...new Set(plan.quays.flatMap((q) => q.bollards))],
+      list = here?.bollards ?? bollards,
+      // Number of a bollard without letters, zeros or decimals: 12 for BOL 12, B-012 and 12+5
       number = (s) => /^[A-Z]*[-. ]*0*(\d+)(?:[.,+]\d+)?$/.exec(flat(s))?.[1];
     const to =
       own("bollard", text) ??
@@ -296,13 +350,16 @@ export function translator({ tables = {}, rules = {}, position } = {}, plan) {
       list.find((o) => number(o) && number(o) === number(text));
     return { to: to ?? text, ok: list.includes(to) || byHand("bollard", text), key: label(text) };
   }
+  // A status or a type by the whole text, not by a part of it: 40WORKING says nothing.
   function meaning(domain, text) {
     const to =
       own(domain, text) ??
       Object.keys(meanings[domain]).find((k) => meanings[domain][k].includes(plain(text)));
     return { to: to ?? text, ok: to !== undefined, key: label(text) };
   }
+  // A word of the TOS as one of `statuses`
   const status = (text) => meaning("status", text),
+    // A word of the TOS as one of `types`
     type = (text) => meaning("type", text);
 
   // The texts of the TOS that change stay in `tos`.
@@ -314,6 +371,7 @@ export function translator({ tables = {}, rules = {}, position } = {}, plan) {
     );
     return Object.keys(before).length ? { ...row, ...next, tos: before } : row;
   }
+  // Quay and bollards of an order or of a call, only the ones that it brings
   const ends = (row) => {
     const where = row.quay && quay(row.quay).to;
     return {
@@ -329,6 +387,7 @@ export function translator({ tables = {}, rules = {}, position } = {}, plan) {
     bollard,
     status,
     type,
+    // An order with the names of the plan. `ships` comes from shipNames(), once for the whole list.
     job: (j, ships) =>
       told(j, {
         ...ends(j),
@@ -338,6 +397,7 @@ export function translator({ tables = {}, rules = {}, position } = {}, plan) {
         origin: place(j.origin, j.vessel, ships).to,
         destination: place(j.destination, j.vessel, ships).to,
       }),
+    // A call. The name of its ship stays, because the AIS is searched with it.
     call: (c) =>
       told(c, {
         ...ends(c),
@@ -349,13 +409,17 @@ export function translator({ tables = {}, rules = {}, position } = {}, plan) {
 export function original({ tos, ...row }) {
   return { ...row, ...tos };
 }
+// The names of the ships as plain() leaves them, for place() and job()
 export const shipNames = (list) => new Set(list.filter(Boolean).map(plain));
 
 // ---- The names that a list of orders and one of calls bring, with how many times each.
 export const maxNames = 4000;
+// For each domain, a list of [text, times], or of [text, times, quay] for the bollards that come
+// with one. The places leave the ships out. From `maxNames` on, a domain takes no new names.
 export function collect(jobs, calls) {
   const found = Object.fromEntries(domains.map((d) => [d, new Map()])),
     ships = shipNames([...jobs.map((j) => j.vessel), ...calls.map((c) => c.name)]);
+  // Counts a name. `extra` is the quay of a bollard, whose number may be on more than one.
   const add = (domain, text, extra) => {
     if (!text) return;
     const key = extra ? `${text}\n${extra}` : text,

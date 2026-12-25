@@ -15,15 +15,15 @@ El detalle de cada parte. Para empezar, basta con el [README](../README.md).
 
 En **Diseñar** se dibuja la terminal sobre un plano a escala: calles, bloques, zonas, buques, vías y puerta. Cada pieza enseña sus metros y sus m² y cada bloque puede ser manual, semiautomático o automático. Las herramientas, los avisos y los límites están en [Diseñar la terminal](wiki/es/disenar.md).
 
-Dos remolques necesitan calles de 16 m o más y bloques de al menos 122 m. Donde no caben, el camión va en sencillo y **Diseñar** dice el motivo.
+Dos remolques necesitan calles de 16 m o más y bloques de al menos 104 m. Donde no caben, el camión va en sencillo y **Diseñar** dice el motivo.
 
-Hace falta un bloque de contenedores por cada STS y otro para la puerta. Con muelle lateral, la terminal hace esquina y el Muelle 2 recibe sus propios buques con los bloques que quedan libres.
+Hace falta un bloque de contenedores por cada STS y otro para la puerta. El muelle puede tener hasta 15 tramos en ángulo recto, y cada uno recibe sus propios buques.
 
-El plano se guarda en el navegador. **Guardar archivo** crea un JSON para llevarlo a otro equipo. Los planos de versiones anteriores se convierten al abrirlos.
+El plano se guarda en el navegador. **Guardar archivo** crea un JSON para llevarlo a otro equipo. Los planos de versiones anteriores se convierten al abrirlos. **Planos** tiene diez para empezar.
 
 ## Moverse por la terminal
 
-Pulsa una STS, una RTG, un barco, un camión, el tren o la puerta: la cámara va hasta allí y lo sigue. **Salir** o la tecla Escape vuelven a la vista general. Al pulsar un contenedor sale su ficha, y si está en movimiento la cámara también lo sigue. Con **W**, **A**, **S** y **D** te desplazas por la terminal. En **Ajustes** están las vistas desde arriba y desde el agua, la luz y las etiquetas.
+La primera vez sale una guía con los controles, y **Cómo moverse**, en **Ajustes**, la vuelve a abrir. Pulsa una grúa, un barco, un camión, un shuttle, el tren o la puerta: la cámara va hasta allí y lo sigue. **Salir** o la tecla Escape vuelven a la vista general. Al pulsar un contenedor sale su ficha, y si está en movimiento la cámara también lo sigue. Con **W**, **A**, **S** y **D** te desplazas por la terminal, y con **Q**, **E**, **R** y **F** giras la vista sin moverte del sitio. En **Ajustes** están las vistas desde arriba y desde el agua, la luz y las etiquetas. **Señal GPS** pone a cada máquina un anillo que late con cada posición, la flecha del rumbo y la estela de los últimos segundos: azul si la señal es buena, naranja si es baja y rojo si se ha perdido. **Máquinas con señal** abre la lista, y al pulsar una la cámara va a ella. **Límites de bloques y zonas** marca en el suelo el contorno de cada uno.
 
 ## Berthing
 
@@ -41,7 +41,7 @@ En la demo los movimientos se calculan a partir de la simulación, así que la m
 
 ## Tren
 
-La vista **Tren** enseña la terminal ferroviaria y su grúa pórtico sobre raíles. En **Automática** la grúa carga y descarga los trenes sola. En **Manual** la conduces tú:
+Al pulsar el tren se abre la terminal ferroviaria, con hasta diez vías y cuatro grúas pórtico. En **Automática** las grúas cargan y descargan los trenes solas. En **Manual** la conduces tú:
 
 | Tecla | Movimiento |
 | --- | --- |
@@ -151,5 +151,22 @@ s = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
 position = {"id": "RTG-01", "x": 40, "z": -60, "ts": time.time()}
 s.sendto(json.dumps(position).encode(), "/run/porttwin/feed.sock")
 ```
+
+Con esos cuatro datos el equipo es un poste morado. Cada posición puede llevar además los que tengas de esta tabla, y el que no se entienda se descarta sin perder la posición:
+
+| Dato | Qué es |
+| --- | --- |
+| `type` | Tipo de máquina con las siglas de TIC 4.0: `STS`, `RTG`, `RMG`, `ASC`, `SC` (straddle carrier), `RS` (reach stacker), `TH` (carretilla para llenos), `ECH` (carretilla para vacíos) y `TT` (camión de la terminal), más `SHC` (shuttle carrier) y `AGV`. Se dibuja con esa forma |
+| `angle` | Rumbo en grados desde el norte del plano y en el sentido del reloj: 0 mira a tierra, 90 a la derecha, 180 al agua. En la STS es hacia donde va la pluma. Si falta, los vehículos miran hacia donde se mueven |
+| `speed` | Velocidad en m/s, hasta 60. Si falta, se calcula con las dos últimas posiciones |
+| `quality` | Calidad de la posición como en NMEA, de 0 a 6: 4 es buena, 0 es sin señal y las demás son bajas |
+| `load` | Número del contenedor que lleva, con mayúsculas y cifras |
+
+```python
+position = {"id": "SHC-04", "x": 40, "z": -60, "ts": time.time(),
+            "type": "SHC", "angle": 90, "speed": 5.5, "quality": 4, "load": "MSKU6053126"}
+```
+
+`x` y `z` son el centro de la máquina, y en las grúas el centro entre sus patas. Entre dos posiciones el equipo se mueve sin saltos, así que con una por segundo basta. Al pulsarlo, la cámara lo sigue y sale su velocidad, su carga y cuánto hace de la última posición.
 
 Admite 100 equipos a la vez. A los 5 segundos sin datos el equipo aparece sin señal y a los 30 desaparece. El canal solo muestra posiciones y no controla máquinas. La web pública no pide contraseña para leer, así que úsala solo con datos de prueba.

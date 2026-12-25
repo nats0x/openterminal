@@ -1,5 +1,6 @@
 // Builds the wiki from docs/wiki/<language>/*.md. A page has the same file name in both
-// languages, so they stay paired, and its links and images also work on GitHub.
+// languages, so they stay paired, and its links and images also work on GitHub. There, the #part of
+// a heading with accents only opens its page.
 import { existsSync, readFileSync } from "node:fs";
 import { alternates, footer, header, origin, texts } from "./frame.js";
 import { esc, markdown } from "./markdown.js";
@@ -38,6 +39,7 @@ export const groups = [
       ["glosario", "glossary", "wiki/rtg"],
       ["problemas", "troubleshooting", "wiki/camion"],
       ["preguntas", "faq", "wiki/puerta"],
+      ["novedades", "updates", "wiki/shuttle"],
       ["licencia", "licence", "wiki/bolardo"],
     ],
   },
@@ -65,14 +67,19 @@ const words = {
   },
 };
 const files = groups.flatMap((g) => g.pages),
+  // Address of a page by the name of its file, or undefined if it is in no group.
   address = (file, lang) => {
     const page = files.find(([es]) => es === file);
     return page && `${texts[lang].wiki}${page[lang === "es" ? 0 : 1]}/`;
   };
+// The address of a page in each language, as frame.js asks for it.
 export const pairOf = (file) => ({ es: address(file, "es"), en: address(file, "en") });
 
+// A page with its HTML, its headings and the text under its title. A link to a page that the wiki
+// does not have, or a picture that is not in web/, stops the build. A wrong #part does not.
 function readPage(file, lang) {
   const url = new URL(`docs/wiki/${lang}/${file}.md`, root),
+    // From other.md#part to its address in this language. The other links stay as they are.
     link = (href) => {
       const [, name, anchor = ""] = /^([\w-]+)\.md(#.*)?$/.exec(href) ?? [];
       if (!name) return href;
@@ -92,8 +99,26 @@ function readPage(file, lang) {
     [{ title, text }] = headings;
   return { file, lang, url: address(file, lang), html, headings, title, text: text.trim() };
 }
+// The last changes that have a picture, for the home page. They come from the page of updates, where the
+// date is above the title of each change and the picture right under it.
+export function news(lang) {
+  const { url, html } = readPage("novedades", lang),
+    cards = [];
+  let date = "";
+  for (const [, day, id, title, picture] of html.matchAll(
+    /<h2.*?><a.*?>(.*?)<\/a>|<h3 id="(.*?)"><a.*?>(.*?)<\/a><\/h3>\n(<img.*?>)/g,
+  ))
+    if (day) date = day;
+    else
+      cards.push(
+        `<li><a href="${url}#${id}">${picture}<span>${date}</span><b>${title}</b></a></li>`,
+      );
+  return `<ul class="novedades">${cards.slice(0, 6).join("")}</ul>`;
+}
+// Less than 160 characters, cut between two words, for what search engines show of a page.
 const short = (text) => (text.length < 160 ? text : `${text.slice(0, 155).replace(/\s\S*$/, "")}…`);
 
+// The whole page. `title` and `description` are escaped here, and `body` and `json` come ready.
 function layout({ lang, pair, title, description, body, json }) {
   return `<!doctype html>
 <html lang="${lang}">
@@ -126,6 +151,7 @@ function layout({ lang, pair, title, description, body, json }) {
 </html>
 `;
 }
+// Search box, with the address of the index that src/web/search.js asks for.
 const box = (lang) => {
   const w = words[lang];
   return `<search><input type="search" id="buscar" placeholder="${w.search}" aria-label="${w.search}" aria-controls="resultados" autocomplete="off" data-index="${texts[lang].wiki}index.json" data-none="${w.none}" /></search>`;
@@ -135,6 +161,7 @@ const results = '<div id="resultados" role="status" hidden></div>';
 // What search engines read about a page: what it is and where it hangs from.
 function data({ url, title, text, lang }) {
   const w = words[lang],
+    // One step of the way from the home page, which is number 1.
     crumb = (position, name, path) => ({
       "@type": "ListItem",
       position,
@@ -168,6 +195,7 @@ function data({ url, title, text, lang }) {
 // llms.txt is the index for assistants. llms-full.txt and llms-full-es.txt have the whole wiki
 // in one file, with full addresses and without pictures.
 function assistants() {
+  // The pages by groups, each with its address and its first sentence.
   const list = (lang) =>
       groups
         .map((g) => {
@@ -178,6 +206,7 @@ function assistants() {
           return `## ${g[lang]}\n\n${lines.join("\n")}\n`;
         })
         .join("\n"),
+    // The Markdown of all the pages, one after another.
     whole = (lang) =>
       files
         .map(([file]) =>
@@ -193,7 +222,7 @@ function assistants() {
       "llms.txt",
       `# OpenTerminal
 
-> Open source 3D simulator of container terminals that runs in the browser: ships, STS and yard cranes, trucks and trains. You can draw your own terminal, look for a container and load the exports of a TOS.
+> Open source 3D simulator of container terminals that runs in the browser: ships, STS and yard cranes, shuttles, trucks and trains. You can draw your own terminal, look for a container and load the exports of a TOS.
 
 It is in beta. The demo runs on sample data and shows no real terminal, and the connection has not been tested with a real TOS yet. The pages are in English and in Spanish.
 
@@ -223,6 +252,7 @@ export function wiki() {
     const w = words[lang],
       base = texts[lang].wiki,
       pages = files.map(([file]) => readPage(file, lang)),
+      // A page of this language by the name of its file.
       of = (file) => pages.find((p) => p.file === file);
     for (const [i, page] of pages.entries()) {
       const under = page.headings.filter((h) => h.level === 2),
@@ -240,6 +270,7 @@ export function wiki() {
                 .join("")}</ul>`,
           )
           .join(""),
+        // Link to the page before or after, or nothing if there is none.
         step = (to, name, rel) =>
           to ? `<a href="${to.url}" rel="${rel}"><span>${name}</span>${esc(to.title)}</a>` : "";
       out.push([
@@ -282,6 +313,7 @@ ${page.html}
       ${results}
       <div class="grupos">${groups
         .map(
+          // A card for each page, with its picture, its title and its first sentence.
           (g) =>
             `<section><h2>${g[lang]}</h2><ul>${g.pages
               .map(([file, , picture]) => {

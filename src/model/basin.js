@@ -1,15 +1,16 @@
 // Muelle 2, round the corner. Its ship comes along the fairway like the others, turns to port
-// with two tugs beyond the corner and goes alongside with the bow inland. To leave, two other
-// tugs pull it off, swing it in the basin and it goes out to the east, clear of the fairway.
+// with two tugs beyond the corner and goes alongside with the bow inland. To leave, two tugs pull
+// it off, swing it in the basin and it goes out to the east, clear of the fairway.
 import { accel, channel, place, sail, shift, smooth } from "./motion.js";
 
 const radius = 130, // of the turn
   creep = 2.2, // m/s, with the tugs made fast
   abeam = 60, // from the berth where the ship stops before going alongside
-  hold = 45, // seconds that the tugs take to come alongside
-  overlap = 40, // the last metres ahead are made while it goes alongside
+  hold = 45, // seconds at that speed before the turn, while the tugs make fast
+  overlap = 40, // seconds of going alongside in which it still makes its last metres ahead
   round = (radius * Math.PI) / 2;
 
+// Middle of the ship along its quay, in metres
 const middle = (d) => (d.stern + d.bow) / 2,
   // From the berth where it swings, with the stern clear of the booms.
   offing = (d) => (d.bow - d.stern) / 2 + 43;
@@ -23,8 +24,8 @@ const turnAt = (d) =>
   shift.in - overlap + (2 * (middle(d) - radius + channel)) / creep + round / creep;
 // The same when, on its way in, it still makes that speed.
 export const creepsAt = (d, speed) => turnAt(d) + hold + (speed - creep) / accel;
+const soft = 0.3; // share of the way that the turn takes to gather speed, and to lose it
 // Fraction turned after a share s of the way, with a soft start and end.
-const soft = 0.3;
 function ease(s) {
   if (s <= 0) return 0;
   if (s >= 1) return 1;

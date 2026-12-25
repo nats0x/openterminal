@@ -1,5 +1,6 @@
-// Frames and motion shared by both quays. A frame is an origin and a turn: u runs along the
-// quay, or towards the bow of a ship, and v towards the water. Muelle 1 has the identity.
+// Frames and motion shared by all the quays. A frame is an origin and a turn: u runs along the
+// quay, or towards the bow of a ship, and v towards the water. Muelle 1 has the identity, except
+// in a chain of quays. place() takes a point of a frame to the world.
 export const place = ({ x, z, angle }, u, v) => {
   const cos = Math.cos(angle),
     sin = Math.sin(angle);
@@ -18,6 +19,7 @@ export function boxIn(frame, [x0, y0, z0, x1, y1, z1]) {
     zs = [a.z, b.z, c.z, d.z];
   return [Math.min(...xs), y0, Math.min(...zs), Math.max(...xs), y1, Math.max(...zs)];
 }
+// Soft start and end from 0 to 1. Speed and acceleration are 0 at both, and outside it stays still.
 export const smooth = (u) => {
   const x = Math.min(1, Math.max(0, u));
   return x * x * x * (x * (6 * x - 15) + 10);

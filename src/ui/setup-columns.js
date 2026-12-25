@@ -5,6 +5,7 @@ import { callAliases, readTime } from "../model/schedule.js";
 import { button, choice, code, el, field, para, table } from "./setup-kit.js";
 
 const names = {
+  // Fields of an order, the ones of model/adapter.js. `more` is folded while none has a column.
   orders: () => ({
     main: {
       id: t("Orden"),
@@ -19,6 +20,7 @@ const names = {
     },
     more: {
       stage: t("Fase"),
+      iso: t("Tamaño ISO"),
       quay: t("Muelle"),
       bollardFrom: t("Bolardo inicial"),
       bollardTo: t("Bolardo final"),
@@ -26,6 +28,7 @@ const names = {
       quayLengthM: t("Longitud del muelle (m)"),
     },
   }),
+  // Fields of a call, the ones of model/schedule.js
   calls: () => ({
     main: {
       vessel: t("Buque"),
@@ -54,7 +57,8 @@ const names = {
   }),
 };
 const hours = ["eta", "etd", "etb", "ata", "atd"];
-// The query for a view, with a place for each column.
+// Statement that creates the view, with a gap for each column. The one of the orders only has the
+// fields in `main`.
 const view = (kind) => {
   const { main, more } = names[kind](),
     columns = Object.entries(kind === "orders" ? main : { ...main, ...more });
@@ -68,6 +72,9 @@ const view = (kind) => {
   ].join("\n");
 };
 
+// Step of the orders or of the calls, by `kind`. `sample` has the rows of the last reading, or null
+// without one, if it failed or if the query has changed since. `map` is the column of each field.
+// It reads by itself at the start with a query saved or a folder, unless there are no calls.
 export function columnsStep(kind, { draft, info, api, say }) {
   const own = draft[kind] ?? {},
     db = draft.source.kind === "db",
@@ -75,8 +82,10 @@ export function columnsStep(kind, { draft, info, api, say }) {
     templates = Object.fromEntries(
       ["views", "n4"].map((from) => [from, info.templates[from][kind]]),
     ),
+    // Which template the query is, or "own" if it has been changed
     from = () => Object.keys(templates).find((k) => templates[k] === sql.value.trim()) ?? "own";
-  let map = own.map ?? {},
+  let picked = own.map ?? {}, // the last columns chosen, though the rows on the screen may lack them
+    map = picked,
     sample = null,
     skip = Boolean(own.skip);
   const sql = el("textarea", {
@@ -88,6 +97,12 @@ export function columnsStep(kind, { draft, info, api, say }) {
     out = el("div", { className: "stack" }),
     help = el("div", { className: "stack" });
 
+  // What was read is about another query.
+  function stale() {
+    sample = null;
+    out.replaceChildren();
+  }
+  // The query and where it comes from. Only a database has one.
   function origin() {
     const kindOf = choice(
       [
@@ -99,16 +114,20 @@ export function columnsStep(kind, { draft, info, api, say }) {
       (v) => {
         if (templates[v]) sql.value = templates[v];
         else sql.focus();
+        stale();
         explainFrom();
       },
     );
+    // After any change the rows have to be read again before going on.
     sql.oninput = () => {
       kindOf.value = from();
       explainFrom();
+      stale();
     };
     explainFrom();
     return [field(t("De dónde salen"), kindOf), help, field(t("Consulta"), sql)];
   }
+  // Help for the query of the screen: how its view has to be, or what to know about N4 and :since
   function explainFrom() {
     const now = from();
     const parts = [];
@@ -138,25 +157,38 @@ export function columnsStep(kind, { draft, info, api, say }) {
       parts.push(para(t(":since se cambia al leer por la hora de hace media hora.")));
     help.replaceChildren(...parts);
   }
+  // Asks for up to 20 rows with the query as it is on the screen, saved or not. With a folder they
+  // come from `file`, or from the one that the connector chooses. If the query changes while it
+  // waits, the answer is dropped.
   async function read(file) {
     say("");
     look.disabled = true;
     look.textContent = t("Leyendo…");
+    const asked = sql.value,
+      // Whether the answer is of a query that is no longer there
+      late = () => sql.value !== asked;
     try {
-      sample = await api("sample", { kind, sql: sql.value, file });
-      show();
+      const found = await api("sample", { kind, sql: asked, file });
+      if (!late()) {
+        sample = found;
+        show();
+      }
     } catch (e) {
-      sample = null;
-      out.replaceChildren(para(e.message, "bad"));
+      if (!late()) {
+        sample = null;
+        out.replaceChildren(para(e.message, "bad"));
+      }
     }
     look.disabled = false;
     look.textContent = t("Leer unas filas");
   }
   const look = button(t("Leer unas filas"), () => read(), { className: "primary" });
 
+  // Five of the rows and the lists to choose the columns
   function show() {
     const { headers, rows, file, files } = sample,
       parts = [];
+    map = picked;
     if (files)
       parts.push(
         files.length
@@ -185,9 +217,16 @@ export function columnsStep(kind, { draft, info, api, say }) {
         );
       return out.replaceChildren(...parts);
     }
-    const hint = guess(headers, kind === "calls" ? callAliases : undefined);
-    if (!Object.values(map).every((h) => headers.includes(h)) || !Object.keys(map).length)
-      map = Object.fromEntries(Object.entries(hint).filter(([, h]) => h));
+    // The columns that were chosen stay. The first time, or if one of them no longer comes, the
+    // others are guessed by their names.
+    const hint = guess(headers, kind === "calls" ? callAliases : undefined),
+      kept = Object.entries(map).filter(([, h]) => headers.includes(h)),
+      used = kept.map(([, h]) => h);
+    if (!kept.length || kept.length < Object.keys(map).length)
+      map = Object.fromEntries([
+        ...Object.entries(hint).filter(([, h]) => h && !used.includes(h)),
+        ...kept,
+      ]);
     parts.push(
       table(
         t("Filas leídas"),
@@ -207,12 +246,15 @@ export function columnsStep(kind, { draft, info, api, say }) {
     out.replaceChildren(...parts);
   }
   const must = kind === "orders" ? required : ["vessel", "eta"];
+  // A list for each field, with the columns of the TOS to choose from
   function grid(list) {
+    // The fields that cannot be missing go with an asterisk.
     return el(
       "div",
       { className: "columns" },
       ...Object.entries(list).map(([f, name]) => {
         const said = el("small"),
+          // The first value of the column, to see if it is the right one, or what is wrong with it
           tell = () => {
             const i = sample.headers.indexOf(map[f]),
               value = sample.rows.map((r) => r[i]).find(Boolean);
@@ -233,6 +275,7 @@ export function columnsStep(kind, { draft, info, api, say }) {
           (v) => {
             map = { ...map, [f]: v };
             if (!v) delete map[f];
+            picked = map;
             tell();
           },
         );
@@ -245,11 +288,14 @@ export function columnsStep(kind, { draft, info, api, say }) {
   }
 
   const body = el("div", { className: "stack" });
+  // Makes the step again. With `skip` there is nothing else to fill in.
   function draw() {
     const off = el("input", { type: "checkbox", checked: skip });
+    // Only the calls have this box.
     off.onchange = () => {
       skip = off.checked;
       draw();
+      body.querySelector("input").focus();
     };
     body.replaceChildren(
       ...[
@@ -269,6 +315,8 @@ export function columnsStep(kind, { draft, info, api, say }) {
             "Los barcos que vienen, con su hora y su sitio en el muelle. Con los dos bolardos salen dibujados en el plan de atraques.",
           ),
     body,
+    // What is wrong is said before sending anything. With no rows there is no column to choose: the
+    // ones chosen before are sent or, without them, the connector goes by the usual names.
     async next() {
       if (skip) return api(kind, { skip: true });
       if (!sample) throw Error(t("Lee antes unas filas."));

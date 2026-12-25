@@ -10,6 +10,7 @@ export const frontLimits = { stretches: 15, length: [40, 1600], pier: 80 };
 const margin = 58; // from the first and the last crane to the ends of the road
 const mouth = 70; // Z where the way of a ship into a dock is clear of the ones of the front
 
+// Metres from one side of the terminal to the other. The walls take none.
 export const widthOf = (front) => front.reduce((w, s) => w + (s.dir ? 0 : s.length), 0);
 // Corners of the quay, from one end to the other.
 export function outline(front) {
@@ -31,6 +32,7 @@ export const landOf = (points, fence) =>
 export function quayRoads(front, width) {
   const points = outline(front),
     edge = 4 + width / 2;
+  // Where the road turns behind corner k of the quay, or where it ends at the sides
   const corner = (k) => {
     const dir = front[k - 1]?.dir || front[k]?.dir || 0,
       [x, z] = points[k];
@@ -48,13 +50,22 @@ export function quayRoads(front, width) {
       : { ...base, z: a[1], from: a[0], to: b[0] };
   });
 }
+// Z where the quay ends on each side of the terminal. A wall goes on up to the edge of the road that
+// comes round behind it.
+export const quayEnds = (front, line, width) =>
+  [
+    [line[0], front?.[0].dir === -1],
+    [line.at(-1), front?.at(-1).dir === 1],
+  ].map(([[, z], wall]) => (wall ? z - strip(width) : z));
+// Name of bollard i of a quay, counting from 0: B01, B02…
 export const bollardId = (i) => `B${String(i + 1).padStart(2, "0")}`;
-// Stretches with their frame, X along each one from its beginning. The ones where ships berth
-// have bollards every 20 m, a name, and `lo` and `hi`, the ends of the room for the cranes.
+// Stretches with their frame, X along each one from its beginning. All have bollards every 20 m
+// and `lo` and `hi`, the ends of the room for the cranes. Where no ship berths `name` is empty.
 export function stretches(front, width) {
   const points = outline(front),
     roads = quayRoads(front, width);
   let n = 0;
+  // `road` is an index of quayRoads(). The row of bollards is centred, 2 m or more from each end.
   return front.map(({ dir, length, berth, name }, index) => {
     const [x, z] = points[index],
       road = roads.findIndex((r) => r.last >= index),
@@ -81,6 +92,8 @@ export function stretches(front, width) {
 }
 
 // ---- Room to manoeuvre
+// Beam in metres by the length alone. In the largest class it depends on the carrier, and here it
+// is the widest.
 const beamOf = ({ length }) => (length > 385 ? 61.5 : shipClass(length).beam);
 // Ships that cannot go straight from the fairway to their berth
 export const inDock = ({ angle, z }) => Boolean(angle || z);
@@ -97,6 +110,7 @@ export function offing(ships) {
     lane = 75 + 0.51 * longest;
   return longest && { lane, tip: Math.max(276, lane + 0.51 * longest + 45) };
 }
+// Box [x0, z0, x1, z1] of the terminal from two corners in the frame of a quay
 const flat = (frame, u0, v0, u1, v1) => {
   const [x0, , z0, x1, , z1] = boxIn(frame, [u0, 0, v0, u1, 0, v1]);
   return [x0, z0, x1, z1];
@@ -107,8 +121,10 @@ const shared = (a, b) => {
   return x > 0.3 && z > 0.3 ? x : 0;
 };
 // What does not fit on the water: `narrow`, ships without room to come in and the metres that
-// they lack, and `corner`, pairs whose cranes or hulls touch where two quays meet.
+// they lack, and `corner`, pairs of ships of different quays whose cranes or hulls touch.
 export function conflicts(berths, land) {
+  // Boxes that each berth takes. `sails` and `tugs` are the way in, for the ship and with its tugs,
+  // and only the ships of inDock() have them.
   const all = berths.map((s) => {
     const { frame, stern, bow } = s,
       beam = beamOf(s),

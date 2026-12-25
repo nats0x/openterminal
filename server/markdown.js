@@ -1,7 +1,10 @@
 // The part of Markdown that the wiki uses: headings, paragraphs, lists, tables, images, links,
 // code, bold and italics. Everything else goes out as plain text, with its HTML escaped.
+
+// Safe as text and between double quotes.
 export const esc = (text) =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+// Anchor of a heading: «Grúas de patio» gives gruas-de-patio.
 export const slug = (text) =>
   text
     .toLowerCase()
@@ -18,6 +21,7 @@ export const plain = (text) =>
 
 // `link` and `image` turn an address of the file into one of the site.
 export function markdown(source, { link = (url) => url, image = link } = {}) {
+  // HTML of a line of text. Bold, italics and links may have other marks inside.
   function inline(text) {
     let html = "",
       from = 0;
@@ -38,6 +42,7 @@ export function markdown(source, { link = (url) => url, image = link } = {}) {
     html = [],
     headings = [], // { level, id, title, text } with the text under each one
     used = new Map();
+  // Adds a text to the last heading, for the search. What comes before the first one is not kept.
   const read = (text) => {
     if (headings.length) headings.at(-1).text += `${plain(text)} `;
   };
@@ -48,6 +53,7 @@ export function markdown(source, { link = (url) => url, image = link } = {}) {
     while (i < lines.length && test(lines[i])) i++;
     return lines.slice(from, i);
   };
+  // Cells of a row of a table. A | always splits them, even with a \ in front.
   const cells = (row) =>
     row
       .trim()
@@ -81,6 +87,7 @@ export function markdown(source, { link = (url) => url, image = link } = {}) {
       html.push(`<pre tabindex="0"><code>${esc(code)}</code></pre>`);
     } else if (line.startsWith("|")) {
       const [head, , ...rows] = take((l) => l.startsWith("|")).map(cells),
+        // A row in HTML, with `tag` as th or td.
         row = (list, tag) =>
           `<tr>${list.map((c) => `<${tag}>${inline(c)}</${tag}>`).join("")}</tr>`;
       for (const [first, ...others] of rows) read(`${first}: ${others.join(", ")}.`);
@@ -106,6 +113,7 @@ export function markdown(source, { link = (url) => url, image = link } = {}) {
   }
   return { html: html.join("\n"), headings };
 }
+// The same address, or a fault if its scheme is not of the web or mail, such as javascript:.
 function safe(url) {
   if (/^[a-z][\w+.-]*:/i.test(url) && !/^(https?|mailto):/i.test(url))
     throw Error(`Enlace no admitido: ${url}`);

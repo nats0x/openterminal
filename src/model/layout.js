@@ -11,8 +11,12 @@ import {
   quayRoads,
   stretches,
 } from "./front.js";
+import { exchangeBlocks, exchangeSite, soundGate, spots } from "./gates.js";
+import { soundBlock, soundFleet } from "./makers.js";
 import { place, within } from "./motion.js";
 import { railSite } from "./rail.ts";
+import { yardFrom, yardInset } from "./railyard.ts";
+import { coldBays, coldEnds } from "./reefer.js";
 import { bayNumber } from "./stowage.js";
 
 // Two kinds of plan. The measured one, version 3, holds rows, columns and widths, and
@@ -21,28 +25,32 @@ import { bayNumber } from "./stowage.js";
 export const key = "ot3d.layout.v3";
 export const oldKey = "ot3d.layout.v2";
 export const limits = {
-  quay: [200, 1600],
+  quay: [200, 2400],
   bands: [2, 12],
   cols: [1, 7],
   road: [12, 17],
-  lanes: [1, 4],
+  lanes: [1, 6],
   tiers: [1, 6],
   shipLength: [120, 400],
   ships: [1, 8],
   queue: [0, 3],
   rail: [0, 3],
 };
-export const uses = { stack: "Contenedores", apron: "Explanada" };
+export const uses = ["stack", "apron", "reefer", "imo"]; // of a block. All but the first are zones
 const blockWidth = [70, 420];
 export const setback = 9; // room at both ends of a block for the trucks to turn
 const pitch = 13, // one 40 ft bay with its walkway
   laneInset = 8.8;
 export const rowsPerBlock = 5;
+// Keeps v between two limits, both included
 const clamp = (v, [a, b]) => Math.min(b, Math.max(a, v));
+// A crane at work. All of them load and discharge: `loading` only stays because plans have it.
 const crane = (i) => ({ loading: i % 2 === 1, on: true });
+// Two rows share a letter and their numbers run on: with three columns, A01 to A03 and A04 to A06
 const blockName = (b, c, cols) =>
   String.fromCharCode(65 + (b >> 1)) + String((b % 2) * cols + c + 1).padStart(2, "0");
 
+// The example terminal, as a measured plan. It opens when there is no other. New at every call
 export function preset() {
   const plan = {
     version: 3,
@@ -73,11 +81,16 @@ export function preset() {
     blocks: [],
   };
   repair(plan);
-  plan.blocks[16].use = "apron";
+  plan.blocks[0].cargo = "reefer";
+  plan.blocks[6].cargo = "imo";
+  plan.blocks[16].use = "reefer";
   return plan;
 }
+// Metres along the quay for the columns of blocks, without the streets and 4 m at each end
 const available = (p) => p.quay - 8 - (p.cols.length + 1) * p.road;
+// Fewest and most columns that the quay takes, with each one between 70 and 420 m long
 export function columnRange(p) {
+  // Whether n equal columns would measure w metres or more
   const fits = (n, w) => (p.quay - 8 - (n + 1) * p.road) / n >= w;
   let max = limits.cols[1],
     min = 1;
@@ -85,8 +98,11 @@ export function columnRange(p) {
   while (min < max && fits(min, blockWidth[1] + 0.001)) min++;
   return [min, max];
 }
+// Columns with a street every 205 m or so. It is what the editor proposes to fill the yard.
 export const bestColumns = (p) => clamp(Math.round((p.quay - p.road) / 205), columnRange(p));
+// Most cranes for a ship of that length in metres: one every four bays, which is 51 m
 export const maxCranes = (length) => 1 + Math.floor(lastColumn(length) / 2);
+// Bays on each side of the middle one where a crane may work. Bow and stern take 56 m together.
 const lastColumn = (length) => Math.floor((Math.floor((length - 56) / 12.8) - 1) / 2);
 // Bays are spread over the deck and at least 51 m apart, so two cranes never touch.
 export function craneColumns(length, n) {
@@ -107,9 +123,12 @@ function mooring(first, s) {
     to: Math.ceil((bow + 10 - first) / 20),
   };
 }
+// Bollards of Muelle 1 when there is no `front`: one every 20 m from its left end
 const bollardCount = (p) => Math.floor(p.quay / 20) + 1;
 const craneMargin = 72; // the trucks join and leave the quay lane beyond the last crane
+// Metres from the middle bay of a ship to its last crane
 const spread = (s) => craneColumns(s.length, s.cranes.length).at(-1) * 12.8,
+  // and to where its trucks join or leave the lane, which has to be on the quay too
   reach = (s) => spread(s) + craneMargin;
 
 // Bring dependent values back in range after an edit. It never throws.
@@ -119,7 +138,7 @@ export function repair(p) {
   const [min, max] = columnRange(p);
   while (p.cols.length > max) p.cols.pop();
   while (p.cols.length < min) p.cols.push(p.cols.at(-1));
-  // Widths are shares of the available length. Raise the narrow blocks first.
+  // Widths are shares of the available length. The ones out of range go to their limit first.
   let total = p.cols.reduce((a, b) => a + b, 0),
     room = available(p),
     w = p.cols.map((c) => (c / total) * room);
@@ -177,10 +196,13 @@ export function repair(p) {
   while (p.gate.lanes > 1 && gateLimit(p) < 0) p.gate.lanes--;
   p.gate.x = Math.round(clamp(p.gate.x, [-gateLimit(p), gateLimit(p)]));
   while (p.rail && !terminal(p).rail) p.rail--;
+  if (p.gate.type === "exchange" && !terminal(p).exchange) delete p.gate.type;
   return p;
 }
+// How far from X = 0 the middle of the gate can be, with its edge 28 m inside the terminal
 const gateLimit = (p) => p.quay / 2 - 38 - 10 * p.gate.lanes;
-// Moor the ships from left to right. The last ones leave when the quay is too short.
+// Cuts ships and cranes to the quay. If they still do not fit where they are, it moors them again
+// from left to right, and the last ones leave when the quay is too short.
 function arrange(p) {
   const longest = Math.min(limits.shipLength[1], p.quay - 60);
   for (const s of p.ships) {
@@ -189,6 +211,7 @@ function arrange(p) {
       s.cranes.pop();
   }
   if (fits(p)) return;
+  // Metres of quay for a ship: its length and lines, or its cranes with their trucks
   const need = (s) => Math.max(s.length + 62, 2 * reach(s) + 2);
   while (p.ships.length > 1 && p.ships.reduce((a, s) => a + need(s), 0) > p.quay) p.ships.pop();
   const gap = (p.quay - p.ships.reduce((a, s) => a + need(s), 0)) / p.ships.length;
@@ -205,6 +228,7 @@ export function misfits(p) {
   const half = p.quay / 2,
     lines = p.front && stretches(p.front, p.road),
     edge = {};
+  // `edge` has the last bollard taken on each quay. The next ship starts there or further on.
   return [...p.ships]
     .sort((a, b) => a.x - b.x)
     .filter((s) => {
@@ -218,9 +242,14 @@ export function misfits(p) {
       return !ok || !free;
     });
 }
+// Whether all the ships have quay for their lines and cranes. A drag tries it metre by metre.
 export const fits = (p) => !misfits(p).length;
+// Whether x is an integer between two limits, both included
 const range = (x, [a, b]) => Number.isInteger(x) && x >= a && x <= b;
+// Truthy for an object, and not for a list or null
 const object = (v) => v && typeof v === "object" && !Array.isArray(v);
+// Ships of a measured or drawn plan. `fail` has to throw: each check relies on the ones before.
+// With `tight` they also have to fit on the quay.
 function checkShips(p, fail, tight = true) {
   if (!range(p.ships.length, limits.ships)) fail(t("El muelle necesita entre uno y ocho buques."));
   for (const s of p.ships) {
@@ -239,18 +268,27 @@ function checkShips(p, fail, tight = true) {
   if (tight && !fits(p))
     fail(t("Los buques o sus STS no caben en el muelle con la separación mínima."));
 }
-function validateDrawing(p) {
+// validate() for a drawn plan. The shape and the ships go first, because terminal() takes them as
+// good, and only with a terminal can the pieces that overlap or stay outside be found.
+// Without `finished` those are let through, and so are ships that do not fit.
+function validateDrawing(p, finished = true) {
+  // The text reaches the screen as it is, so it comes translated.
   const fail = (msg) => {
     throw Error(msg);
   };
   checkShape(p);
   // Along a chain of quays, `problems` says which ship does not fit and where.
-  checkShips(p, fail, !p.front);
-  const wrong = problems(terminal(p)).find((o) => o.stop);
+  checkShips(p, fail, finished && !p.front);
+  const wrong = finished && problems(terminal(p)).find((o) => o.stop);
   if (wrong) fail(`${wrong.text}.`);
   return p;
 }
+// For the editor, where a drawing that is not finished opens with its warnings.
+export const openDrawing = (p) => (p?.version === 4 ? validateDrawing(p, false) : validate(p));
+// The plan to use, which is a new one for version 2. Throws an Error with the text for the user
+// if it cannot be opened. Nothing else checks a plan before it is drawn.
 export function validate(p) {
+  // As in validateDrawing, with the text already translated
   const fail = (msg) => {
     throw Error(msg);
   };
@@ -271,7 +309,9 @@ export function validate(p) {
   if (
     typeof p.side !== "boolean" ||
     !range(p.queue, limits.queue) ||
-    ![p.double, p.duo].every((v) => v === undefined || typeof v === "boolean")
+    ![p.double, p.duo].every((v) => v === undefined || typeof v === "boolean") ||
+    !soundFleet(p) ||
+    !soundGate(p)
   )
     fail(t("Formato de plano incorrecto."));
   if (!range(p.cols.length, columnRange(p)) || !p.cols.every((c) => Number.isFinite(c) && c > 0))
@@ -306,8 +346,9 @@ export function validate(p) {
     if (
       !range(b.band, [0, p.bands - 1]) ||
       !range(b.col, [0, p.cols.length - 1]) ||
-      !Object.hasOwn(uses, b.use) ||
-      !range(b.tiers, limits.tiers)
+      !uses.includes(b.use) ||
+      !range(b.tiers, limits.tiers) ||
+      !soundBlock(b, "manual")
     )
       fail(t("Hay un bloque no válido."));
     cells.add(`${b.band}:${b.col}`);
@@ -326,6 +367,8 @@ export function validate(p) {
     fail(t("Hace falta un bloque de contenedores por STS y otro para la puerta."));
   if (!range(p.rail, limits.rail)) fail(t("Elige entre 0 y 3 vías de tren."));
   if (p.rail && !terminal(p).rail) fail(t("No queda sitio para el tren junto a la puerta."));
+  if (p.gate.type === "exchange" && !terminal(p).exchange)
+    fail(t("La zona de intercambio no cabe junto a la puerta."));
   return p;
 }
 // Plans saved by the previous version keep their names, road width and crane settings.
@@ -357,10 +400,12 @@ function migrate(old) {
   }
   return repair(p);
 }
-// A plan can travel in the address, so the website opens the viewer with the visitor's
-// measures. The plan saved in the browser stays as it was.
+// A plan can travel in the address, after this mark. It goes before the one saved in the browser,
+// which stays as it was.
 const mark = "#plano=";
+// The address of a plan, from the # on. Only the tests make one.
 export const planLink = (p) => mark + encodeURIComponent(JSON.stringify(p));
+// The plan in the # of an address, or null when it has none or it is not valid
 export function sharedPlan(hash = "") {
   if (!hash.startsWith(mark)) return null;
   try {
@@ -370,35 +415,41 @@ export function sharedPlan(hash = "") {
     return null;
   }
 }
+// Why a plan that somebody drew could not be opened, to say it on the screen.
+export let refused = "";
 // `common` is the plan of the connector, for the computers without one of their own.
 export function readLayout(common) {
   // A page that embeds the terminal brings its own plan.
   if (globalThis.openterminalPlan) return validate(globalThis.openterminalPlan);
   const shared = sharedPlan(globalThis.location?.hash);
   if (shared) return shared;
+  const kept = [];
   for (const k of [key, oldKey])
     try {
-      const p = JSON.parse(localStorage.getItem(k));
-      if (p) return validate(p);
+      kept.push(JSON.parse(localStorage.getItem(k)));
     } catch {
-      // A damaged or incompatible plan falls back to the template.
+      // The browser keeps nothing for this page, or what it kept is damaged.
     }
-  try {
-    if (common) return validate(common);
-  } catch {}
+  for (const p of [...kept, common])
+    try {
+      if (p) return validate(p);
+    } catch (e) {
+      refused ||= e.message; // made by a version with other rules
+    }
   return preset();
 }
 
 export { apronZ };
 export const quayLane = -10;
 const mainQuay = { x: 0, z: 0, angle: 0 };
-// Ship and cranes of Muelle 2. They follow from the length of the quay, the links of its road
-// with the yard, where the trucks turn, and the blocks left over. A short quay has none.
-// Bollards of the side quay, every 20 m from its left end.
+// Bollards of the side quay, every 20 m, the first one 5 m from its left end.
 const sideBollard = (i) => ({ id: bollardId(i), x: 5 + 20 * i });
+// Ship and cranes of Muelle 2. They follow from the length of the quay, the links of its road
+// with the yard, where the trucks turn, and the blocks left over, `spare`. A short quay has none,
+// and neither has a yard with less than two of those blocks: it returns null.
 function sideBerth(plan, side, spare) {
   const { links } = side,
-    from = links[0] + 58, // as craneMargin, on both sides
+    from = links[0] + 58, // room for its trucks to turn, and 55 m after the last crane
     to = Math.min(links.at(-1) - 55, from + 141), // up to 221 m, to turn off the fairway
     last = Math.floor((to - from) / 25.6),
     length = Math.floor(56 + 12.8 * (2 * last + 3)) - 1,
@@ -470,29 +521,51 @@ export function draw(p) {
       edge: rear - R / 2,
       gate: { x: gx, width: gateWidth(lanes) },
       side: p.side,
-      city: fence - 420,
+      shore: fence - 150,
     });
   const blocks = [],
     zones = [];
-  for (const { name, use, tiers, band, col } of p.blocks) {
+  for (const { name, use, tiers, band, col, cargo, maker, cold } of p.blocks) {
     const x0 = aisles[col] + R / 2 + setback,
       x1 = aisles[col + 1] - R / 2 - setback,
       { dir, z } = rows[band],
       at = { name, x: (x0 + x1) / 2, z, w: x1 - x0 };
-    if (use === "apron")
-      zones.push({ ...at, use, x: at.x, w: at.w + 10, d: blockDepth(rowsPerBlock) - 1.3, h: 3 });
-    else blocks.push({ ...at, rows: rowsPerBlock, tiers, dir, turn: 0, mode: "manual" });
+    if (use !== "stack")
+      zones.push({
+        ...at,
+        use,
+        x: at.x,
+        w: at.w + 10,
+        d: blockDepth(rowsPerBlock) - 1.3,
+        h: use === "reefer" ? Math.ceil(tiers * 2.64) : 3, // reefers are stacked by their racks
+      });
+    else
+      blocks.push({
+        ...at,
+        rows: rowsPerBlock,
+        tiers,
+        dir,
+        turn: 0,
+        mode: "manual",
+        ...(cargo && { cargo }),
+        ...(maker && { maker }),
+        ...(cold && { cold }),
+      });
   }
   return {
     version: 4,
     quay,
     road: R,
     side: p.side ? Math.min(390, Math.floor(-fence / 10) * 10 - 20) : 0,
-    gate: { x: gx, z: portal, lanes },
-    rail: { tracks: rail ? p.rail : 0, z: rear - R / 2 - railInset, dir: rail?.dir ?? -1 },
+    gate: { x: gx, z: portal, lanes, ...(p.gate.type && { type: p.gate.type }) },
+    ...(p.offices && { offices: p.offices }),
+    rail: { tracks: rail ? p.rail : 0, z: rear - R / 2 - insetOf(p.rail), dir: rail?.dir ?? -1 },
     queue: p.queue,
     ...(p.double !== undefined && { double: p.double }),
     ...(p.duo !== undefined && { duo: p.duo }),
+    ...(p.sts && { sts: p.sts }),
+    ...(p.colours && { colours: p.colours }),
+    ...(p.carrier && { carrier: p.carrier }),
     ships: p.ships,
     roads: [
       ...roadsZ.slice(1).map((z) => ({ z, from: aisles[0], to: aisles.at(-1), width: R })),
@@ -502,14 +575,65 @@ export function draw(p) {
     zones,
   };
 }
+// Square metres of some boxes [x0, z0, x1, z1] that do not overlap
 export const areaOf = (boxes) => boxes.reduce((s, [a, b, c, d]) => s + (c - a) * (d - b), 0);
+// Metres along X of a gate with so many lanes to go in and as many to go out
 export const gateWidth = (lanes) => 20 + 20 * lanes;
-export const railInset = 22.5; // from the edge of its ground to the first track
+const railInset = 22.5; // from the edge of its ground to the first track
+// The same for so many tracks: the cranes of a yard have their stack and their lanes in between.
+export const insetOf = (tracks) => (tracks >= yardFrom ? yardInset : railInset);
 const farthest = 90; // from the end of a block to the street that serves it
+// Transfer area at an end of an automatic block. Nobody goes along the block, and its truck lane has
+// `inner` rows more.
+// From the end of the block to the middle of the places where they give and take. A shuttle backs away
+// from its container without getting to the street.
+const slotOf = (transfer) => (transfer === "shuttle" ? 16.5 : 9.5),
+  toBay = 16.5, // and from there to the middle of the first bay
+  inner = 3;
+// Places of a transfer area, by their second value of `at`, `step` metres from one to the next. The
+// machines of the operation go to the first one, on the truck lane.
+export function transferPlaces({ transfer, lane, dir, rows }) {
+  const step = transfer === "trucks" ? 4.6 : 6.2,
+    n = Math.floor((4.3 + 3 * rows) / step) + 1;
+  return { step, places: Array.from({ length: n }, (_, k) => lane + dir * step * k) };
+}
+const leastBays = 3; // for the crane of a transfer area
 
+// The cranes of a block of the plan, each one with its part of it. With a transfer area at both ends
+// there are two, and each one has half of the block.
+function sites(b, index, plan, roads) {
+  const { lo, hi } = b.transfer ?? {};
+  if (!lo || !hi) return [site(b, index, plan, roads)];
+  const w = b.w / 2;
+  return [-1, 1].map((d) => {
+    const u = (d * w) / 2,
+      side = d < 0 ? "lo" : "hi",
+      at = b.turn ? { z: b.z - u } : { x: b.x + u };
+    return site(
+      {
+        ...b,
+        ...at,
+        w,
+        twin: true,
+        cold: b.cold && { [side]: b.cold[side] },
+        transfer: { [side]: b.transfer[side] },
+      },
+      index,
+      plan,
+      roads,
+    );
+  });
+}
 // A block in its own frame: u along the bays and v across the rows, with the truck lane at
 // v = lane. A turned block has u towards the gate.
 function site(b, index, plan, { h, v }) {
+  // Side of its transfer area, 0 without one, and who comes to it
+  const end = b.transfer?.lo ? -1 : b.transfer?.hi ? 1 : 0,
+    transfer = b.transfer?.lo ?? b.transfer?.hi,
+    slot = slotOf(transfer),
+    // The way in which trucks and shuttles look when they are under the crane. A shuttle goes in
+    // forwards and a truck backwards.
+    heading = !end ? b.dir : transfer === "shuttle" ? -end : end;
   const deep = blockDepth(b.rows),
     [cu, cv] = b.turn ? [-b.z, b.x] : [b.x, b.z],
     x0 = cu - b.w / 2,
@@ -517,34 +641,63 @@ function site(b, index, plan, { h, v }) {
     top = cv - deep / 2,
     bottom = cv + deep / 2,
     lane = b.dir < 0 ? bottom - laneInset : top + laneInset,
-    n = Math.floor(b.w / pitch + 1e-6),
-    first = cu - ((n - 1) * pitch) / 2,
-    bays = Array.from({ length: n }, (_, i) => first + i * pitch),
+    // Bay of the crane among n. It works past the middle, so the trucks that wait their turn have
+    // room before it.
+    working = (n) => {
+      if (end) return end < 0 ? 1 : n - 2;
+      const u = Math.max(1, Math.min(n - 3, Math.ceil(n * 0.6)));
+      return b.dir > 0 ? u : n - 1 - u;
+    },
+    room = end ? Math.max(leastBays * pitch, b.w - slot - toBay + pitch / 2) : b.w,
+    cold =
+      b.cargo === "reefer"
+        ? coldBays(room, heading, working)
+        : (b.cold?.lo || b.cold?.hi) && coldEnds(room, b.cold, pitch),
+    n = cold ? cold.bays.length : Math.floor(room / pitch + 1e-6),
+    // Middle of the bays. The first one is always at the same distance of a transfer area.
+    middle = end
+      ? (end < 0 ? x0 : x1) -
+        end * (slot + toBay) -
+        (cold ? cold.bays.at(end < 0 ? 0 : -1) : (end * (n - 1) * pitch) / 2)
+      : cu,
+    first = middle - ((n - 1) * pitch) / 2,
+    bays = cold
+      ? cold.bays.map((u) => middle + u)
+      : Array.from({ length: n }, (_, i) => first + i * pitch),
     angle = b.turn ? Math.PI / 2 : 0,
+    // Pose in the terminal of a point of that frame, for all that stands or moves in the block
     at = (u, w) => (b.turn ? { x: w, z: -u, angle } : { x: u, z: w, angle });
-  // The RTG leaves room downstream for the truck that waits its turn.
-  const u = Math.max(1, Math.min(n - 3, Math.ceil(n * 0.6))),
-    rtg = b.dir > 0 ? u : n - 1 - u,
-    x = bays[rtg];
+  const rtg = working(n),
+    // Where the crane gives and takes, and from there to its working bay
+    x = end < 0 ? x0 + slot : end ? x1 - slot : bays[rtg],
+    reach = bays[rtg] - x,
+    // Bays between the crane and the end where its trucks come in
+    before = b.dir > 0 ? rtg : n - 1 - rtg;
   // Streets that the truck lane meets at both ends
   const streets = (b.turn ? h : v)
       .filter((r) => reaches(r, lane))
       .map((road) => ({ road, u: b.turn ? -road.at : road.at })),
     lo = streets
-      .filter((s) => s.u < x0)
+      .filter((s) => end < 1 && s.u < x0)
       .map((s) => ({ ...s, gap: x0 - s.u - s.road.width / 2 }))
       .sort((p, q) => p.gap - q.gap)[0],
     hi = streets
-      .filter((s) => s.u > x1)
+      .filter((s) => end > -1 && s.u > x1)
       .map((s) => ({ ...s, gap: s.u - s.road.width / 2 - x1 }))
       .sort((p, q) => p.gap - q.gap)[0],
-    open = Boolean(lo && hi && lo.gap <= farthest && hi.gap <= farthest),
+    // At both ends, or at the one of its transfer area
+    open = (end ? [lo ?? hi] : [lo, hi]).every((s) => s?.gap <= farthest),
     center = at(cu, cv),
     work = at(x, lane);
   return {
     ...b,
     use: "stack",
     index,
+    transfer,
+    end,
+    twin: Boolean(b.twin), // whether another crane has the other half of the block
+    extra: end ? inner : 0,
+    reach,
     frame: { x: 0, z: 0, angle },
     at,
     x0,
@@ -553,30 +706,53 @@ function site(b, index, plan, { h, v }) {
     bottom,
     lane,
     bays,
-    heading: b.dir,
-    way: b.turn ? [0, -b.dir] : [b.dir, 0], // of its trucks
+    // Of the bays of reefers: the way in which the machinery of each one looks, and their racks
+    ...(cold && {
+      face: cold.face,
+      racks: cold.racks.map((r) => ({ ...r, u: middle + r.u })),
+    }),
+    heading,
+    way: b.turn ? [0, -heading] : [heading, 0], // of its trucks
     lo,
     hi,
-    entry: b.dir > 0 ? lo : hi,
-    exit: b.dir > 0 ? hi : lo,
+    entry: end ? (lo ?? hi) : b.dir > 0 ? lo : hi,
+    exit: end ? (lo ?? hi) : b.dir > 0 ? hi : lo,
     open,
     rtgBay: rtg,
     x,
     wx: work.x,
     wz: work.z,
-    // Bays that the RTG visits between trucks, measured from its working bay.
-    stops: [1, -1].flatMap((d) => {
-      const to = [2, 1].find((k) => (k > 1 ? bays[rtg + d * 3] : bays[rtg + d]) !== undefined);
-      return to ? [d * to * pitch] : [];
-    }),
-    queue: Math.min(plan.queue, Math.floor((u * pitch + 5) / 23)),
+    // The crane of a transfer area only goes to the bays next to its working one.
+    stops: end ? [1, -1].map((d) => bays[rtg + d] - x) : stopsOf(bays, rtg),
+    queue: end ? 0 : Math.min(plan.queue, Math.floor((before * pitch + 5) / 23)),
     cx: center.x,
     cz: center.z,
+    // Second value of `at` for the centre of row k. The rows count from the truck lane.
     rowZ: (k) => lane + b.dir * (6.5 + 3 * k),
   };
 }
+// Bays that the RTG visits between trucks, in metres from its working bay
+const stopsOf = (bays, rtg) =>
+  [1, -1].flatMap((d) => {
+    const to = [2, 1].find((k) => (k > 1 ? bays[rtg + d * 3] : bays[rtg + d]) !== undefined);
+    return to ? [bays[rtg + d * to] - bays[rtg]] : [];
+  });
+// Takes the work of the crane of a block to the bay next to the end that its shuttles come in by. From
+// there it only visits bays further in, as its hook goes low and the shuttles pass on the other side.
+function bringNear(b, way) {
+  // The racks of the reefers stand around the bay where it works, and it stays there.
+  if (b.end || b.face) return;
+  const { bays } = b,
+    d = Math.sign(b.turn ? -way[1] : way[0]),
+    rtgBay = d > 0 ? 1 : bays.length - 2,
+    x = bays[rtgBay],
+    { x: wx, z: wz } = b.at(x, b.lane),
+    stops = [2, 1].flatMap((k) => bays[rtgBay + d * k] ?? []).map((u) => u - x);
+  Object.assign(b, { rtgBay, x, wx, wz, stops });
+}
 // Ships at their berths, from one end of the quay to the other
 export function moor(plan, quays) {
+  // In a berth `quay` is a name, and in the plan it is the index of a stretch.
   const berths = [...plan.ships]
     .sort((a, b) => (plan.front ? a.quay - b.quay : 0) || a.x - b.x)
     .map((s) => {
@@ -604,6 +780,9 @@ export function moor(plan, quays) {
   if (plan.front) for (const b of berths) b.abeam = abeamOf(b, berths);
   return berths;
 }
+// Everything that follows from a plan, in metres: the G of the model, the scene and the editor,
+// which calls it at every step of a drag. It does not check the plan. dispatch() may change later
+// the blocks of its cranes, `service` and `spare`.
 export function terminal(measured) {
   const plan = draw(measured),
     R = plan.road,
@@ -631,10 +810,14 @@ export function terminal(measured) {
     width: gateWidth(lanes),
     // Right-hand traffic: trucks enter on the left of the plan and leave on the right.
     lane: (dir, k) => gx - dir * (10 + 10 * k),
+    // Where a truck of that lane leaves the avenue, or joins it, with the radius of the turn. Of its two
+    // lanes each way the inner half of the gate has the inner one, so nobody crosses over.
+    avenue: (dir, k) =>
+      2 * k < lanes ? [gx - dir * 2.5, portal - 120, 30] : [gx - dir * 7.1, portal - 112, 30],
   };
   const shore = fence - 150,
     city = shore - 270;
-  const blocks = plan.blocks.map((b, index) => site(b, index, plan, roads));
+  const blocks = plan.blocks.flatMap((b, index) => sites(b, index, plan, roads));
   // Quays where ships berth. `joints` are the places where other streets reach their road, by
   // their distance along it.
   const joints = (k, frame) => {
@@ -660,6 +843,7 @@ export function terminal(measured) {
         },
       ];
   const berths = moor(plan, quays);
+  // Cranes of a berth. `wanted` is what the plan says, and `on` ends up false without a block.
   const cranesOf = (ship) =>
     ship.cranes.map((c, k) => ({
       ...c,
@@ -671,7 +855,10 @@ export function terminal(measured) {
     }));
   const cranes = berths.flatMap(cranesOf);
   // Each crane works with its nearest free block.
-  const free = blocks.filter((b) => b.open),
+  // The transfer area for shuttles is only for them, and the one for road trucks for the gate.
+  const shuttles = plan.carrier?.type === "shuttle",
+    free = blocks.filter((b) => b.open && (!b.transfer || (b.transfer === "shuttle" && shuttles))),
+    // The crane takes the free block with the least cost, or stops when there is none.
     assign = (c, cost) => {
       free.sort((a, b) => cost(a) - cost(b));
       c.block = free.shift();
@@ -724,7 +911,8 @@ export function terminal(measured) {
     gate,
     side: plan.side > 0,
     dir: plan.rail.dir,
-    city,
+    shore,
+    cranes: plan.rail.cranes,
   });
   // Corners of the quay, from one end to the other
   const line = lines
@@ -769,25 +957,57 @@ export function terminal(measured) {
     berths,
     cranes,
     side,
-    service: free.sort((a, b) => a.wz - b.wz || a.wx - b.wx),
+    service: [...free, ...blocks.filter((b) => b.open && b.transfer === "trucks")]
+      .filter((b) => b.transfer !== "shuttle")
+      .sort((a, b) => a.wz - b.wz || a.wx - b.wx),
+    spare: free.filter((b) => b.transfer === "shuttle"), // transfer areas that no crane has yet
     // Total area behind the quay, in hectares.
     area: (land ? areaOf(land) : plan.quay * -fence) / 1e4,
   };
+  // The gate may have an exchange on one side: null when it does not fit on any of them.
+  G.exchange =
+    plan.gate.type === "exchange"
+      ? exchangeSite(gate, {
+          half,
+          R,
+          street: reaches(last, gx) && last,
+          free: (box) => clear(G, box, ["gate"]),
+        })
+      : null;
+  if (G.exchange) {
+    // Its shuttles have two blocks for themselves, where no road truck goes.
+    const doors = exchangeBlocks(G.exchange, G.service);
+    G.exchange.doors = doors;
+    G.service = G.service.filter((b) => !doors.some((o) => o.b === b));
+    for (const { b, way } of doors) {
+      bringNear(b, way);
+      if (b.transfer === "trucks")
+        Object.assign(b, { transfer: "shuttle", heading: -b.end, way: b.way.map((v) => -v + 0) });
+    }
+  }
   // Offices beside the gate, where the drawing leaves room for them.
   G.offices = [-1, 1].filter((d) => {
+    if (G.exchange?.d === d) return false;
     const x = gx + d * (gate.width / 2 + 38);
     return (
       Math.abs(x) + 34 <= half && clear(G, [x - 32, portal - 55, x + 32, portal + 32], ["gate"])
     );
   });
   // Where the yard ends on each side of the gate. The service belt starts there.
-  G.inland = (d) =>
-    Math.min(
+  G.inland = (d) => {
+    const edge = Math.min(
       rear - last.width / 2 - 3,
       ...pieces(G)
         .filter((p) => !["gate", "rail"].includes(p.kind) && d * (p.box[d < 0 ? 0 : 2] - gx) > 0)
         .map((p) => p.box[1] - 3),
       ...(rail?.dir === d ? [rail.bottom] : []),
     );
+    // The first plot of the belt stands beyond the exchange. Without room for it the belt would begin
+    // at the gate, over the bays, so there is none.
+    const plot = gate.width / 2 + spots.far + 72;
+    if (G.exchange?.d === d && (edge - 3 - fence - 8 < 62 || Math.abs(gx + d * plot) >= half))
+      return fence;
+    return edge;
+  };
   return G;
 }

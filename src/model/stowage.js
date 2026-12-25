@@ -1,6 +1,8 @@
 // Ship designs taken from real container ships, and the load each one carries. Everything
 // follows from the berth, so the same plan always gives the same ship.
+import { noise } from "./noise.js";
 import { deck, source } from "./sim.js";
+import { lashing, long, pairsIn } from "./sizes.js";
 
 // Beams in metres, as published for the reference ship of each class. The deck keeps the
 // 2.7 m rows of the STS model, so the widest ships carry two rows less than the real ones.
@@ -31,6 +33,8 @@ const flagships = [
   ["Universe", 58.6],
   ["OOCL G", 58.8],
 ];
+// Class of a ship of so many metres. Over 385 it also needs its carrier, from 0 to 7, which gives
+// the name and the beam.
 export function shipClass(length, line) {
   const c = classes.find((k) => length <= k.upTo);
   if (c.name !== "Megamax") return c;
@@ -43,25 +47,19 @@ export const bay = 12.8,
   tier = 2.64,
   firstTier = 7.65, // centre of the lowest container on deck
   water = -2.6,
-  box = { length: 12.12, height: 2.62, width: 2.44 };
+  box = { length: long[40], height: 2.62, width: 2.44 };
 export const workRows = [0, 2, 4].map(source);
+// Y of the top of a stack of so many containers on deck
 export const topOf = (levels) => firstTier + (levels - 1) * tier + box.height / 2;
 // Cells below the ones that the STS handles.
 export const workLevels = Math.round((deck - firstTier) / tier);
+// Metres from the bow in which the deck narrows
 export const taper = (beam) => Math.max(34, beam * 0.9);
 // Half the breadth of the deck at a given x: full amidships, rounded towards the bow.
 export function halfBreadth({ stern, bow, beam }, x) {
   const fore = Math.min(1, Math.max(0, (bow - x) / taper(beam))),
     aft = Math.min(1, Math.max(0, (x - stern) / 10));
   return (beam / 2) * (1 - (1 - fore) ** 1.9) * (0.86 + 0.14 * aft);
-}
-// Repeatable noise between 0 and 1.
-function noise(...values) {
-  let h = 2166136261;
-  for (const ch of values.join("|")) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
-  h = Math.imul(h ^ (h >>> 15), 2246822519);
-  h = Math.imul(h ^ (h >>> 13), 3266489917);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
 // SOLAS: the sea must be visible from two ship lengths or 500 m ahead of the bow.
@@ -75,19 +73,26 @@ function sightLimit(hull, bridge, eye, x) {
 
 // Last bay with containers, towards the bow, and number of a bay counting from there: 02, 06…
 const lastBay = ({ bow, x }) => Math.floor((bow - 18 - box.length / 2 - x) / bay);
+// `col` is 0 in the middle bay of the ship and grows towards the bow.
 export const bayNumber = (ship, col) => 2 + 4 * (lastBay(ship) - col);
 
+// Hull, deckhouses and load on deck of a ship, in the frame of its berth: x along the quay and z
+// from its edge. `columns` are the bays of its cranes, and a known `beam` goes before that of the
+// class. It makes up to some 3,000 boxes, so whoever calls keeps the result.
 export function shipDesign(ship) {
   const { stern, bow, x, line, columns, vessel } = ship,
     length = bow - stern,
     cls = shipClass(length, line),
     hull = { stern, bow, beam: ship.beam ?? cls.beam };
+  // X of the middle of a bay
   const at = (col) => x + col * bay;
+  // Half the breadth of the deck that a bay can use: that of its narrower end
   const breadth = (col) =>
     Math.min(...[-1, 1].map((d) => halfBreadth(hull, at(col) + (d * box.length) / 2)));
   // Half steps of the row grid put the ship next to the fenders with the STS cells on board.
   const outer = Math.max(...workRows) + box.width / 2 + 0.3;
   let half = -12;
+  // Whether, centred at z, it clears the quay by 3.5 m and has the cells of its cranes on board
   const fits = (z) => z - hull.beam / 2 >= 3.5 && columns.every((c) => z + breadth(c) >= outer);
   while (!fits(25 + (half * row) / 2)) half++;
   const centre = 25 + (half * row) / 2;
@@ -96,10 +101,12 @@ export function shipDesign(ship) {
     last = lastBay(ship);
   // Deckhouses stand on bays without a crane, clear of its boom.
   const near = (col) => Math.min(...columns.map((c) => Math.abs(c - col)));
+  // Free bay nearest to a share of the length from the stern, or null when there is none
   const place = (share) => {
     let best = null;
     for (let c = first + 1; c < last; c++)
       if (near(c) > 1 && (best === null || miss(c) < miss(best))) best = c;
+    // Metres between a bay and that place
     function miss(c) {
       return Math.abs(at(c) - stern - share * length);
     }
@@ -137,20 +144,38 @@ export function shipDesign(ship) {
         handled = workRows.some((w) => Math.abs(w - z) < 0.01);
       let levels = Math.max(1, Math.min(limit, planned - wing - gap));
       if (work) levels = handled ? workLevels : Math.min(levels, workLevels + 1);
-      stacks.push({ col, x: at(col), z, levels, work });
+      // Next to the cell where the cranes put the ones of 45 ft, nothing is as high.
+      else if (near(col) === 1 && Math.abs(z - workRows[1]) < 0.01)
+        levels = Math.min(levels, workLevels);
+      // Two of 20 ft take a place under those of 40, and those of the crane stand on them.
+      const pairs = work && handled ? levels : pairsIn(levels, vessel, col, k);
+      stacks.push({ col, x: at(col), z, levels, work, pairs, top: 40 });
     }
   }
-  const load = stacks.flatMap((s) =>
-    Array.from({ length: s.levels }, (_, k) => ({
-      x: s.x,
-      y: firstTier + k * tier,
-      z: s.z,
-      // More than half of the boxes belong to the carrier, the rest to its partners.
-      line:
-        noise(vessel, s.col, s.z, k) < 0.55
-          ? line
-          : Math.floor(noise(k, s.z, s.col, vessel, "p") * 8),
-    })),
+  // One of 45 ft goes on top of some stacks, over the lashing bridges, where both ends are free:
+  // with no crane at work beside it, no house, and the stacks of the next bays lower than it.
+  const stackAt = new Map(stacks.map((s) => [`${s.col}/${s.z}`, s]));
+  for (const s of stacks) {
+    if (s.levels < lashing(length) + 2 || s.pairs === s.levels || near(s.col) < 2) continue;
+    const beside = [-1, 1].map((d) => stackAt.get(`${s.col + d}/${s.z}`));
+    if (beside.every((o) => o && o.levels < s.levels) && noise("45", vessel, s.col, s.z) < 0.5)
+      s.top = 45;
+  }
+  // Every container on deck, with one entry for two of 20 ft. stow.js finds each one by its x, z
+  // and y.
+  const load = stacks.flatMap(
+    (s) =>
+      Array.from({ length: s.levels }, (_, k) => ({
+        x: s.x,
+        y: firstTier + k * tier,
+        z: s.z,
+        feet: k < s.pairs ? 20 : k === s.levels - 1 ? s.top : 40,
+        // More than half of the boxes belong to the carrier, the rest to its partners.
+        line:
+          noise(vessel, s.col, s.z, k) < 0.55
+            ? line
+            : Math.floor(noise(k, s.z, s.col, vessel, "p") * 8),
+      })), // one for each tier, from the deck up
   );
   return { ...hull, class: cls.name, centre, house, bridge, funnel, eye, stacks, load };
 }

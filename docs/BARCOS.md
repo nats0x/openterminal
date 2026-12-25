@@ -123,9 +123,9 @@ Por este orden: IMO, MMSI, indicativo y nombre sin acentos ni signos. Si dos bar
 | Fuera de alcance | Aún no se recibe y falta más de una hora |
 | Más adelante | Otra escala posterior del mismo barco |
 | Sin posición | La escala ya pasó y no se recibe el barco |
-| Prevista | No hay fuente de posiciones |
+| Prevista | No hay fuente de posiciones, o la escala viene sin horas |
 
-Arriba, en **Atención**, salen los que llegan o se van con 15 minutos o más de retraso, los que están sin señal y los que tienen dudas. Llevan una franja, un triángulo y el motivo escrito. El botón **Barcos** del menú lleva un punto mientras haya alguno.
+Arriba, en **Atención**, salen los que llegan o se van con 15 minutos o más de retraso, los que están sin señal y los que tienen dudas. Llevan una franja, un triángulo y el motivo escrito. El botón **Berthing** del menú lleva un punto mientras haya alguno.
 
 La **hora por posición** va en línea recta hasta el muelle y a la velocidad actual. No cuenta canales, prácticos ni esperas, así que lejos del puerto suele salir demasiado temprana. Si el barco está parado, se aleja o no tiene señal, no se da ninguna.
 

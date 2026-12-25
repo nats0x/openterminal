@@ -7,6 +7,9 @@ import { windows } from "./surroundings.js";
 
 const sunDirection = V(-85, 158, 76).normalize();
 let priorHour = -1;
+// On every frame, with t in UTC seconds. It writes the clock and, only when the minute or the hour
+// chosen in #lighting changes, sets the sun, the sky, the fog, the lamps, the windows and the dark
+// theme of the page.
 function updateLighting(t) {
   const clock = localTime.format(t * 1000),
     override = $("#lighting").value;
@@ -42,6 +45,8 @@ function updateLighting(t) {
 }
 // The shadow map covers the area in view and moves in steps to avoid flicker.
 const shade = { x: 1e9, z: 1e9, size: 0 };
+// On every frame, once the camera is in its place. The area takes from 90 to 520 m to each side,
+// more the farther the camera is, and moves a quarter of that at a time.
 function aimShadow() {
   const reach = cam.position.distanceTo(ctrl.target),
     size = Math.min(520, Math.max(90, Math.ceil((reach * 0.62) / 60) * 60)),
@@ -50,6 +55,8 @@ function aimShadow() {
     z = Math.round(ctrl.target.z / grid) * grid;
   shadeArea(x, z, size, 0.05 + size / 3000);
 }
+// Takes the shadows to `size` metres on each side of x, z. Nothing happens when they are already
+// there. `bias`, in metres, keeps a surface from shading itself.
 function shadeArea(x, z, size, bias) {
   if (shade.x === x && shade.z === z && shade.size === size) return;
   Object.assign(shade, { x, z, size });
@@ -68,6 +75,7 @@ function shadeArea(x, z, size, bias) {
 const across = V(0, 0, 0),
   along = V(0, 0, 0),
   up = V(0, 1, 0);
+// Puts the sun over that area, on the side of the hour, and asks for a new shadow map
 function placeSun() {
   // Whole pixels of the map at a time: otherwise the edges of the shadows crawl.
   const at = sun.target.position.set(shade.x, 0, shade.z),

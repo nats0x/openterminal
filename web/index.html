@@ -37,7 +37,7 @@
             "@id": "https://openterminal.eu/#app",
             "name": "OpenTerminal",
             "url": "https://demo.openterminal.eu/",
-            "description": "Simulador 3D open source para terminales de contenedores: barcos, grúas STS y RTG, camiones, tren e histórico de movimientos.",
+            "description": "Simulador 3D open source para terminales de contenedores: barcos, grúas de muelle y de patio, shuttles, camiones, tren e histórico de movimientos.",
             "applicationCategory": "BusinessApplication",
             "operatingSystem": "Navegador con WebGL 2",
             "inLanguage": ["es", "en"],
@@ -54,93 +54,85 @@
     <!--cabecera-->
     <main>
       <div class="portada">
-        <video src="/video/portada.mp4" poster="/video/portada.jpg" aria-label="Un día en la terminal: llega un barco, una grúa baja un contenedor a un camión, el patio, la puerta y el tren" muted loop playsinline preload="none"></video>
+        <video src="/video/portada.mp4" poster="/video/portada.jpg" aria-label="Un día en la terminal: llega un barco, una grúa baja un contenedor, un shuttle lo lleva al patio, y entran y salen camiones y trenes" muted loop playsinline preload="none"></video>
         <div>
           <h1>Tu terminal de contenedores <b>en 3D</b></h1>
           <a class="boton claro" href="https://demo.openterminal.eu/">Ver demo</a>
         </div>
       </div>
       <section>
-        <div class="titulo">
-          <h2>Una grúa de patio parada cuatro horas</h2>
-          <p>Cuánto se retrasa el barco según lo que decidas.</p>
-        </div>
-        <!--futuros-->
-        <p class="nota">Cálculo simplificado: 800 contenedores, 30 camiones, 4 STS y 8 RTG.</p>
-      </section>
-      <section>
-        <h2 class="titulo">Recorre la terminal</h2>
+        <h2 class="titulo">Funciones</h2>
         <div class="muestras">
           <figure class="ancha">
             <img class="media captura" src="/img/berthing.jpg" alt="El plan de atraques: cada barco en su tramo de muelle, con sus horas y sus grúas" width="1440" height="810" loading="lazy" />
-            <figcaption><b>Qué barco va a cada tramo del muelle</b></figcaption>
+            <figcaption><b>Berthing</b></figcaption>
           </figure>
           <figure>
-            <video class="media" src="/video/llegada.mp4" poster="/video/llegada.jpg" aria-label="Un barco entra en el puerto con dos remolcadores" muted loop playsinline preload="none"></video>
-            <figcaption><b>Llegada de un barco con remolcadores</b></figcaption>
+            <video class="media" src="/video/estiba.mp4" poster="/video/estiba.jpg" aria-label="Un barco navega con el costado abierto y se corta por una bahía para ver sus contenedores, en cubierta y en bodega" muted loop playsinline preload="none"></video>
+            <figcaption><b>Plan de estiba</b></figcaption>
           </figure>
           <figure>
-            <video class="media" src="/video/puerta.mp4" poster="/video/puerta.jpg" aria-label="Camiones entrando y saliendo por la puerta de la terminal" muted loop playsinline preload="none"></video>
-            <figcaption><b>Entrada y salida de camiones</b></figcaption>
+            <video class="media" src="/video/viaje.mp4" poster="/video/viaje.jpg" aria-label="Una grúa de muelle deja un contenedor en el suelo, un shuttle lo lleva al patio y otra grúa lo apila" muted loop playsinline preload="none"></video>
+            <figcaption><b>Operativa de muelle y patio</b></figcaption>
           </figure>
           <figure class="ancha">
-            <img class="media captura" src="/img/muelle.jpg" alt="La cámara sigue a un contenedor camino del muelle y la ficha enseña su orden" width="1440" height="810" loading="lazy" />
-            <figcaption><b>Pulsa un contenedor y síguelo</b></figcaption>
+            <img class="media captura" src="/img/muelle.jpg" alt="La cámara sigue a un contenedor camino del patio y la ficha enseña su orden" width="1440" height="810" loading="lazy" />
+            <figcaption><b>Seguimiento de contenedores</b></figcaption>
           </figure>
           <figure>
-            <video class="media" src="/video/tren.mp4" poster="/video/tren.jpg" aria-label="La grúa del tren cargando un contenedor en un vagón" muted loop playsinline preload="none"></video>
-            <figcaption><b>Carga del tren</b></figcaption>
+            <video class="media" src="/video/puerta.mp4" poster="/video/puerta.jpg" aria-label="Camiones en las barreras de la puerta y un shuttle que carga uno en el intercambio" muted loop playsinline preload="none"></video>
+            <figcaption><b>Operativa de puerta</b></figcaption>
           </figure>
           <figure>
-            <video class="media" src="/video/viaje.mp4" poster="/video/viaje.jpg" aria-label="Una grúa de muelle baja un contenedor a un camión, que lo lleva al patio, donde otra grúa lo apila" muted loop playsinline preload="none"></video>
-            <figcaption><b>Del barco al patio</b></figcaption>
+            <video class="media" src="/video/tren.mp4" poster="/video/tren.jpg" aria-label="Un tren entra en la terminal y una grúa pórtico pone un contenedor en un vagón" muted loop playsinline preload="none"></video>
+            <figcaption><b>Operativa ferroviaria</b></figcaption>
           </figure>
           <figure class="ancha">
             <img class="media captura" src="/img/historico.jpg" alt="El histórico de movimientos con su buscador y la tabla de resultados" width="1440" height="810" loading="lazy" />
-            <figcaption><b>Movimientos de las últimas 24 horas</b></figcaption>
+            <figcaption><b>Histórico de movimientos</b></figcaption>
           </figure>
           <figure class="ancha">
-            <img class="media captura" src="/img/editor.jpg" alt="El editor: calles, bloques, edificios y vías sobre un plano a escala, con los metros cuadrados de cada cosa" width="1440" height="810" loading="lazy" />
-            <figcaption><b>Dibuja tu terminal</b></figcaption>
+            <img class="media captura" src="/img/editor.jpg" alt="El editor: calles, bloques, edificios y vías sobre un plano a escala en relieve, con las medidas del bloque elegido" width="1440" height="810" loading="lazy" />
+            <figcaption><b>Diseño de la terminal</b></figcaption>
           </figure>
         </div>
       </section>
       <section>
-        <h2 class="titulo">Con los datos de tu terminal</h2>
+        <h2 class="titulo">Datos de tu terminal</h2>
         <div class="muestras">
           <figure>
             <div class="dato">
               <img src="/img/plano.jpg" alt="La terminal desde arriba, con las medidas de cada bloque" width="1280" height="800" loading="lazy" />
-              <svg viewBox="0 0 1280 800" aria-hidden="true"><path class="linea" d="M365 200h548v111H365zM365 311h548v111H365zM365 482h548v111H365zM365 593h548v111H365z"/><path class="cota" d="M365 164h548M365 150v28M913 150v28M951 200v222M937 200h28M937 422h28"/></svg><span class="etiqueta" style="left: 50%; top: 20.5%">165 m</span><span class="etiqueta" style="left: 74.4%; top: 38.8%">67 m</span><span class="nombre" style="left: 50%; top: 32%">A01</span><span class="nombre" style="left: 50%; top: 45.8%">A04</span><span class="nombre" style="left: 50%; top: 67.2%">B01</span><span class="nombre" style="left: 50%; top: 81%">B04</span>
+              <svg viewBox="0 0 1280 800" aria-hidden="true"><path class="linea" d="M246 734 250 585 1030 585 1034 734ZM250 585 254 439 1026 439 1030 585ZM255 380 259 238 1021 238 1025 380ZM259 238 263 99 1017 99 1021 238Z"/><path class="cota" d="M263 62H1017M263 48v28M1017 48v28M1064 99v281M1050 99h28M1050 380h28"/></svg><span class="etiqueta" style="left: 50%; top: 7.8%">194 m</span><span class="etiqueta" style="left: 83.1%; top: 30%">73 m</span><span class="nombre" style="left: 32.8%; top: 16.4%">R04</span><span class="nombre" style="left: 32.8%; top: 43.1%">R03</span><span class="nombre" style="left: 32.8%; top: 59.3%">R02</span><span class="nombre" style="left: 32.8%; top: 87.2%">R01</span>
             </div>
-            <figcaption><b>Tu plano</b><span>Dibujas muelle, calles, bloques, puerta y vías con sus metros, y sale en 3D.</span></figcaption>
+            <figcaption><b>Plano a escala</b><span>Muelle, calles, bloques, puerta y vías con sus medidas reales.</span></figcaption>
           </figure>
           <figure>
             <div class="dato">
               <img src="/img/orden.jpg" alt="Un contenedor del patio con los datos de su orden de trabajo" width="1280" height="800" loading="lazy" />
-              <svg viewBox="0 0 1280 800" aria-hidden="true"><path class="punta" d="M640 240V432"/><circle class="punto" cx="640" cy="440" r="13"/></svg><dl class="orden" style="left: 50%; top: 6%"><div><dt>Orden</dt><dd>WI-884213</dd></div><div><dt>Contenedor</dt><dd>EGHU 330217 4</dd></div><div><dt>De</dt><dd>A05-08-03-2</dd></div><div><dt>A</dt><dd>STS-02</dd></div></dl>
+              <svg viewBox="0 0 1280 800" aria-hidden="true"><path class="punta" d="M400 240V525"/><circle class="punto" cx="400" cy="533" r="13"/></svg><dl class="orden" style="left: 31.3%; top: 6%"><div><dt>Orden</dt><dd>WI-884213</dd></div><div><dt>Contenedor</dt><dd>EGHU 330217 4</dd></div><div><dt>De</dt><dd>A05-08-03-5</dd></div><div><dt>A</dt><dd>STS-02</dd></div></dl>
             </div>
-            <figcaption><b>Tu TOS</b><span>Cada orden de trabajo, en el sitio del plano que le toca.</span></figcaption>
+            <figcaption><b>Órdenes de trabajo</b><span>Las de tu TOS, cada una en su posición del plano.</span></figcaption>
           </figure>
           <figure>
             <div class="dato">
-              <img src="/img/barcos.jpg" alt="Un portacontenedores entra en el puerto con dos remolcadores y su ruta marcada hasta el muelle" width="1280" height="800" loading="lazy" />
-              <svg viewBox="0 0 1280 800" aria-hidden="true"><path class="estela" d="M-20 188 90 234 284 313"/><path class="ruta" d="M786 556C880 588 940 560 948 500L940 452"/><circle class="punto" cx="940" cy="440" r="12"/></svg><span class="etiqueta" style="left: 42%; top: 29%">6,2 nudos</span><span class="etiqueta" style="left: 73.5%; top: 49%">Atraca a las 14:20</span>
+              <img src="/img/barcos.jpg" alt="Un portacontenedores entra en el puerto con su ruta marcada hasta el muelle" width="1280" height="800" loading="lazy" />
+              <svg viewBox="0 0 1280 800" aria-hidden="true"><path class="estela" d="M-20 585 33 573 152 545"/><path class="ruta" d="M912 362C990 350 1030 334 960 317L892 312"/><circle class="punto" cx="880" cy="311" r="12"/></svg><span class="etiqueta" style="left: 14%; top: 78.5%">9,7 nudos</span><span class="etiqueta" style="left: 74%; top: 30%">Atraca a las 14:20</span>
             </div>
-            <figcaption><b>Tus barcos</b><span>Su posición real por AIS y la hora a la que llegan.</span></figcaption>
+            <figcaption><b>Buques por AIS</b><span>Posición real y hora de llegada al muelle.</span></figcaption>
           </figure>
           <figure>
             <div class="dato">
               <img src="/img/red.jpg" alt="El edificio de operaciones de noche, con la terminal al fondo" width="1280" height="800" loading="lazy" />
-              <svg viewBox="0 0 1280 800" aria-hidden="true"><path class="valla" d="M286 330 470 285 838 306 848 432 668 500 300 470Z"/><path class="ruta" d="M560 292V140H238V268M560 140H1010V250"/><circle class="punto" cx="238" cy="270" r="11"/><circle class="punto" cx="1010" cy="252" r="11"/><circle class="punto" cx="560" cy="296" r="13"/></svg><span class="etiqueta" style="left: 43.7%; top: 17.5%">Servidor</span><span class="nombre" style="left: 18.6%; top: 29%">Patio</span><span class="nombre" style="left: 78.9%; top: 27%">Puerta</span>
+              <svg viewBox="0 0 1280 800" aria-hidden="true"><path class="valla" d="M497 540 703 671 1044 540 808 469Z"/><path class="ruta" d="M709 322V150H430V455M709 150H1180V330"/><circle class="punto" cx="430" cy="460" r="11"/><circle class="punto" cx="1180" cy="335" r="11"/><circle class="punto" cx="709" cy="330" r="13"/></svg><span class="etiqueta" style="left: 55.4%; top: 18.75%">Servidor</span><span class="nombre" style="left: 33.6%; top: 68%">Patio</span><span class="nombre" style="left: 84.8%; top: 41.9%">Muelle</span>
             </div>
-            <figcaption><b>Tu red</b><span>Se instala en un servidor de la terminal y los datos se quedan en él.</span></figcaption>
+            <figcaption><b>Instalación en tu red</b><span>En un servidor de la terminal, sin que los datos salgan de él.</span></figcaption>
           </figure>
         </div>
       </section>
       <section>
         <div class="titulo">
-          <h2>Se conecta con tu TOS</h2>
+          <h2>Integración con el TOS</h2>
           <p>Lee sus mensajes COPRAR, COARRI, CODECO y BAPLIE, y sus listados en CSV o JSON.</p>
         </div>
         <ul class="logos">
@@ -148,7 +140,6 @@
           <li><img src="/tos/cyberlogitec.svg" alt="CyberLogitec" width="200" height="30" style="height: 30px" />OPUS Terminal</li>
           <li><img src="/tos/tsb.png" alt="Total Soft Bank" width="200" height="29" style="height: 29px" />CATOS</li>
         </ul>
-        <p class="nota">Probado con ficheros de ejemplo, todavía no con un TOS real. <a href="/wiki/tos/">Cómo se conecta</a></p>
       </section>
       <section class="dos">
         <h2>Preguntas</h2>
@@ -159,6 +150,13 @@
           <div><dt>¿Qué servidor hace falta?</dt><dd>Para 1 M TEU al año basta con 2 núcleos y 2 GB de memoria. En la wiki están las <a href="/wiki/instalar/">arquitecturas mínima, recomendada y redundada</a> hasta 5 M TEU.</dd></div>
           <div><dt>¿Qué necesito para probarla?</dt><dd>La <a href="https://demo.openterminal.eu/">demo</a> se abre en el navegador, sin registro, y funciona con datos inventados.</dd></div>
         </dl>
+      </section>
+      <section>
+        <div class="titulo">
+          <h2>Novedades</h2>
+          <a href="/wiki/novedades/">Ver todas</a>
+        </div>
+        <!--novedades-->
       </section>
       <section>
         <div class="cierre">

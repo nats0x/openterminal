@@ -3,6 +3,7 @@ import test from "node:test";
 import { match, readShips } from "../src/model/ais.js";
 import {
   alongside,
+  away,
   distance,
   drift,
   pair,
@@ -62,9 +63,12 @@ test("El muelle sale de sus dos extremos, con el agua hacia Z positiva", () => {
   // The water of this quay is to the north-east.
   assert.ok(site.local(60.217, 25.196).z > 0);
   near(site.course(319.8).x, 1, 0.01);
-  near(site.bearing(site.center[0] + 0.1, site.center[1]), 0, 0.1);
   assert.throws(() => readEnds("60.21, 25.19"), /dos extremos/);
   assert.throws(() => readEnds("60.21, 25.19; 60.21, 25.19"), /hay 0 m/);
+  assert.throws(() => readEnds("60.21, 25.19; 60.26, 25.19"), /hay 5560 m/);
+  assert.throws(() => readEnds("90.21, 25.19; 90.215, 25.19"), /dos extremos/);
+  // A ship on the other side of the 180th meridian
+  near(quaySite(readEnds("0, 179.98; 0, 179.99")).local(0, -179.995).x, 2224);
 });
 
 test("Los barcos reales de Vuosaari caen junto a su muelle y no se pisan", () => {
@@ -101,6 +105,52 @@ test("El casco se coloca desde la antena, a proa, a popa y a cada banda", () => 
   // Position of the antenna not known: the ship stays centred on it.
   near(locate({ ...ship, a: 0, b: 200, c: 0, d: 40 }, plain).x, 0, 0.1);
   assert.equal(locate({ ...ship, heading: undefined }, plain).angle, null);
+});
+
+test("La proa y la marcha de un barco real van a donde dicen su rumbo y su compás", () => {
+  const plain = quaySite([
+      [0, -0.005],
+      [0, 0.005],
+    ]),
+    at = (more) => locate({ mmsi: 1, lat: -0.01, lon: 0, ...more }, plain);
+  // The quay looks south. A turn around Y of `angle` takes +X to [cos, -sin].
+  for (const [heading, x, z] of [
+    [0, 0, -1],
+    [53.13, 0.8, -0.6],
+    [90, 1, 0],
+    [180, 0, 1],
+    [233.13, -0.8, 0.6],
+  ]) {
+    const { angle } = at({ heading, speed: 0, a: 50, b: 50 }),
+      moved = at({ course: heading, heading: 90, speed: 10 });
+    near(Math.cos(angle), x, 0.001);
+    near(-Math.sin(angle), z, 0.001);
+    // Ten knots are 5.14 m/s, over the ground and not to where the bow points.
+    near(moved.vx, 5.144 * x, 0.01);
+    near(moved.vz, 5.144 * z, 0.01);
+    near(moved.angle, 0, 0.001);
+  }
+  // Without a compass its course is the bow, but not while it drifts.
+  near(at({ course: 180, speed: 3 }).angle, -Math.PI / 2, 0.001);
+  assert.equal(at({ course: 180, speed: 1 }).angle, null);
+});
+
+test("Un barco amarrado que no dice su manga queda junto al muelle, y no dentro", () => {
+  const plain = quaySite([
+      [0, -0.005],
+      [0, 0.005],
+    ]),
+    end = plain.length / 2;
+  // Length and beam of the class, with the antenna amidships and the hull 3.5 m from the quay
+  for (const [length, beam] of [
+    [180, 28.4],
+    [400, 58.6],
+  ]) {
+    const ship = { mmsi: 1, lat: -(3.5 + beam / 2) / 111195, lon: 0, heading: 90, speed: 0 },
+      h = locate({ ...ship, a: length / 2, b: length / 2, c: 0, d: 0 }, plain);
+    assert.ok(alongside(h, end), `${length} m`);
+    near(away(h, end), 3.5, 0.1);
+  }
 });
 
 test("Un solo lector entiende AIS-catcher, AISHub y Digitraffic", () => {
@@ -169,6 +219,13 @@ test("Un solo lector entiende AIS-catcher, AISHub y Digitraffic", () => {
   assert.throws(() => readShips({ hola: 1 }, now), /No se entiende/);
 });
 
+test("Una posición sin hora no vale, y una con la hora adelantada cuenta como de ahora", () => {
+  const place = { mmsi: 1, lat: 60.2, lon: 25.1 };
+  assert.deepEqual(readShips([place], now), []);
+  const [ship] = readShips([{ ...place, time: new Date((now + 86400) * 1000).toISOString() }], now);
+  assert.equal(ship.t, now);
+});
+
 test("Cada escala se cuadra por IMO, MMSI, indicativo o nombre, y con dudas se dice", () => {
   const ships = [
     { mmsi: 305978000, imo: 9387592, callsign: "V2GK8", name: "MARBURG" },
@@ -186,6 +243,9 @@ test("Cada escala se cuadra por IMO, MMSI, indicativo o nombre, y con dudas se d
   assert.match(match({ name: "Norte" }, ships).doubt, /Hay 2 barcos/);
   assert.match(match({ imo: "9344722", name: "Marburg" }, ships.slice(0, 2)).doubt, /no el IMO/);
   assert.deepEqual(match({ name: "Vala" }, ships), {});
+  // AIS only has room for 20 letters.
+  const long = [{ mmsi: 5, name: "MSC MEDITERRANEAN SH" }];
+  assert.equal(match({ name: "MSC Mediterranean Shipping" }, long).by, "name");
 });
 
 test("Un barco con varias escalas va con la más cercana en el tiempo", () => {
@@ -238,6 +298,10 @@ test("Estados de un barco según su posición", () => {
   assert.equal(row({}, sailing(900, 0, { status: 5 })).main, false);
   assert.equal(row({ etd: now + 600 }, sailing(3000, -8)).state, "Zarpó");
   assert.equal(row({}, sailing(3000, -8), { stay: { in: null, left: now - 900 } }).state, "Zarpó");
+  // Made fast in another port, or gone from here on an earlier call
+  assert.equal(row({}, sailing(20000, 0, { status: 5 })).state, "Parado");
+  const before = { in: null, left: now - 7 * 86400 };
+  assert.equal(row({}, sailing(3000, 6), { stay: before }).state, "Entrando");
   // Away from the quay there is no hour of arrival.
   assert.equal(row({ eta: now + 9000 }, sailing(30000, -8)).arrival, null);
 });
@@ -246,6 +310,8 @@ test("Lo que va tarde, sin señal o con la salida pasada sube a Atención", () =
   const old = row({ eta: now + 7200 }, sailing(9000, 5, { t: now - 1800 }));
   assert.equal(old.state, "Sin señal");
   assert.match(old.warn[0], /hace 30 min/);
+  assert.deepEqual(row({}, sailing(3000, 6, { t: now - 600 })).warn, [], "diez minutos no es nada");
+  assert.deepEqual(row({ doubt: "Hay 2 barcos." }, sailing(3000, 6)).warn, ["Hay 2 barcos."]);
   const rows = sort([
     row({ name: "Fuera", etd: now - 9000 }, null),
     row({ name: "Bien", eta: now + 7200 }, null),
@@ -264,6 +330,10 @@ test("Lo que va tarde, sin señal o con la salida pasada sube a Atención", () =
     ],
   );
   assert.equal(row({}, null, { ais: false }).state, "Prevista");
+  const bare = row({ eta: null, etd: null }, null);
+  assert.equal(bare.state, "Prevista", "sin horas no se sabe si ya debería verse");
+  const only = row({ eta: null, etd: now + 90000 }, null);
+  assert.deepEqual([only.state, only.warn], ["Fuera de alcance", []], "solo se sabe cuándo sale");
 });
 
 test("Recuerda cuándo llegó y cuándo se fue cada barco", () => {

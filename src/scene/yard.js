@@ -1,6 +1,9 @@
 import * as T from "three";
-import { gateUnit } from "../model/history.ts";
-import { code, stationRtg, yardAt } from "../model/sim.js";
+import { gateMate, gateUnit } from "../model/history.ts";
+import { classAt } from "../model/imo.js";
+import { isCold } from "../model/reefer.js";
+import { brought, stationRtg, takes, unitText, yardAt } from "../model/sim.js";
+import { half, longOf, sizeOf } from "../model/sizes.js";
 import { kingpin, stationTrucks, wheelbase } from "../model/traffic.js";
 
 const ivory = 0xe6eced,
@@ -20,10 +23,13 @@ export const roadColors = [
   0x9fb0ba,
 ];
 const chassisColors = [0x2b343b, 0xa8322a, 0x274a78, 0x68757d];
-// Tractors with their trailers. Those of the terminal and those of the road have their own
-// models, which take turns. One draw call for each trailer, one or two for each tractor
-// and one for all the front wheels, which steer. Doubles add a dolly and a second trailer.
+// Tractors with their trailers. Those of the terminal and those of the road have their own models,
+// which take turns, and the road also has a `short` trailer of 20 ft. One draw call per model of
+// trailer, one or two per model of tractor, one for the dollies and one for the front wheels, which
+// steer. `count` is the trailers: a double has two.
 export function fleet({ scene, tinted, terminal, road, steered, dolly, count }) {
+  // Adds a mesh with room for `size` instances and none in use yet. `owners` keeps whose each one
+  // is, in the same order, for ownerOf().
   const layer = (geometry, material, size = count) => {
     const m = new T.InstancedMesh(geometry, material, size);
     m.count = 0;
@@ -34,11 +40,15 @@ export function fleet({ scene, tinted, terminal, road, steered, dolly, count }) 
     scene.add(m);
     return m;
   };
+  // The front wheels of all the trucks, the dollies and the models of each kind of truck, which
+  // take turns. `used` counts the trucks of a kind.
   const wheels = layer(steered, tinted, 2 * count),
     dollies = layer(dolly, tinted),
+    shorts = layer(road.short, tinted),
     [ours, theirs] = [terminal, road].map(({ cabs, trailers }) => ({
       used: 0,
       cabs: cabs.map((c) => {
+        // One mesh, or two if badge() has painted the cab. The second one casts no shadow.
         const parts = [layer(c.body, tinted)];
         if (c.map) {
           parts.push(layer(c.geometry, c.map));
@@ -48,10 +58,13 @@ export function fleet({ scene, tinted, terminal, road, steered, dolly, count }) 
       }),
       trailers: trailers.map((t) => ({ mesh: layer(t.geometry, tinted), reefer: t.reefer })),
     }));
-  const meshes = [ours, theirs].flatMap((k) => [
-      ...k.cabs.map(([body]) => body),
-      ...k.trailers.map((t) => t.mesh),
-    ]),
+  const meshes = [
+      ...[ours, theirs].flatMap((k) => [
+        ...k.cabs.map(([body]) => body),
+        ...k.trailers.map((t) => t.mesh),
+      ]),
+      shorts,
+    ],
     all = [
       wheels,
       dollies,
@@ -71,6 +84,7 @@ export function fleet({ scene, tinted, terminal, road, steered, dolly, count }) 
     if (color !== undefined) mesh.setColorAt(mesh.count, colour.setHex(color));
     return [mesh, mesh.count++];
   };
+  // Writes the place of an instance of take(). It is not seen until commit().
   const put = ([mesh, i], matrix) => mesh.setMatrixAt(i, matrix);
   // Places a trailer and leaves in o the frame of what pulls it
   function couple(p, trailer, front) {
@@ -86,11 +100,14 @@ export function fleet({ scene, tinted, terminal, road, steered, dolly, count }) 
   }
   return {
     meshes,
+    // Whose an instance is: { lane, rig }, { station, rig } or null if it is a parked truck
     ownerOf: (mesh, instance) => mesh.userData.owners[instance],
     // Where a truck is now, or null out of sight
     poseOf: (i) => rigs[i].pose,
-    // A truck of the terminal, or one that comes by road
-    add(who, color, visitor, double) {
+    // Adds a truck of the terminal, or one that comes by road if `visitor`, and returns its number
+    // for set(). It stays hidden until then. `short` is for one that may go with a trailer of 20
+    // ft. Only on load: commit() does not upload the colours.
+    add(who, color, visitor, double, short) {
       const kind = visitor ? theirs : ours,
         n = kind.used++,
         { mesh, reefer } = kind.trailers[n % kind.trailers.length],
@@ -102,21 +119,28 @@ export function fleet({ scene, tinted, terminal, road, steered, dolly, count }) 
         cab: kind.cabs[n % kind.cabs.length].map((m, k) => take(m, owner, k ? undefined : color)),
         trailer: take(mesh, owner, paint),
         rear: double && [take(mesh, owner, paint), take(dollies, owner, paint)],
+        brief: short && take(shorts, owner, paint),
         wheels: [1, -1].map((side) => [side, take(wheels, owner, 0xffffff)]),
       });
       return rigs.length - 1;
     },
+    // Whether its trailer has a generator. The containers that it brings are then reefers.
     reefer: (i) => rigs[i].reefer,
-    set(i, p) {
-      const { cab, trailer, rear, wheels } = rigs[i];
+    // Puts truck i at a pose of the model, or hides it without one. A double needs the pose of its
+    // second trailer in `p.rear`. With `short` it goes with its trailer of 20 ft, and p is the pose
+    // of that one. It runs on every frame for all but the parked trucks.
+    set(i, p, short) {
+      const { cab, trailer, rear, brief, wheels } = rigs[i];
       rigs[i].pose = p;
       if (!p) {
         for (const part of [...cab, trailer, ...(rear || []), ...wheels.map((w) => w[1])])
           put(part, hidden);
+        if (brief) put(brief, hidden);
         return;
       }
       if (rear) couple(p.rear, ...rear);
-      couple(p, trailer);
+      if (brief) put(short ? trailer : brief, hidden);
+      couple(p, short ? brief : trailer);
       tractor.copy(o.matrix);
       for (const part of cab) put(part, tractor);
       for (const [side, part] of wheels) {
@@ -126,6 +150,8 @@ export function fleet({ scene, tinted, terminal, road, steered, dolly, count }) 
         put(part, wheel.premultiply(tractor));
       }
     },
+    // Uploads what set() wrote: call it once a frame, after the last truck. The sphere goes too,
+    // because a click looks at it first and an old one misses the trucks that have moved since.
     commit() {
       for (const m of all) {
         m.instanceMatrix.needsUpdate = true;
@@ -145,48 +171,90 @@ export function yardSystem({
   container,
   palettes,
   reefers,
+  resize,
+  label,
   storage,
 }) {
   const pickables = [];
+  // One for each plan of dispatch(), with its trucks, its containers and the label of its crane.
+  // Its update() has to run on every frame, before commit() of the trucks.
   const stations = plans.map((plan, i) => {
     const { block, boxes } = plan,
       id = block.name.trim();
     const rigs = Array.from({ length: plan.trucks }, (_, k) =>
-      trucks.add({ station: i }, roadColors[(3 * i + k) % roadColors.length], true, boxes === 2),
+      trucks.add(
+        { station: i },
+        roadColors[(3 * i + k) % roadColors.length],
+        true,
+        boxes === 2 && !plan.loose,
+        plan.places.some((p) => p.short),
+      ),
     );
+    const imo = block.cargo === "imo" ? classAt(block, block.rtgBay) : undefined;
+    // Container of its own, which a click can find. put() gives it a number and a place.
     const make = () => {
       const m = container(0, 0, 0, 0, scene);
+      if (imo) label(m, imo);
       pickables.push(m);
       return m;
     };
     const loads = Array.from({ length: boxes * rigs.length }, make),
       placed = Array.from({ length: 5 }, make);
     const point = tag(`RTG-${id}`, block.wx, 21, block.wz, "rtg");
+    // Remainder from 0 to k - 1, also when n is negative
     const wrap = (n, k) => ((n % k) + k) % k,
+      // Truck that brings the container of a turn. A double takes two turns in a row.
       rigOf = (turn) => rigs[wrap(Math.floor(turn / boxes), rigs.length)],
       along = block.frame.angle + (block.heading > 0 ? Math.PI : 0);
+    // Shows the container of a turn and returns its mesh. `details` is the same object while the
+    // number is, also when the crane takes the container and another mesh shows it: main.js tells by
+    // it whether the chosen one is still there.
     function put(mesh, turn, x, y, z, angle, area, tier, truck) {
-      const n = gateUnit(turn, i);
-      // The trailers with a generator bring reefers.
-      mesh.material = trucks.reefer(rigOf(turn)) ? reefers(n % 8) : palettes[n % 8];
+      const n = gateUnit(turn, i),
+        { feet, twin, short } = placeOf(turn);
+      if (mesh.scale.x !== longOf(twin ? 40 : feet) || mesh.userData.twin !== twin) {
+        resize(mesh, feet, twin);
+        mesh.userData.twin = twin;
+      }
+      // The trailers with a generator bring reefers, and to a block of reefers nothing else comes.
+      const cold = isCold(block, block.rtgBay) || (!short && trucks.reefer(rigOf(brought(turn))));
+      mesh.material = cold ? reefers(n % 8) : palettes[n % 8];
       mesh.position.set(x, y, z);
       mesh.rotation.y = angle;
       mesh.visible = true;
       if (mesh.userData.details?.n !== n)
-        mesh.userData.details = {
-          position: mesh.position,
-          rotation: mesh.rotation,
-        };
-      Object.assign(mesh.userData.details, { n, area, tier, truck });
+        mesh.userData.details =
+          [...loads, ...placed].find((m) => m.userData.details?.n === n)?.userData.details ?? {};
+      const { position, rotation } = mesh;
+      const leaves = takes(turn);
+      Object.assign(mesh.userData.details, {
+        position,
+        rotation,
+        n,
+        area,
+        tier,
+        truck,
+        leaves,
+        feet,
+        mate: twin ? gateMate(turn, i) : undefined,
+        imo,
+        cold,
+      });
       return mesh;
     }
+    // Place of the container of a turn, as in gatePlaces(), and how far behind the middle of its
+    // trailer it goes
+    const placeOf = (turn) => plan.places[wrap(brought(turn), 10)],
+      behind = (turn) => -placeOf(turn).half * half;
     const station = { ...plan, id, point, rigs, x: block.wx, z: block.wz };
+    // On every frame, with t in UTC seconds: its crane, trucks and containers. It leaves what the
+    // page shows of the station: `state`, `number`, `line` and `waiting`.
     station.update = (t) => {
       const e = t + plan.phase,
         state = yardAt(e, plan.period);
       station.state = state;
-      const { s, slot, cycle, locked, height, trolley } = state;
-      const crane = stationRtg(e, plan.period, block.stops);
+      const { s, slot, cycle, take, locked, height, trolley } = state;
+      const crane = stationRtg(e, plan.period, block.stops, block.reach, plan.places);
       machines.get(block)(crane);
       const over = block.at(block.x + crane.dx, block.lane);
       point.pos.x = over.x;
@@ -197,50 +265,65 @@ export function yardSystem({
       station.waiting = 0;
       station.load = null;
       const onRoad = stationTrucks(plan, t);
-      for (const { turn, pose } of onRoad) trucks.set(rigOf(turn), pose);
-      // The second trailer carries the container of the next turn.
+      for (const o of onRoad) {
+        const { short } = placeOf(o.turn);
+        if (short) o.pose = plan.at(o.e - plan.start, true);
+        trucks.set(rigOf(o.turn), o.pose, short);
+      }
+      // The second trailer carries the container of the next turn, or the other half of the only one.
       const full = onRoad.flatMap(({ turn, e, pose }) => [
         { turn, own: e, pose },
-        ...(pose.rear ? [{ turn: turn + 1, own: e - plan.period, pose: pose.rear }] : []),
+        ...(boxes === 2 ? [{ turn: turn + 1, own: e - plan.period, pose: pose.rear ?? pose }] : []),
       ]);
       for (const { turn, own, pose } of full) {
-        if (own >= 15) continue;
-        const k = wrap(turn, loads.length);
-        const near = Math.abs((block.turn ? pose.x : pose.z) - block.lane) < 0.5;
+        const k = wrap(turn, loads.length),
+          leaves = takes(turn),
+          near = Math.abs((block.turn ? pose.x : pose.z) - block.lane) < 0.5;
         if (turn > cycle && near && !(turn % boxes)) station.waiting++;
+        // The RTG has already taken the container off, or it has not put it on yet.
+        if (leaves ? own < 24 : own >= 15) continue;
         put(
           loads[k],
           turn,
-          pose.x,
+          pose.x + behind(turn) * Math.cos(pose.angle),
           2.76,
-          pose.z,
+          pose.z - behind(turn) * Math.sin(pose.angle),
           pose.angle,
-          near ? `Cola de ${id}` : `Camión hacia ${id}`,
+          leaves ? `Camión desde ${id}` : near ? `Cola de ${id}` : `Camión hacia ${id}`,
           1,
           true,
         );
         if (turn === cycle) station.load = loads[k];
       }
-      const spot = block.at(block.x, block.lane + block.dir * (locked ? trolley : 18.5 - 3 * slot));
-      if (s >= 15)
-        station.load = put(
-          placed[slot],
-          cycle,
+      // The rows of the bay before the one of this turn have their containers.
+      const first = brought(cycle) - slot;
+      for (let k = 0; k <= slot; k++) {
+        const held = k === slot && locked;
+        if (k === slot && !held && (take ? s >= 24 : s < 61)) continue;
+        if (!held && !storage.visible && k < slot) continue;
+        const own = k === slot ? cycle : first + k,
+          spot = block.at(
+            held ? block.x + crane.dx : block.bays[block.rtgBay] + placeOf(own).aside,
+            block.lane + block.dir * (held ? trolley : 18.5 - 3 * k),
+          );
+        const m = put(
+          placed[k],
+          own,
           spot.x,
-          locked ? height : 6.66,
+          held ? height : 6.66,
           spot.z,
           along,
-          locked ? `RTG-${id}` : id,
+          held ? `RTG-${id}` : id,
           3,
-          locked,
+          held,
         );
-      if (storage.visible)
-        for (let k = 0; k < slot; k++) {
-          const { x, z } = block.at(block.x, block.rowZ(4 - k));
-          put(placed[k], cycle - slot + k, x, 6.66, z, along, id, 3);
-        }
-      station.number = station.load ? code(station.load.userData.details.n) : "";
-      station.line = station.load ? station.load.userData.details.n % 8 : 0;
+        m.visible = held || storage.visible;
+        if (k === slot) station.load = m;
+      }
+      const { n, mate, feet } = station.load?.userData.details ?? {};
+      station.number = station.load ? unitText(n, mate) : "";
+      station.size = station.load ? sizeOf(feet, mate !== undefined) : undefined;
+      station.line = station.load ? n % 8 : 0;
     };
     return station;
   });

@@ -3,7 +3,8 @@ import { shipOf, shipsAt } from "../model/calls.js";
 import { fleets as known } from "../model/fleet.js";
 import { breadthAt, deckY, funnelParts, hullForm } from "../model/hull.js";
 import { boxIn, place } from "../model/motion.js";
-import { colors, lines } from "../model/sim.js";
+import { colors, firsts, lines } from "../model/sim.js";
+import { half } from "../model/sizes.js";
 import { bay, halfBreadth, tier, topOf } from "../model/stowage.js";
 import { blossom, mark, oocl, shipMark } from "./brands.js";
 import { container, palettes, storage } from "./containers.js";
@@ -44,6 +45,7 @@ const imo = {
   "Berlin Express": 9540118,
   ...Object.fromEntries(known.flat().map((s) => [s.name, s.imo])),
 };
+// CSS colour of a number, for the canvas. The same as the one of kit.js
 const hex = (c) => `#${c.toString(16).padStart(6, "0")}`;
 const globe = new T.SphereGeometry(0.5, 10, 6);
 
@@ -118,6 +120,7 @@ function deckhouse(d, fleet) {
   if (aft) {
     // Free-fall lifeboat on its ramp over the stern
     const side = z + across * 0.3;
+    // Height of the ramp u metres ahead of the stern. It climbs 1 in 1.5, the 0.588 rad of the boat
     const slope = (u) => 8.2 + (u - 0.6) / 1.5;
     for (const u of [-1, 1])
       beam(
@@ -141,6 +144,7 @@ function deckhouse(d, fleet) {
       lifeboat(x, deckY + 5.15, side, 0);
     }
 }
+// Enclosed lifeboat 7.6 m long, centred at x, y, z. `tilt`, in radians, lifts the end at +X.
 function lifeboat(x, y, z, tilt) {
   box(x, y, z, 7.6, 2.5, 2.6, 0xee5a24, null, globe).rotation.z = tilt;
   box(x - 0.9, y + 0.7, z, 2.8, 1.2, 1.7, 0xee5a24).rotation.z = tilt;
@@ -157,6 +161,7 @@ function beam3(a, b, w, h, color) {
 function funnel(d, fleet, line, art) {
   // The largest Evergreen ships carry two stacks side by side
   const [casing, ...stacks] = funnelParts(d, line === 4),
+    // Box of a part of funnelParts(), whose `from` and `to` are heights
     solid = ({ x, z, long, wide, from, to }, color) =>
       box(x, (from + to) / 2, z, long, to - from, wide, color);
   solid(casing, white);
@@ -198,6 +203,8 @@ const areas = {
   tug: [840, 288, 64, 132],
   draught: [920, 288, 56, 216],
 };
+// Draws in an area of the sheet: fn gets its width and height, with the origin at its top left
+// corner. The state of the canvas comes back afterwards, but nothing stops fn at the edges.
 const inArea = (g, area, fn) => {
   const [x, y, w, h] = area;
   g.save();
@@ -207,7 +214,11 @@ const inArea = (g, area, fn) => {
 };
 // Carriers whose funnel emblem is as tall as it is wide.
 const square = new Set([0, 1, 2, 4, 7]);
+// Funnel emblem of a carrier, from the origin to w, h. It moves the canvas, so call it in inArea().
+// The ones out of `square` come out squeezed, and funnel() hangs them on a board 0.34 as tall as it
+// is long, which gives them their shape back.
 function emblem(g, line, w, h) {
+  // Takes the origin to the middle of the area
   const middle = () => g.translate(w / 2, h / 2);
   if (line === 0 || line === 2) {
     const tall = line === 2 ? 0.65 : 1;
@@ -250,7 +261,10 @@ function lettering(d, ship, fleet) {
   let ratio = 1024 / 180,
     nameWide = 0;
   const vessel = ship.vessel.toUpperCase();
+  // All the lettering in one texture, painted once and only for this ship. It also finds `ratio`
+  // and `nameWide`, which size the boards below.
   const material = paint(...sheet, (g) => {
+    // Text squeezed into `wide` pixels if it is longer. Returns the width that it takes.
     const write = (str, x, y, size, wide, font = "bold") => {
       g.font = `${font} ${size}px Arial`;
       g.fillText(str, x, y, wide);
@@ -291,6 +305,7 @@ function lettering(d, ship, fleet) {
       write(registry[ship.line], w / 2, 82, 36, w - 10);
       if (imo[ship.vessel]) write(`IMO ${imo[ship.vessel]}`, w / 2, 116, 20, w);
     });
+    // Load line: a ring crossed by a bar
     inArea(g, areas.load, (w, h) => {
       g.lineWidth = 6;
       g.strokeStyle = g.fillStyle;
@@ -299,6 +314,7 @@ function lettering(d, ship, fleet) {
       g.stroke();
       g.fillRect(2, h / 2 - 3, w - 4, 6);
     });
+    // Where a tug can push: the word and an arrow down
     inArea(g, areas.tug, (w) => {
       write("TUG", w / 2, 16, 27, w);
       g.fillRect(w / 2 - 5, 36, 10, 60);
@@ -353,10 +369,13 @@ function lettering(d, ship, fleet) {
   art.stern(0, 1.7, board, (board * 132) / 512, areas.stern);
   return { art, material };
 }
+// All that stands on the deck but the house, the funnel and the load, and the anchors at the bow.
+// The boxes wait in the batch for the flush() of build().
 function deckGear(d, fleet) {
   const { bow, centre: z } = d,
     f = hullForm(d),
     fore = deckY + f.rise,
+    // Half the breadth of the deck at x
     side = (x) => halfBreadth(d, x);
   // Lashing bridges at both ends of every loaded bay, taller on the larger ships
   const cols = new Map();
@@ -417,8 +436,10 @@ function deckGear(d, fleet) {
     // Anchor in its bolster on the flare
     const x = bow - (f.giant ? 13 : 9.5),
       y = 3.4,
+      // Half the breadth of the hull u metres ahead of the anchor, at height h
       out = (u, h = y) => breadthAt(d, h, x + u),
       turn = Math.atan2(-s * (out(1) - out(-1)), 2);
+    // Box u metres ahead of the anchor, at height v and off metres out, turned along the plating
     const plate = (u, v, off, ...rest) => {
       const m = box(x + u, v, z + s * (out(u, v) + off), ...rest);
       m.rotation.y = turn;
@@ -468,6 +489,8 @@ function volumes(d) {
     c.levels = Math.max(c.levels, s.levels);
     tall.set(s.x, c);
   }
+  // A box for each bay with load, [x0, y0, z0, x1, y1, z1] in the axes of the design, from the
+  // level of the quay to the top of its tallest stack
   const list = [...tall].map(([x, c]) => [
     x - 6.1,
     0,
@@ -480,11 +503,11 @@ function volumes(d) {
     list.push([x - 5, 0, d.centre - d.beam / 2, x + 5, d.eye + 2, d.centre + d.beam / 2]);
   return list;
 }
-// The ship itself, without its cargo.
-export function build(ship, fleet) {
+// The ship itself, without its cargo. `plating` draws its hull.
+export function build(ship, fleet, plating = hull) {
   const d = ship.design,
     body = group();
-  hull(d, fleet.hull, body);
+  plating(d, fleet.hull, body);
   deckhouse(d, fleet);
   deckGear(d, fleet);
   const { art, material } = lettering(d, ship, fleet);
@@ -497,7 +520,9 @@ export function build(ship, fleet) {
 export const vessels = [];
 // Their volumes for the follow camera
 export const hulls = [];
-const perShip = 2500; // more containers than any of them has on deck
+const perShip = 4000; // more containers than any of them has on deck
+// Builds a ship with its load and its mooring lines, some 15 draw calls. Its containers get numbers
+// of their own: `perShip` for each ship, with room for 12 ships at each berth.
 function make(berth, ship) {
   const d = ship.design,
     body = build(ship, fleets[ship.line]),
@@ -505,9 +530,16 @@ function make(berth, ship) {
     ropes = group(body);
   mooring(d, ship);
   flush(ropes);
-  const first = 20000 + perShip * (16 * berth.index + berth.ships.indexOf(ship));
-  for (const [k, c] of d.load.entries())
-    container(c.x, c.y, c.z, c.line, null, ship.vessel, first + k);
+  const first = firsts.deck / 8 + perShip * (12 * berth.index + berth.ships.indexOf(ship));
+  let more = d.load.length; // the second ones of 20 ft take their numbers after the rest
+  for (const [k, c] of d.load.entries()) {
+    const { x, y, z, line, feet } = c,
+      add = (at, n) => container(at, y, z, line, null, ship.vessel, first + n, false, feet);
+    if (feet === 20) {
+      add(x + half, k);
+      add(x - half, more++);
+    } else add(x, k);
+  }
   flush(cargo);
   const base = volumes(d),
     solids = base.map((b) => [...b]);
@@ -517,6 +549,9 @@ function make(berth, ship) {
 // Takes a ship off the scene, with all that was made only for it.
 export function dismantle(body) {
   body.removeFromParent();
+  // Instances free what is only theirs, never a geometry that they share. The skins of the containers
+  // are shared too. The cranes of the cargo view also free geometry and textures of the terminal,
+  // which three.js uploads again on the next frame.
   body.traverse((o) => {
     if (o.isInstancedMesh) o.dispose();
     else o.geometry?.dispose();
@@ -531,6 +566,9 @@ export function aboard({ pose, body }, p) {
   const at = place(pose, p.x, p.z);
   return new T.Vector3(at.x, p.y + body.position.y, at.z);
 }
+// Runs on every frame, with t in seconds since 1970: builds the ships that come into sight, takes
+// down the ones that have gone, whose pose stays null for whoever follows them, and moves the rest.
+// With real ships there are no berths and it does nothing.
 export function updateShips(t) {
   const seen = new Map();
   for (const berth of port.berths)

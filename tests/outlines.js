@@ -6,6 +6,25 @@ const outline = (frame, points) =>
     const p = place(frame, u, v);
     return [p.x, p.z];
   });
+// Rectangle between two corners of a frame
+export const boxOf = (frame, u0, v0, u1, v1) =>
+  outline(frame, [
+    [u0, v0],
+    [u1, v0],
+    [u1, v1],
+    [u0, v1],
+  ]);
+// Place of a container of cargoAt() on the machine that has it, given the pose of that one
+export const aboard = (p, pose) => {
+  const angle = pose.box ?? pose.angle;
+  return {
+    ...p,
+    ...pose,
+    angle,
+    x: pose.x + p.aside * Math.cos(angle),
+    z: pose.z - p.aside * Math.sin(angle),
+  };
+};
 export const hullOf = (pose, { stern, bow, beam, centre: c }) =>
   outline(pose, [
     [stern, c - beam / 2],
@@ -33,3 +52,10 @@ export function meet(a, b) {
     }
   return true;
 }
+export const pilotOf = (g) =>
+  outline(g, [
+    [-2.4, -7],
+    [2.4, -7],
+    [2.4, 7],
+    [-2.4, 7],
+  ]);

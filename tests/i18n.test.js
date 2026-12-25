@@ -14,10 +14,13 @@ const { t } = await import("../src/i18n/index.js"),
   { match } = await import("../src/model/ais.js"),
   { groups } = await import("../src/model/arrivals.js"),
   { portCalls } = await import("../src/model/calls.js"),
+  { swatches } = await import("../src/model/colours.js"),
   { readEdifact } = await import("../src/model/edifact.js"),
   { kinds, movements, toCsv } = await import("../src/model/history.ts"),
+  { classes } = await import("../src/model/imo.js"),
   { preset, terminal } = await import("../src/model/layout.js"),
   { railCrane, trainPeriod } = await import("../src/model/rail.ts"),
+  { plugNames } = await import("../src/model/reefer.js"),
   { readCalls } = await import("../src/model/schedule.js"),
   { jobOrder, yardAt } = await import("../src/model/sim.js"),
   { statuses, types } = await import("../src/model/names.js"),
@@ -50,7 +53,8 @@ const statics = [
   ...found(html, '<meta\\s+name="description"\\s+content="([^"]+)"'),
 ]
   .map((s) => s.replace(/\s+/g, " ").trim())
-  .filter((s) => /\p{L}/u.test(s) && !names.includes(s));
+  // A single letter is a key of the keyboard.
+  .filter((s) => /\p{L}/u.test(s) && s.length > 1 && !names.includes(s));
 
 const G = terminal(preset()),
   port = portCalls(G, dispatch(G));
@@ -59,12 +63,15 @@ const data = [
   ...patterns,
   ...groups,
   ...kinds,
-  ...["modeNames", "zoneNames"].flatMap((name) =>
+  ...["modeNames", "zoneNames", "cargoNames"].flatMap((name) =>
     found(read("src/ui/editor.js").split(`${name} = {`)[1].split("}")[0], `(${quoted})`).map(
       JSON.parse,
     ),
   ),
+  ...swatches.map(([, name]) => name),
   ...Object.values(berthFields),
+  ...Object.values(classes),
+  ...plugNames.filter(Boolean),
   ...statuses,
   ...types,
   ...causes.map(([, text]) => text),
@@ -73,13 +80,15 @@ const data = [
   ...found(read("src/model/arrivals.js"), `\\brow\\([^"\\n]*${quoted} : (${quoted})`).map(
     JSON.parse,
   ),
-  ...[true, false].flatMap((loading) =>
-    Array.from({ length: 15 }, (_, phase) => {
-      const o = jobOrder({ n: 1, phase, loading }, "01", G.cranes[0]);
-      return [o.type, o.status, o.stage];
-    }).flat(),
+  ...[undefined, "agv", "shuttle"].flatMap((carrier) =>
+    [true, false].flatMap((loading) =>
+      Array.from({ length: 15 }, (_, phase) => {
+        const o = jobOrder({ n: 1, phase, loading }, "01", { ...G.cranes[0], carrier });
+        return [o.type, o.status, o.stage];
+      }).flat(),
+    ),
   ),
-  ...Array.from({ length: 200 }, (_, s) => yardAt(s, 200).stage),
+  ...Array.from({ length: 2000 }, (_, s) => yardAt(s, 200).stage),
   ...(G.rail
     ? Array.from({ length: trainPeriod(G.rail) }, (_, s) => railCrane(G.rail, s).stage)
     : []),
@@ -136,4 +145,5 @@ test("Las frases del conector se traducen al mostrarlas", () => {
   assert.equal(phrase("A03-008-03-04"), "A03-008-03-04");
   assert.equal(phrase(""), "");
   assert.equal(t("Muelle 1"), "Muelle 1");
+  assert.equal(phrase("constructor"), "constructor"); // a quay may be called like that
 });

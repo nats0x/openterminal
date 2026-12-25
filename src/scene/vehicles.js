@@ -1,46 +1,99 @@
+import { period } from "../model/exchange.js";
 import { entrance } from "./access.js";
+import { charging, docked } from "./buildings/site.js";
 import { cabs } from "./cabs.js";
+import { machinery } from "./carriers.js";
+import { interchange } from "./gates/interchange.js";
 import { corner, half } from "./ground.js";
 import { beam, box, cylinder, flush, group, sign, strip, surface, tinted } from "./kit.js";
 import { bakeLights, glows } from "./light.js";
 import "./roadlights.js"; // before the light map is painted
+import { carrierOf } from "./makers/carriers.js";
+import "./reefers.js"; // and so are the lights of their racks
 import { lanes } from "./sts.js";
 import "./rail.js";
-import { G, layout, traffic } from "./plan.js";
+import { G, layout, traffic, yard } from "./plan.js";
 import { lamps, scene } from "./stage.js";
 import { arrow } from "./surroundings.js";
 import { tractors } from "./tractors.js";
-import { carts, dolly, semis, steered } from "./trailers.js";
+import { carts, dolly, semis, short, steered } from "./trailers.js";
 import { fleet, roadColors, truckColors } from "./yard.js";
 import { parked } from "./zones.js";
 
+// The trucks of a gate with an exchange
+const visits = yard?.trucks ?? [];
 const trucks = fleet({
   scene,
   tinted,
   terminal: { cabs: tractors, trailers: carts },
-  road: { cabs, trailers: semis },
+  road: { cabs, trailers: semis, short },
   steered,
   dolly,
   count:
-    parked.length + [...lanes, ...traffic.stations].reduce((a, l) => a + l.trucks * l.boxes, 0),
+    parked.length +
+    docked.length +
+    visits.length +
+    [...lanes, ...traffic.stations].reduce((a, l) => a + (l.carrier ? 0 : l.trucks * l.boxes), 0),
 });
-for (const [i, [x, z, d]] of parked.entries())
-  trucks.set(trucks.add(null, roadColors[(3 * i) % roadColors.length], true), {
-    x,
-    z,
-    angle: d > 0 ? 0 : Math.PI,
-    hitch: 0,
-  });
-// A lane shows at most two batches: the one on board and the one in the block.
+// The shuttles or the AGV of the lanes, when the plan has them
+const carriers =
+    G.plan.carrier &&
+    machinery(
+      carrierOf(G.plan.carrier),
+      lanes.reduce((a, l) => a + l.trucks, 0),
+    ),
+  // All that moves over the ground: commit() goes once a frame, after the last one of each
+  fleets = [trucks, carriers].filter(Boolean);
+for (const [i, [x, z, d]] of parked.entries()) {
+  const brief = i % 4 === 1; // one in four has a trailer of 20 ft
+  trucks.set(
+    trucks.add(null, roadColors[(3 * i) % roadColors.length], true, false, brief),
+    { x, z, angle: d > 0 ? Math.PI : 0, hitch: 0 },
+    brief,
+  );
+}
+// The trucks of each lane, or its shuttles or AGV, which `fleet` draws. `cargo` has its containers in sight by their crane cycle, and
+// updateLane() fills it.
 for (const [i, l] of lanes.entries()) {
+  l.fleet = l.carrier ? carriers : trucks;
   l.rigs = Array.from({ length: l.trucks }, () =>
-    trucks.add({ lane: i }, truckColors[i % 5], false, l.boxes === 2),
+    l.fleet.add({ lane: i }, truckColors[i % 5], false, l.boxes === 2),
   );
   l.cargo = new Map();
 }
-const animateEntrance = entrance({
+// After the trucks of the lanes, which take their models in turns
+for (const [i, p] of docked.entries())
+  trucks.set(trucks.add(null, roadColors[(7 * i + 2) % roadColors.length], true), {
+    ...p,
+    hitch: 0,
+  });
+// The AGV that charge at their depot stand still.
+if (charging.length) {
+  const { type, maker } = G.plan.carrier ?? {},
+    still = machinery(
+      carrierOf({ type: "agv", maker: type === "agv" ? maker : "kalmar" }),
+      charging.length,
+    );
+  for (const p of charging) still.set(still.add(null), { y: 0, steer: 0, run: 0, ...p });
+  still.commit();
+}
+const animateExchange = yard && interchange(yard, trucks, traffic.stations.length);
+const animateGates = entrance({
   G,
-  stations: traffic.stations,
+  // Each truck of the exchange opens two barriers.
+  stations: [
+    ...traffic.stations,
+    ...visits.map((v) => ({
+      lane: v.lane,
+      phase: -v.start,
+      period,
+      boxes: 1,
+      passes: [
+        [1, v.passIn],
+        [-1, v.leaves + v.passOut],
+      ],
+    })),
+  ],
   box,
   beam,
   flush,
@@ -62,4 +115,10 @@ bakeLights(
 
 scene.add(glows());
 
-export { animateEntrance, trucks };
+// On every frame, with t in UTC seconds and before the commit() of the trucks
+const animateEntrance = (t) => {
+  animateGates(t);
+  animateExchange?.(t);
+};
+
+export { animateEntrance, fleets, trucks };

@@ -28,6 +28,7 @@ const mapping = process.env.QUAY_MAPPING,
 // A folder holds a template per TOS. It is read each time, so a new one needs no restart.
 function templates() {
   if (!several) return [...(profile ? [{ map: profile }] : []), ...setup.maps()];
+  // One that is not valid keeps every CSV and JSON out, and the reason says which one it is.
   return readdirSync(mapping)
     .filter((name) => /^[^.].*\.json$/i.test(name))
     .map((name) => {
@@ -41,6 +42,9 @@ function templates() {
     })
     .concat(setup.maps());
 }
+// Columns of a list of orders, or undefined to go by the usual names. With a single QUAY_MAPPING
+// file, its map is given without looking at the headers, and so is the one of the assistant if that
+// file is for calls: `normalise` refuses what does not fit.
 function template(headers) {
   const orders = templates().filter((t) => !isCalls(t.map));
   return several || !profile ? choose(headers, orders) : orders[0]?.map;
@@ -48,20 +52,28 @@ function template(headers) {
 const token = process.env.QUAY_TOKEN || randomBytes(24).toString("hex");
 const port = Number(process.env.PORT || 8788);
 const jobs = new Map();
-let revision = 0,
+let revision = Date.now(), // it goes on growing after a restart
   at = null, // when the last orders came
-  answer = {}; // to the screens, with the list of its revision
-// Every change of an order is logged, so past shifts can be consulted.
+  answer = {}, // to the screens, with the list of its revision
+  seen = {}; // the same for the ships
+// Every change of an order is logged, so past shifts can be consulted. Tells how many there are.
 function store(rows) {
+  const news = rows.filter((j) => JSON.stringify(j) !== JSON.stringify(jobs.get(j.id)));
   for (const row of rows) jobs.set(row.id, row);
-  note(rows);
+  note(news);
+  return news.length;
 }
 // Expected ships. Each list replaces the previous one, and the messages of the shipping lines
 // add the ships that are not in it.
 let listed = null,
   list = [],
-  changes = Date.now(); // it goes on growing after a restart
-const noted = new Map();
+  changes = Date.now();
+const noted = new Map(),
+  day = 86400;
+// Without hours, a listed ship stays while it is in the list and one of a message for 15 days.
+const recent = (c, now) => (c.etd ?? c.eta ?? (c.read ?? now) + 13 * day) > now - 2 * day;
+// Takes a whole list. `calls` in the answer tells the sender that it was not one of orders. The
+// revision of the ships goes up even with the same list, so every screen downloads it again.
 function receiveCalls(calls) {
   list = setup.named.calls(calls);
   listed = Date.now() / 1000;
@@ -72,37 +84,58 @@ function receiveOrders(orders, full) {
   const rows = setup.named.jobs(orders, list),
     ids = new Set(rows.map((j) => j.id)),
     kept = full ? [] : [...jobs.values()].filter((j) => !ids.has(j.id)),
-    // Finished orders make room for new ones. They stay in the history.
-    finished = kept.filter((j) => /^(completada|anulada)$/i.test(j.status)),
-    room = maxOrders - rows.length - kept.length;
-  if (room + finished.length < 0)
+    // Finished orders make room for new ones, and then the oldest containers on board, that
+    // nobody finishes. All of them stay in the history.
+    over = (j) => /^(completada|anulada)$/i.test(j.status),
+    finished = kept.filter(over),
+    aboard = kept.filter((j) => j.type === "A bordo" && !over(j)),
+    room = maxOrders - rows.length - kept.length,
+    lack = -room - finished.length;
+  if (lack > aboard.length)
     throw Object.assign(
       Error(
         `No caben más de ${maxOrders} órdenes sin terminar. Reinicia el conector para vaciar la lista.`,
       ),
       { status: 409 },
     );
-  store(rows);
+  const before = jobs.size,
+    news = store(rows);
   at = Date.now() / 1000;
   if (full) for (const id of jobs.keys()) if (!ids.has(id)) jobs.delete(id);
-  if (room < 0) for (const j of finished) jobs.delete(j.id);
-  revision++;
+  if (room < 0)
+    for (const j of [...finished, ...aboard.slice(0, Math.max(0, lack))]) jobs.delete(j.id);
+  // The same list again does not travel to every screen.
+  if (news || jobs.size !== before) revision++;
   return rows.length;
 }
+// Each text with memory of its own: a piece of a CSV keeps the whole file alive.
+const loose = (rows) => JSON.parse(JSON.stringify(rows));
+// What comes as text, by HTTP or from a folder. The columns tell a list of calls from one of
+// orders, the only one where `full` counts. If a row is not valid it throws and nothing changes.
 function receive(text, full) {
   const input = parseInput(text),
     columns = input.format ? undefined : callMap(input.headers, templates());
-  if (columns) return receiveCalls(readCalls(input, columns));
+  if (columns) return receiveCalls(loose(readCalls(input, columns)));
   // EDIFACT already has its fields, so the column mapping does not apply.
-  const accepted = receiveOrders(
-    normalise(input, input.format ? undefined : template(input.headers)),
-    full,
-  );
+  const rows = loose(normalise(input, input.format ? undefined : template(input.headers)));
+  // A COPRAR that comes again does not know what is already done. Without the voyage, which is the
+  // third part of the id, it may be another call of the same container.
+  if (input.format)
+    for (const row of rows)
+      if (
+        row.status === "Pendiente" &&
+        row.id.split("-").length > 2 &&
+        /^completada$/i.test(jobs.get(row.id)?.status)
+      )
+        row.status = "Completada";
+  const accepted = receiveOrders(rows, full);
+  const now = Date.now() / 1000;
+  for (const [key, call] of noted) if (!recent(call, now)) noted.delete(key);
   for (const row of input.calls ?? [])
     try {
       const [call] = readCalls({ rows: [row] }, Object.fromEntries(callFields.map((f) => [f, f])));
       const [named] = setup.named.calls([call]);
-      noted.set(call.imo || call.callsign, { ...named, read: Date.now() / 1000 });
+      noted.set(call.imo || call.callsign || call.name, { ...named, read: now });
       changes++;
     } catch {
       // The orders of a message are good even when the hours of its ship are not.
@@ -111,6 +144,7 @@ function receive(text, full) {
 }
 // Where the assistant leaves what it reads from the TOS.
 const give = {
+  // A reading brings them all, so the ones that are missing go.
   orders: (rows) => receiveOrders(rows, true),
   calls: receiveCalls,
   text: receive,
@@ -123,7 +157,23 @@ const give = {
     store(setup.named.jobs([...jobs.values()].map(original), list));
     revision++;
   },
+  // There is no list of calls any more. The ships of the messages stay.
+  unlisted() {
+    list = [];
+    listed = null;
+    changes++;
+  },
+  // From another source, what the previous one gave is no longer true.
+  forget() {
+    give.unlisted();
+    jobs.clear();
+    noted.clear();
+    at = null;
+    revision++;
+  },
 };
+// A change of the log as an entry of the history panel, with `t` in seconds. The page translates
+// `text` piece by piece, between the commas.
 const movement = ({ t, job }) => {
   const j = JSON.parse(job);
   return {
@@ -145,22 +195,36 @@ const ends = QUAY_AIS ? readEnds(QUAY_ENDS) : null,
   site = ends && quaySite(ends),
   ais = site && follow({ kind: QUAY_AIS, key: QUAY_AIS_KEY, center: site.center }),
   stays = new Map(),
+  // Read each time: the assistant may change it while this runs.
   zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+// One round of positions, with who has berthed and who has left since the last one. The next one is
+// booked `ais.turn` seconds after this one ends, so two never overlap.
 async function look() {
-  const started = ais.state.updated !== null;
-  await ais.update();
-  for (const ship of ais.ships.values())
-    if (ship.t) remember(stays, locate(ship, site), site.length / 2, started);
-  changes++;
-  setTimeout(look, ais.turn * 1000);
+  try {
+    const started = ais.state.updated !== null;
+    await ais.update();
+    for (const ship of ais.ships.values())
+      if (ship.t) remember(stays, locate(ship, site), site.length / 2, started);
+    changes++;
+  } catch (e) {
+    console.error(`AIS: no se ha podido situar. ${e.message}`);
+  } finally {
+    setTimeout(look, ais.turn * 1000);
+  }
 }
+// The body of /api/ships: the calls with their ship, and the positions that the viewer draws. It
+// goes through all the calls and ships, so `seen` keeps it for every screen.
 function fleet() {
   const now = Date.now() / 1000,
-    recent = (c) => (c.etd ?? c.eta ?? now) > now - 2 * 86400,
+    // The same ship, by one of its numbers or by its name.
     same = (a, b) => ["imo", "callsign", "name"].some((k) => a[k] && a[k] === b[k]),
     extra = [...noted.values()].filter((c) => !list.some((o) => same(c, o))),
     ships = [...(ais?.ships.values() ?? [])].filter((s) => s.t),
-    calls = pair([...list, ...extra].filter(recent), ships, now),
+    calls = pair(
+      [...list, ...extra].filter((c) => recent(c, now)),
+      ships,
+      now,
+    ),
     used = new Set(calls.map((c) => c.ship));
   return {
     revision: changes,
@@ -174,6 +238,7 @@ function fleet() {
       .map((s) => ({ ...s, stay: stays.get(s.mmsi) })),
   };
 }
+// The body as text. With more than `most` characters it throws a 413.
 async function bodyOf(req, most) {
   let body = "";
   req.setEncoding("utf8");
@@ -186,10 +251,12 @@ async function bodyOf(req, most) {
 }
 const root = new URL(process.env.OPENTERMINAL_WEB || "../dist/", import.meta.url);
 const types = {
-  ".html": "text/html",
-  ".js": "text/javascript",
-  ".css": "text/css",
-  ".txt": "text/plain",
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".txt": "text/plain; charset=utf-8",
+  ".webmanifest": "application/manifest+json",
+  ".png": "image/png",
 };
 const assets = new Map(
   readdirSync(root, { recursive: true, withFileTypes: true })
@@ -200,23 +267,39 @@ const assets = new Map(
       return [path === "/index.html" ? "/" : path, [types[extname(f.name)], readFileSync(file)]];
     }),
 );
-createServer(async (req, res) => {
+// What the page may load: only its own files. index.html has style attributes, the font and the icon
+// are inside other files, and openterminal.eu tells whether there is a newer version.
+const policy = [
+  "default-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self' data:",
+  "connect-src 'self' https://openterminal.eu",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'none'",
+  "frame-ancestors 'none'",
+].join("; ");
+// All the routes. A page of another website cannot send X-Quay-Client, so it gets nothing from
+// those that ask for it. What is thrown here ends as a 500 in `createServer`.
+async function reply(req, res) {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
   res.setHeader("X-Content-Type-Options", "nosniff");
-  res.setHeader("Content-Security-Policy", "frame-ancestors 'none'");
+  res.setHeader("Content-Security-Policy", policy);
+  // `data` can be ready to go: the same bytes for every screen, that with many of them a copy
+  // for each one fills the memory.
   function send(status, data) {
-    res.writeHead(status, {
-      "Content-Type": "application/json; charset=utf-8",
-    });
-    res.end(JSON.stringify(data));
+    const body = Buffer.isBuffer(data) ? data : JSON.stringify(data);
+    res.writeHead(status, { "Content-Type": "application/json; charset=utf-8" });
+    res.end(body);
   }
   if (!["127.0.0.1", "localhost"].some((h) => req.headers.host === `${h}:${port}`))
     return send(403, { error: "Host no permitido" });
   const path = req.url.split("?")[0];
   if (req.method === "GET" && assets.has(path)) {
     const [type, body] = assets.get(path);
-    res.writeHead(200, { "Content-Type": `${type}; charset=utf-8` });
+    res.writeHead(200, { "Content-Type": type });
     return res.end(body);
   }
   if (
@@ -236,9 +319,13 @@ createServer(async (req, res) => {
   }
   if (path === "/api/ships" && req.method === "GET" && req.headers["x-quay-client"] === "viewer") {
     if (req.url.endsWith(`?revision=${changes}`)) return send(204);
-    return send(200, fleet());
+    // Which calls are recent depends on the hour as well.
+    if (seen.revision !== changes || Date.now() - seen.t > 60000)
+      seen = { revision: changes, t: Date.now(), body: Buffer.from(JSON.stringify(fleet())) };
+    return send(200, seen.body);
   }
-  // The plan exported from the editor. It is read each time, so a new one needs no restart.
+  // The plan that «Empezar» gave or, without it, the file of QUAY_PLAN. It is read each time, so a
+  // new one needs no restart.
   if (path === "/api/plan" && req.method === "GET")
     try {
       const plan = setup.plan();
@@ -258,15 +345,16 @@ createServer(async (req, res) => {
     }
   if (path !== "/api/jobs") return send(404, { error: "Ruta no encontrada" });
   if (req.method === "GET" && req.headers["x-quay-client"] === "viewer") {
+    if (at) res.setHeader("X-Quay-At", at);
+    if (setup.overdue(at)) res.setHeader("X-Quay-Overdue", "1");
     if (req.url.endsWith(`?revision=${revision}`)) return send(204);
-    // The same bytes for every screen: with many of them, a copy for each one fills the memory.
-    if (answer.revision !== revision)
+    if (answer.revision !== revision || answer.at !== at)
       answer = {
         revision,
+        at,
         body: Buffer.from(JSON.stringify({ revision, at, jobs: [...jobs.values()] })),
       };
-    res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
-    return res.end(answer.body);
+    return send(200, answer.body);
   }
   if (req.method !== "POST" || req.headers.authorization !== `Bearer ${token}`)
     return send(401, { error: "Se requiere token" });
@@ -275,7 +363,16 @@ createServer(async (req, res) => {
   } catch (e) {
     send(e.status || 400, { error: e.message });
   }
-}).listen(port, "127.0.0.1", () => {
+}
+// A fault with one request is told and does not stop the connector for everybody.
+createServer((req, res) =>
+  reply(req, res).catch((e) => {
+    console.error(`${req.method} ${req.url.split("?")[0]}: ${e.stack}`);
+    if (!res.headersSent) res.writeHead(500, { "Content-Type": "application/json" });
+    res.end('{"error":"Fallo del conector"}');
+  }),
+).listen(port, "127.0.0.1", () => {
+  // From here on it reads. The assistant goes first and sets the time zone for all the rest.
   console.log(`Visor local http://127.0.0.1:${port}`);
   setup.begin(give);
   console.log(`Hora de la terminal: ${zone()}`);

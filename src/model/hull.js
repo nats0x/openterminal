@@ -4,8 +4,10 @@ import { halfBreadth, taper, water } from "./stowage.js";
 
 export const deckY = 6.3,
   boot = -1.2, // top of the red antifouling paint
-  keel = -3.8; // nothing is drawn deeper, the water hides it
+  keel = -3.8; // in the terminal the plating ends here, the water hides the rest
+// Keeps u from 0 to 1
 const unit = (u) => Math.min(1, Math.max(0, u)),
+  // From a to b as u goes from 0 to 1
   mix = (a, b, u) => a + (b - a) * u;
 
 // Proportions by length: small ships have a high forecastle and a bulb that breaks the
@@ -26,6 +28,7 @@ export function hullForm({ stern, bow, beam }) {
     ramp: mix(24, 34, size),
   };
 }
+// Share of the height of the side: 0 at the water and below, 1 at the deck and above
 const height = (y) => unit((y - water) / (deckY - water));
 // Foremost point of the hull at a height, and distance from there to the full breadth.
 export function stemAt(d, y) {
@@ -41,6 +44,8 @@ export function bottomAt(d, x) {
   const u = unit((x - d.stern) / hullForm(d).run);
   return water + 0.9 - 17 * u ** 1.25;
 }
+// Half the breadth of the hull at height y and at x, in metres. It is 0 at the bottom and ahead
+// of the stem.
 export function breadthAt(d, y, x) {
   if (y >= deckY) return halfBreadth(d, x);
   const stem = stemAt(d, y),
@@ -71,6 +76,7 @@ export function funnelParts(d, pair = false) {
     foot = aft ? 14 : 18,
     top = aft ? 25.5 : house === "twin" ? 34 : 29.5,
     twin = pair && hullForm(d).giant;
+  // `pair` asks for two stacks side by side, which only the ships over 385 m have.
   return [
     { x, z, long: long + 1, wide: wide + (aft ? 2 : 6), from: deckY, to: foot },
     ...(twin ? [-0.31, 0.31] : [0]).map((u) => ({

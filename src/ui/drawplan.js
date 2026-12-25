@@ -1,322 +1,602 @@
 import { locale, t } from "../i18n/index.js";
 import { phrase } from "../i18n/phrase.js";
-import { boxOf, roadBox } from "../model/drawing.js";
+import { coastOf } from "../model/coast.js";
+import { inkOn } from "../model/colours.js";
+import { roadBox } from "../model/drawing.js";
 import { codeOf } from "../model/fleet.js";
+import { fences, spots } from "../model/gates.js";
+import { draw, preset, terminal } from "../model/layout.js";
+import { noise } from "../model/noise.js";
+import { cityOf } from "../model/outskirts.js";
 import { crossovers, roundPoint } from "../model/rail.ts";
-import { colors } from "../model/sim.js";
+import { lanes, yardPoint } from "../model/railyard.ts";
+import { brush, farFirst } from "./planbrush.js";
+import { building, gateway, sts, trains, trees, zone } from "./planpieces.js";
+import { block, keep, ship } from "./planstacks.js";
+import { fitted, sight } from "./planview.js";
 
-// The 2D plan, drawn like a nautical chart: blue water, buff land and magenta
-// dimensions. The editor and the website share it.
+// The 2D plan. The editor and the assistant share it. Its dimensions go in magenta, as on a nautical chart.
 export const ink = {
-  water: "#b5d9e8",
-  land: "#efdca4",
-  yard: "#fbfaf5",
-  road: "#c3ccd0",
-  lane: "#dfe5e6",
-  block: "#1f5b73",
-  bay: "#ffffff40",
-  crane: "#e2531d",
+  water: "#a4cfe0",
+  land: "#cbd9ac",
+  yard: "#eceae2",
+  road: "#9ba7ae",
+  lane: "#b3bdc2",
+  cold: "#8fd0ff", // racks of the reefers
+  danger: "#ff8a1f", // around the dangerous goods
+  crane: "#f05222",
   gate: "#0b7d6f",
   rail: "#4d5a63",
   mark: "#a01c68", // dimensions and selection
   text: "#142d40",
+  fault: "#d9472b",
+  doubt: "#e0a11b",
 };
 // Blocks by the way they work, and zones by their use
 export const modeInk = { manual: "#1f5b73", remote: "#8a5a00", auto: "#5a3d91" };
 export const zoneInk = {
-  apron: "#d9ddd6",
+  apron: "#a5b0b6",
   empties: "#a9b7a0",
   building: "#8d9ba3",
-  parking: "#b9c0c9",
+  parking: "#c3c9cf",
+  reefer: "#9cc3dc",
+  imo: "#e3b98a",
 };
-const font = (size, weight = 600) => `${weight} ${size}px Archivo, Arial, sans-serif`;
+const shade = "rgba(12, 26, 38, 0.24)",
+  white = "#ffffffd9";
+// Metres or square metres written as in the language of the page
+const many = (v) => Math.round(v).toLocaleString(locale, { useGrouping: "always" });
 
-// The context is already scaled to metres. px is the size of one screen pixel in metres.
+// The quays of a terminal, as { frame, length, berth, name }. A plan without a chain has one or two.
+export const quaysOf = (G) =>
+  G.stretches ?? [
+    { frame: { x: -G.half, z: 0, angle: 0 }, length: 2 * G.half + (G.side ? 45 : 0), berth: true },
+    ...(G.side
+      ? [
+          {
+            frame: { x: G.half + 45, z: 0, angle: Math.PI / 2 },
+            length: G.side.length,
+            berth: true,
+          },
+        ]
+      : []),
+  ];
+
+// Water with some waves, and the ground that is around the terminal
+function surroundings(p, G) {
+  const { g, px } = p,
+    { half, shore, city } = G,
+    { x: gx, fence, portal } = G.gate,
+    [left, right] = [-half - 14, half + (G.side ? 59 : 14)],
+    // The crest of each wave, as [x, z, half of its length]
+    waves = keep(["olas", half, shore].join("|"), () =>
+      Array.from({ length: 520 }, (_, i) => [
+        (noise("ola", i) - 0.5) * (2 * half + 1300),
+        shore - 420 + noise(i, "ola") * (960 - shore),
+        3 + 3 * noise("alto", i),
+      ]),
+    ),
+    // Where the ground goes over the water, the waves are under it.
+    rocks = keep(["rocas", left, right, gx].join("|"), () =>
+      Array.from({ length: Math.round((right - left) / 3.2) }, (_, i) => [
+        left + 3.2 * i,
+        1.2 * noise(i, "roca") - 1,
+        1.3 + noise("roca", i),
+      ]).filter(([x]) => Math.abs(x - gx) > 11),
+    );
+  g.strokeStyle = "#ffffff70";
+  g.lineWidth = Math.max(0.5, 1.1 * px);
+  g.beginPath();
+  for (const [x, z, s] of waves) {
+    g.moveTo(x, z);
+    g.quadraticCurveTo(x + s / 2, z - s * 0.45, x + s, z);
+    g.quadraticCurveTo(x + 1.5 * s, z + s * 0.45, x + 2 * s, z);
+  }
+  g.stroke();
+  // The shallows along the quays
+  g.strokeStyle = "#ffffff24";
+  g.lineJoin = "round";
+  for (const wide of [76, 44, 20]) {
+    g.lineWidth = wide;
+    g.beginPath();
+    for (const [x, z] of G.line) g.lineTo(x, z);
+    g.stroke();
+  }
+  g.lineJoin = "miter";
+  // The mainland: the city behind the water, with its seafront and its blocks where the 3D scene has them,
+  // and on the left the coast with its beach
+  const { cx, wide } = cityOf(G),
+    [from, to] = [cx - wide / 2, cx + wide / 2];
+  p.flat([-9999, -9999, 9999, city], ink.land);
+  p.flat([from, city - 430, to, city], "#bcc4c0");
+  p.flat([from, city - 7, to, city], "#ddd2ba");
+  g.fillStyle = "#dcddd3";
+  g.beginPath();
+  for (let x = 45; x < wide; x += 76)
+    for (const at of [gx - x, gx + x])
+      for (let r = 0; r < 6 && at > from + 35 && at < to - 35; r++)
+        g.rect(at - 31, city - 69 - 64 * r, 62, 50);
+  g.fill();
+  const land = coastOf(G),
+    beach = keep(["costa", left, shore, city, G.west].join("|"), () =>
+      Array.from({ length: 81 }, (_, i) => city - 60 + (i * (170 - city)) / 80).map((z) => [
+        land(z),
+        z,
+      ]),
+    );
+  for (const [inland, color] of [
+    [0, "#e6dcb8"],
+    [16, ink.land],
+  ])
+    p.shape(
+      [[-9999, city], ...beach.map(([x, z]) => [x - inland, Math.max(z, city)]), [-9999, 110]],
+      color,
+    );
+  p.flat([left, shore, right, fence], ink.land);
+  // The road behind the terminal, and the avenue of the gate, which goes on over a bridge
+  const front = fence - 86;
+  g.setLineDash([6, 6]);
+  for (const [box, line] of [
+    // It comes out of its tunnel, on the left.
+    [
+      [left - 49, front - 7, right, front + 7],
+      [left - 49, front, right, front],
+    ],
+    [
+      [gx - 10, city, gx + 10, portal],
+      [gx, city, gx, portal],
+    ],
+  ]) {
+    p.flat(box, ink.road);
+    g.strokeStyle = white;
+    g.lineWidth = Math.max(0.3, 0.6 * px);
+    g.beginPath();
+    g.moveTo(line[0], line[1]);
+    g.lineTo(line[2], line[3]);
+    g.stroke();
+  }
+  g.setLineDash([]);
+  p.flat([left - 57, front - 10, left - 48, front + 10], "#b9b4a6");
+  // Rocks where the grass meets the water
+  g.fillStyle = "#8d979b";
+  g.beginPath();
+  for (const [x, z, r] of rocks) {
+    g.moveTo(x + r, shore + z);
+    g.arc(x, shore + z, r, 0, 7);
+  }
+  g.fill();
+}
+// Ground of the terminal, up to the edge of its quays, with the rails of their cranes
+function ground(p, G) {
+  const { g, px } = p,
+    { half } = G,
+    { fence } = G.gate,
+    boxes = G.land ?? [[-half, fence, half, 0]];
+  for (const box of boxes) p.flat(box, ink.yard);
+  if (G.side) {
+    p.flat([half, -G.side.length, half + 45, 0], ink.yard);
+    // Its road, from the apron to 24 m before the end of this quay, and its links with the yard
+    p.flat([half + 10.5, 24 - G.side.length, half + 23.5, G.apronZ + G.R / 2], ink.road);
+    for (const x of G.side.links)
+      p.flat([half - 5, -x - G.R / 2, half + 11, G.R / 2 - x], ink.road);
+  }
+  // Joints of its slabs, every 10 m from close by
+  const slab = px < 0.4 ? 10 : 50;
+  g.strokeStyle = "#dbd8cd";
+  g.lineWidth = Math.max(0.12, 0.8 * px);
+  g.beginPath();
+  for (const [a, b, c, d] of boxes) {
+    for (let x = Math.ceil(a / slab) * slab; x < c; x += slab) {
+      g.moveTo(x, b);
+      g.lineTo(x, d);
+    }
+    for (let z = Math.ceil(b / slab) * slab; z < d; z += slab) {
+      g.moveTo(a, z);
+      g.lineTo(c, z);
+    }
+  }
+  g.stroke();
+  for (const { frame, length, berth } of quaysOf(G))
+    p.within(frame, () => {
+      if (p.lean) p.prism([0, -1.4, length, 0], -2.6, 0, "#8a8b84", "#a9aaa2");
+      p.flat([0, -1.4, length, 0], "#8a8b84");
+      if (!berth) return;
+      p.flat([0, -2.3, length, -1.8], "#e2b33c");
+      for (const v of [-3.4, -17]) p.flat([0, v - 0.25, length, v + 0.25], "#8f979a");
+      if (px > 2) return;
+      // Fenders, in the water
+      g.fillStyle = "#33424c";
+      g.beginPath();
+      for (let u = 8; u < length - 4; u += 16) g.rect(u - 0.9, 0, 1.8, 1.7);
+      g.fill();
+    });
+}
+// The streets with their lines, which stop at the crossings
+function streets(p, G) {
+  const { g, px } = p,
+    all = [...G.roads.h, ...G.roads.v];
+  for (const r of all) {
+    const [a, b, c, d] = roadBox(r);
+    p.flat([a - 0.8, b - 0.8, c + 0.8, d + 0.8], "#d6d8d3");
+  }
+  for (const r of all) p.flat(roadBox(r), ink.road);
+  const line = (r, side, from, to) => {
+    const v = r.at + side;
+    if (r.axis === "h") {
+      g.moveTo(from, v);
+      g.lineTo(to, v);
+    } else {
+      g.moveTo(v, from);
+      g.lineTo(v, to);
+    }
+  };
+  for (const middle of [false, true]) {
+    g.strokeStyle = middle ? white : "#ffffff9c";
+    g.lineWidth = middle ? Math.max(0.35, 0.8 * px) : Math.max(0.2, 0.5 * px);
+    g.setLineDash(middle ? [5, 5] : []);
+    g.beginPath();
+    for (const r of all) {
+      // From one crossing to the next
+      let from = r.lo;
+      for (const c of [...r.cross, null]) {
+        const to = c ? c.at - c.width / 2 : r.hi;
+        if (to - from > 4)
+          for (const side of middle ? [0] : [0.9 - r.width / 2, r.width / 2 - 0.9])
+            line(r, side, from + (middle ? 2 : 0), to - (middle ? 2 : 0));
+        if (c) from = c.at + c.width / 2;
+      }
+    }
+    g.stroke();
+  }
+  g.setLineDash([]);
+}
+// Middle of each lane of the gate
+const lanesOf = ({ gate: { x, lanes: many } }) =>
+  [-1, 1].flatMap((d) => Array.from({ length: many }, (_, k) => x + d * (10 + 10 * k)));
+// The ground of the gate, with its lanes and, if there is one, the exchange with the shuttles
+function gateGround(p, G) {
+  const { x: gx, portal, width } = G.gate,
+    { g } = p;
+  p.flat([gx - G.R / 2, portal, gx + G.R / 2, G.rear], ink.road);
+  p.flat([gx - width / 2, portal - 60, gx + width / 2, portal + 24], ink.road);
+  // Lanes with their arrows: in on the left of the plan and out on the right
+  for (const x of lanesOf(G)) {
+    const s = x < gx ? 1 : -1;
+    for (const e of [-3.6, 3.6])
+      p.flat([x + e - 0.14, portal - 46, x + e + 0.14, portal + 18], "#ffffffb0");
+    for (const z of [portal - 47, portal + 14]) {
+      p.flat([x - 0.35, z - 3, x + 0.35, z + 3], white);
+      p.shape(
+        [
+          [x, z + 4.4 * s],
+          [x - 1.5, z + 1.6 * s],
+          [x + 1.5, z + 1.6 * s],
+        ],
+        white,
+      );
+    }
+  }
+  if (!G.exchange) return;
+  // The bays, the aisle and the fence of the shuttles
+  const { boxes, at, bays } = G.exchange;
+  for (const box of boxes) p.flat(box, ink.lane);
+  const a = at(3, 34),
+    b = at(spots.tip - 3, -44);
+  p.flat(
+    [Math.min(a.x, b.x), Math.min(a.z, b.z), Math.max(a.x, b.x), Math.max(a.z, b.z)],
+    ink.road,
+  );
+  for (const [i, v] of bays.entries()) {
+    const [m, n] = [at(spots.tip, v), at(spots.mouth, v)].map((q) => q.x).sort((q, r) => q - r),
+      { z } = at(0, v);
+    p.flat([m, z - 1.9, n, z + 1.9], "#8f9ba2");
+    for (const e of [-2.6, 2.6]) p.flat([m, z + e - 0.4, n - 8, z + e + 0.4], "#e8e6dd");
+    p.write(String(i + 1), at(spots.tip + 4, v).x, z, { size: 10, color: "#fff", space: 9 });
+  }
+  g.strokeStyle = ink.text;
+  g.lineWidth = Math.max(0.3, p.px);
+  g.beginPath();
+  for (const [first, ...rest] of fences(G)) {
+    g.moveTo(...first);
+    for (const q of rest) g.lineTo(...q);
+  }
+  g.stroke();
+}
+// The tracks with their bed, and the ground that their cranes take
+function tracks(p, G) {
+  const { g } = p,
+    { end, curve, trackZ, radius, lineX, dir, yard, tunnel } = G.rail;
+  if (yard) {
+    // Stack and truck lanes, under the cantilever of the cranes
+    const [a, b] = yard.runway.map((u) => end + dir * u).sort((m, n) => m - n);
+    p.flat([a, trackZ[0] + 6, b, trackZ[0] + 18], "#8d999f");
+    p.flat([a, trackZ[0] + lanes[0] - 2, b, trackZ[0] + lanes[1] + 2], ink.road);
+  }
+  // Draws a track from its end to where it goes underground
+  const main = (k, z) => {
+    g.moveTo(end, z);
+    if (!yard) {
+      g.lineTo(curve.x, z);
+      g.arc(curve.x, curve.z, radius[k], Math.PI / 2, dir < 0 ? Math.PI : 0, dir > 0);
+      return g.lineTo(lineX[k], tunnel);
+    }
+    // In steps of 6 m along the ladder and the curve
+    const { cuts } = yard.paths[k];
+    for (let u = cuts[0]; u < cuts[5]; u += 6) {
+      const q = yardPoint(G.rail, k, u);
+      g.lineTo(q.x, q.z);
+    }
+    const last = yardPoint(G.rail, k, cuts[5]);
+    g.lineTo(last.x, last.z);
+    g.lineTo(last.x, tunnel);
+  };
+  // Run-around route: only its crossovers, unless it has a track of its own
+  const round = (k) => {
+    const [near, far] = crossovers(G.rail, k);
+    for (const [from, to] of G.rail.spur ? [[near[0], far[1]]] : [near, far])
+      for (let q = from; q <= to; q += 2) {
+        const at = roundPoint(G.rail, k, q);
+        if (q === from) g.moveTo(at.x, at.z);
+        else if (at.z >= tunnel) g.lineTo(at.x, at.z);
+      }
+  };
+  for (const [width, tint, dash] of [
+    [4.6, "#cfc8b8", []],
+    [2.7, "#8b8577", [0.5, 1.1]], // sleepers, which are only seen from close by
+    [Math.max(1.5, 1.4 * p.px), ink.rail, []],
+    [Math.max(0.9, 0.5 * p.px), "#cfc8b8", []],
+  ]) {
+    if (dash.length && p.px > 0.8) continue;
+    g.lineWidth = width;
+    g.strokeStyle = tint;
+    g.setLineDash(dash);
+    g.beginPath();
+    for (const [k, z] of trackZ.entries()) {
+      main(k, z);
+      if (!yard) round(k);
+    }
+    g.stroke();
+  }
+  g.setLineDash([]);
+}
+
+// All that stands on a terminal, once for each one: `on`, by the ground, and `over`, what flies over it
+const sets = new WeakMap();
+function piecesOf(G) {
+  if (sets.has(G)) return sets.get(G);
+  const { plan } = G,
+    { x, portal, width } = G.gate,
+    yard = plan.colours?.yard ?? ink.crane, // also for the cranes of the trains
+    quay = plan.colours?.sts ?? ink.crane,
+    idle = "#8b979c",
+    // The side quay keeps its cranes without a ship.
+    side = { frame: { x: G.half + 45, z: 0, angle: Math.PI / 2 } },
+    cranes = [
+      ...G.cranes.map((c) => sts(c, c.on ? quay : idle)),
+      ...(G.side?.cranes ?? []).map((u) => sts({ x: u, ship: side }, idle)),
+    ],
+    all = [
+      ...(G.rail ? trains(G.rail, yard) : []),
+      ...gateway(G, lanesOf(G), ink.gate),
+      // The offices at both sides of the gate
+      ...(G.offices ?? []).map((d) =>
+        building({
+          ...{ x: x + d * (width / 2 + 38), z: portal + 3, w: 60, d: 47, h: 15 },
+          ...{ style: plan.offices, back: true },
+        }),
+      ),
+      ...plan.zones.map((o) => zone(o, ink)),
+      ...G.blocks.map((b) => block(b, { tint: modeInk[b.mode], color: yard, inks: ink })),
+      ...G.berths.map(ship),
+      ...cranes,
+    ],
+    made = {
+      all,
+      on: all.filter((o) => !o.over),
+      over: [...all.filter((o) => o.over), ...cranes.map((o) => o.air)],
+      sorted: new Map(),
+    };
+  sets.set(G, made);
+  return made;
+}
+// What a block or a zone of the plan looks like on its own, in the middle of the terminal
+export function sample(kind, one) {
+  if (kind === "zones") return [zone({ ...one, x: 0, z: 0 }, ink)];
+  const G = terminal({ ...draw(preset()), roads: [], zones: [], blocks: [{ ...one, x: 0, z: 0 }] });
+  return G.blocks.map((b) => block(b, { tint: modeInk[b.mode], color: ink.crane, inks: ink }));
+}
+// Draws a few pieces of sample() with the context of drawPlan(), around a point in metres
+export function drawSample(g, list, { x = 0, z = 0, ...look }) {
+  const p = brush(g, look);
+  p.within({ x, z, angle: 0 }, () => {
+    for (const o of list) o.ground?.(p);
+    for (const o of list) o.shade?.(p);
+    p.shadows(shade);
+    for (const o of p.lean ? farFirst(list, look.up) : list) o.solid(p);
+  });
+}
+// An image of w by h pixels of CSS, as its address, of what `paint` draws in a box on the ground, seen
+// from a corner. `high` is the height of the tallest thing there.
+function picture(w, h, box, high, paint) {
+  const canvas = document.createElement("canvas"),
+    g = canvas.getContext("2d"),
+    view = fitted(box, [w, h], { turn: -0.45, tilt: 0.8, high, room: 3 }),
+    { matrix, up } = sight(view, [w, h]);
+  [canvas.width, canvas.height] = [2 * w, 2 * h];
+  g.setTransform(...matrix(2));
+  paint(g, { px: 1 / view.k, ratio: 2, up });
+  return canvas.toDataURL();
+}
+// Picture of a block or a zone on its own
+export function portrait(kind, one, w, h) {
+  const list = sample(kind, one),
+    box = [0, 1, 2, 3].map((i) => (i < 2 ? Math.min : Math.max)(...list.map((o) => o.box[i])));
+  return picture(w, h, box, Math.max(...list.map((o) => o.high)), (g, look) =>
+    drawSample(g, list, look),
+  );
+}
+// Picture of a whole terminal, from its fence to the ships
+export const panorama = (G, w, h) =>
+  picture(w, h, [-G.half, G.gate.fence, G.half + (G.side ? 100 : 0), 50], 20, (g, look) => {
+    g.fillStyle = ink.water;
+    g.fillRect(-9999, -9999, 19998, 19998);
+    drawPlan(g, G, { ...look, texts: false, quick: true });
+  });
+// Draws a terminal. The context is already in metres. `px` is one CSS pixel in metres, for the texts and
+// lines that keep their size on screen, `ratio` the pixels of the canvas in one of CSS, and `up` where a
+// metre of height goes when the plan leans back. With `quick`, while the view changes, it leaves some
+// details out. `album` keeps the pictures of the pieces.
 export function drawPlan(
   g,
   G,
-  { px = 1, selected = {}, faults = [], land = 60, dimensions = true } = {},
+  { px = 1, ratio = 1, up = [0, 0], texts = true, quick, album } = {},
 ) {
-  const { plan } = G,
-    { x: gx, portal, fence, width } = G.gate,
-    top = fence - land;
-  const rect = (x, z, w, h, color) => {
-    g.fillStyle = color;
-    g.fillRect(x, z, w, h);
-  };
-  // Text keeps a readable size on screen and disappears when it does not fit.
-  function label(s, x, z, space, high, color, size) {
-    const h = size * px;
-    if (h > high) return false;
-    g.font = font(h);
-    if (g.measureText(s).width > space) return false;
-    g.textAlign = "center";
-    g.fillStyle = color;
-    g.fillText(s, x, z);
-    return true;
-  }
-  g.textBaseline = "middle";
+  const p = brush(g, { px, ratio, up, quick }),
+    { on, over, all, sorted } = piecesOf(G),
+    { width, height } = g.canvas ?? {},
+    // Whether any of a piece, or of its shadow, is on the canvas
+    seen = ({ box: [a, b, c, d], high }) => {
+      const by = high / 2,
+        [x0, y0, x1, y1] = p.reach([a - by, b - by, c + by, d + by], high);
+      return !(x1 < 0 || y1 < 0 || x0 > width || y0 > height);
+    },
+    // Only the way in which it leans says what is behind what.
+    way = up.map((v) => (Math.abs(v) < 0.02 ? 0 : Math.sign(v))),
+    show = (list) => {
+      for (const o of list) {
+        if (!o.solid || !seen(o)) continue;
+        if (album && o.key) album.put(p, o);
+        else o.solid(p);
+      }
+    };
+  if (p.lean && !sorted.has(way.join())) sorted.set(way.join(), farFirst(on, up));
   g.lineCap = "butt";
-  rect(-G.half, top, plan.quay, -top, ink.land);
-  if (G.land) {
-    const inner = Math.min(...G.line.map((p) => p[1]));
-    rect(-G.half, inner, plan.quay, -inner, ink.water);
-    rect(-G.half, fence, plan.quay, inner - fence, ink.yard);
-    for (const [a, b, c, d] of G.land) rect(a, b, c - a, d - b, ink.yard);
-  } else rect(-G.half, fence, plan.quay, -fence, ink.yard);
-  if (G.side) {
-    rect(G.half, -G.side.length, 45, G.side.length, ink.yard);
-    // Its road, from the apron to the last link with the yard
-    const near = G.apronZ + G.R / 2;
-    rect(G.half + 10.5, -G.side.length + 24, 13, G.side.length - 24 + near, ink.road);
-    for (const x of G.side.links) rect(G.half - 5, -x - G.R / 2, 16, G.R, ink.road);
-  }
-  const wrong = (kind, index) => faults.some((f) => f.stop && f.kind === kind && f.index === index);
-  const chosen = (kind, index) => selected.kind === kind && selected.index === index;
-  // Roads
-  for (const r of [...G.roads.h, ...G.roads.v]) {
-    const [a, b, c, d] = roadBox(r);
-    rect(a, b, c - a, d - b, ink.road);
-  }
-  for (const r of [...G.roads.h, ...G.roads.v]) {
-    const [a, b, c, d] = roadBox(r),
-      on = chosen("roads", r.index);
-    if (r.index < 0 || !(on || wrong("roads", r.index))) continue;
-    rect(a, b, c - a, d - b, on ? `${ink.mark}66` : "#d9472b88");
-  }
-  for (const [i, z] of plan.zones.entries()) {
-    const [a, b, c, d] = boxOf(z),
-      on = chosen("zones", i),
-      name = z.name.trim();
-    rect(a, b, z.w, z.d, on ? ink.mark : zoneInk[z.use]);
-    frameOf(a, b, c, d, wrong("zones", i));
-    label(name, z.x, z.z, z.w - 4, z.d, on ? "#fff" : ink.text, 12);
-    const size = `${Math.round(z.w * z.d).toLocaleString(locale, { useGrouping: "always" })} m²`;
-    if (z.d > 36 * px) label(size, z.x, z.z + 14 * px, z.w - 4, z.d, on ? "#fff" : ink.text, 11);
-  }
-  // Red outline of what has to be put right
-  function frameOf(a, b, c, d, bad) {
-    if (!bad) return;
-    g.strokeStyle = "#d9472b";
-    g.lineWidth = 3 * px;
-    g.strokeRect(a, b, c - a, d - b);
-  }
-  rect(gx - G.R / 2, portal, G.R, G.rear - portal, ink.road);
-  rect(gx - width / 2, portal - 60, width, 84, ink.road);
-  rect(gx - 10, top, 20, portal - top, ink.road);
-  const gateOn = selected.kind === "gate";
-  rect(gx - width / 2, portal - 11, width, 22, gateOn ? ink.mark : ink.gate);
-  frameOf(gx - width / 2, portal - 60, gx + width / 2, portal + 24, wrong("gate"));
-  label(t("Puerta"), gx, portal, width - 4, 20, "#fff", 12);
-  if (G.rail) {
-    const { end, curve, trackZ, radius, lineX, legs, dir } = G.rail;
-    g.strokeStyle = ink.rail;
-    for (const [w, dash] of [
-      [Math.max(1.4, px), []],
-      [4.4, [1, 5]],
-    ]) {
-      g.lineWidth = w;
-      g.setLineDash(dash);
-      for (const [k, z] of trackZ.entries()) {
-        g.beginPath();
-        g.moveTo(end, z);
-        g.lineTo(curve.x, z);
-        g.arc(curve.x, curve.z, radius[k], Math.PI / 2, dir < 0 ? Math.PI : 0, dir > 0);
-        g.lineTo(lineX[k], top);
-        g.stroke();
-        // Run-around route: only its crossovers, unless it has a track of its own
-        const [near, far] = crossovers(G.rail, k);
-        for (const [from, to] of G.rail.spur ? [[near[0], far[1]]] : [near, far]) {
-          g.beginPath();
-          for (let q = from; q <= to; q += 2) {
-            const { x, z: at } = roundPoint(G.rail, k, q);
-            if (at >= top) g.lineTo(x, at);
-          }
-          g.stroke();
-        }
-      }
-    }
-    g.setLineDash([]);
-    portalCrane((end + curve.x) / 2, legs[1], legs[0] - legs[1]);
-    if (selected.kind === "rail")
-      rect(
-        Math.min(end, curve.x),
-        trackZ.at(-1) - 3,
-        Math.abs(end - curve.x),
-        trackZ[0] - trackZ.at(-1) + 6,
-        `${ink.mark}55`,
-      );
-  }
-  // Two girders and their legs, seen from above
-  function portalCrane(x, z, h) {
-    for (const d of [-7.4, 7.4]) rect(x + d - 0.9, z, 1.8, h, ink.crane);
-    for (const e of [z, z + h - 1.6]) rect(x - 8.3, e, 16.6, 1.6, ink.crane);
-  }
-  for (const [i, b] of G.blocks.entries()) {
-    const on = chosen("blocks", i),
-      w = b.x1 - b.x0,
-      rows = 3 * b.rows,
-      z = Math.min(b.lane + b.dir * 5, b.lane + b.dir * (5 + rows)),
-      name = b.name.trim();
-    // A turned block is drawn in its own frame, with its name upright.
-    g.save();
-    g.rotate(-b.frame.angle);
-    const a0 = b.open ? b.lo.u + b.lo.road.width / 2 : b.x0,
-      a1 = b.open ? b.hi.u - b.hi.road.width / 2 : b.x1;
-    rect(b.x0, b.top, w, b.bottom - b.top, "#e9e6da");
-    rect(a0, b.lane - 2.7, a1 - a0, 5.4, ink.lane);
-    rect(b.x0, z, w, rows, on ? ink.mark : modeInk[b.mode]);
-    for (const x of b.bays) rect(x + 6.2, z, 0.6, rows, ink.bay);
-    if (b.mode === "auto")
-      for (const v of [6, -6.6 - rows]) rect(b.x0, b.lane - b.dir * v - 0.5, w, 1, ink.rail);
-    portalCrane(b.x, b.top + 1, b.bottom - b.top - 2);
-    // Way of the trucks
-    if (6 / px > 9)
-      for (const x of [b.x0 + 10, b.x1 - 10]) {
-        g.fillStyle = ink.rail;
-        g.beginPath();
-        g.moveTo(x + b.heading * 3, b.lane);
-        g.lineTo(x - b.heading * 2, b.lane - 1.8);
-        g.lineTo(x - b.heading * 2, b.lane + 1.8);
-        g.fill();
-      }
-    frameOf(b.x0, b.top, b.x1, b.bottom, wrong("blocks", i));
-    // The name keeps clear of the crane.
-    const left = b.x - 9 - b.x0,
-      right = b.x1 - b.x - 9,
-      room = Math.max(left, right);
-    label(
-      name,
-      left > right ? b.x0 + left / 2 : b.x1 - right / 2,
-      z + rows / 2,
-      room,
-      rows,
-      "#fff",
-      12,
+  surroundings(p, G);
+  ground(p, G);
+  streets(p, G);
+  if (G.rail) tracks(p, G);
+  gateGround(p, G);
+  const near = all.filter(seen);
+  for (const o of near) o.ground?.(p);
+  for (const o of near) o.shade?.(p);
+  p.shadows(shade);
+  // The trees are a belt behind the terminal, seen from the quay.
+  const eye = ({ box: [a, b, c, d] }) => -(a + c) * up[0] - (b + d) * up[1];
+  album?.open();
+  if (up[1] <= 0) trees(p, G);
+  show(p.lean ? sorted.get(way.join()) : on);
+  show(over.toSorted((a, b) => eye(a) - eye(b)));
+  if (up[1] > 0) trees(p, G);
+  album?.close();
+  if (!texts) return;
+  names(p, G);
+  measures(p, G);
+}
+// The names of everything, over the plan
+function names(p, G) {
+  const { plan } = G,
+    { px } = p,
+    { x: gx, portal, width } = G.gate,
+    stsInk = plan.colours?.sts ?? ink.crane,
+    plain = { size: 11.5, color: "#fff", back: "rgba(16, 32, 44, 0.8)", alone: true };
+  for (const o of plan.zones)
+    if (o.d > 20 * px)
+      p.write(o.name.trim(), o.x, o.z, {
+        ...{ ...plain, space: o.w - 2 },
+        y: ["building", "empties", "reefer"].includes(o.use) ? o.h : 0,
+      });
+  for (const b of G.blocks) {
+    // The one of a block clear of its crane, on the colour of the way it works. Both halves of one
+    // with two cranes share it.
+    const left = b.x - 8 - b.x0,
+      right = b.x1 - b.x - 8,
+      room = Math.max(left, right),
+      middle = left > right ? b.x0 + left / 2 : b.x1 - right / 2;
+    if ((b.twin && b.end > 0) || 3 * b.rows + 6 < 13 * px) continue;
+    // The first place along it where there is no other name
+    p.within({ ...b.frame, x: 0, z: 0 }, () =>
+      [0, 0.32, -0.32, 0.16, -0.16].some((part) =>
+        p.write(b.name.trim(), middle + part * room, b.lane + b.dir * (5 + 1.5 * b.rows), {
+          ...{ ...plain, y: b.tiers * 2.64, size: px > 1.2 ? 9.5 : 11.5 },
+          ...{ space: room, back: modeInk[b.mode] },
+        }),
+      ),
     );
-    g.restore();
   }
-  // Ships and cranes are drawn in the frame of their quay.
-  const turn = ({ x, z, angle }) => {
-    g.save();
-    g.translate(x, z);
-    g.rotate(-angle);
-  };
   const codes = new Set();
   for (const s of G.berths) {
-    const on = selected.kind === "ships" && plan.ships[selected.index]?.name === s.name,
-      { stern, bow } = s,
-      half = Math.min(17, s.beamM * 0.42),
-      z = 9 + half;
-    turn(s.frame);
-    g.fillStyle = on ? ink.mark : `#${colors[s.line].toString(16).padStart(6, "0")}`;
-    g.beginPath();
-    g.moveTo(stern + 4, z - half);
-    g.lineTo(bow - 42, z - half);
-    g.quadraticCurveTo(bow - 14, z - half, bow, z);
-    g.quadraticCurveTo(bow - 14, z + half, bow - 42, z + half);
-    g.lineTo(stern + 4, z + half);
-    g.quadraticCurveTo(stern, z + half, stern, z + half - 4);
-    g.lineTo(stern, z - half + 4);
-    g.quadraticCurveTo(stern, z - half, stern + 4, z - half);
-    g.fill();
-    for (const pin of [s.from, s.to]) rect(pin.x - 1.5, -4, 3, 3, ink.text);
-    g.restore();
-  }
-  // The stretch of quay that is being changed
-  const shown = selected.kind === "front" && selected.stretch;
-  if (shown) {
-    turn(shown.frame);
-    rect(0, -Math.max(3, 3 * px), shown.length, Math.max(3, 3 * px), ink.mark);
-    g.restore();
-  }
-  // Ship-to-shore cranes: legs on the quay and the boom over the ship
-  const sts = (x, z0, z1, on) => {
-    for (const d of [-7, 7]) rect(x + d - 0.8, z0, 1.6, z1 - z0, on ? ink.crane : "#8b979c");
-    rect(x - 9.5, z0 + 2, 19, 13, on ? ink.crane : "#8b979c");
-  };
-  for (const [i, c] of G.cranes.entries()) {
-    turn(c.ship.frame);
-    sts(c.x, -20, 19, c.on);
-    label(String(i + 1), c.x, -11.2, 17, 13, "#fff", 11);
-    g.restore();
-  }
-  if (G.side)
-    for (const x of G.side.cranes) {
-      rect(G.half + 26, -x - 8, 50, 2, "#8b979c");
-      rect(G.half + 26, -x + 6, 50, 2, "#8b979c");
-      rect(G.half + 28, -x - 9.5, 13, 19, "#8b979c");
-    }
-  // Ship names go last, over the crane booms.
-  for (const s of G.berths) {
-    const on = selected.kind === "ships" && plan.ships[selected.index]?.name === s.name,
-      color = !on && [0, 1, 7].includes(s.line) ? ink.text : "#fff",
-      half = Math.min(17, s.beamM * 0.42);
-    const say = (text) =>
-      label(text, s.stern + s.length / 2 - 8, 9 + half * 1.5, s.length - 40, half * 1.1, color, 12);
-    turn(s.frame);
-    const code = codeOf(s.vessel, codes);
+    const code = codeOf(s.vessel, codes),
+      // Writes on the hull, clear of the bow and the stern, if it fits
+      say = (text) =>
+        p.write(text, s.stern + s.length / 2, 37, {
+          ...plain,
+          y: 18,
+          size: 12,
+          space: s.length - 30,
+        });
     codes.add(code);
-    say(`${code}, ${s.vessel}, ${s.length} m`) || say(`${code}, ${s.length} m`) || say(code);
-    g.restore();
+    if (px < 2)
+      p.within(
+        s.frame,
+        () =>
+          say(`${code}, ${s.vessel}, ${s.length} m`) || say(`${code}, ${s.length} m`) || say(code),
+      );
   }
-  if (!dimensions) return;
-  // Dimensions of the site: quay below, depth on the left
-  const gap = 58,
-    side = -G.half - 16 * px,
-    tick = 5 * px;
+  // The number of each crane, on the house of its machines
+  for (const [i, c] of G.cranes.entries())
+    p.within(c.ship.frame, () =>
+      p.write(String(i + 1), c.x, -22.5, {
+        ...{ y: 39, size: 11, space: 13, weight: 700 },
+        color: c.on ? inkOn(stsInk) : "#fff",
+      }),
+    );
+  p.write(t("Puerta"), gx, portal, { ...plain, y: 9, size: 12, space: width, back: ink.gate });
+  if (G.exchange)
+    p.write(t("Intercambio"), G.exchange.at(spots.tip / 2, 0).x, G.exchange.at(0, -30).z, {
+      ...{ size: 11, color: ink.text, space: 60 },
+    });
+}
+// Dimensions of the site, each one with its text over its line: the length of each quay, in the water, and
+// the depth, on the left of it all
+function measures(p, G) {
+  const { g, px } = p,
+    { fence } = G.gate,
+    west = G.stretches?.some((q) => q.berth && q.frame.angle && q.frame.x === -G.half),
+    // Metres from a quay to its line, clear of the ships and of their names
+    gap = px < 2 ? Math.max(66, 37 + 20 * px) : 66,
+    tick = 5 * px,
+    side = -G.half - (west ? gap + 24 * px : 18 * px);
   g.strokeStyle = ink.mark;
   g.lineWidth = 1.25 * px;
-  g.beginPath();
-  for (const [ax, az, bx, bz] of [
-    ...(G.stretches
-      ? []
-      : [
-          [-G.half, gap, G.half, gap],
-          [-G.half, gap - tick, -G.half, gap + tick],
-          [G.half, gap - tick, G.half, gap + tick],
-        ]),
-    [side, 0, side, fence],
-    [side - tick, 0, side + tick, 0],
-    [side - tick, fence, side + tick, fence],
-  ]) {
-    g.moveTo(ax, az);
-    g.lineTo(bx, bz);
-  }
-  g.stroke();
-  g.font = font(14 * px);
-  const metres = (v) => `${v.toLocaleString(locale, { useGrouping: "always" })} m`;
-  g.textAlign = "center";
-  g.fillStyle = ink.mark;
-  if (!G.stretches) g.fillText(metres(plan.quay), 0, gap + 15 * px);
-  // Every stretch says its name and its length in the water, beyond the ships.
-  for (const { frame, length, berth, name } of G.stretches ?? []) {
-    turn(frame);
-    const v = berth ? gap : 12 * px,
-      long = metres(length);
-    (berth && label(`${phrase(name)}, ${long}`, length / 2, v, length, 99, ink.mark, 13)) ||
-      label(long, length / 2, v, length, 99, ink.mark, 13);
-    g.restore();
-  }
-  g.font = font(14 * px);
-  // Muelle 2 is named beyond its ship.
-  const guest = G.berths.find((s) => s.frame.angle);
-  if (guest) {
-    turn(guest.frame);
-    label(
-      t("Muelle 2, {n} m", { n: G.side.length }),
-      G.side.length / 2,
-      49,
-      G.side.length,
-      20,
-      ink.mark,
-      12,
+  // A line with its two ends, along X or along Z
+  const span = (ax, az, bx, bz) => {
+    const [tx, tz] = az === bz ? [0, tick] : [tick, 0];
+    g.beginPath();
+    for (const [a, b, c, d] of [
+      [ax, az, bx, bz],
+      [ax - tx, az - tz, ax + tx, az + tz],
+      [bx - tx, bz - tz, bx + tx, bz + tz],
+    ]) {
+      g.moveTo(a, b);
+      g.lineTo(c, d);
+    }
+    g.stroke();
+  };
+  // Writes on a line of `long` metres, in the middle or where it covers no other text
+  const say = (text, long, v = 0) =>
+    [0.5, 0.3, 0.7, 0.14, 0.86].some((part) =>
+      p.write(text, part * long, v, {
+        ...{ size: 13, color: ink.mark, back: "#ffffffe6" },
+        ...{ space: long, alone: true },
+      }),
     );
-    g.restore();
-  }
-  g.save();
-  g.translate(side - 13 * px, fence / 2);
-  g.rotate(-Math.PI / 2);
-  g.fillText(`${Math.round(-fence)} m`, 0, 0);
-  g.restore();
+  span(side, 0, side, fence);
+  p.within({ x: side, z: 0, angle: Math.PI / 2 }, () => say(`${many(-fence)} m`, -fence));
+  for (const { frame, length, berth, name } of quaysOf(G))
+    p.within(frame, () => {
+      const v = berth ? gap : 13 * px,
+        long = `${many(length)} m`;
+      if (berth) span(0, v, length, v);
+      (name && berth && say(`${phrase(name)}, ${long}`, length, v)) || say(long, length, v);
+    });
 }

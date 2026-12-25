@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { clashes, listed, occupancy, planned, quaysOf } from "../src/model/berthing.js";
+import { clashes, heir, listed, occupancy, planned, quaysOf } from "../src/model/berthing.js";
 import { callsBetween, portCalls } from "../src/model/calls.js";
 import { preset, terminal } from "../src/model/layout.js";
 import { dispatch } from "../src/model/traffic.js";
@@ -38,6 +38,41 @@ test("El plan de siete días cabe en cada muelle y ningún barco pisa a otro", (
   }
 });
 
+test("Con un solo muelle, da igual cómo lo llame el listado", () => {
+  const one = quaysOf(terminal({ ...preset(), side: false })),
+    call = {
+      id: "A",
+      quay: "VD4",
+      bollardFrom: "B02",
+      bollardTo: "B12",
+      eta: from,
+      etd: from + day,
+    };
+  assert.equal(one.length, 1);
+  assert.deepEqual(
+    [one, quays].map((all) => Boolean(listed([call], all)[0].loose)),
+    [false, true],
+  );
+});
+test("En el plan de atraques, lo que ya ha pasado va antes que lo previsto", () => {
+  const at = (hours) => from + hours * 3600,
+    place = (more) => {
+      // Its bollards, as some lists give them: the last one first
+      const one = { id: "A", quay: "Muelle 1", bollardFrom: "B12", bollardTo: "B02" };
+      return listed([{ ...one, eta: at(0), etd: at(20), ...more }], quays)[0];
+    };
+  for (const [more, etb, etd] of [
+    [{}, 0, 20],
+    [{ etb: at(2) }, 2, 20],
+    [{ etb: at(2), ata: at(3) }, 3, 20],
+    [{ etb: at(2), ata: at(3), atd: at(22) }, 3, 22],
+  ]) {
+    const call = place(more);
+    assert.deepEqual([call.etb, call.etd], [at(etb), at(etd)], JSON.stringify(more));
+    assert.deepEqual(call.asked, { etb: more.etb, etd: at(20) });
+    assert.deepEqual([call.from, call.to], [20, 220]);
+  }
+});
 test("Las escalas de un listado se colocan por sus bolardos y se avisa si se pisan", () => {
   const call = (id, bollardFrom, bollardTo, start, quay = "") => ({
     id,
@@ -56,6 +91,7 @@ test("Las escalas de un listado se colocan por sus bolardos y se avisa si se pis
       call("D", "B02", "B12", 5, "muelle 2"),
       call("E", "", "", 0),
       { ...call("F", "B02", "B12", 0), etd: null },
+      call("G", "B02", "B12", 0, "Muelle Adosado"),
     ],
     quays,
   );
@@ -68,12 +104,34 @@ test("Las escalas de un listado se colocan por sus bolardos y se avisa si se pis
       [1, false],
       [0, true],
       [0, true],
+      [0, true],
     ],
   );
   assert.equal(calls[0].to - calls[0].from, 200);
   assert.deepEqual([...clashes(calls)].sort(), ["A", "B"]);
+  // One ends at the bollard where the other begins.
+  const next = [call("A", "B02", "B12", 0), call("B", "B12", "B20", 0)];
+  assert.equal(clashes(listed(next, quays)).size, 0);
   // Half of ten hours on 200 of the 620 metres.
   assert.ok(
     Math.abs(occupancy(calls.slice(0, 1), quays, 0, from, from + 20 * 3600) - 100 / 620) < 1e-9,
   );
+});
+test("Una escala que cambia de hora sigue siendo la misma, y si se anula no pasa a otra del barco", () => {
+  // Hours of the calls of a ferry in a list, which also has a ship with a longer name
+  const ids = (hours) => ["FERRY 2", "FERRY"].flatMap((s) => hours.map((h) => `${s}@${3600 * h}`));
+  for (const [hours, id, next] of [
+    [[0, 24, 48], 24, 24],
+    [[0, 25, 48], 24, 25],
+    [[1, 25, 49], 24, 25],
+    [[0, 48], 24], // it has gone
+    [[1, 48], 24], // and another one has changed on the same day
+    [[0, 47], 24],
+    [[0, 48, 60], 24], // the new one is more than a day later
+  ])
+    assert.equal(
+      heir(`FERRY@${3600 * id}`, ids([0, 24, 48]), ids(hours)),
+      next && `FERRY@${3600 * next}`,
+      `${hours}`,
+    );
 });

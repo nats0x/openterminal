@@ -9,10 +9,10 @@ const minute = 60,
   late = 15 * minute,
   stale = 15 * minute;
 
-// Metres from the hull to the main quay.
+// Metres from the hull to the quay that x and z start from: the main one, or its own if simulated.
 export const away = (hull, half) =>
   Math.hypot(Math.max(0, Math.abs(hull.x) - half), hull.z - (hull.beam ?? 0) / 2);
-// At the main quay: next to its line, parallel to it and almost still.
+// At that quay: next to its line, parallel to it and almost still.
 export const alongside = (hull, half) =>
   hull.speed < knot &&
   Math.abs(hull.x) < half + (hull.length ?? 0) / 2 &&
@@ -21,6 +21,7 @@ export const alongside = (hull, half) =>
 
 // Each call with its ship. A ship with several calls goes with the one nearest in time.
 export function pair(calls, ships, now) {
+  // Seconds from now to the stay, or since it ended. 0 while it lasts and when it has no arrival.
   const wait = ({ eta, etd }) => {
       const start = eta ?? now;
       return Math.max(0, start - now, now - Math.max(start, etd ?? start));
@@ -43,20 +44,24 @@ export function remember(stays, hull, half, started) {
   } else if (stay && !stay.left && hull.speed > knot) stay.left = hull.t;
 }
 
+// Seconds as text, without their sign: minutes, hours and minutes or, from 48 hours on, days.
 export const span = (seconds) => {
   const m = Math.round(Math.abs(seconds) / minute);
   if (m < 60) return `${m} min`;
   if (m < 48 * 60) return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min`;
   return t("{n} días", { n: Math.round(m / 1440) });
 };
+// An age in seconds as text. A negative one, from a clock that runs ahead, is under a minute.
 export const ago = (seconds) =>
   seconds < minute ? t("hace menos de 1 min") : t("hace {time}", { time: span(seconds) });
+// A delay in seconds as text: late when positive, early when negative, on time under a minute.
 export const drift = (seconds) =>
   Math.abs(seconds) < minute
     ? t("a su hora")
     : seconds > 0
       ? t("{time} tarde", { time: span(seconds) })
       : t("{time} antes", { time: span(seconds) });
+// Metres as text: in tens up to a nautical mile, and then in miles, with a decimal below ten.
 export const distance = (metres) =>
   metres < mile
     ? `${Math.round(metres / 10) * 10} m`
@@ -70,6 +75,8 @@ export const distance = (metres) =>
 // there is a source of positions.
 export function status(call, hull, { half, now, ais, stay }) {
   const warn = [],
+    // The state is in Spanish because it is also data, and goes on the same line as the call:
+    // tests/i18n.test.js looks there for the ones that need a translation.
     row = (state, more) => ({ ...call, hull, state, warn, ...more });
   if (call.doubt) warn.push(call.doubt);
   if (!hull) {
@@ -78,10 +85,10 @@ export function status(call, hull, { half, now, ais, stay }) {
     if (call.atd) return row("Zarpó", { over: true, left: call.atd });
     if (call.ata)
       return row("Atracado", { arrived: call.ata, late: call.eta ? call.ata - call.eta : null });
-    if (!ais) return row("Prevista");
+    if (!ais || !(call.eta ?? call.etd)) return row("Prevista");
     if (now > (call.etd ?? Infinity) + hour) return row("Sin posición", { over: true });
     // Until an hour before, it may well be out of reach.
-    if (now < call.eta - hour) return row("Fuera de alcance");
+    if (now < (call.eta ?? call.etd) - hour) return row("Fuera de alcance");
     if (!call.doubt) warn.push(t("No se recibe su posición."));
     return row("Sin señal");
   }
@@ -126,11 +133,15 @@ export function status(call, hull, { half, now, ais, stay }) {
 export const tardy = (r) => r.state !== "Atracado" && !r.over && r.late >= late;
 // Warnings first, then the next ones to come and to leave, and the past ones at the end.
 export const groups = ["Atención", "Llegadas", "En el muelle", "Pasados"];
+// New rows in the order of the panel, each one with its `group`, which is an index of `groups`.
 export function sort(rows) {
+  // What is over goes last even with a warning
   const group = (r) => {
       if (r.over) return 3;
       return r.warn.length || tardy(r) ? 0 : r.state === "Atracado" ? 2 : 1;
     },
+    // Hour to sort by, in UTC seconds: the departure of a ship at the quay and the arrival of the
+    // rest. Without one, the row goes to the end of its group.
     time = (r) => (r.state === "Atracado" ? r.etd : (r.arrival ?? r.eta)) ?? Infinity;
   return rows
     .map((r) => ({ ...r, group: group(r) }))

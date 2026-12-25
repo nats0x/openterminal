@@ -2,6 +2,8 @@ import { t } from "../i18n/index.js";
 
 // Reader for the EDIFACT messages that terminals exchange with shipping lines, as described
 // in the public SMDG manuals. Each container becomes a row with the fields of the adapter.
+
+// The text has to come trimmed. One with other separators than the usual ones opens with UNA.
 export const isEdifact = (text) => /^(UNA|UNB\+|UNH\+)/.test(text);
 const and = ` ${t("y")} `;
 // Releases checked against their manual. Any other one is refused.
@@ -17,6 +19,10 @@ const moves = {
   CODECO: { 34: "Entrada", 36: "Salida", 109: "Entrada", 111: "Salida" },
 };
 
+// The segments that are read. The others leave only their tag, that the count of UNT needs:
+// a bay plan has plenty of them. No message for 20,000 containers has as many as `most`.
+const used = new Set("UNB UNG UNH BGM TDT LOC DTM NAD EQD EQA UNT UNZ".split(" ")),
+  most = 500000;
 // Segments as [tag, ...elements], and every element as a list of components.
 function split(text) {
   let [component, element, release, end] = ":+?'";
@@ -26,6 +32,7 @@ function split(text) {
   }
   const segments = [];
   let segment = [[""]];
+  // Goes on with the component that is open. It runs for every character that is kept.
   const add = (c) => {
     const parts = segment.at(-1);
     parts[parts.length - 1] += c;
@@ -35,10 +42,14 @@ function split(text) {
     if (c === "\n" || c === "\r") continue;
     if (c === release && release !== " ") add(text[++i] ?? "");
     else if (c === component) segment.at(-1).push("");
-    else if (c === element) segment.push([""]);
+    else if (c === element && segment.length === 1 && !used.has(segment[0][0].trim())) {
+      while (i + 1 < text.length && text[i + 1] !== end)
+        if (text[++i] === release && release !== " ") i++;
+    } else if (c === element) segment.push([""]);
     else if (c === end) {
       segment[0] = segment[0][0].trim();
       segments.push(segment);
+      if (segments.length > most) throw Error(t("Máximo {n} segmentos EDIFACT.", { n: most }));
       segment = [[""]];
     } else add(c);
   }
@@ -46,6 +57,8 @@ function split(text) {
     throw Error(t("Archivo EDIFACT incompleto: falta el final del último segmento."));
   return segments;
 }
+// The messages of a file, each one with its segments from UNH to UNT. A file that was cut is
+// refused: the segments that UNT counts and the messages that UNZ counts have to be there.
 function messages(segments) {
   const out = [];
   let open = null;
@@ -66,10 +79,15 @@ function messages(segments) {
     out.push(open);
     open = null;
   }
-  if (open || !out.length)
+  // The end of the interchange tells how many messages, or groups of them, it brings.
+  const all = (tag) => segments.filter((s) => s[0] === tag),
+    told = all("UNZ").reduce((n, s) => n + Number(s[1]?.[0]), 0),
+    cut = all("UNB").length !== all("UNZ").length;
+  if (open || !out.length || cut || (told && told !== (all("UNG").length || out.length)))
     throw Error(t("Archivo EDIFACT incompleto: falta un mensaje o su final."));
   return out;
 }
+// First segment with a tag and, when codes are given, with one of them as its first element.
 const find = (list, tag, ...codes) =>
   list.find((s) => s[0] === tag && (!codes.length || codes.includes(s[1]?.[0])));
 // Local time at the port of the message, with day and hour.
@@ -77,6 +95,7 @@ const when = (list, ...codes) => {
   const [, time = "", format] = find(list, "DTM", ...codes)?.[1] ?? [];
   return format === "203" && /^\d{12}$/.test(time) ? time : "";
 };
+// First component of an element, or "" when it is missing. Elements count from 1, after the tag.
 const code = (segment, element) => segment?.[element]?.[0]?.trim() || "";
 // Port and, when it is given, its berth or terminal.
 const place = (loc) => [code(loc, 2), code(loc, 3)].filter(Boolean).join(" ");
@@ -101,6 +120,9 @@ function units(body, plan) {
   }
   return out;
 }
+// A row for each container of a message, and the call of its ship: null in a CODECO and in a
+// cancelled message. Throws when its type, its release or, but for a bay plan, its code is not in
+// the tables above.
 function readMessage(message) {
   const [type, version, release] = message[0][2] ?? [],
     format = `${type} ${version}.${release}`;
@@ -167,6 +189,8 @@ function readMessage(message) {
         id: [move, container, voyage].filter(Boolean).join("-"),
         type: move,
         container,
+        // Only the segment of a container says its size.
+        iso: kind === "CN" && id === number ? code(find(own, "EQD"), 3) : "",
         operator,
         origin,
         destination,
@@ -178,6 +202,8 @@ function readMessage(message) {
   }
   return { format, rows, skipped, call: type === "CODECO" || cancelled ? null : call };
 }
+// What parseInput() takes from an EDIFACT file. When several messages bring the same order, the
+// last one stays. Of the calls, only the ones with an IMO number or a call sign.
 export function readEdifact(text) {
   const read = messages(split(text)).map(readMessage),
     rows = new Map();

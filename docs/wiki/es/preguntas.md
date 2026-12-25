@@ -48,7 +48,7 @@ La aplicación, la web y esta wiki están en español y en inglés.
 
 ## ¿Qué servidor necesito?
 
-Depende de los TEU que mueva la terminal al año. Los requisitos y las arquitecturas mínima, recomendada y redundada están en [Qué necesita para instalarse](instalar.md), y para ponerlo en marcha puedes escribir a [hello@openterminal.eu](mailto:hello@openterminal.eu).
+Depende de los TEU que mueva la terminal al año. Los requisitos y las arquitecturas mínima, recomendada y redundada están en [Requisitos de instalación](instalar.md), y para ponerlo en marcha puedes escribir a [hello@openterminal.eu](mailto:hello@openterminal.eu).
 
 ## ¿Puedo colaborar?
 

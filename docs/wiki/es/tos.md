@@ -4,7 +4,7 @@ OpenTerminal lee las órdenes de trabajo y las escalas de tu TOS y las enseña c
 
 Se prepara desde el navegador, en **Poner en marcha**. Solo está en la [aplicación instalada](instalar.md): la demo no lo trae. Se ha probado con datos inventados y todavía no con un TOS real.
 
-## Qué se ve
+## Información en pantalla
 
 - Las órdenes salen en **Movimientos**, en la pestaña **TOS**, con su estado.
 - Al pulsar una orden se marca en el plano dónde está.
@@ -24,7 +24,7 @@ Las grúas y los camiones del 3D no siguen esas órdenes, porque su movimiento e
 
 Si vas a usar ficheros, en vez de los dos últimos hace falta una carpeta del servidor a la que llegue el TOS.
 
-## Los seis pasos
+## Asistente de conexión
 
 **Poner en marcha** se abre solo la primera vez, y después está en el menú. Cada paso se guarda al pulsar **Siguiente**, así que puedes dejarlo a medias y seguir otro día. Nada cambia para los demás puestos hasta que pulsas **Empezar**.
 
@@ -35,9 +35,9 @@ Si vas a usar ficheros, en vez de los dos últimos hace falta una carpeta del se
 5. **Nombres.** Qué es en el plano cada nombre del TOS.
 6. **Comprobar.** Cuántas órdenes y escalas se han leído, cuántas se sitúan y qué falta. Si cuadra, **Empezar**.
 
-Más adelante puedes volver y cambiar cualquier paso. Hasta que pulses **Guardar los cambios**, sigue funcionando lo de antes.
+Más adelante puedes volver, con la clave de instalación, y cambiar cualquier paso. Hasta que pulses **Guardar los cambios**, sigue funcionando lo de antes. Si cambias el plano, el anterior queda en `/var/lib/openterminal/plano-anterior.json`.
 
-## El usuario de solo lectura
+## Usuario de solo lectura
 
 Pide a quien administra el TOS un usuario que solo pueda leer, y a ser posible en una réplica en vez de en la base de producción. El nombre es libre: el asistente propone `openterminal_lectura`. La contraseña la pone cada terminal, y hay un botón para generar una fuerte.
 
@@ -87,13 +87,13 @@ GRANT SELECT ON `tos`.ot_ordenes TO 'openterminal_lectura'@'%';
 GRANT SELECT ON `tos`.ot_escalas TO 'openterminal_lectura'@'%';
 ```
 
-### Qué se hace con la contraseña
+### Contraseña
 
 Se guarda en el servidor, en un fichero que solo puede leer el conector. No vuelve al navegador ni sale en el registro. Si cambias el servidor, la base o el usuario, hay que escribirla otra vez.
 
 Además del permiso de la base, OpenTerminal solo admite consultas que empiecen por `SELECT` o `WITH`, y las lanza con límite de tiempo y de filas.
 
-## Qué datos se leen
+## Datos que se leen
 
 ### Órdenes de trabajo
 
@@ -124,13 +124,13 @@ Pide las órdenes pendientes y también las terminadas en la última media hora.
 
 Las horas sin zona se toman como hora local de la terminal. Los formatos admitidos están en [Ficheros](ficheros.md).
 
-### De qué tablas salen
+### Tablas de origen
 
 - **Dos vistas.** Es lo más limpio y vale para cualquier TOS. Las crea quien lo administra, con los nombres de columna que enseña el asistente en **Cómo tiene que ser la vista**.
 - **Navis N4.** Hay una consulta de partida. Los nombres de tabla salen de proyectos publicados por terceros, no de Kaleris, y no se han probado en un N4 real, así que revísala con quien administre el tuyo.
 - **Otra consulta.** La que escribas, siempre que empiece por `SELECT` o `WITH`.
 
-## Los nombres
+## Nombres
 
 Una misma grúa puede venir como `STS03`, `QC-3`, `CRANE 03`, `GT3` o `PORTAINER 3`. El asistente lista todos los nombres que llegan del TOS y propone cuál es cada uno en el plano. Para eso no mira mayúsculas, guiones, espacios, ceros a la izquierda ni los prefijos de siempre.
 
@@ -149,7 +149,7 @@ Revisa sobre todo lo que salga **sin emparejar**. Puedes elegir a mano a qué co
 
 Los nombres valen para todo lo que entra: la base, la carpeta y lo que se envíe por HTTP. En la lista, al pasar por encima de un nombre cambiado, se ve cómo lo escribe el TOS.
 
-### Cambiar muchos con una regla
+### Reglas de nombres
 
 Cuando hay muchos nombres parecidos, escribe cómo son en el TOS y cómo tienen que quedar:
 
@@ -169,7 +169,7 @@ Muchos TOS escriben la posición de un tirón. En **Cómo se parten las posicion
 
 Si vienen con separadores, como `Y-A03-08-0-4`, se cuentan los trozos: se salta uno y el siguiente es el bloque.
 
-## Con ficheros en vez de la base
+## Conexión por ficheros
 
 En el segundo paso elige **Carpeta con ficheros** y escribe la ruta de la carpeta en el servidor. Pide al administrador del TOS copias automáticas de estos ficheros, cada vez que cambien:
 

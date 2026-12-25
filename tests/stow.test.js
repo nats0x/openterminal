@@ -2,20 +2,20 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { callsBetween, portCalls } from "../src/model/calls.js";
 import { preset, terminal } from "../src/model/layout.js";
-import { craneAt, stateOf, stowPlan } from "../src/model/stow.js";
-import { box, tier } from "../src/model/stowage.js";
+import { breadthIn, craneAt, floorAt, hoistAt, stateOf, stowPlan } from "../src/model/stow.js";
+import { box, firstTier, tier } from "../src/model/stowage.js";
 import { dispatch } from "../src/model/traffic.js";
 
 const G = terminal(preset()),
   port = portCalls(G, dispatch(G)),
   from = Date.parse("2026-12-22T06:00Z") / 1000,
   calls = callsBetween(port, from, from + 7 * 86400),
-  plans = calls.map((c) => ({ c, ...stowPlan(c.ship, c.visit, c.moves.in, c.cranes) }));
+  plans = calls.map((c) => ({ c, ...stowPlan(c.ship, c.visit, c.places, c.cranes) }));
 
 test("Se mueven los contenedores que dice la escala y trabajan todas sus STS", () => {
   for (const { c, cells, cranes } of plans) {
     const worked = cells.filter((o) => o.off !== undefined);
-    assert.equal(worked.length, c.moves.in, c.visit);
+    assert.equal(worked.length, c.places, c.visit);
     assert.deepEqual(
       cranes.map((k) => k.id),
       c.cranes,
@@ -23,10 +23,20 @@ test("Se mueven los contenedores que dice la escala y trabajan todas sus STS", (
     );
     assert.equal(
       cranes.reduce((n, k) => n + k.steps.length, 0),
-      c.moves.in + c.moves.out,
+      2 * c.places,
     );
+    // Two of 20 ft that go one by one are two moves in the same place.
+    assert.ok(c.moves.in >= c.places && c.moves.out >= c.places, c.visit);
     assert.ok(worked.length < cells.length, "algo sigue a bordo");
   }
+});
+
+test("Un barco sin STS trabajando enseña su carga quieta", () => {
+  const { c, cells } = plans[0],
+    still = stowPlan(c.ship, c.visit, c.places, []);
+  assert.deepEqual(still.cranes, []);
+  assert.equal(still.cells.length, cells.length);
+  assert.ok(still.cells.every((o) => stateOf(o, 0) === "stay" && stateOf(o, 1) === "stay"));
 });
 
 test("En casi todas las escalas se abre alguna bodega", () => {
@@ -76,16 +86,40 @@ test("Cada celda tiene su número y su sitio, y las bahías son las del históri
   }
 });
 
+test("Las filas impares van a estribor, la cubierta empieza en 82 y la bodega en 02", () => {
+  for (const { c, cells } of plans) {
+    const { centre } = c.ship.design;
+    // The bow is at +X, so starboard is at +Z.
+    for (const o of cells) {
+      if (o.row !== "00")
+        assert.equal(Number(o.row) % 2 === 1, o.z > centre, `${c.visit} ${o.row}`);
+      if (!o.hold) assert.equal(Number(o.tier), 82 + 2 * Math.round((o.y - firstTier) / tier));
+      // A carrier of the eight, which is also the colour of the container
+      for (const line of [o.line, o.next ?? 0]) assert.ok([0, 1, 2, 3, 4, 5, 6, 7].includes(line));
+    }
+    // In the hold the tiers go up two by two from the bottom, all along the ship.
+    const hold = cells.filter((o) => o.hold),
+      low = Math.min(...hold.map((o) => o.y));
+    for (const o of hold) assert.equal(Number(o.tier), 2 + 2 * Math.round((o.y - low) / tier));
+  }
+});
+
 test("Al atracar está todo por descargar y al zarpar, todo cargado", () => {
   const { c, cells, cranes } = plans[0],
     count = (u) => Object.groupBy(cells, (o) => stateOf(o, u));
-  assert.equal(count(0).off.length, c.moves.in);
-  assert.equal(count(1).on.length, c.moves.out);
+  assert.equal(count(0).off.length, c.places);
+  assert.equal(count(1).on.length, c.places);
   const half = count(0.5);
   assert.ok(half.off.length && half.on.length);
   for (const k of cranes) {
     assert.equal(craneAt(k, 0).done, 0);
     assert.equal(craneAt(k, 1).done, k.steps.length);
+    for (const [i, { cell, on }] of k.steps.entries()) {
+      const now = craneAt(k, (i + 0.5) / k.steps.length);
+      assert.deepEqual([now.done, now.cell, now.loading], [i, cell, on]);
+      // Between coming off and going on, its place is empty.
+      if (on) assert.equal(stateOf(cell, (cell.off + cell.on) / 2), "due");
+    }
   }
 });
 
@@ -101,4 +135,43 @@ test("Cada STS tiene su tramo del barco, va hacia proa y hace lo mismo que las d
     );
     assert.equal(new Set(bays.flat()).size, bays.flat().length);
   }
+});
+
+test("Los contenedores de la bodega caben en el casco y dejan sitio al doble fondo", () => {
+  for (const { c, cells } of plans) {
+    const d = c.ship.design;
+    for (const o of cells.filter((k) => k.hold))
+      for (const x of [o.x - box.length / 2, o.x + box.length / 2]) {
+        const foot = o.y - box.height / 2,
+          id = `${c.visit} ${o.bay}${o.row}${o.tier}`;
+        assert.ok(foot > floorAt(d, x) + 1.5, id);
+        assert.ok(Math.abs(o.z - d.centre) + box.width / 2 < breadthIn(d, foot, x) - 1.5, id);
+      }
+  }
+});
+
+test("El carro de cada STS no da saltos y cambia de contenedor en el muelle o de bahía", () => {
+  for (const { c, cranes } of plans.slice(0, 8))
+    for (const k of cranes)
+      for (const every of [1, 9]) {
+        const n = Math.ceil((40 * k.steps.length) / every);
+        let before = hoistAt(k, 0, every);
+        for (let i = 1; i <= n; i++) {
+          const now = hoistAt(k, i / n, every);
+          assert.ok(Math.abs(now.out - before.out) < 0.06, `${c.visit} STS ${k.id} ${i}/${n}`);
+          if (now.cell !== before.cell && now.out < 0.9)
+            assert.ok(before.on && !now.on && now.cell.bay !== before.cell.bay, `${c.visit} ${i}`);
+          before = now;
+        }
+      }
+});
+
+test("Cada contenedor se deja en su celda en el momento en que queda cargado", () => {
+  for (const { cranes } of plans.slice(0, 8))
+    for (const k of cranes)
+      for (const { cell, on } of k.steps) {
+        const at = hoistAt(k, (on ? cell.on : cell.off - 1 / k.steps.length) + (on ? -1e-7 : 1e-7));
+        assert.equal(at.cell, cell);
+        assert.ok(at.full && at.out < 0.01);
+      }
 });

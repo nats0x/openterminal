@@ -5,10 +5,11 @@ After=network.target
 User=porttwin
 Group=porttwin
 RuntimeDirectory=porttwin
-Environment=TWIN_ORIGINS=https://openterminal.eu,https://www.openterminal.eu,https://terminal.infrastructure365.com
+Environment=TWIN_ORIGINS=https://openterminal.eu,https://demo.openterminal.eu,https://www.openterminal.eu,https://terminal.infrastructure365.com
 WorkingDirectory=/opt/porttwin
 ExecStart=/usr/bin/python3 -B live.py
 Restart=on-failure
+RestartSec=5
 MemoryMax=180M
 CPUQuota=40%
 PrivateTmp=yes

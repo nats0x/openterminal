@@ -1,6 +1,8 @@
 import { defineConfig } from "vite";
 import { version } from "./package.json" with { type: "json" };
 
+// `--mode demo` makes the public demo, which never looks for a connector. In development, /api goes
+// to the one of this computer.
 export default defineConfig(({ mode }) => ({
   base: "./",
   define: { __VERSION__: JSON.stringify(version), __DEMO__: mode === "demo" },

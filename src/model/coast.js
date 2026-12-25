@@ -1,5 +1,8 @@
 // Shoreline of the land to the west of the terminal, which the hills and the tugs' jetty share.
+
+// Keeps v from 0 to 1
 const clamp = (v) => Math.min(1, Math.max(0, v));
+// From 0 at a to 1 at b, softly, with a above or below b. The hills use it too.
 export const ease = (a, b, v) => {
   const u = clamp((v - a) / (b - a));
   return u * u * (3 - 2 * u);
@@ -19,6 +22,7 @@ export function coast({ F, S, C, left, west = 0 }) {
     [-30, left - 470 - west],
     [110, left - 1500],
   ];
+  // Between two points of the shore the line bends softly. South of the last one there is only sea.
   return (z) => {
     if (z <= shore[0][0]) return shore[0][1];
     for (let i = 1; i < shore.length; i++) {
@@ -29,5 +33,35 @@ export function coast({ F, S, C, left, west = 0 }) {
     return -1e5;
   };
 }
+// The coast of a terminal, for the jetty of the tugs. harbour.js gives these same values to the
+// hills, so a change goes in both.
 export const coastOf = (G) =>
   coast({ F: G.gate.fence, S: G.shore, C: G.city, left: -G.half - 14, west: G.west });
+
+export const serviceRoad = 4.5; // half the width of the road to the harbour services
+const deep = 58, // metres of their yard inland
+  inland = 24; // from the shore to the middle of the road
+// The yard of the harbour services, [x0, z0, x1, z1], on the coast next to the pontoons of the tugs and
+// the pilots, and the middle of the road that joins it with the one in front of the port, as points
+// from the yard to there. `base` is that of the tugs, whose jetty comes ashore at `z`.
+export function serviceOf(G, base) {
+  const land = coastOf(G),
+    z = base.z[1] - 52,
+    x1 = land(z),
+    box = [x1 - deep, z - 90, x1, z + 34],
+    along = box[0] - 3 - serviceRoad,
+    left = -G.half - 14,
+    end = G.gate.fence - 86;
+  // It leaves the yard straight and then stays inland of the shore.
+  const n = Math.ceil((box[1] - end) / 4),
+    at = (k) => box[1] - k * ((box[1] - end) / n),
+    shore = (k) =>
+      Math.min(left - 26, ...[-6, -4, -2, 0, 2, 4, 6].map((i) => land(at(k + i)) - inland));
+  let way = Array.from({ length: n + 1 }, (_, k) => [k < 6 ? along : shore(k), at(k)]);
+  for (let i = 0; i < 26; i++)
+    way = way.map((p, k) =>
+      k < 2 || k > n - 3 ? p : p.map((v, j) => (way[k - 1][j] + 2 * v + way[k + 1][j]) / 4),
+    );
+  way.unshift([along, box[3] - 5]);
+  return { box, way, z };
+}

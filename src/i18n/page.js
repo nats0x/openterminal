@@ -1,6 +1,7 @@
 // Translates the texts of index.html before the other modules read them or add their own.
 import { lang, t } from "./index.js";
 
+// The dictionary has each text in one line, and the HTML may have it in several.
 const said = (text) => {
   const key = text.replace(/\s+/g, " ").trim();
   // The spaces around it stay, because some texts go on in the next element.

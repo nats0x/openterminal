@@ -6,9 +6,11 @@ export const texts = {
   es: {
     home: "/",
     wiki: "/wiki/",
+    news: "/wiki/novedades/",
     about: "/sobre-mi/",
     contactUrl: "/contacto/",
     demo: "https://demo.openterminal.eu/",
+    newsName: "Novedades",
     aboutName: "Sobre mí",
     contact: "Contacto",
     open: "Ver demo",
@@ -21,9 +23,11 @@ export const texts = {
   en: {
     home: "/en/",
     wiki: "/en/wiki/",
+    news: "/en/wiki/updates/",
     about: "/en/about/",
     contactUrl: "/en/contact/",
     demo: "https://demo.openterminal.eu/?lang=en",
+    newsName: "Updates",
     aboutName: "About",
     contact: "Contact",
     open: "View demo",
@@ -46,16 +50,20 @@ const flags = {
 export function header(lang, pair) {
   const t = texts[lang],
     here = pair[lang],
+    // Link of the menu, marked if it is this page. The one of the wiki is marked in all its pages, but in
+    // the updates, which have their own link.
     item = (url, name) => {
-      const inside = url === here || (url === t.wiki && here.startsWith(url));
+      const inside = url === here || (url === t.wiki && here.startsWith(url) && here !== t.news);
       return `<a href="${url}"${inside ? ' aria-current="page"' : ""}>${name}</a>`;
     },
+    // Flag that leads to this same page in a language.
     tongue = (code, name) =>
       `<a href="${pair[code]}" hreflang="${code}" lang="${code}" aria-label="${name}" title="${name}"${code === lang ? ' aria-current="true"' : ""}>${flags[code]}</a>`;
   return `<header>
       <a class="marca" href="${t.home}">${logo}<span>open<b>terminal</b></span><small>Beta</small></a>
       <nav id="menu" popover aria-label="${t.main}">
         ${item(t.wiki, "Wiki")}
+        ${item(t.news, t.newsName)}
         ${item(t.about, t.aboutName)}
         ${item(t.contactUrl, t.contact)}
         ${item(repo, "GitHub")}
@@ -66,11 +74,13 @@ export function header(lang, pair) {
       <button class="abre" type="button" popovertarget="menu">${t.menu}</button>
     </header>`;
 }
+// `t.note` has links, so it goes in without escaping.
 export function footer(lang) {
   const t = texts[lang];
   return `<footer>
       <nav aria-label="OpenTerminal">
         <a href="${t.wiki}">Wiki</a>
+        <a href="${t.news}">${t.newsName}</a>
         <a href="${t.about}">${t.aboutName}</a>
         <a href="${t.contactUrl}">${t.contact}</a>
         <a href="${t.licence[0]}">${t.licence[1]}</a>
@@ -79,6 +89,7 @@ export function footer(lang) {
       <p>${t.note}</p>
     </footer>`;
 }
+// For search engines: this page in both languages, and the Spanish one for any other language.
 export const alternates = (lang, pair) =>
   `<link rel="canonical" href="${origin}${pair[lang]}" />
     <link rel="alternate" hreflang="es" href="${origin}${pair.es}" />

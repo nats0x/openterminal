@@ -9,7 +9,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { createServer as web } from "node:http";
+import { request, createServer as web } from "node:http";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -31,6 +31,7 @@ const folder = mkdtempSync(join(tmpdir(), "openterminal-")),
     status: "Pendiente",
   };
 writeFileSync(join(folder, "index.html"), "<!doctype html><title>Prueba</title>");
+writeFileSync(join(folder, "app.webmanifest"), "{}");
 
 const freePort = () =>
   new Promise((done) => {
@@ -83,6 +84,7 @@ async function start(extra = {}) {
   });
   const base = `http://127.0.0.1:${port}`;
   return {
+    port,
     post: (job, key = token, query = "") =>
       fetch(`${base}/api/jobs${query}`, {
         method: "POST",
@@ -98,14 +100,17 @@ async function start(extra = {}) {
     jobs: async () =>
       (await (await fetch(`${base}/api/jobs`, { headers: { "x-quay-client": "viewer" } })).json())
         .jobs,
+    ask: (revision) =>
+      fetch(`${base}/api/jobs?revision=${revision}`, { headers: { "x-quay-client": "viewer" } }),
     history: (from, to, headers = { "x-quay-client": "viewer" }) =>
       fetch(`${base}/api/history?from=${from}&to=${to}`, { headers }),
-    ships: () => fetch(`${base}/api/ships`, { headers: { "x-quay-client": "viewer" } }),
+    ships: (revision = -1) =>
+      fetch(`${base}/api/ships?revision=${revision}`, { headers: { "x-quay-client": "viewer" } }),
     get: (path) => fetch(base + path),
     stop: () =>
       new Promise((done) => {
         child.once("exit", done);
-        child.kill();
+        if (!child.kill()) done(); // it had already died
       }),
   };
 }
@@ -116,6 +121,13 @@ async function log(server) {
   return (await res.json()).orders.map((o) => o.text);
 }
 
+// nginx asks for a password, and the browser does not send it for the manifest unless told to.
+test("Con la contraseña de nginx, la aplicación también se puede instalar en el equipo", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8"),
+    [link] = html.match(/<link rel="manifest"[^>]*>/);
+  assert.match(link, /crossorigin="use-credentials"/);
+});
+
 test("El conector guarda cada cambio de una orden una sola vez, también tras reiniciar", async (t) => {
   let server = await start();
   t.after(async () => {
@@ -125,23 +137,130 @@ test("El conector guarda cada cambio de una orden una sola vez, también tras re
 
   await t.test("Sirve el visor y pide token para escribir", async () => {
     assert.match(await (await server.get("/")).text(), /Prueba/);
+    const { status, headers } = await server.get("/app.webmanifest");
+    assert.deepEqual([status, headers.get("content-type")], [200, "application/manifest+json"]);
+    // The page only loads its own files and nobody can put it inside another one.
+    const policy = headers.get("content-security-policy");
+    assert.match(policy, /default-src 'self'.*frame-ancestors 'none'/);
+    assert.doesNotMatch(policy, /script-src|unsafe-eval/);
     assert.equal((await server.post(order, "otro")).status, 401);
     assert.deepEqual(await log(server), []);
   });
+
+  await t.test(
+    "Solo contesta a su propio nombre, y nada se guarda ni entra en otra web",
+    async () => {
+      // fetch does not let the Host be changed.
+      const ask = (host) =>
+        new Promise((done, fail) =>
+          request(
+            { port: server.port, path: "/api/jobs", headers: { host, "x-quay-client": "viewer" } },
+            (res) => done(res.resume().statusCode),
+          )
+            .on("error", fail)
+            .end(),
+        );
+      for (const [host, status] of [
+        [`localhost:${server.port}`, 200],
+        [`otra.example:${server.port}`, 403],
+        ["localhost", 403],
+      ])
+        assert.equal(await ask(host), status, host);
+      const { headers } = await server.ask(-1);
+      assert.deepEqual(
+        ["cache-control", "cross-origin-resource-policy", "x-content-type-options"].map((k) =>
+          headers.get(k),
+        ),
+        ["no-store", "same-origin", "nosniff"],
+      );
+      assert.equal((await server.get("/api/jobs")).status, 401);
+    },
+  );
+
+  await t.test(
+    "Tras reiniciar, una pantalla que ya tenía las listas las vuelve a bajar",
+    async () => {
+      const revisions = async () =>
+          Promise.all(
+            [server.ask(-1), server.ships()].map(async (r) => (await (await r).json()).revision),
+          ),
+        again = async () => {
+          await server.stop();
+          server = await start();
+        };
+      await again();
+      const [jobs, ships] = await revisions();
+      assert.deepEqual(
+        [(await server.ask(jobs)).status, (await server.ships(ships)).status],
+        [204, 204],
+      );
+      await again();
+      assert.deepEqual(
+        [(await server.ask(jobs)).status, (await server.ships(ships)).status],
+        [200, 200],
+      );
+    },
+  );
 
   await t.test("Una orden repetida no se vuelve a anotar", async () => {
     assert.equal((await server.post(order)).status, 200);
     await server.post(order);
     assert.deepEqual(await log(server), ["Descarga, Pendiente"]);
+    const now = Date.now() / 1000,
+      [one] = (await (await server.history(now - 60, now + 60)).json()).orders;
+    assert.deepEqual(
+      [one.unit, one.from, one.to],
+      [order.container, order.origin, order.destination],
+    );
     await server.post({ ...order, status: "Completada" });
     assert.deepEqual(await log(server), ["Descarga, Pendiente", "Descarga, Completada"]);
   });
 
+  await t.test("La misma lista otra vez no se vuelve a bajar, y dice cuándo llegó", async () => {
+    const { revision, at } = await (await server.ask(-1)).json();
+    await wait(20);
+    await server.post({ ...order, status: "Completada" });
+    const again = await server.ask(revision);
+    assert.equal(again.status, 204);
+    assert.ok(Number(again.headers.get("x-quay-at")) > at);
+    await server.post({ ...order, status: "Anulada" });
+    assert.equal((await server.ask(revision)).status, 200);
+    await server.post({ ...order, status: "Completada" });
+  });
+
   await t.test("Tras reiniciar conserva el histórico y no duplica", async () => {
+    const { length } = await log(server);
     await server.stop();
     server = await start();
     await server.post({ ...order, status: "Completada" });
-    assert.equal((await log(server)).length, 2);
+    assert.equal((await log(server)).length, length);
+  });
+
+  await t.test("Un carácter nulo no deja a las demás órdenes sin histórico", async () => {
+    const { length } = await log(server);
+    const ids = ["N-1", "N-\x002"].map((id) => ({ ...order, id }));
+    assert.equal((await server.post(ids)).status, 200);
+    assert.equal((await log(server)).length, length + 2);
+  });
+
+  await t.test("Lo que pasa con la base parada se guarda al volver", async () => {
+    await server.stop();
+    const port = await freePort();
+    server = await start({ PGPORT: String(port) });
+    for (const status of ["Pendiente", "Completada"]) await server.post({ ...order, status });
+    const late = new PGLiteSocketServer({ db: await PGlite.create(), host: "127.0.0.1", port });
+    await late.start();
+    let found = [];
+    for (let i = 0; i < 60 && found.length < 2; i++) {
+      await wait(200);
+      const now = Date.now() / 1000,
+        res = await server.history(now - 60, now + 60);
+      if (res.ok) found = (await res.json()).orders.map((o) => o.text);
+    }
+    assert.deepEqual(found, ["Descarga, Pendiente", "Descarga, Completada"]);
+    await server.stop();
+    await late.stop();
+    server = await start();
   });
 
   await t.test("Un parte COARRI completa la orden que abrió el COPRAR", async () => {
@@ -151,9 +270,33 @@ test("El conector guarda cada cambio de una orden una sola vez, también tras re
     await server.send(file("coarri-descarga-d95b"));
     const own = (await server.jobs()).filter((j) => j.vessel === "BARCELONA EXPRESS");
     assert.deepEqual(own.map((j) => j.status).sort(), ["Completada", "Pendiente"]);
+    // The same COPRAR again, as the shipping lines do when they correct it
+    await server.send(file("coprar-descarga-d95b"));
+    const again = (await server.jobs()).filter((j) => j.vessel === "BARCELONA EXPRESS");
+    assert.deepEqual(again.map((j) => j.status).sort(), ["Completada", "Pendiente"]);
     const cut = await server.send(file("coarri-descarga-d95b").slice(0, 300));
     assert.equal(cut.status, 400);
     assert.match((await cut.json()).error, /incompleto/);
+    // Two ships with a number that is not good and no call sign are still two.
+    for (const ship of ["9999999:146::BARCO UNO", "8888888:146::BARCO DOS"])
+      await server.send(
+        file("coprar-descarga-d95b").replace(/TDT\+20[^']*/, `TDT+20+051E+1++HLC:172:20+++${ship}`),
+      );
+    const { calls } = await (await server.ships()).json();
+    assert.deepEqual(
+      calls.map((c) => c.name).filter((name) => name.startsWith("BARCO ")),
+      ["BARCO UNO", "BARCO DOS"],
+    );
+  });
+
+  await t.test("Una escala sigue dos días después de su salida, y no sale dos veces", async () => {
+    const day = (n) => `${new Date(Date.now() + n * 864e5).toISOString().slice(0, 16)}Z`,
+      names = async () => (await (await server.ships()).json()).calls.map((c) => c.name);
+    await server.send(
+      `vessel,eta,etd\nVIEJO,${day(-5)},${day(-3)}\nAYER,${day(-2)},${day(-1)}\nBARCO UNO,${day(1)},${day(2)}`,
+    );
+    // Of the messages of the test before, one is of a ship that is now in the list.
+    assert.deepEqual(await names(), ["AYER", "BARCO UNO", "BARCELONA EXPRESS", "BARCO DOS"]);
   });
 
   await t.test("Rechaza franjas imposibles y peticiones ajenas al visor", async () => {
@@ -244,6 +387,26 @@ test("El conector guarda cada cambio de una orden una sola vez, también tras re
     },
   );
 
+  await t.test(
+    "Los contenedores a bordo dejan sitio a las órdenes, los más antiguos antes",
+    async () => {
+      await server.stop();
+      server = await start({ PGDATABASE: "" });
+      const aboard = (n, from) =>
+        Array.from({ length: n }, (_, i) => ({
+          ...order,
+          id: `B-${from + i}`,
+          type: "A bordo",
+          status: "",
+        }));
+      assert.equal((await server.post(aboard(maxOrders, 0))).status, 200);
+      assert.equal((await server.post([order, { ...order, id: "T-02" }])).status, 200);
+      const ids = (await server.jobs()).map((j) => j.id);
+      assert.equal(ids.length, maxOrders);
+      assert.deepEqual([ids[0], ...ids.slice(-2)], ["B-2", "T-01", "T-02"]);
+    },
+  );
+
   await t.test("Sin base de datos las órdenes se ven igual, y el histórico lo dice", async () => {
     await server.stop();
     server = await start({ PGPORT: "1" });
@@ -277,6 +440,8 @@ test("El conector guarda cada cambio de una orden una sola vez, también tras re
           }),
         ),
       ).listen(0, "127.0.0.1");
+    let asked = 0;
+    receiver.on("request", () => asked++);
     await new Promise((done) => receiver.once("listening", done));
     const templates = join(folder, "escalas");
     mkdirSync(templates);
@@ -299,7 +464,6 @@ test("El conector guarda cada cambio de una orden una sola vez, también tras re
       await wait(100);
       fleet = await (await server.ships()).json();
     }
-    receiver.close();
     assert.equal(fleet.zone, "Europe/Helsinki");
     assert.deepEqual(
       fleet.calls.map((c) => [c.name, c.ship, c.eta]),
@@ -316,6 +480,10 @@ test("El conector guarda cada cambio de una orden una sola vez, también tras re
     assert.deepEqual(fleet.ships[0].stay, { in: null, left: null });
     assert.deepEqual(await server.jobs(), []);
     assert.equal((await server.get("/api/ships")).status, 404);
+    // The next round is ten seconds after the first one.
+    for (let i = 0; i < 150 && asked < 2; i++) await wait(100);
+    receiver.close();
+    assert.equal(asked, 2);
   });
 });
 

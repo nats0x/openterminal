@@ -5,14 +5,18 @@ import plan from "./en-plan.js";
 import setup from "./en-setup.js";
 
 export const languages = { es: "Español", en: "English" };
-const words = { en: { ...en, ...plan, ...setup } },
+// Without a prototype: a quay called «constructor» has no translation.
+const words = { en: { __proto__: null, ...en, ...plan, ...setup } },
   store = "ot3d.lang";
+// Runs once, when the module loads. The address goes first, then what was kept and then the
+// browser, which gets English unless it is in Spanish.
 function choose() {
-  const { location, navigator, localStorage } = globalThis;
+  const { location, navigator } = globalThis;
   if (!location) return "es"; // tests and server
   const asked = new URLSearchParams(location.search).get("lang");
   if (Object.hasOwn(languages, asked ?? "")) return asked;
   try {
+    // Reading it fails when the browser keeps nothing for this page.
     const kept = localStorage.getItem(store);
     if (Object.hasOwn(languages, kept ?? "")) return kept;
   } catch {}
@@ -20,10 +24,15 @@ function choose() {
 }
 export const lang = choose();
 export const locale = { es: "es-ES", en: "en-GB" }[lang];
+// Keeps the choice and loads the page again. When nothing can be kept, it goes in the address.
 export function setLanguage(next) {
-  localStorage.setItem(store, next);
   const url = new URL(location.href);
   url.searchParams.delete("lang");
+  try {
+    localStorage.setItem(store, next);
+  } catch {
+    url.searchParams.set("lang", next);
+  }
   history.replaceState(null, "", url);
   location.reload();
 }

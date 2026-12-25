@@ -16,14 +16,30 @@ export function onBoom(y, z, angle) {
     [dy, dz] = [y - hinge.y, z - hinge.z];
   return { y: hinge.y + dy * cos + dz * sin, z: hinge.z - dy * sin + dz * cos };
 }
+// A stay from `head`, the top of a mast, to a point of the boom at that height and place with the
+// boom down. Its upper link has the length that leaves the joint, when the boom is up, `over` metres
+// above that point as the boom sees it: the lower link lies along the boom and the upper one goes
+// back to the mast.
+export function stay(head, y, z, over = 1) {
+  const whole = Math.hypot(y - head.y, z - head.z),
+    from = onBoom(head.y, head.z, -top), // the head as the raised boom sees it
+    upper = (at) => Math.hypot(from.y - y - over, from.z - at);
+  let [near, far] = [z - whole, z];
+  for (let i = 0; i < 40; i++) {
+    const at = (near + far) / 2;
+    if (Math.hypot(over, z - at) + upper(at) > whole) near = at;
+    else far = at;
+  }
+  return { head, y, z, over, upper: upper(far) };
+}
 // Joint and end of a stay. The joint drops towards the hinge as the boom goes up, and both links
 // end up folded along the boom.
-export function stayAt({ z, upper }, angle) {
-  const lower = Math.hypot(held - mast.y, z - mast.z) - upper,
-    end = onBoom(held, z, angle),
-    gap = Math.hypot(end.y - mast.y, end.z - mast.z),
-    [ey, ez] = [(end.y - mast.y) / gap, (end.z - mast.z) / gap],
+export function stayAt({ z, upper, y = held, head = mast }, angle) {
+  const lower = Math.hypot(y - head.y, z - head.z) - upper,
+    end = onBoom(y, z, angle),
+    gap = Math.hypot(end.y - head.y, end.z - head.z),
+    [ey, ez] = [(end.y - head.y) / gap, (end.z - head.z) / gap],
     along = (gap * gap + upper * upper - lower * lower) / (2 * gap),
     out = Math.sqrt(Math.max(0, upper * upper - along * along));
-  return { joint: { y: mast.y + ey * along - ez * out, z: mast.z + ez * along + ey * out }, end };
+  return { joint: { y: head.y + ey * along - ez * out, z: head.z + ez * along + ey * out }, end };
 }

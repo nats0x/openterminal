@@ -22,7 +22,7 @@ OpenTerminal lee del TOS sin escribir en él. Es una herramienta de consulta y n
 | Nombre y certificado | Un nombre interno, como `terminal3d.ejemplo.local`, y un certificado de vuestra entidad |
 | Del TOS | Una carpeta con exportaciones o un usuario de base de datos de solo lectura |
 
-La arquitectura recomendada, con copias y una máquina de pruebas, y el cálculo están en [Qué necesita para instalarse](wiki/es/instalar.md). Para tener dos servidores, sigue [Dos servidores](#dos-servidores) al terminar.
+La arquitectura recomendada, con copias y una máquina de pruebas, y el cálculo están en [Requisitos de instalación](wiki/es/instalar.md). Para tener dos servidores, sigue [Dos servidores](#dos-servidores) al terminar.
 
 ## Instalar
 
@@ -375,7 +375,25 @@ install -d -m 700 /var/backups/openterminal
 runuser -u postgres -- pg_dump -Fc openterminal > /var/backups/openterminal/$(date +%F).dump
 ```
 
-Guarda también `/etc/openterminal` y `/var/lib/openterminal`, donde están los ajustes del asistente. Llevan contraseñas, así que cifra la copia. El histórico no se borra solo: vigila lo que ocupa.
+Guarda también `/etc/openterminal` y `/var/lib/openterminal`, donde están los ajustes del asistente. Llevan contraseñas, así que cifra la copia. El histórico no se borra solo. Esto quita lo de hace más de dos años:
+
+```sh
+runuser -u postgres -- psql openterminal -c "DELETE FROM change WHERE t < extract(epoch FROM now() - interval '2 years')"
+```
+
+**Certificado.** El día que caduca, los puestos dejan de entrar. Mira la fecha, cambia los dos archivos antes de que llegue y recarga nginx:
+
+```sh
+openssl x509 -enddate -noout -in /etc/nginx/openterminal/servidor.crt
+systemctl reload nginx
+```
+
+**Archivos leídos.** Se quedan en `leidos` hasta que alguien los borre, y con exportaciones grandes llenan el disco en unas semanas. Esto borra cada día los que lleven más de 30 días:
+
+```sh
+echo 'e /srv/openterminal/tos/leidos - - - 30d' > /etc/tmpfiles.d/openterminal.conf
+systemd-tmpfiles --clean /etc/tmpfiles.d/openterminal.conf
+```
 
 **Actualizar.** Descomprime la versión nueva al lado, repite el `npm install` si instalaste el controlador de otra base, y cambia el enlace:
 
@@ -398,5 +416,7 @@ systemctl restart openterminal
 | Un archivo acaba en `errores` | Al lado hay un `.txt` con el motivo |
 | No sale **Poner en marcha** o no acepta la clave | Mira en el registro si el conector puede escribir en `/var/lib/openterminal`. En nginx tienen que estar los dos bloques de `/api/setup` |
 | Nadie responde en la base | Mira el puerto y el cortafuegos |
+| La base rechaza la contraseña | Cada intento tarda más que el anterior, hasta seis horas, para no bloquear la cuenta. Se prueba al momento al guardar la contraseña nueva en el asistente o, si se ha arreglado en la base, al leer otra vez en **Comprobar**. Con el servicio `openterminal-puente`, al reiniciarlo: `systemctl restart openterminal-puente` |
+| El servicio se reinicia solo cada pocos segundos | La vista del TOS trae columnas con mucho texto y no caben en memoria. Deja solo las que se usan |
 | Las escalas salen a otra hora | La zona horaria del primer paso no es la de la terminal, o la base guarda en UTC |
 | El 3D va a tirones | El puesto no tiene aceleración gráfica activa en el navegador |

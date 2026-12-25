@@ -36,8 +36,9 @@ export const fleets = table.map((text) =>
     return { name, length: +length, imo: +imo };
   }),
 );
-// Four letters to name a ship in planning: the first ones of its own name, without the carrier.
-// If they are in use, or the name is shorter, two of the carrier and two of the name.
+// Four characters to name a ship in planning: the first ones of its own name, without the carrier.
+// If they are in use, or the name is shorter, two of the carrier, or of the name if it has none,
+// and two of the name. When those are in use too, it ends in a digit or is just a number.
 export function codeOf(name, taken = new Set()) {
   const plain = name
       .normalize("NFD")
@@ -58,7 +59,8 @@ export function codeOf(name, taken = new Set()) {
   if (code) return code;
   for (let n = 1000; ; n++) if (!taken.has(String(n))) return String(n);
 }
-// Ship of a carrier with the length closest to that of the berth.
+// Name of the ship of a carrier with the length closest to the given one, or undefined when all of
+// them are in `taken`, which has the names in capitals.
 export const pick = (line, length, taken) =>
   fleets[line]
     .filter((s) => !taken.has(s.name.toUpperCase()))

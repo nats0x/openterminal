@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {
   appendFileSync,
+  chmodSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -10,8 +11,11 @@ import {
   rmSync,
   symlinkSync,
   truncateSync,
+  utimesSync,
   writeFileSync,
 } from "node:fs";
+import disk from "node:fs/promises";
+import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -24,7 +28,7 @@ const base = mkdtempSync(join(tmpdir(), "openterminal-carpeta-")),
 test.after(() => rmSync(base, { recursive: true }));
 
 // Watches a new folder. `received` has the texts that arrive, and "mal" makes them fail.
-function start(name, before = () => {}) {
+function start(name, before = () => {}, signal = undefined) {
   const folder = join(base, name),
     received = [];
   mkdirSync(folder);
@@ -36,7 +40,7 @@ function start(name, before = () => {}) {
       received.push(text);
       return { accepted: 1, skipped: 0 };
     },
-    { every: 50, settle },
+    { every: 50, settle, signal },
   );
   return {
     received,
@@ -44,6 +48,18 @@ function start(name, before = () => {}) {
     put: (file, text) => writeFileSync(join(folder, file), text),
     list: (place) => (existsSync(join(folder, place)) ? readdirSync(join(folder, place)) : []),
   };
+}
+// Every call of the watcher to one of the functions of the disk goes through `instead`, which gets
+// the real one, how many calls there have been and what it was called with.
+function spy(t, name, instead) {
+  const real = disk[name];
+  let calls = 0;
+  t.mock.method(disk, name, (...given) => instead(real, ++calls, ...given));
+  syncBuiltinESMExports();
+  t.after(() => {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  });
 }
 async function until(check, message) {
   for (let i = 0; i < 200; i++) {
@@ -103,6 +119,88 @@ test("Un archivo que falla se aparta con el motivo y los demás se leen", async 
   assert.equal(readFileSync(f.path("errores", kept), "utf8"), "mal");
 });
 
+test("Un archivo que no se puede apartar se dice una vez, aunque el motivo lleve la hora", async (t) => {
+  const said = t.mock.method(console, "log", () => {}),
+    f = start("sin-sitio");
+  // With the date in front, the name is too long for the system.
+  f.put(`${"x".repeat(240)}.csv`, "largo");
+  f.put("bueno.csv", "bien");
+  await wait(settle + 2500);
+  const lines = said.mock.calls.map((c) => String(c.arguments[0]));
+  assert.equal(lines.filter((l) => l.startsWith("xxx")).length, 1);
+  assert.deepEqual(f.received, ["bien"]);
+});
+
+test("Un corte de la red al leer no da el archivo por malo", async (t) => {
+  const f = start("corte");
+  spy(t, "readFile", (real, calls, ...given) => {
+    if (calls > 2) return real(...given);
+    return Promise.reject(Object.assign(Error("EIO: i/o error"), { code: "EIO", syscall: "read" }));
+  });
+  f.put("ordenes.csv", "bien");
+  await until(() => f.received.length, "No se ha vuelto a leer");
+  assert.deepEqual([f.received, f.list("errores"), f.list("leidos").length], [["bien"], [], 1]);
+});
+
+test("Un archivo que no se puede apartar no se lee", async (t) => {
+  const f = start("sin-permiso"),
+    read = [];
+  spy(t, "readFile", (real, _, file, ...given) => {
+    read.push(file);
+    return real(file, ...given);
+  });
+  f.put("antes.csv", "antes");
+  await until(() => f.received.length, "No se ha leído el primero");
+  f.put("ordenes.csv", "bien");
+  f.put(`${"x".repeat(240)}.csv`, "largo");
+  chmodSync(f.path(), 0o500);
+  await wait(settle + 500);
+  chmodSync(f.path(), 0o700);
+  // Nothing stops the administrator.
+  if (process.getuid()) assert.ok(!read.some((file) => file.endsWith("ordenes.csv")));
+  await until(() => f.received.length === 2, "No se ha leído al tener permiso");
+  assert.ok(!read.some((file) => file.includes("xxx")));
+});
+
+test("Un archivo que se lee pero no se deja apartar no se lee otra vez en cada vuelta", async (t) => {
+  const said = t.mock.method(console, "log", () => {}),
+    f = start("pegado");
+  let reads = 0,
+    stuck = true;
+  spy(t, "readFile", (real, calls, ...given) => {
+    reads = calls;
+    return real(...given);
+  });
+  spy(t, "rename", (real, _, ...given) =>
+    stuck ? Promise.reject(Object.assign(Error("EPERM"), { code: "EPERM" })) : real(...given),
+  );
+  f.put("ordenes.csv", "bien");
+  await wait(settle * 4);
+  const lines = said.mock.calls.filter((c) => String(c.arguments[0]).startsWith("ordenes.csv"));
+  assert.ok(reads < 4, `${reads} lecturas`);
+  assert.deepEqual([lines.length, f.received], [1, []]);
+  stuck = false;
+  await until(() => f.received.length, "No se ha leído al dejarse apartar");
+  assert.deepEqual(f.received, ["bien"]);
+});
+
+test("Al dejar de vigilar una carpeta, lo que no se ha cargado sigue en ella", async (t) => {
+  for (const step of ["readFile", "rename"]) {
+    const stop = new AbortController(),
+      f = start(`parada-${step}`, () => {}, stop.signal);
+    spy(t, step, (real, calls, ...given) => {
+      // With the second file: each one is read twice and moved once.
+      if (calls === (step === "readFile" ? 3 : 2)) stop.abort();
+      return real(...given);
+    });
+    for (let i = 0; i < 9; i++) f.put(`${i}.csv`, String(i));
+    await until(() => stop.signal.aborted, "No ha llegado al segundo");
+    await wait(300);
+    assert.deepEqual([f.received.length, f.list("leidos").length, f.list("").length], [1, 1, 9]);
+    t.mock.restoreAll();
+  }
+});
+
 test("El mismo nombre se puede dejar otra vez sin perder el archivo anterior", async () => {
   const f = start("repetidos");
   for (const text of ["primero", "segundo"]) {
@@ -115,14 +213,38 @@ test("El mismo nombre se puede dejar otra vez sin perder el archivo anterior", a
   );
 });
 
+test("Si el TOS cambia un archivo justo al leerlo o al apartarlo, se carga el nuevo", async (t) => {
+  for (const step of ["readFile", "rename"]) {
+    const f = start(`cambio-${step}`);
+    spy(t, step, async (real, calls, ...given) => {
+      const read = step === "readFile" && (await real(...given));
+      if (calls === 1) {
+        f.put(".nuevo", "segundo");
+        renameSync(f.path(".nuevo"), f.path("ordenes.csv"));
+      }
+      return read || real(...given);
+    });
+    f.put("ordenes.csv", "primero");
+    await until(() => f.received.includes("segundo"), `Al ${step}, el segundo no se ha cargado`);
+    assert.equal(readFileSync(f.path("leidos", f.list("leidos").at(-1)), "utf8"), "segundo");
+    t.mock.restoreAll();
+  }
+});
+
 test("Si llegan varios, se leen por orden de fecha", async () => {
+  // All of them are ready on the same turn.
   const f = start("orden", (folder) => {
-    writeFileSync(join(folder, "z-coprar.edi"), "orden");
+    for (const [name, text, minute] of [
+      ["a-coarri.edi", "parte", 2],
+      ["m-codeco.edi", "puerta", 3],
+      ["z-coprar.edi", "orden", 1],
+    ]) {
+      writeFileSync(join(folder, name), text);
+      utimesSync(join(folder, name), minute * 60, minute * 60);
+    }
   });
-  await wait(20);
-  f.put("a-coarri.edi", "parte");
-  await until(() => f.received.length === 2, "Faltan archivos");
-  assert.deepEqual(f.received, ["orden", "parte"]);
+  await until(() => f.received.length === 3, "Faltan archivos");
+  assert.deepEqual(f.received, ["orden", "parte", "puerta"]);
 });
 
 test("Sigue leyendo cuando la carpeta desaparece y vuelve", async () => {

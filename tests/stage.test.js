@@ -1,0 +1,47 @@
+// The renderer and what it says of the machine, without a browser.
+import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
+import test from "node:test";
+
+const stands = {
+  "ui/live.js": 'export const real = false, plan = undefined, fleet = null, zone = "UTC";',
+  "ui/dom.js": "export const notice = () => {}, timer = 0;",
+  // three.js with a renderer that draws nothing and gives the name of `globalThis.card`
+  three: `export * from "${import.meta.resolve("three")}";
+    export class WebGLRenderer {
+      domElement = document;
+      shadowMap = {};
+      debug = {};
+      setOpaqueSort() {}
+      getContext = () => ({ getExtension: () => ({}), getParameter: () => card });
+    }`,
+};
+registerHooks({
+  resolve: (name, context, next) =>
+    name === "three" && context.parentURL.includes("/src/scene/stage.js")
+      ? { url: "stand:/src/three", shortCircuit: true }
+      : next(name, context),
+  load(url, context, next) {
+    const source = stands[url.split("/src/")[1]];
+    return source ? { format: "module", source, shortCircuit: true } : next(url, context);
+  },
+});
+globalThis.__DEMO__ = true;
+// An element that takes whatever is asked of it
+globalThis.document = new Proxy(() => {}, { get: () => document, apply: () => document });
+
+test("reconoce los equipos sin tarjeta gráfica, que dibujan con el procesador", async () => {
+  const cards = {
+    "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)": true,
+    "llvmpipe (LLVM 19.1.7, 128 bits)": true,
+    // Windows in a virtual machine or without the driver of its card
+    "ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11)": true,
+    "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 (0x00002504) Direct3D11 vs_5_0 ps_5_0, D3D11)": false,
+    "ANGLE (Intel, Intel(R) UHD Graphics 620 (0x00005917) Direct3D11 vs_5_0 ps_5_0, D3D11)": false,
+  };
+  for (const [card, slow] of Object.entries(cards)) {
+    globalThis.card = card;
+    const { software } = await import(`../src/scene/stage.js?${encodeURIComponent(card)}`);
+    assert.equal(software, slow, card);
+  }
+});

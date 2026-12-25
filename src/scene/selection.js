@@ -1,8 +1,10 @@
 import * as T from "three";
 import { tag } from "../ui/tags.js";
-import { container, palettes, reefers, storage } from "./containers.js";
+import { container, palettes, reefers, resize, storage } from "./containers.js";
+import { label } from "./danger.js";
+import { reserve } from "./gates/reserve.js";
 import { box } from "./kit.js";
-import { G, traffic } from "./plan.js";
+import { G, traffic, yard } from "./plan.js";
 import { machines } from "./rtg.js";
 import { scene } from "./stage.js";
 import { trucks } from "./vehicles.js";
@@ -38,18 +40,21 @@ const preview = outline.clone();
 preview.material = new T.LineBasicMaterial({ color: 0xffffcf });
 preview.visible = false;
 scene.add(preview);
-const { stations, pickables } = yardSystem({
-  G,
-  stations: traffic.stations,
-  trucks,
-  machines,
-  tag,
-  scene,
-  container,
-  palettes,
-  reefers,
-  storage,
-});
+const tools = {
+    trucks,
+    machines,
+    tag,
+    scene,
+    container,
+    palettes,
+    reefers,
+    resize,
+    label,
+    storage,
+  },
+  { stations, pickables } = yardSystem({ G, stations: traffic.stations, ...tools });
+// The blocks of an exchange go after those of the road trucks.
+if (yard) stations.push(...reserve(yard, tools, pickables));
 trucks.commit();
 
 export { highlight, outline, pickables, preview, stations };

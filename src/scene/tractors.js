@@ -11,7 +11,10 @@ const tint = 0xffffff,
   red = 0xd84232;
 const both = [-1, 1],
   front = -4.2;
+// A prism() of a colour for the next bake(), centred on z
 const solid = (points, z, width, color) => box(0, 0, z, 1, 1, 1, color, null, prism(points, width));
+// Frame, lifting fifth wheel, nose and bumper, with a driven axle at each x of `drive`. The front
+// wheels are not part of it, because they steer: see fleet().
 function chassis(drive) {
   for (const s of both) box(-1.6, 0.86, s * 0.42, 5, 0.26, 0.12, dark);
   for (const x of [-2, -1.1, 0.84]) box(x, 0.86, 0, 0.14, 0.2, 0.84, dark);
@@ -35,6 +38,8 @@ function chassis(drive) {
   box(front - 0.02, 0.68, 0, 0.26, 0.38, 2.44, dark);
   for (const z of [-0.9, -0.3, 0.3, 0.9]) box(front - 0.16, 0.68, z, 0.02, 0.3, 0.26, amber);
 }
+// Cab centred on z, with its door and its work lights at the back. The platform behind it and the
+// steps stay in the same place for any z.
 function cabin(z, width) {
   const w = width / 2;
   solid(
@@ -82,6 +87,8 @@ function cabin(z, width) {
   for (const y of [0.52, 0.82]) box(-2.42, y, 1.08, 0.5, 0.05, 0.3, steel);
   for (const x of [-2.66, -2.18]) box(x, 0.8, 1.2, 0.04, 0.64, 0.04, dark);
 }
+// Cover beside the cab, for the engine or the batteries, from z0 to z1 and up to `top` metres over
+// the road. Without `grille` it has no vents.
 function hood(z0, z1, top, grille = true) {
   const z = (z0 + z1) / 2,
     w = z1 - z0;
@@ -102,16 +109,19 @@ function hood(z0, z1, top, grille = true) {
   for (const y of [1.34, 1.44, 1.54]) box(-4.155, y, z, 0.03, 0.03, w * 0.76, steel);
   box(-3.1, 1.56, z0 - 0.01, 0.9, 0.3, 0.03, dark);
 }
+// Upright silencer and its pipe, up to 3.3 m
 function exhaust(x, z) {
   box(x, 2.1, z, 0.24, 1.3, 0.24, 0xc3ccd1, null, cylinder);
   box(x, 3, z, 0.12, 0.6, 0.12, dark, null, cylinder);
 }
+// A tank on each side, held by two straps
 function tanks(color) {
   for (const s of both) {
     box(-1.45, 0.74, s * 0.86, 1.1, 0.54, 0.6, color);
     for (const x of [-1.85, -1.05]) box(x, 0.74, s * 0.86, 0.06, 0.56, 0.62, dark);
   }
 }
+// One driven axle, the engine beside the cab and a tank on each side
 function diesel() {
   chassis([0]);
   cabin(0.6, 1.24);

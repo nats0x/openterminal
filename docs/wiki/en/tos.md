@@ -4,7 +4,7 @@ OpenTerminal reads the work orders and the calls from your TOS and shows them wi
 
 You prepare it from the browser, in **Set up**. It is only in the [installed application](instalar.md): the demo does not have it. It has been tested with invented data and not yet with a real TOS.
 
-## What you see
+## Information on screen
 
 - Orders appear in **Moves**, on the **TOS** tab, with their status.
 - Click an order to mark its place on the plan.
@@ -24,7 +24,7 @@ The cranes and trucks in 3D do not follow those orders, because their movement i
 
 If you are going to use files, instead of the last two you need a folder on the server that the TOS can reach.
 
-## The six steps
+## Connection wizard
 
 **Set up** opens by itself the first time, and then it is in the menu. Each step is saved when you press **Next**, so you can leave it halfway and go on another day. Nothing changes for the other computers until you press **Start**.
 
@@ -35,9 +35,9 @@ If you are going to use files, instead of the last two you need a folder on the 
 5. **Names.** What each name of the TOS is on the plan.
 6. **Check.** How many orders and calls have been read, how many can be placed and what is missing. If it adds up, **Start**.
 
-You can come back later and change any step. Until you press **Save the changes**, the previous settings keep working.
+You can come back later, with the installation key, and change any step. Until you press **Save the changes**, the previous settings keep working. If you change the plan, the one before stays in `/var/lib/openterminal/plano-anterior.json`.
 
-## The read-only user
+## Read-only user
 
 Ask whoever manages the TOS for a user that can only read, if possible on a replica instead of the production database. The name is up to you: the assistant suggests `openterminal_lectura`. Each terminal sets its own password, and there is a button to generate a strong one.
 
@@ -87,13 +87,13 @@ GRANT SELECT ON `tos`.ot_ordenes TO 'openterminal_lectura'@'%';
 GRANT SELECT ON `tos`.ot_escalas TO 'openterminal_lectura'@'%';
 ```
 
-### What happens to the password
+### Password
 
 It is kept on the server, in a file that only the connector can read. It does not go back to the browser or appear in the log. If you change the server, the database or the user, it has to be entered again.
 
 Besides the permission of the database, OpenTerminal only takes queries that start with `SELECT` or `WITH`, and runs them with a limit of time and of rows.
 
-## What data are read
+## Data that are read
 
 ### Work orders
 
@@ -124,7 +124,7 @@ Ask for the pending orders and also those finished in the last half hour. An ord
 
 Times without a zone are taken as local time of the terminal. The accepted formats are in [Files](ficheros.md).
 
-### Which tables they come from
+### Source tables
 
 - **Two views.** This is the cleanest and works for any TOS. Whoever manages it creates them, with the column names that the assistant shows in **What the view must be like**.
 - **Navis N4.** There is a query to start from. The table names come from projects published by third parties, not from Kaleris, and have not been tested on a real N4, so review it with whoever manages yours.
@@ -149,7 +149,7 @@ Review above all what is **not matched**. You can choose by hand what it is or l
 
 The names apply to everything that comes in: the database, the folder and what is sent by HTTP. In the list, hover over a changed name to see how the TOS writes it.
 
-### Changing many with a rule
+### Naming rules
 
 When there are many similar names, write how they are in the TOS and how they should end up:
 
@@ -169,7 +169,7 @@ Many TOS write the position all together. In **How positions are split** you say
 
 If they come with separators, such as `Y-A03-08-0-4`, the parts are counted: one is skipped and the next is the block.
 
-## With files instead of the database
+## Connection by files
 
 In the second step choose **Folder with files** and enter the path of the folder on the server. Ask the TOS administrator for automatic copies of these files, every time they change:
 

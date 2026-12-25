@@ -1,31 +1,24 @@
 # Estado del proyecto
 
-A 22 de diciembre de 2026. La web pública está en https://openterminal.eu.
+A 25 de diciembre de 2026. La web pública está en https://openterminal.eu.
 
 OpenTerminal está en **beta**.
 
-## Qué hay en la 1.1.0
+## Qué hay
 
-- Farolas en los viales.
-- Buques basados en clases reales, con naviera en el casco y plano de carga propio.
-- Puerta de camiones con más caudal, dos carriles interiores y lectura automática.
-- Lectura de COPRAR, COARRI, CODECO y BAPLIE, además de CSV y JSON.
-- Web nueva con el plano interactivo y Plano 2D con el mismo dibujo.
-- Seis cabinas de camión, locomotoras 333.3 y 335, y maniobra de la locomotora para salir en cabeza.
-- Entorno nuevo: montaña, cabo con faro, explanadas con uso, Autoridad Portuaria y letreros con icono.
-- Menú con cuatro opciones (cinco en la app). La cámara va a lo que se pulsa (grúa, barco, camión, tren o puerta) y lo sigue. Encuadres nuevos, logo OT (la T es la grúa y la O, el contenedor) y favicon.
-- Buques que zarpan y atracan con remolcadores y con toda su carga. Los remolcadores tienen su pontón en el costado oeste.
+Lo que se ha añadido cada día está en [Novedades](wiki/es/novedades.md). La última versión con etiqueta es la 1.1.0, del 22 de diciembre.
 
-## Qué se ha añadido después
-
-Está en `main` y en la demo, sin etiqueta de versión todavía.
-
-- Editor de planos: calles, bloques, edificios, buques y vías, con sus metros y m². Cada bloque puede ser manual, semiautomático o automático.
-- Interfaz, web y wiki en español e inglés.
-- Berthing, buscador de contenedores y tres buques con un plan de atraques semanal.
-- Las plumas de las STS suben para que el buque entre o salga. Los tirantes se pliegan junto a la pluma.
-- Lectura directa de la base de datos del TOS, también PostgreSQL, con un usuario sin permiso de escritura.
-- El histórico de órdenes se guarda en PostgreSQL. Ya no se usa SQLite, y el `history.db` de la 1.1.0 no se importa.
+- Editor de planos en relieve, con catálogo, distancias y diez planos para empezar.
+- Terminales de hasta 15 tramos de muelle, con bloques manuales, semiautomáticos y automáticos.
+- Camiones, shuttles o AGV entre el muelle y el patio, y puerta con intercambio.
+- Contenedores de 20, 40 y 45 pies mezclados en bloques, barcos, camiones y trenes.
+- Reefers con sus tomas y mercancías peligrosas con su clase IMO.
+- Terminal ferroviaria de hasta diez vías, con once locomotoras de siete operadores.
+- Berthing con un plan semanal, la carga del barco en 3D y pruebas de retrasos y averías.
+- Señal GPS de cada máquina y posiciones de fuera con el tipo, el rumbo y la carga.
+- Lectura de COPRAR, COARRI, CODECO y BAPLIE, de CSV y JSON, y de la base de datos del TOS con un usuario sin permiso de escritura.
+- Histórico de órdenes en PostgreSQL. El `history.db` de la 1.1.0 no se importa.
+- Aplicación, web y wiki en español e inglés.
 
 ## Integración con un TOS
 
@@ -47,5 +40,4 @@ Está en `main` y en la demo, sin etiqueta de versión todavía.
 - Las STS no alcanzan todas las filas de los buques más anchos.
 - Los colores de cascos y locomotoras son aproximados.
 - Las amarras aparecen y desaparecen de golpe al atracar y al zarpar.
-- Los contenedores de los bloques de camiones de calle se van de golpe cada cinco turnos.
-- Cada escala descarga tantos contenedores como carga, y las STS trabajan toda la estancia en la misma bahía.
+- En la escena, cada STS trabaja toda la estancia en la misma bahía.

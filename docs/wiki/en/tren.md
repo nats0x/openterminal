@@ -2,13 +2,21 @@
 
 Click the train or its gantry crane to open the rail terminal. The layout needs at least one track.
 
-![The rail crane loads a container onto a wagon](../../../web/video/tren.jpg)
+![A train comes into the terminal between others waiting on their tracks](../../../web/video/tren.jpg)
 
-![The rail gantry crane, with the wagons under it and the containers beside them](../../../web/img/wiki/rmg.jpg)
+![A rail gantry crane, with the wagons under it and the containers beside them](../../../web/img/wiki/rmg.jpg)
 
 ## Automatic
 
 The crane loads and discharges the trains by itself. The panel says which track it is working and how many wagons it has done.
+
+With 4 tracks or more there are up to four cranes at once, each with its part of the train. The panel says which train comes in or leaves and what each crane is doing.
+
+## Engines
+
+The trains belong to Renfe Mercancías, Alsa, Captrain, Medway, Continental Rail, Logitren and Transfesa, which move freight in Spain with those same engines. Up to 3 tracks they come with a diesel one, and from 4 tracks also with electric ones, which raise the pantograph where there is a wire.
+
+![Eight engines of several operators, each at the end of its track with its train behind](../../../web/img/wiki/locomotoras.jpg)
 
 ## Manual
 
