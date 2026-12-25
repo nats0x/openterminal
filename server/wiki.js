@@ -100,6 +100,14 @@ const files = groups.flatMap((g) => g.pages),
 // The address of a page in each language, as frame.js asks for it.
 export const pairOf = (file) => ({ es: address(file, "es"), en: address(file, "en") });
 
+// Width and height of a picture of web/, as attributes. With them the text does not jump when it arrives.
+function size(src) {
+  const bytes = readFileSync(new URL(`web${src}`, root));
+  if (src.endsWith(".svg")) return /width="\d+" height="\d+"/.exec(bytes)[0];
+  let at = 2; // A JPEG is a list of parts, and the one with its size goes from C0 to C3.
+  while (bytes[at + 1] < 0xc0 || bytes[at + 1] > 0xc3) at += 2 + bytes.readUInt16BE(at + 2);
+  return `width="${bytes.readUInt16BE(at + 7)}" height="${bytes.readUInt16BE(at + 5)}"`;
+}
 // A page with its HTML, its headings and the text under its title. A link to a page that the wiki
 // does not have, or a picture that is not in web/, stops the build. A wrong #part does not.
 function readPage(file, lang) {
@@ -120,7 +128,13 @@ function readPage(file, lang) {
         throw Error(`${url.pathname}: no está la imagen ${src} en web/`);
       return at.href.slice(web.href.length - 1);
     },
-    { html, headings } = markdown(readFileSync(url, "utf8"), { link, image }),
+    { html: plain, headings } = markdown(readFileSync(url, "utf8"), { link, image }),
+    // A picture above the first section is on screen from the start, so it does not wait.
+    html = plain.replace(
+      /(<img src="([^"]*)".*?)( loading="lazy") \/>/g,
+      (_, start, src, lazy, at) =>
+        `${start} ${size(src)}${at < plain.indexOf("<h2") ? "" : lazy} />`,
+    ),
     [{ title, text }] = headings;
   return { file, lang, url: address(file, lang), html, headings, title, text: text.trim() };
 }

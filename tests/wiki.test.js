@@ -155,3 +155,16 @@ test("la portada solo pide de entrada la carátula del primer vídeo", () => {
     for (const video of rest) assert.match(video, / data-poster="\/video\/\w+\.jpg"/, file);
   }
 });
+
+test("cada foto de la wiki reserva su sitio, y la de la entrada no espera", () => {
+  for (const [file, html] of wiki()) {
+    const article = html.slice(html.indexOf("<article")),
+      section = article.indexOf("<h2");
+    for (const { 0: picture, index } of article.matchAll(/<img .*?>/g)) {
+      assert.match(picture, / width="\d+" height="\d+"/, file);
+      assert.equal(picture.includes("lazy"), index > section, file);
+    }
+  }
+  const ships = new Map(wiki()).get("wiki/barcos/index.html");
+  assert.match(ships, /barcos\.jpg"[^>]* width="1280" height="800"/);
+});
