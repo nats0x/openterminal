@@ -8,6 +8,7 @@ import { esc, markdown } from "./markdown.js";
 const root = new URL("../", import.meta.url);
 // Groups in the order of the index: file and address of each page in English.
 // The third is the picture of the page in the index. One that ends in * has an English version.
+// The fourth, if there is one, is the title for search engines, with the words that people look for.
 export const groups = [
   {
     es: "Usar OpenTerminal",
@@ -27,7 +28,15 @@ export const groups = [
     pages: [
       ["instalar", "installing", "red"],
       ["tos", "tos", "orden"],
-      ["ficheros", "files", "wiki/bloque"],
+      [
+        "ficheros",
+        "files",
+        "wiki/bloque",
+        {
+          es: "EDIFACT: COPRAR, COARRI, CODECO y BAPLIE | OpenTerminal",
+          en: "EDIFACT: COPRAR, COARRI, CODECO and BAPLIE | OpenTerminal",
+        },
+      ],
       ["barcos", "ships", "barcos"],
     ],
   },
@@ -35,8 +44,24 @@ export const groups = [
     es: "Conceptos y ayuda",
     en: "Concepts and help",
     pages: [
-      ["terminal", "how-a-terminal-works", "wiki/sts"],
-      ["glosario", "glossary", "wiki/rtg"],
+      [
+        "terminal",
+        "how-a-terminal-works",
+        "wiki/sts",
+        {
+          es: "Cómo funciona una terminal de contenedores | OpenTerminal",
+          en: "How a container terminal works | OpenTerminal",
+        },
+      ],
+      [
+        "glosario",
+        "glossary",
+        "wiki/rtg",
+        {
+          es: "Glosario de terminales de contenedores | OpenTerminal",
+          en: "Container terminal glossary | OpenTerminal",
+        },
+      ],
       ["problemas", "troubleshooting", "wiki/camion"],
       ["preguntas", "faq", "wiki/puerta"],
       ["novedades", "updates", "wiki/shuttle"],
@@ -278,7 +303,7 @@ export function wiki() {
         layout({
           lang,
           pair: pairOf(page.file),
-          title: `${page.title} | ${w.title}`,
+          title: files[i][3]?.[lang] ?? `${page.title} | ${w.title}`,
           description: short(page.text || w.about),
           json: data(page),
           body: `<div class="wiki">

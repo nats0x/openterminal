@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { header } from "../server/frame.js";
 import { markdown } from "../server/markdown.js";
@@ -128,5 +129,29 @@ test("los datos para buscadores de la wiki son JSON válido", () => {
   for (const [file, html] of wiki()) {
     const [, json] = /<script type="application\/ld\+json">(.*?)<\/script>/.exec(html) ?? [];
     if (json) assert.equal(JSON.parse(json)["@graph"].length, 2, file);
+  }
+});
+
+test("cómo funciona una terminal, el glosario y los ficheros salen en el buscador con el nombre que se busca", () => {
+  const files = new Map(wiki());
+  for (const [path, words] of [
+    ["wiki/terminal/", "terminal de contenedores"],
+    ["en/wiki/how-a-terminal-works/", "container terminal"],
+    ["wiki/glosario/", "terminales de contenedores"],
+    ["en/wiki/glossary/", "Container terminal"],
+    ["wiki/ficheros/", "COPRAR, COARRI, CODECO y BAPLIE"],
+    ["en/wiki/files/", "COPRAR, COARRI, CODECO and BAPLIE"],
+  ]) {
+    const [, title] = /<title>(.*?)<\/title>/.exec(files.get(`${path}index.html`));
+    assert.ok(title.includes(words) && title.length <= 60, title);
+  }
+});
+
+test("la portada solo pide de entrada la carátula del primer vídeo", () => {
+  for (const file of ["web/index.html", "web/en/index.html"]) {
+    const html = readFileSync(new URL(`../${file}`, import.meta.url), "utf8"),
+      [first, ...rest] = html.match(/<video[^>]*>/g);
+    assert.match(first, / poster="/, file);
+    for (const video of rest) assert.match(video, / data-poster="\/video\/\w+\.jpg"/, file);
   }
 });
