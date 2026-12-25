@@ -156,6 +156,18 @@ test("la portada solo pide de entrada la carátula del primer vídeo", () => {
   }
 });
 
+test("la portada dice en sus datos para buscadores dónde está el código", () => {
+  for (const file of ["web/index.html", "web/en/index.html"]) {
+    const html = readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+    const { "@graph": graph } = JSON.parse(html.split('ld+json">')[1].split("</script>")[0]);
+    assert.equal(
+      graph.find((node) => node["@type"] === "WebApplication").sameAs,
+      "https://github.com/nats0x/openterminal",
+      file,
+    );
+  }
+});
+
 test("cada foto de la wiki reserva su sitio, y la de la entrada no espera", () => {
   for (const [file, html] of wiki()) {
     const article = html.slice(html.indexOf("<article")),
