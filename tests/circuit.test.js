@@ -2,10 +2,11 @@
 // gates, and the road that goes through them.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { checks } from "../src/model/circuit.js";
+import { checks, groundOf } from "../src/model/circuit.js";
 import { exchange } from "../src/model/exchange.js";
 import { draw, preset, terminal, validate } from "../src/model/layout.js";
 import { outskirts } from "../src/model/outskirts.js";
+import { common, cornersOf } from "../src/model/polygon.js";
 import { chained, mirror } from "../src/model/shapes.js";
 import { bodies, craneTrucks, dispatch, stationTrucks, touching } from "../src/model/traffic.js";
 import { gated } from "./outlines.js";
@@ -173,6 +174,30 @@ for (const [name, plan] of Object.entries(plans)) {
         assert.ok(Math.abs(x - u) >= 55, "dos puentes juntos");
   });
 }
+test("Junto a cada pre-gate esperan camiones, sin pisar carreteras, puertas ni parcelas", () => {
+  let many = 0;
+  for (const [name, plan] of Object.entries(plans)) {
+    const G = terminal(plan),
+      { waits, road, shore } = outskirts(G),
+      grounds = G.gates.flatMap((g) => [
+        ...groundOf(g, 10),
+        cornersOf([g.x - g.width / 2, g.portal - 60, g.x + g.width / 2, g.fence]),
+      ]);
+    many += waits.length;
+    for (const [i, w] of waits.entries()) {
+      const next = G.pregates.map((p) => Math.hypot(p.x - w.x, p.z - w.z));
+      assert.ok(Math.min(...next) < 65, `${name}: lejos de su pre-gate`);
+      const others = [
+        ...grounds,
+        ...[...road, ...shore].map((p) => cornersOf(p.box)),
+        ...waits.slice(i + 1).map((o) => o.shape),
+      ];
+      assert.ok(!others.some((o) => common(o, w.shape).length > 2), `${name}: pisa algo`);
+      assert.ok(w.shape.every(([x, z]) => Math.abs(x) < G.half && z < G.gate.fence && z > G.front));
+    }
+  }
+  assert.ok(many >= 8, `solo ${many} aparcamientos`);
+});
 test("Dos puertas con el mismo pre-gate comparten puente y carretera hasta él", () => {
   const { bridges, gates } = terminal(plans["uno para dos puertas"]);
   assert.equal(bridges.length, 1);

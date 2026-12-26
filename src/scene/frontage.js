@@ -121,7 +121,7 @@ const gated = (x, s, by) =>
 export function frontage({ lamp, strip, box, left, onTrack }) {
   const { rail } = G,
     { turn } = around,
-    avenues = G.gates.map((g) => g.x).sort((p, q) => p - q);
+    avenues = G.bridges.toSorted((p, q) => p - q);
   for (let k = 0; k <= avenues.length; k++) {
     // From one avenue to the next. On the left it goes on, out of the port.
     const [before, after] = [avenues[k - 1], avenues[k]],

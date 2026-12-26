@@ -146,9 +146,11 @@ export function outskirts(G) {
     // The trees beside a gate take 40 m. The places of the plots keep them free by the first one.
     grove = (x) =>
       G.gates.some((g) => Math.abs(x - g.bridge) < g.width / 2 + (g === G.gate ? 40 : 40 + 31)),
-    // Whether the way of some trucks, with its verges, goes over a box
-    ways = G.gates.flatMap((g) => groundOf(g, 14)),
-    taken = (box) => ways.some((shape) => common(shape, cornersOf(box)).length > 2);
+    // The ways of the trucks with their verges, and where they wait beside the pre-gates
+    ways = G.gates.flatMap((g) => groundOf(g, 13.5)),
+    waits = waitsOf(G, ways, [left, front + edge, right, G.gate.fence], onTrack),
+    full = [...ways, ...waits.map((w) => w.shape)],
+    taken = (box) => full.some((shape) => common(shape, cornersOf(box)).length > 2);
   const road = [],
     byShore = [],
     belt = [],
@@ -246,5 +248,43 @@ export function outskirts(G) {
       ...bridges.filter((x) => x !== gx).map((x) => x + 12),
     ],
     turn = Math.min(last, Math.max(...reached) + circle + 4);
-  return { road, shore: byShore, turn, cruise, marina, ...inside(G, belt) };
+  return { road, shore: byShore, waits, turn, cruise, marina, ...inside(G, belt) };
+}
+// The ground where trucks wait beside each pre-gate that has a way, on the side of the lanes that come and
+// as far before it as there is room: its middle x, z, the `angle` that turns its front to the road and its
+// `shape`. A pre-gate without room for it has none. `ways` is the ground of all the ways and `site` the box
+// between the road of the port and the fence.
+const deep = [28.9, 21.5]; // metres of it from its middle, to the back and to the front
+function waitsOf({ pregates, gates }, ways, [x0, z0, x1, z1], onTrack) {
+  const out = [];
+  for (const { x, z, h, gates: own } of pregates) {
+    if (!own.length) continue;
+    const side = [-h[1], h[0]], // from the road to it
+      // Point u metres after the pre-gate and v from the middle of the road
+      at = (u, v) => [x + u * h[0] + v * side[0], z + u * h[1] + v * side[1]],
+      middle = 14 + deep[1];
+    for (const u of [-34, -24, -14, -4, 6, 16, 26]) {
+      const shape = [
+          at(u - 29, 14),
+          at(u + 29, 14),
+          at(u + 29, middle + deep[0]),
+          at(u - 29, middle + deep[0]),
+        ],
+        free = shape.every(
+          ([a, b]) => a > x0 + 6 && a < x1 - 6 && b > z0 + 3 && b < z1 - 8 && !onTrack(a, 8),
+        ),
+        // The ground before the lanes of a gate
+        plazas = gates.map((g) => {
+          const w = g.width / 2 + 8;
+          return cornersOf([g.x - w, g.portal - 128, g.x + w, g.fence]);
+        });
+      if (!free) continue;
+      if ([...ways, ...plazas, ...out.map((o) => o.shape)].some((o) => common(o, shape).length > 2))
+        continue;
+      const [a, b] = at(u, middle);
+      out.push({ x: a, z: b, angle: Math.atan2(-side[0], -side[1]), shape });
+      break;
+    }
+  }
+  return out;
 }

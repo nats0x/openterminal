@@ -191,15 +191,46 @@ test("La barrera de un pre-gate sube cuando el conductor ya se ha identificado",
   // Its bar covers the lane from the island of the driver, and stays down until the truck goes.
   for (const s of stations) {
     if (!s.gate) {
-      assert.equal(s.checked, null);
+      assert.deepEqual(s.checked, []);
       continue;
     }
     const [arm] = arms
       .filter((o) => o.position.x > avenue(1, s.lane)[0])
       .toSorted((a, b) => a.position.x - b.position.x);
-    move(s.checked - s.phase);
+    move(s.checked[0] - s.phase);
     assert.equal(arm.rotation.z, 1.52, s.block.name);
   }
+  delete globalThis.document;
+});
+test("Un pre-gate de lado y para dos puertas abre a los camiones de las dos", () => {
+  const ink = new Proxy({}, { get: () => () => ({ width: 99 }), set: () => true });
+  globalThis.document = { createElement: () => ({ getContext: () => ink }) };
+  const skip = () => {},
+    plan = gated["la de ejemplo"]();
+  plan.pregates = [{ x: -120, out: 210, turn: 1 }];
+  plan.gate.via = plan.gates[0].via = [0];
+  const twin = terminal(plan),
+    { stations } = dispatch(twin),
+    before = scene.children.length,
+    painted = { sign: skip, arrow: skip, surface: skip, strip: skip },
+    lamps = new T.MeshBasicMaterial(),
+    move = entrance({ ...kit, ...painted, G: twin, stations, lamps, corner: 9 }),
+    [{ x, z }] = twin.pregates,
+    // Trucks go towards +X, so the bars stand 15 m further on, across the lanes on the side of the quay.
+    arms = scene.children
+      .slice(before)
+      .filter((o) => o.position.y === 1.18 && Math.abs(o.position.x - x - 15) < 0.01)
+      .toSorted((a, b) => a.position.z - b.position.z);
+  assert.equal(arms.length, 2);
+  assert.ok(arms.every((o) => o.position.z > z - 0.5 && o.position.z < z + 8));
+  const used = new Set();
+  for (const s of stations) {
+    const inner = 2 * s.lane < twin.gates[s.gate].lanes;
+    move(s.checked[0] - s.phase);
+    assert.equal(arms[inner ? 0 : 1].rotation.z, 1.52, s.block.name);
+    used.add(s.gate);
+  }
+  assert.equal(used.size, 2, "solo pasan los camiones de una puerta");
   delete globalThis.document;
 });
 

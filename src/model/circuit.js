@@ -6,12 +6,13 @@ export const circuitLimits = {
   items: 12,
   out: [14, 600], // metres of a pre-gate from the fence
 };
+// Metres after the middle of the road of the port where a way may begin to turn
+export const leaves = 19;
 // Way that the trucks go through a pre-gate: to the quay, to the right of the plan or to the left
 export const headings = { 0: [0, 1], 1: [1, 0], "-1": [-1, 0] };
 const port = 86, // metres from the fence to the middle of the road of the port, when nothing takes more
   strand = 64, // and from that one to the shore
   water = 270, // and from the shore to the city
-  leaves = 19, // metres after the middle of the road of the port where a way may begin to turn
   straight = 30, // metres that a way is straight before the middle of a pre-gate, and after it
   plaza = 76, // metres from the fence where it is already in line with its gate
   apart = 60, // the least between two bridges

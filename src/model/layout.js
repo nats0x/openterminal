@@ -920,7 +920,8 @@ export function terminal(measured) {
     lanes,
     type,
     ...ways[i],
-    pregate: pregate ? shore + early : null, // its Z, where the trucks stop
+    // The Z where trucks stop on a straight avenue. The pre-gates of a way are its `stops`.
+    pregate: pregate && !ways[i].way ? shore + early : null,
     portal,
     fence,
     rear: lastAt(x).at,
