@@ -4,7 +4,7 @@ import { box } from "../kit.js";
 import { headquarters, pavilion, terraces, tower } from "./offices.js";
 import { battery, customs, substation } from "./plant.js";
 import { cfs, store, workshop } from "./sheds.js";
-import { finish, light, paving, within } from "./site.js";
+import { finish, light, onFoot, paving, within } from "./site.js";
 
 // Function of each style, the least width, depth and height it can be built with, and about how wide
 // and how deep each one is when several fill a plot, and its colour
@@ -20,12 +20,17 @@ const formats = {
   battery: [battery, [26, 24, 5], [96, 62], 0x35b46a],
 };
 // `x, z` is the middle of its plot of w by d, `turn` where its front looks (0 to +Z) and h how tall it
-// can be. `lone` is that of tower(). When the plot is deeper than wide, the front takes its long side.
-export function building(style, { name = "", x, z, w, d, h, turn = 0, lone = false }) {
+// can be. `lone` is that of tower(), and to one that is `shut` nobody drives. When the plot is deeper
+// than wide, the front takes its long side.
+export function building(
+  style,
+  { name = "", x, z, w, d, h, turn = 0, lone = false, shut = false },
+) {
   const [draw, least, most, accent] = formats[style],
     across = d > w * 1.15,
     [W, D] = across ? [d, w] : [w, d];
   within(x, z, turn + (across ? Math.PI / 2 : 0), () => {
+    onFoot(shut);
     box(0, 0.1, 0, W, 0.2, D, paving);
     const small = W < least[0] || D < least[1] || h < least[2],
       [n, m] = small

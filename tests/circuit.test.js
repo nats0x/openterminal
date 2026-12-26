@@ -10,60 +10,9 @@ import { outskirts } from "../src/model/outskirts.js";
 import { common, cornersOf } from "../src/model/polygon.js";
 import { chained, mirror } from "../src/model/shapes.js";
 import { bodies, craneTrucks, dispatch, stationTrucks, touching } from "../src/model/traffic.js";
-import { gated } from "./outlines.js";
+import { gated, checked as plans, with_ } from "./outlines.js";
 
-// A plan with these pre-gates, [x, out, turn], and the ones that the trucks of each gate go through
-const with_ = (plan, list, ...vias) => {
-  plan.pregates = list.map(([x, out, turn = 0]) => ({ x, out, turn }));
-  for (const [i, g] of [plan.gate, ...(plan.gates ?? [])].entries())
-    if (vias[i]?.length) g.via = vias[i];
-  return plan;
-};
 const sample = () => draw(preset());
-const plans = {
-  "uno delante de la puerta": with_(sample(), [[0, 112]], [0]),
-  "uno a la izquierda y de lado": with_(sample(), [[-140, 130, 1]], [0]),
-  "uno a la derecha y de lado": with_(sample(), [[130, 150, -1]], [0]),
-  "dos seguidos": with_(
-    sample(),
-    [
-      [-150, 250],
-      [0, 112],
-    ],
-    [0, 1],
-  ),
-  "tres, y el del medio de lado": with_(
-    sample(),
-    [
-      [0, 112],
-      [-60, 230, 1],
-      [-170, 330],
-    ],
-    [2, 1, 0],
-  ),
-  "uno para dos puertas": with_(gated["la de ejemplo"](), [[100, 230]], [0], [0]),
-  "cada puerta con el suyo": with_(
-    gated["la de ejemplo"](),
-    [
-      [-90, 190],
-      [215, 112],
-    ],
-    [0],
-    [1],
-  ),
-  "con intercambio y dúo tráiler": with_(
-    { ...gated["una con intercambio"](), duo: true },
-    [[-200, 230]],
-    [0],
-    [0],
-  ),
-  "con intercambio y el pre-gate a la derecha": with_(
-    gated["una con intercambio"](),
-    [[gated["una con intercambio"]().gate.x + 180, 260, -1]],
-    [0],
-    [0],
-  ),
-};
 // Metres from a point to a line of points
 const off = (line, x, z) =>
   Math.min(

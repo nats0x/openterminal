@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { automated } from "../src/model/automated.js";
+import { styles } from "../src/model/buildings.js";
 import { problems } from "../src/model/drawing.js";
 import {
   craneAt,
@@ -12,7 +13,7 @@ import {
   shuttleAt,
   truckAt,
 } from "../src/model/exchange.js";
-import { bayPitch, fences, gateTypes, spots, styles } from "../src/model/gates.js";
+import { bayPitch, fences, gateTypes, spots } from "../src/model/gates.js";
 import { movements } from "../src/model/history.ts";
 import { draw, preset, repair, terminal, validate } from "../src/model/layout.js";
 import { roadLamps } from "../src/model/lighting.ts";

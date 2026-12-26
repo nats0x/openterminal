@@ -134,6 +134,16 @@ En **Tipo** se elige cómo es: cabinas, pórtico automático sin cabinas, gran m
 
 **Oficinas** cambia el edificio que hay junto a la puerta, y **Formato**, en una zona de edificio, elige entre nave sencilla, sede de cristal, terrazas, torre de control, taller, consolidación, almacén automático, subestación, inspección y carga de AGV. Cada uno se adapta al ancho, al fondo y a la altura de su zona.
 
+## Acceso de los edificios
+
+Los edificios de gente, como las oficinas o la torre de control, y los aparcamientos no se unen a las calles donde trabajan las grúas. Tienen una calle de personal que sale de la carretera del puerto, con aceras, árboles y una barrera, y una valla los separa del patio. Los que están juntos comparten calle.
+
+Los de trabajo, como el taller, la consolidación o la inspección, tienen su vial hasta una calle del patio. Una instalación, como la subestación, no tiene ninguno.
+
+Un edificio de gente sin paso libre hasta la carretera queda dentro de su valla, con una acera hasta la calle más cercana y un paso de peatones cuando al otro lado hay sitio.
+
+**Acceso**, en el panel de la zona, cambia lo que hace un edificio o un aparcamiento: por fuera de la valla, por una calle del patio o solo a pie.
+
 ## Medidas de un bloque
 
 El panel de un bloque lo dibuja a escala, visto desde un extremo, con su grúa y sus contenedores. Al pulsar una casilla, el bloque pasa a tener esas filas y esas alturas. Los TEU y los m² cambian a la vez.

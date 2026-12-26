@@ -7,7 +7,7 @@ import { hillsOf } from "../model/hills.js";
 import { cityOf } from "../model/outskirts.js";
 import { tugBase } from "../model/tugs.js";
 import { approach } from "./approach.js";
-import { around } from "./around.js";
+import { around, onStreet } from "./around.js";
 import { bridge } from "./bridge.js";
 import { city } from "./city.js";
 import { frontage } from "./frontage.js";
@@ -19,6 +19,7 @@ import { boulder, rock, stones } from "./rocks.js";
 import { greens } from "./scatter.js";
 import { service } from "./service.js";
 import { label } from "./signage.js";
+import { staffStreets } from "./staff.js";
 import { portal, shafts } from "./tunnel.js";
 // Everything outside the terminal. Positions follow the plot, so the avenue, the
 // bridge and the city line up with the gate for any terminal size.
@@ -92,12 +93,14 @@ export function harbour({
   const onTrack = (x, m = 0) => trackX && x > trackX[0] - m && x < trackX[1] + m;
   const { rail: under, road: through } = hillsOf(G),
     hills = [under, through].filter(Boolean);
-  // About h metres tall. On a hill it stands on the slope, and in front of a portal there is none.
+  // About h metres tall. On a hill it stands on the slope, and there is none in front of a portal nor on
+  // a street of the staff.
   const tree = (x, z, h = 6 + rand() * 3.5) => {
     const kind = rand() < 0.12 ? "pine" : "round",
       color = greens[Math.floor(rand() * greens.length)],
       ups = hills.map((o) => o.over(x, z));
-    if (!ups.includes(null)) green.put(kind, x, Math.max(0, ...ups), z, h, color);
+    if (!ups.includes(null) && !onStreet(x, z, 1))
+      green.put(kind, x, Math.max(0, ...ups), z, h, color);
   };
   // Street lamp with its pool of light. Its arm goes 2.8 m along X towards -d, and with d = 0 it
   // stays centred on the post.
@@ -286,12 +289,9 @@ export function harbour({
   groves(G.gates, F, front, around.onWay);
 
   // Offices, service belt between the yard and the fence, and the ground left over
-  for (const d of G.offices) {
-    const x = G.gate.x + d * (G.gate.width / 2 + 38),
-      // Its way ends at the street, or at the road of the belt.
-      way = around.ways.find((w) => w.of === "office" && w.d === d);
-    gardens(x, G.gate.portal + 29, way.points.at(-1)[1] - 6, d);
-  }
+  for (const { d, x, end, cars } of around.staff.offices)
+    gardens(x, G.gate.portal + 29, end - 6, cars, d);
+  staffStreets(lamp);
   for (const p of around.belt) {
     plot(p);
     for (const u of [-28, 30]) {

@@ -1,22 +1,9 @@
-// The kinds of gate, the styles of the buildings and the ground of the exchange, where shuttle
-// carriers serve road trucks inside the fence.
+// The kinds of gate and the ground of the exchange, where shuttle carriers serve road trucks inside the
+// fence.
+import { officeStyles } from "./buildings.js";
 
 // Without a type the gate has booths under a canopy.
 export const gateTypes = ["booths", "portal", "canopy", "exchange"];
-// Of a building zone. Without one it is a plain hall.
-export const styles = [
-  "headquarters",
-  "terraces",
-  "tower",
-  "workshop",
-  "cfs",
-  "store",
-  "substation",
-  "customs",
-  "battery",
-];
-// Of the offices beside the gate, which stand on a plot of 61 by 55 m
-export const officeStyles = ["headquarters", "terraces", "tower", "customs"];
 // Whether v is in a list, or missing
 const within = (list, v) => v === undefined || list.includes(v);
 // Whether a gate says well if it has a pre-gate

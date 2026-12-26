@@ -135,6 +135,9 @@ export function frontage({ lamp, strip, box, left, onTrack }) {
           .flatMap((p) => p.gates)
           .filter((g) => g.x > a && g.x < b)
           .map((g) => [g.x - g.wide / 2, g.x + g.wide / 2]);
+      // The streets of the staff
+      for (const x of s > 0 ? around.staff.mouths : [])
+        if (x > a && x < b) gaps.push([x - 3, x + 3]);
       // The level crossing. On the right the road ends before the tracks.
       if (!k && rail?.dir === -1)
         gaps.push([Math.min(...rail.lineX) - 5, Math.max(...rail.lineX) + 5]);

@@ -4,7 +4,8 @@ import { besides, farFrom, groundOf } from "./circuit.js";
 import { spots } from "./gates.js";
 import { noise } from "./noise.js";
 import { common, cornersOf } from "./polygon.js";
-import { beltOf, gatesTo, inside } from "./ways.js";
+import { staffOf } from "./staff.js";
+import { beltOf, gatesTo, inside, meet } from "./ways.js";
 
 // In the order in which they come, so that two alike are far from each other
 const roadKinds = [
@@ -125,6 +126,8 @@ export const pavement = 3; // on both sides of it
 const edge = roadHalf + pavement; // from its middle to the plots
 export const circle = 13; // radius of the place to turn at its end
 
+// Ground of a plot of the belt, from Z = a to b
+const plotAt = (x, a, b) => [x - 35, a, x + 35, b];
 // Metres on each side of the city, which is centred on `cx` and `wide` metres long
 export const cityOf = (G) => ({
   cx: G.gate.bridge * 0.4,
@@ -134,7 +137,8 @@ export const cityOf = (G) => ({
 // with the x of each way in, how wide it is, the z of the edge of the road and how `deep` it goes from
 // the edge of the plot. Those of the belt go from `a`, by the fence, to `b`. `turn` is the X of the
 // middle of the circle where the frontage road ends, on the right. On the left it goes on. `cruise` and
-// `marina`, by the city, are null without room. The rest is what inside() gives.
+// `marina`, by the city, are null without room. `staff` has the streets of the staff, as staffOf()
+// gives them, and the rest is what inside() gives.
 export function outskirts(G) {
   const { bridge: gx } = G.gate,
     { rail, front, bridges, shore: S, city: C } = G,
@@ -150,14 +154,27 @@ export function outskirts(G) {
     // The ways of the trucks with their verges, and where they wait beside the pre-gates
     ways = G.gates.flatMap((g) => groundOf(g, 13.5)),
     waits = waitsOf(G, ways, [left, front + edge, right, G.gate.fence], onTrack),
-    full = [...ways, ...waits.map((w) => w.shape)],
-    taken = (box) => full.some((shape) => common(shape, cornersOf(box)).length > 2);
+    full = [...ways, ...waits.map((w) => w.shape)];
   const road = [],
     byShore = [],
     belt = [],
     // Where the road has to end on the right: the edge of the land, or the hill of the tunnel
     last = (track && track[0] > gx ? track[0] - 4 : right) - circle - 6,
     ends = last - circle - 2;
+  // Where a street of the staff may come out to the road, between the avenues
+  const avenues = bridges.toSorted((a, b) => a - b),
+    staff = staffOf(
+      G,
+      [left, ...avenues.map((x) => x + 10)].flatMap((a, i) => {
+        const b = (avenues[i] ?? last - circle + 10) - 10;
+        return b - a < 30 ? [] : [[a + pavement, front - roadHalf, b - pavement, front + roadHalf]];
+      }),
+      waits.map((w) => w.shape),
+    ),
+    // Whether a street of the staff or the trucks of a pre-gate take any of a box
+    taken = (box) =>
+      staff.boxes.some((o) => meet(o, box)) ||
+      full.some((shape) => common(shape, cornersOf(box)).length > 2);
   // Ways in of a plot whose front is on the side of `s`, towards +Z or -Z
   const gates = (kind, x, s) =>
     entries[kind].map(([u, wide, deep]) => ({ x: x + s * u, wide, deep, z: front - s * roadHalf }));
@@ -171,15 +188,12 @@ export function outskirts(G) {
       if (grove(x) || onTrack(x, 34)) continue;
       const z = front + 43,
         box = [x - 31, front + edge, x + 31, z + 25];
-      if (taken(box)) continue;
+      if (taken(box)) {
+        x -= d * 62; // the next one to try is 4 m further on
+        continue;
+      }
       const kind = roadKinds[i++ % roadKinds.length];
-      road.push({
-        kind,
-        x,
-        z,
-        box,
-        gates: gates(kind, x, -1),
-      });
+      road.push({ kind, x, z, box, gates: gates(kind, x, -1) });
     }
   }
   let k = 0;
@@ -212,6 +226,9 @@ export function outskirts(G) {
       // Past the offices of the first gate, or past its exchange. The others have none.
       past = gate !== G.gate ? 53 : G.exchange?.d === d ? spots.far + 36 : 110;
     for (let u = gate.width / 2 + past; u + 36 < until; u += 76) {
+      // Past the next street of the staff
+      while (u + 36 < until && taken(plotAt(gate.x + d * u, a, b))) u += 4;
+      if (u + 36 >= until) break;
       const x = gate.x + d * u;
       // The deepest plot takes 62 m, more than what some drawings leave
       if (b - a < 62 || (rail && onTrack(x, rail.radius[0] + 34))) break;
@@ -224,7 +241,7 @@ export function outskirts(G) {
         a,
         b,
         z: (a + b) / 2,
-        box: [x - 35, a, x + 35, b],
+        box: plotAt(x, a, b),
       });
     }
   }
@@ -247,6 +264,7 @@ export function outskirts(G) {
   const reached = [
       ...[...road, ...byShore].map((p) => p.box[2]),
       ...bridges.filter((x) => x !== gx).map((x) => x + 12),
+      ...staff.mouths.map((x) => x + 8),
     ],
     turn = Math.min(last, Math.max(...reached) + circle + 4);
   // Whether a place is on the way of some trucks, up to `by` metres from its edge, or where they wait
@@ -255,7 +273,10 @@ export function outskirts(G) {
       lines.some((line) => farFrom(line, x, z) < 10 + by) ||
       waits.some((w) => Math.hypot(x - w.x, z - w.z) < 42),
     woods = lines.length ? woodsOf(G, (x, z) => onWay(x, z, 9) || onTrack(x, 9)) : [];
-  return { road, shore: byShore, waits, onWay, woods, turn, cruise, marina, ...inside(G, belt) };
+  return {
+    ...{ road, shore: byShore, waits, onWay, woods, turn, cruise, marina, staff },
+    ...inside(G, belt, staff),
+  };
 }
 // Places [x, z] of the trees on the grass that far pre-gates leave between the plots and the fence, in clumps
 // with clearings

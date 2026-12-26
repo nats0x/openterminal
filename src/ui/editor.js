@@ -3,6 +3,7 @@
 import { locale, t } from "../i18n/index.js";
 import { phrase } from "../i18n/phrase.js";
 import { automated } from "../model/automated.js";
+import { accesses, accessOf, officeStyles, styles } from "../model/buildings.js";
 import {
   addPregate,
   circuitLimits,
@@ -34,7 +35,7 @@ import {
   zoneUses,
 } from "../model/drawing.js";
 import { frontLimits, heading as wayTo } from "../model/front.js";
-import { gateTypes, officeStyles, otherTypes, styles } from "../model/gates.js";
+import { gateTypes, otherTypes } from "../model/gates.js";
 import {
   bestColumns,
   draw,
@@ -117,6 +118,13 @@ const styleNames = {
   substation: "Subestación eléctrica",
   customs: "Inspección con escáner",
   battery: "Carga de AGV",
+};
+// How a building or a car park is reached. `none` is only what an installation has by itself.
+const accessNames = {
+  out: "Por fuera de la valla",
+  yard: "Por una calle del patio",
+  foot: "Solo a pie",
+  none: "Sin vial",
 };
 export const zoneNames = {
   apron: "Explanada",
@@ -2797,9 +2805,13 @@ export function editor(layout, notice, close, common) {
             t("Uso"),
             z.use,
             zoneUses.map((u) => [u, t(zoneNames[u])]),
-            // Only a building has a style.
+            // Only a building has a style, and only a building and a car park choose their access.
             (v) =>
-              change((p) => Object.assign(p.zones[picked.index], { use: v, style: undefined })),
+              change((p) =>
+                Object.assign(p.zones[picked.index], {
+                  ...{ use: v, style: undefined, access: undefined },
+                }),
+              ),
             true,
           ),
           z.use === "building" &&
@@ -2808,6 +2820,20 @@ export function editor(layout, notice, close, common) {
               z.style ?? "",
               [["", t("Nave sencilla")], ...styles.map((v) => [v, t(styleNames[v])])],
               (v) => change((p) => (p.zones[picked.index].style = v || undefined)),
+              true,
+            ),
+          ["building", "parking"].includes(z.use) &&
+            select(
+              t("Acceso"),
+              z.access ?? "",
+              [
+                [
+                  "",
+                  `${t("Automático")}: ${t(accessNames[accessOf({ ...z, access: undefined })]).toLowerCase()}`,
+                ],
+                ...accesses.map((v) => [v, t(accessNames[v])]),
+              ],
+              (v) => change((p) => (p.zones[picked.index].access = v || undefined)),
               true,
             ),
           number(
