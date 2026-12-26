@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { portCalls } from "../src/model/calls.js";
+import { coverFrom } from "../src/model/hull.js";
 import { craneColumns, draw, maxCranes, preset, terminal, validate } from "../src/model/layout.js";
 import { models } from "../src/model/shipmodels.js";
-import { box, shipDesign } from "../src/model/stowage.js";
+import { bay, box, shipDesign } from "../src/model/stowage.js";
 import { dispatch } from "../src/model/traffic.js";
 
 // One ship alone in a quay of 1,600 m, with n cranes
@@ -104,10 +105,27 @@ test("Las grúas de a bordo no tocan la carga, la caseta ni lo que mueven las ST
 });
 
 test("Con el puente en la proa, toda la carga va detrás", () => {
-  const ones = all.filter(({ d }) => d.house === "bow");
-  assert.ok(ones.length);
+  // Metre by metre, because the bays fall in another place of each length
+  const ones = Object.entries(models).flatMap(
+    ([
+      model,
+      {
+        house,
+        length: [min, , max],
+      },
+    ]) =>
+      Array.from({ length: house === "bow" ? max - min + 1 : 0 }, (_, i) => {
+        const [ship] = terminal(validate(planWith({ length: min + i, model }, 1))).berths;
+        return { d: shipDesign(ship), name: `${model} de ${min + i} m` };
+      }),
+  );
+  assert.ok(ones.length > 20);
   for (const { d, name } of ones) {
-    assert.ok(d.stacks.every((s) => s.x + box.length / 2 < d.bridge - 5) && d.stacks.length, name);
+    const wall = coverFrom(d) ?? d.bridge - 4.5,
+      end = Math.max(...d.stacks.map((s) => s.x)) + box.length / 2;
+    assert.ok(end < wall - 0.5, name);
+    // Another bay would not fit between them.
+    assert.ok(wall - end < bay + 2, `${name}: ${wall - end}`);
     assert.ok(d.bow - d.bridge < 40, name);
   }
 });

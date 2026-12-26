@@ -1,4 +1,4 @@
-import { shapes } from "./liveries.js";
+import { names, shapes } from "./liveries.js";
 
 // How big each mark is on one of 20 ft, next to the one of 40: the wide ones fill its side from
 // post to post, and the rest are as tall as it lets them, below the number.
@@ -93,47 +93,80 @@ export function mark(g, i, _lines, plain = "white", w = 512) {
   g.restore();
 }
 
-// Paints the lettering of a brand or, with `funnel`, its emblem, stretched to width by height, from
-// the same SVG as the containers. Only for "hl" and "maersk": its numbers are those of their paths.
-export function shipMark(g, brand, funnel, width, height) {
-  const hl = brand === "hl",
-    paths = shapes[brand];
-  const selected = hl
-    ? funnel
-      ? paths.slice(0, 1)
-      : paths.slice(1)
-    : funnel
-      ? paths.slice(6)
-      : paths.slice(0, 6);
-  const [x, y, w, h] = funnel
-    ? hl
-      ? [0, 0, 31, 20]
-      : [0, 0, 29, 30]
-    : hl
-      ? [32, 2, 99, 19]
-      : [41, 8, 94, 14];
-  g.scale(width / w, height / h);
-  g.translate(-x, -y);
-  for (const [color, d] of selected) {
-    g.fillStyle = funnel ? color : hl ? "#ffffff" : "#121e29";
+// Fills the paths of a mark with their own colours or, with `ink`, all of them with that one
+function fill(g, paths, ink) {
+  for (const [color, d] of paths) {
+    g.fillStyle = ink ?? color;
     g.fill(new Path2D(d), "evenodd");
   }
 }
-
-// The OOCL lettering stretched to a canvas. It returns its own proportion.
-export function oocl(g, width, height, ink) {
-  const [x, y, w, h] = [3, 3.5, 178, 50.5];
-  g.scale(width / w, height / h);
+const lettered = (name) => [[0, 0, names[name][0], 100], [["", names[name][1]]]];
+// The name of each carrier along the hull and its emblem on the funnel: the box of its paths, as
+// [x, y, w, h], the paths, and the ink when they do not go in their own colours.
+const along = [
+    [[17.4, 5.2, 117.6, 19.8], shapes.maersk.slice(0, 6)],
+    lettered("msc"),
+    [[37.8, 4.3, 92, 15.6], shapes.hl.slice(1)],
+    lettered("one"),
+    lettered("evergreen"),
+    lettered("cma"),
+    lettered("cosco"),
+    [[3.4, 3.4, 177.3, 50.7], shapes.oocl],
+  ],
+  badges = [
+    [[1.7, 2.4, 25.3, 24.6], shapes.maersk.slice(7)],
+    [[-13.2, -16.2, 75, 75], shapes.msc, "#e2c78a"],
+    [[0, 0, 27.4, 19.5], shapes.hl.slice(0, 1)],
+    [...lettered("one"), "white"],
+    [[0, 0, 81, 100], shapes.star],
+    [[0, 0, 164, 100], shapes.cma],
+    [[19.2, 0, 62.7, 39.8], shapes.cosco, "white"],
+    [[-90, -92, 180, 176], []],
+  ];
+// Paints the name of carrier i for the side of a ship, stretched from the origin to wide by high, and
+// returns how many times wider than high it has to be there.
+export function hullMark(g, i, wide, high, ink) {
+  const [[x, y, w, h], paths] = along[i];
+  g.scale(wide / w, high / h);
   g.translate(-x, -y);
-  g.fillStyle = ink;
-  for (const [, d] of shapes.oocl) g.fill(new Path2D(d), "evenodd");
+  fill(g, paths, ink);
+  if (i === 0) {
+    // The star of Maersk goes ahead of its name, in a frame.
+    g.translate(x, y);
+    g.scale(0.66, 0.66);
+    fill(g, shapes.maersk.slice(7), ink);
+    g.lineWidth = 1.4;
+    g.strokeStyle = ink;
+    g.beginPath();
+    g.roundRect(0.7, 0.7, 27.2, 28.6, 3.4);
+    g.stroke();
+  }
   return w / h;
 }
-// Stamens of its plum blossom, centred
-export function blossom(g, ink) {
-  g.translate(-74.2, -28.6);
-  g.fillStyle = ink;
-  g.fill(new Path2D(shapes.oocl[1][1]), "evenodd");
+// The same with the emblem that it carries on the funnel
+export function funnelMark(g, i, wide, high) {
+  const [[x, y, w, h], paths, ink] = badges[i],
+    disc = (u, v, radius, color) => {
+      g.fillStyle = color;
+      g.beginPath();
+      g.arc(u, v, radius, 0, 7);
+      g.fill();
+    };
+  g.scale(wide / w, high / h);
+  g.translate(-x, -y);
+  if (i === 1) disc(24.3, 21.3, 37.4, "#14181b");
+  if (i === 7) {
+    // Plum blossom of OOCL, with the stamens in the colour of the funnel
+    for (let k = 0; k < 5; k++) {
+      const a = (k * Math.PI) / 2.5;
+      disc(48 * Math.sin(a), -48 * Math.cos(a), 42, "#e11e2e");
+    }
+    g.scale(6.4, 6.4);
+    g.translate(-74.2, -28.6);
+    fill(g, shapes.oocl.slice(1), "#e0b95a");
+  }
+  fill(g, paths, ink);
+  return w / h;
 }
 
 // Logos of the railway companies in liveries.js: how wide each one is and its middle

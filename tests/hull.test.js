@@ -123,24 +123,24 @@ test("El deflector y la caseta de proa cierran la proa por encima de la borda y 
     const from = coverAt(d, d.stern + 5),
       tall = coverAt(d, d.bow - 12);
     assert.equal(from, 0, name);
-    if (!d.shield && d.house !== "bow") {
+    if (!d.shield && !d.cowl) {
       assert.equal(tall, 0, name);
       continue;
     }
     covers++;
-    assert.ok(tall > railAt(d, d.bow - 12) + 4, `${name}: ${tall}`);
+    assert.ok(tall > railAt(d, d.bow - 12) + 2, `${name}: ${tall}`);
     for (let x = d.stern; x <= d.bow; x += 1.3) {
       const y = coverAt(d, x);
       assert.ok(y === 0 || y >= railAt(d, x), name);
       // The deckhouse takes the whole breadth, so nothing is stowed there.
-      if (y && d.house === "bow")
+      if (y && d.cowl)
         assert.ok(
           d.stacks.every((s) => s.x + box.length / 2 < x),
           name,
         );
     }
   }
-  assert.ok(covers > 10);
+  assert.ok(covers > 15);
 });
 
 test("Las grúas de a bordo pasan por encima de la carga y por debajo de las STS", () => {

@@ -68,24 +68,25 @@ export function railAt(d, x) {
     u = unit((x - f.wall + f.ramp) / f.ramp);
   return deckY + (f.rise + 1.1) * u * u * (3 - 2 * u);
 }
-// Top of what closes the bow over its rail at x, or 0 where there is nothing: the deckhouse of the
-// ships with the bridge there, which falls ahead of it towards the stem, or a wind deflector.
+// Where the plating starts to rise over the rail of the bow, for a deckhouse inside it or for a
+// wind deflector, and null in the ships that have neither
+export const coverFrom = ({ bow, stern, bridge, cowl, shield }) =>
+  cowl ? bridge + 2 - 0.4 * (bow - bridge) : shield ? bow - 0.09 * (bow - stern) : null;
+// Its top at x, or 0 where there is none. The one of a deckhouse is level up to the bridge and falls
+// a little from there to the stem.
 export function coverAt(d, x) {
-  const { house, bow, bridge, eye, shield } = d,
-    { length, giant } = hullForm(d);
-  if (house === "bow") {
-    const roof = eye - 1.5,
-      front = bridge + 5;
-    if (x < bridge + 2 - 0.4 * (bow - bridge)) return 0;
-    return mix(roof, railAt(d, x) + 1, unit((x - front) / (bow - front)) ** 2);
-  }
-  return shield && x > bow - 0.09 * length ? topOf(giant ? 4 : 3) + 0.5 : 0;
+  const { bow, bridge, eye, cowl, shield } = d,
+    from = coverFrom(d);
+  if (from === null || x < from) return 0;
+  if (!cowl) return topOf(shield) + 0.5;
+  return eye - 1.5 - 7.5 * unit((x - bridge - 5) / (bow - bridge - 5)) ** 2;
 }
 // The deckhouse up to the floor of the bridge, as a centre and sizes
 export function houseBox({ bridge: x, centre: z, beam, house, eye, ...ends }) {
   const long = 9,
     wide = house === "aft" ? beam * 0.72 : Math.min(beam * 0.6, 32),
-    room = 2 * halfBreadth({ beam, ...ends }, x + long / 2);
+    // At the bow, where the deck is narrow, it leaves both sides free for the lifeboats.
+    room = 2 * halfBreadth({ beam, ...ends }, x + long / 2) - (house === "bow" ? 7 : 0);
   return { x, z, long, wide: Math.min(wide, room), from: deckY, to: eye - 1.5 };
 }
 // Engine casing on the deck and the stacks that stand on it, as centres and sizes. The

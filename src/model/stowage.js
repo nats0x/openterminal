@@ -79,9 +79,11 @@ function sightLimit(hull, bridge, eye, x) {
 // First and last bay with containers, counted from the middle one of the ship towards the bow. The
 // deck is free at both ends, or taken by a deckhouse that stands there.
 export function bayRange({ stern, bow, x, model }) {
-  const { house, at, depth, funnels } = models[model] ?? {},
+  const { house, at, depth, funnels, cowl } = models[model] ?? {},
     aft = house === "aft" ? (depth ?? 21) : funnels === "corner" ? 15 : 4,
-    fore = house === "bow" ? 1.4 * (1 - at[0]) * (bow - stern) : 18;
+    // Metres from the bridge to the bow, when it is there
+    ahead = house === "bow" ? (1 - at[0]) * (bow - stern) : 0,
+    fore = cowl ? 1.4 * ahead : ahead ? ahead + 6 : 18;
   return [
     Math.ceil((stern + aft + box.length / 2 - x) / bay),
     Math.floor((bow - fore - box.length / 2 - x) / bay),
@@ -98,7 +100,7 @@ export function shipDesign(ship) {
   const { stern, bow, x, line, columns, vessel } = ship,
     length = bow - stern,
     cls = models[ship.model] ?? shipClass(length, line),
-    { depth = 21, block, funnels, stem, shield, legs } = cls,
+    { depth = 21, block, funnels, stem, shield, cowl, prow, legs } = cls,
     hull = { stern, bow, beam: ship.beam ?? cls.beam };
   // X of the middle of a bay
   const at = (col) => x + col * bay;
@@ -230,6 +232,6 @@ export function shipDesign(ship) {
   );
   return {
     ...{ ...hull, class: cls.name, centre, house, bridge, funnel, eye, stacks, load },
-    ...{ depth, block, funnels, stem, shield, legs, gear },
+    ...{ depth, block, funnels, stem, shield, cowl, prow, legs, gear },
   };
 }

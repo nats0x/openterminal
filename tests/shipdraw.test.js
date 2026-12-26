@@ -1,0 +1,141 @@
+// The ships as they are drawn, every model and every carrier, without a browser: the canvas only
+// takes note of what is written and filled.
+import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
+import test from "node:test";
+import * as T from "three";
+
+const stands = {
+  "ui/live.js": "export const real = false, plan = undefined, fleet = null;",
+  "ui/tags.js":
+    "export const tag = () => ({ pos: {}, el: { classList: { toggle() {} } } }), untag = () => {}, tags = [], pins = [];",
+  "scene/stage.js": `import * as T from "three"; export const scene = new T.Scene(), software = false,
+    lamps = new T.MeshBasicMaterial(), V = (...v) => new T.Vector3(...v), r = { capabilities: {}, shadowMap: {} },
+    skyLight = { day: { value: 1 }, warmth: { value: 0 }, sunlight: { value: new T.Vector3() } },
+    shadeArea = () => {}, zone = "UTC";`,
+};
+registerHooks({
+  load(url, context, next) {
+    const source = stands[url.split("/src/")[1]];
+    return source ? { format: "module", source, shortCircuit: true } : next(url, context);
+  },
+});
+globalThis.__DEMO__ = false;
+let written = [],
+  filled = [];
+const pen = new Proxy(
+  {},
+  {
+    get: (_, name) =>
+      name === "fillText"
+        ? (text) => written.push(text)
+        : name === "fill"
+          ? (path) => path && filled.push(path.d)
+          : () => ({ width: 1, addColorStop() {} }),
+    set: () => true,
+  },
+);
+globalThis.Path2D = class {
+  constructor(d) {
+    this.d = d;
+  }
+};
+globalThis.document = { createElement: () => ({ getContext: () => pen }) };
+const { deckY, hullForm, railAt, stemAt } = await import("../src/model/hull.js"),
+  { craneColumns, maxCranes } = await import("../src/model/layout.js"),
+  { models } = await import("../src/model/shipmodels.js"),
+  { lines } = await import("../src/model/sim.js"),
+  { bay, box, row, shipDesign, topOf, water } = await import("../src/model/stowage.js"),
+  { names, shapes } = await import("../src/scene/liveries.js"),
+  { build, dismantle, fleets } = await import("../src/scene/ships.js");
+
+// A ship ready to be drawn, with the most cranes that it takes
+function draw(length, line, model) {
+  const ship = { stern: -length / 2, bow: length / 2, x: 0, line, vessel: "Prueba", model };
+  ship.columns = craneColumns(length, maxCranes(length, model), model);
+  ship.design = shipDesign(ship);
+  written = [];
+  filled = [];
+  return { d: ship.design, body: build(ship, fleets[line]) };
+}
+function* all() {
+  for (const [model, m] of Object.entries(models))
+    yield { ...draw(m.length[1], m.line ?? 1, model), name: model };
+  for (const [i, length] of [130, 200, 260, 300, 340, 366, 400, 400].entries())
+    yield { ...draw(length, i), name: `${length} m, ${lines[i]}` };
+}
+
+test("Ninguna parte del barco atraviesa su carga ni le cuelga por fuera de la manga", () => {
+  const m = new T.Matrix4(),
+    p = new T.Vector3(),
+    size = new T.Vector3();
+  for (const { d, body, name } of all()) {
+    const stacks = new Map(d.stacks.map((s) => [`${s.col}/${Math.round((s.z - 25) / row)}`, s]));
+    body.traverse((o) => {
+      if (!o.isInstancedMesh) return;
+      for (let i = 0; i < o.count; i++) {
+        o.getMatrixAt(i, m);
+        size.setFromMatrixScale(m);
+        const steps = size.toArray().map((v) => Math.min(12, Math.ceil(v / 1.2) + 1));
+        for (let a = 0; a <= steps[0]; a++)
+          for (let b = 0; b <= steps[1]; b++)
+            for (let c = 0; c <= steps[2]; c++) {
+              p.set(a / steps[0] - 0.5, b / steps[1] - 0.5, c / steps[2] - 0.5)
+                .multiplyScalar(0.98)
+                .applyMatrix4(m);
+              assert.ok(Math.abs(p.z - d.centre) < d.beam / 2 + 0.8, `${name}: ${p.toArray()}`);
+              const s = stacks.get(`${Math.round(p.x / bay)}/${Math.round((p.z - 25) / row)}`);
+              if (!s || p.y > topOf(s.levels) - 0.05 || p.y < deckY + 0.3) continue;
+              const inside =
+                Math.abs(p.x - s.x) < box.length / 2 - 0.05 &&
+                Math.abs(p.z - s.z) < box.width / 2 - 0.05;
+              assert.ok(!inside, `${name}: ${p.toArray().map((v) => v.toFixed(1))}`);
+            }
+      }
+    });
+    dismantle(body);
+  }
+});
+
+test("El nombre del casco y el logo de la chimenea salen de su trazado y no de las letras del equipo", () => {
+  // Of Maersk, all but the square behind its star
+  const maersk = shapes.maersk.filter((_, i) => i !== 6),
+    paths = [maersk, "msc", shapes.hl, "one", "evergreen", "cma", "cosco", shapes.oocl];
+  for (const [i, own] of paths.entries()) {
+    const { body } = draw(366, i);
+    for (const [, d] of typeof own === "string" ? [["", names[own][1]]] : own)
+      assert.ok(filled.includes(d), lines[i]);
+    for (const text of written) assert.ok(!text.includes(lines[i].toUpperCase()), text);
+    dismantle(body);
+  }
+});
+
+test("Ningún modelo se dibuja con más llamadas que un barco sin modelo", () => {
+  const count = (body) => {
+    let n = 0;
+    body.traverse((o) => {
+      if (o.isMesh) n++;
+    });
+    return n;
+  };
+  const usual = count(draw(366, 1).body);
+  for (const { body, name } of all()) assert.ok(count(body) <= usual, `${name}: ${count(body)}`);
+});
+
+test("La proa se levanta con el deflector y con la caseta de proa, y el bulbo solo sale donde lo hay", () => {
+  for (const { d, body, name } of all()) {
+    const { array } = body.children.find((o) => !o.isInstancedMesh && !o.material.map).geometry
+        .attributes.position,
+      f = hullForm(d),
+      stem = stemAt(d, water).x;
+    let [high, bulb] = [0, false];
+    for (let i = 0; i < array.length; i += 3) {
+      const [x, y] = [array[i], array[i + 1]];
+      if (x > d.bow - 20) high = Math.max(high, y - railAt(d, x));
+      if (y < water && x > stem + 1) bulb = true;
+    }
+    assert.equal(high > 2, Boolean(d.shield || d.cowl), `${name}: ${high}`);
+    assert.equal(bulb, f.bulb, name);
+    dismantle(body);
+  }
+});

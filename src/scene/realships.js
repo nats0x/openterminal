@@ -9,7 +9,13 @@ import { build, dismantle } from "./ships.js";
 import { V } from "./stage.js";
 
 // Ships at their AIS position. All look the same: nothing is known of their line or cargo.
-const paintwork = { hull: 0x3a5a70, funnel: 0x3a5a70, lash: 0x5d6b76, plain: true },
+const paintwork = {
+    ...{ hull: 0x3a5a70, lash: 0x5d6b76, plain: true },
+    funnel: [
+      [0x3a5a70, 0.88],
+      [0x17303f, 1],
+    ],
+  },
   reach = 0.75 * G.span, // beyond it there is only haze
   ahead = 180; // seconds that a ship is taken along its course without a new position
 const drawn = new Map(),

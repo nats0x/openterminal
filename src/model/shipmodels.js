@@ -14,7 +14,9 @@
 // - `funnels`: `pair`, two side by side, `broad`, one very wide, `tower`, one higher than the bridge, or
 //   `corner`, to one side of the stern.
 // - `stem`: `straight`, upright and without a bulb.
-// - `shield`, a wind deflector over the bow.
+// - `shield`, how many containers high is the wind deflector over the bow.
+// - `cowl`, a deckhouse at the bow inside the plating, which rises up to its bridge.
+// - `prow`, the bow in the second colour of its line.
 // - `legs`, a tower that stands on slanted legs.
 export const models = {
   // Sietas 168, 134.4 x 22.5 m
@@ -29,8 +31,8 @@ export const models = {
   },
   // Containerships Nord, 170 x 26.8 m, with the tank under the deckhouse
   feederGas: {
-    ...{ name: "Feeder de GNL", teu: 1400, length: [160, 170, 180], beam: 26.8 },
-    ...{ tiers: 5, eye: 29, house: "aft", depth: 35, shield: true },
+    ...{ name: "Feeder de GNL", teu: 1400, length: [160, 170, 180], beam: 27 },
+    ...{ tiers: 5, eye: 29, house: "aft", depth: 35, shield: 3 },
   },
   // SDARI 1900, 172 x 27.5 m
   bangkokmax: {
@@ -61,6 +63,7 @@ export const models = {
   bowFeeder: {
     ...{ name: "Puente en la proa", teu: 2000, length: [196, 204, 212], beam: 29.6, line: 5 },
     ...{ tiers: 4, eye: 24, house: "bow", at: [0.86, 0.1], stem: "straight" },
+    ...{ cowl: true, prow: true },
   },
   // SDARI 2800, 222 x 30 m
   handy: {
@@ -166,12 +169,13 @@ export const models = {
   // CMA CGM Jacques Saadé, 399.9 x 61.3 m
   saade: {
     ...{ name: "Jacques Saadé", teu: 23112, length: [390, 400, 400], beam: 61.3, line: 5 },
-    ...{ tiers: 7, eye: 37, house: "twin", at: [0.73, 0.18], stem: "straight", shield: true },
+    ...{ tiers: 7, eye: 37, house: "twin", at: [0.73, 0.18], stem: "straight", shield: 4 },
+    prow: true,
   },
   // Berlin Express of 2023, 399.9 x 61 m
   hamburg: {
     ...{ name: "Hamburg Express", teu: 23660, length: [390, 400, 400], beam: 61, line: 2 },
-    ...{ tiers: 7, eye: 37, house: "twin", at: [0.7, 0.22], stem: "straight", shield: true },
+    ...{ tiers: 7, eye: 37, house: "twin", at: [0.7, 0.22], stem: "straight", shield: 2 },
   },
   // MSC Gülsün, 399.9 x 61.5 m
   gulsun: {
@@ -191,7 +195,7 @@ export const models = {
   // ONE Innovation, 399.9 x 61.4 m
   innovation: {
     ...{ name: "ONE Innovation", teu: 24136, length: [390, 400, 400], beam: 61.4, line: 3 },
-    ...{ tiers: 7, eye: 37, house: "twin", at: [0.65, 0.18], stem: "straight", shield: true },
+    ...{ tiers: 7, eye: 37, house: "twin", at: [0.65, 0.18], stem: "straight", shield: 4 },
     ...{ funnels: "broad", legs: true },
   },
   // OOCL Spain and its sisters of COSCO, 399.9 x 61.3 m
