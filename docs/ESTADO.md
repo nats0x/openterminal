@@ -10,6 +10,7 @@ Lo que se ha añadido cada día está en [Novedades](wiki/es/novedades.md). La �
 
 - Editor de planos en relieve, con catálogo, distancias y diez planos para empezar.
 - Terminales de hasta 7 km, con muelles en cualquier ángulo, hasta cuatro puertas y bloques manuales, semiautomáticos y automáticos.
+- Treinta y seis modelos reales de portacontenedores, y los cascos y chimeneas de ocho navieras.
 - Camiones, shuttles o AGV entre el muelle y el patio, y puerta con intercambio.
 - Contenedores de 20, 40 y 45 pies mezclados en bloques, barcos, camiones y trenes.
 - Reefers con sus tomas y mercancías peligrosas con su clase IMO.

@@ -82,6 +82,27 @@ The ship arrives further out, stops in front of its quay and two tugs turn it in
 
 That is why a dock has to be wide. With two ships of 240 m, one at each wall, it takes about 127 m. If it is short of that, the warning says how many metres are missing.
 
+## Vessel models
+
+The **Vessel** tool opens a catalogue with 36 real models of container ship, drawn to the same scale. Choose one and click on the quay.
+
+![The catalogue of vessels beside the plan, with three different models at berth](../../../web/img/wiki/catalogo-buques-en.jpg)
+
+| Capacity | Models |
+| --- | --- |
+| Up to 3,000 TEU | Feeder, Geared feeder, LNG feeder, Methanol feeder, Geared feedermax, Bangkokmax, Geared Chittagongmax, Geared reefer, Handy, Bridge at the bow |
+| From 3,000 to 9,000 TEU | Geared wide beam, Geared WAFmax, Panamax, Post-Panamax, Sammax, S class |
+| From 9,000 to 17,000 TEU | Cap San, Neo-Panamax, E class, H class, Bridge at the bow |
+| Over 18,000 TEU | Triple E, Evergreen G, COSCO Universe, OOCL Hong Kong, Jacques Saadé, Hamburg Express, MSC Gülsün, HMM Algeciras, Evergreen A, ONE Innovation, OOCL Spain |
+
+Each model has its beam and its tiers of load, with the deckhouse, the funnels, the wind deflector at the bow and its own cranes where they go. The ones that only one carrier has come in its colours.
+
+Some names say where their limit is: the ports of Bangkok and Chittagong, those of West Africa in the WAFmax, those of South America in the Sammax, and the locks of Panama, the old ones in the Panamax and the new ones in the Neo-Panamax.
+
+The vessel takes the usual length of its model or, if there is no room, the shortest of its class. **Model**, in the panel of the vessel, changes it for another one. If the new one does not fit where it is, it moves to the nearest free place, and if it takes fewer STS the extra ones go.
+
+With **By its length** the vessel follows no model, and you can give it any length from 120 to 400 m.
+
 ## Depth, streets and gate
 
 With nothing chosen, the panel has the depth of the terminal, the width of new streets and the machines that go between the quay and the yard. **Fill the yard** lays out equal streets and blocks. In terminals with several quays you choose the rows of blocks behind them, and with 0 the quays at the sides go on to the fence.

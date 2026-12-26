@@ -4,6 +4,18 @@ What has changed in OpenTerminal, with the latest first.
 
 ## 26 December 2026
 
+### Container ship models
+
+![Vessels of several models at the quay, with a tall wind deflector on the bow of the first one](../../../web/img/wiki/modelos-barco.jpg)
+
+In [Design](disenar.md#vessel-models) you choose the model of each vessel from 36 real ones, from a feeder of 860 TEU to those of 24,000. Each one has its length, its beam and its tiers of load, with the deckhouse, the funnels, the bow and the cranes on board of the real ship.
+
+### Carrier logos
+
+![Three vessels in a row, with the name of their carrier on the hull and its logo on the funnel](../../../web/img/wiki/logos-navieras.jpg)
+
+The hulls and funnels of Maersk, MSC, Hapag-Lloyd, ONE, Evergreen, CMA CGM, COSCO and OOCL have their real lettering, emblems and colours.
+
 ### Quays at any angle
 
 ![A terminal with its quays in a V and ships berthed on both sides](../../../web/img/wiki/muelles-angulo.jpg)

@@ -4,6 +4,18 @@ Qué ha cambiado en OpenTerminal, con lo más reciente primero.
 
 ## 26 de diciembre de 2026
 
+### Modelos de portacontenedores
+
+![Buques de varios modelos en el muelle, con un deflector alto en la proa del primero](../../../web/img/wiki/modelos-barco.jpg)
+
+En [Diseñar](disenar.md#modelos-de-buque) eliges el modelo de cada buque entre 36 reales, desde un feeder de 860 TEU hasta los de 24.000. Cada uno tiene su eslora, su manga y sus alturas de carga, con la caseta, las chimeneas, la proa y las grúas de a bordo del barco de verdad.
+
+### Logotipos de las navieras
+
+![Tres buques seguidos, con el nombre de su naviera en el casco y su logotipo en la chimenea](../../../web/img/wiki/logos-navieras.jpg)
+
+Los cascos y las chimeneas de Maersk, MSC, Hapag-Lloyd, ONE, Evergreen, CMA CGM, COSCO y OOCL llevan sus letras, sus emblemas y sus colores reales.
+
 ### Muelles en cualquier ángulo
 
 ![Una terminal con los muelles en uve y buques atracados en los dos lados](../../../web/img/wiki/muelles-angulo.jpg)

@@ -231,7 +231,7 @@ export const shapes = {
 };
 // Names of the carriers along the hull of their ships, as the width and the path of letters 100 high,
 // as far apart as they are painted. From Wikimedia Commons, Ocean_Network_Express_logo.svg,
-// Evergreen_Logo.svg, CMA_CGM_logo.svg and COSCO_Shipping_Logo.svg. The one of MSC is set in Archivo.
+// Evergreen_Logo.svg, CMA_CGM_logo.svg and COSCOCS-ver1.svg. The one of MSC is set in Archivo.
 export const names = {
   msc: [
     580,

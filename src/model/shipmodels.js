@@ -5,8 +5,8 @@
 // shortest, the usual and the greatest one, in metres. `house` says where the deckhouse stands: `aft`,
 // at the very stern, `single`, one tower with load ahead and astern, `twin`, the bridge forward and the
 // funnel on its own, or `bow`, all of it at the bow. `at` are the places of the bridge and the funnel
-// as shares of the length from the stern, measured in photos and drawings of the real ship. The rest,
-// which only some have:
+// as shares of the length from the stern, measured in photos and drawings of the real ship or, in the
+// ones that docs/BUQUES.md marks, estimated from another of its size. The rest, which only some have:
 // - `line`, from 0 to 7, the only carrier with ships like that.
 // - `gear`, the places of its own cranes, from the stern too.
 // - `depth`, metres from the stern to the front of a deckhouse that is longer than usual.

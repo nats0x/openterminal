@@ -82,6 +82,27 @@ El buque llega por fuera, para delante de su muelle y dos remolcadores lo giran 
 
 Por eso una dársena necesita ancho. Con dos buques de 240 m, uno en cada pared, hacen falta unos 127 m. Si no llega, el aviso dice cuántos metros faltan.
 
+## Modelos de buque
+
+La herramienta **Buque** abre un catálogo con 36 modelos reales de portacontenedores, dibujados a la misma escala. Elige uno y pulsa en el muelle.
+
+![El catálogo de buques al lado del plano, con tres modelos distintos atracados](../../../web/img/wiki/catalogo-buques.jpg)
+
+| Capacidad | Modelos |
+| --- | --- |
+| Hasta 3.000 TEU | Feeder, Feeder con grúas, Feeder de GNL, Feeder de metanol, Feedermax con grúas, Bangkokmax, Chittagongmax con grúas, Reefer con grúas, Handy, Puente en la proa |
+| De 3.000 a 9.000 TEU | Manga ancha con grúas, WAFmax con grúas, Panamax, Post-Panamax, Sammax, Clase S |
+| De 9.000 a 17.000 TEU | Cap San, Neo-Panamax, Clase E, Clase H, Puente en la proa |
+| Más de 18.000 TEU | Triple E, Evergreen G, COSCO Universe, OOCL Hong Kong, Jacques Saadé, Hamburg Express, MSC Gülsün, HMM Algeciras, Evergreen A, ONE Innovation, OOCL Spain |
+
+Cada modelo tiene su manga y sus alturas de carga, y lleva en su sitio la caseta, las chimeneas, el deflector de la proa y las grúas de a bordo. Los que solo tiene una naviera van con sus colores.
+
+Hay nombres que dicen dónde está su límite: los puertos de Bangkok y Chittagong, los de África occidental en el WAFmax, los de Sudamérica en el Sammax y las esclusas de Panamá, las antiguas en el Panamax y las nuevas en el Neo-Panamax.
+
+El buque se pone con la eslora habitual de su modelo o, si no hay sitio, con la más corta de su clase. **Modelo**, en el panel del buque, lo cambia por otro. Si el nuevo no cabe donde está, pasa al hueco libre más cercano, y si admite menos STS se quitan las que sobran.
+
+Con **Según la eslora** el buque no sigue ningún modelo, y puedes darle cualquier medida entre 120 y 400 m.
+
 ## Fondo, calles y puerta
 
 Sin nada elegido, en el panel están el fondo de la terminal, el ancho de las calles nuevas y las máquinas que van del muelle al patio. **Rellenar el patio** pone calles y bloques iguales. En las terminales con varios muelles se eligen las filas de bloques que hay detrás de ellos, y con 0 los muelles de los lados llegan hasta la valla.
