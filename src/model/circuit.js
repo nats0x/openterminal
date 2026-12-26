@@ -13,6 +13,7 @@ export const headings = { 0: [0, 1], 1: [1, 0], "-1": [-1, 0] };
 const port = 86, // metres from the fence to the middle of the road of the port, when nothing takes more
   strand = 64, // and from that one to the shore
   water = 270, // and from the shore to the city
+  wide = 10, // half of a road
   straight = 30, // metres that a way is straight before the middle of a pre-gate, and after it
   plaza = 76, // metres from the fence where it is already in line with its gate
   apart = 60, // the least between two bridges
@@ -77,8 +78,8 @@ const shift = (aside) =>
 // the bridges and the pre-gates of the plan, with the `gates` whose trucks go through each one. `ways` has
 // what each gate adds to its own: the X of its bridge, its `stops`, which are the pre-gates in order, and its
 // `way`, as lists of places from one stop to the next, or null when its avenue is straight. `blocked` tells
-// that no way gets to its pre-gates. `half` is half the width of the ground.
-export function circuits({ gate, gates = [], pregates = [] }, { half, fence }) {
+// that no way gets to its pre-gates. The ground goes from X = `from` to `to`, clear of the tracks.
+export function circuits({ gate, gates = [], pregates = [] }, { from: x0, to: x1, fence }) {
   const nodes = pregates.map(({ x, out, turn = 0 }, index) => ({
       ...{ index, x, z: fence - out, h: headings[turn], gates: [] },
     })),
@@ -89,8 +90,12 @@ export function circuits({ gate, gates = [], pregates = [] }, { half, fence }) {
     plans = all.map((g) => ({ g, stops: (g.via ?? []).map((i) => nodes[i]) })),
     // The gates with a straight avenue have their bridge in front.
     bridges = plans.filter((p) => !p.stops.length).map(({ g }) => g.x),
-    keep = (x) => Math.min(half - 30, Math.max(30 - half, x));
-  let front = fence - port;
+    keep = (x) => Math.min(x1 - 30, Math.max(x0 + 30, x));
+  // The road of the port leaves room for all the pre-gates, also for the ones that nobody uses.
+  let front = Math.min(
+    fence - port,
+    ...nodes.map(({ z, h }) => z - (h[1] ? straight : wide + 1) - leaves),
+  );
   for (const p of plans) {
     if (!p.stops.length) continue;
     const first = along(p.stops[0], -straight),
@@ -101,7 +106,7 @@ export function circuits({ gate, gates = [], pregates = [] }, { half, fence }) {
         .sort((a, b) => Math.abs(a - wish) - Math.abs(b - wish))[0];
     p.bridge = near ?? wish;
     if (near === undefined) bridges.push(wish);
-    // The road of the port leaves room before the first pre-gate.
+    // Before the first one of a gate, also for the turns
     const aside = Math.abs(p.bridge - first.x),
       deep = ahead
         ? ahead * (first.x - p.bridge) >= usual - 0.01
@@ -111,7 +116,7 @@ export function circuits({ gate, gates = [], pregates = [] }, { half, fence }) {
     front = Math.min(front, first.z - deep - leaves);
   }
   const inside = ({ x, z }) =>
-      Math.abs(x) < half - edge && z > front + leaves - 1 && z < fence - edge,
+      x > x0 + edge && x < x1 - edge && z > front + leaves - 1 && z < fence - edge,
     ways = plans.map(({ g, stops, bridge = g.x }) => {
       const straightOn = { bridge: g.x, stops: [], way: null };
       if (!stops.length) return straightOn;
@@ -133,21 +138,40 @@ export function circuits({ gate, gates = [], pregates = [] }, { half, fence }) {
     ...{ bridges: [...new Set(ways.map((w) => w.bridge))], pregates: nodes, ways },
   };
 }
-// Ground of the way of a gate from the road of the port up to it, `wide` metres to each side of its middle, as
+// The point v metres to the right of a place, and u after it
+export const besides = ({ x, z, h }, v, u = 0) => [
+  x + u * h[0] - v * h[1],
+  z + u * h[1] + v * h[0],
+];
+// Ground of the way of a gate from the road of the port up to it, `by` metres to each side of its middle, as
 // convex shapes of points [x, z], one for each part. Empty with a straight avenue
-export const groundOf = ({ way }, wide) => {
+export const groundOf = ({ way }, by) => {
   const line = way?.flat() ?? [];
   return line.slice(1).flatMap((b, i) => {
-    const a = line[i],
-      side = ({ x, z, h }, d) => [x - d * wide * h[1], z + d * wide * h[0]];
+    const a = line[i];
     return Math.hypot(b.x - a.x, b.z - a.z) < 0.01
       ? []
-      : [[side(a, 1), side(b, 1), side(b, -1), side(a, -1)]];
+      : [[besides(a, by), besides(b, by), besides(b, -by), besides(a, -by)]];
   });
 };
+// Ground of a pre-gate, with the road that is straight at both sides of it
+export const controlGround = (node) =>
+  [
+    [wide + 1, -straight],
+    [wide + 1, straight],
+    [-wide - 1, straight],
+    [-wide - 1, -straight],
+  ].map(([v, u]) => besides(node, v, u));
+// Ground before the lanes of a gate, which gets wider towards them
+export const plazaOf = ({ x, width, fence }) => [
+  [x - wide, fence - plaza],
+  [x + wide, fence - plaza],
+  [x + width / 2, fence],
+  [x - width / 2, fence],
+];
 // Points [x, z, early] of the lane that goes `off` metres to the right of the middle of a way. A truck
 // turns little by little along its arcs, `early` metres before each point.
-const laneOf = (way, off) => way.flat().map(({ x, z, h }) => [x - off * h[1], z + off * h[0], 10]);
+const laneOf = (way, off) => way.flat().map((p) => [...besides(p, off), 10]);
 // Points of a truck of lane k of a gate from Z = `far`, in the city, to the lanes of the gate, and the ones
 // from there to the city
 export const comes = ({ x, way, bridge, avenue }, k, far) => {
@@ -165,7 +189,7 @@ export const checks = (gate, k) => {
   const off = gate.x - gate.avenue(1, k)[0];
   return [
     ...(gate.pregate ? [[gate.bridge - off, gate.pregate]] : []),
-    ...gate.stops.map(({ x, z, h }) => [x - off * h[1], z + off * h[0]]),
+    ...gate.stops.map((p) => besides(p, off)),
     [gate.lane(1, k), gate.portal - 6],
   ];
 };

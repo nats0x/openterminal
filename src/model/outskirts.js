@@ -1,6 +1,6 @@
 // What there is around a terminal and no plan says: the plots of the port area, along the frontage
 // road, by the shore and inside the fence, the ways to all of it, and what is moored by the city.
-import { groundOf } from "./circuit.js";
+import { besides, groundOf } from "./circuit.js";
 import { spots } from "./gates.js";
 import { common, cornersOf } from "./polygon.js";
 import { beltOf, gatesTo, inside } from "./ways.js";
@@ -257,19 +257,17 @@ export function outskirts(G) {
 const deep = [28.9, 21.5]; // metres of it from its middle, to the back and to the front
 function waitsOf({ pregates, gates }, ways, [x0, z0, x1, z1], onTrack) {
   const out = [];
-  for (const { x, z, h, gates: own } of pregates) {
-    if (!own.length) continue;
-    const side = [-h[1], h[0]], // from the road to it
-      // Point u metres after the pre-gate and v from the middle of the road
-      at = (u, v) => [x + u * h[0] + v * side[0], z + u * h[1] + v * side[1]],
+  for (const node of pregates) {
+    if (!node.gates.length) continue;
+    const [a0, b0] = node.h,
       middle = 14 + deep[1];
     for (const u of [-34, -24, -14, -4, 6, 16, 26]) {
       const shape = [
-          at(u - 29, 14),
-          at(u + 29, 14),
-          at(u + 29, middle + deep[0]),
-          at(u - 29, middle + deep[0]),
-        ],
+          [14, u - 29],
+          [14, u + 29],
+          [middle + deep[0], u + 29],
+          [middle + deep[0], u - 29],
+        ].map(([v, along]) => besides(node, v, along)),
         free = shape.every(
           ([a, b]) => a > x0 + 6 && a < x1 - 6 && b > z0 + 3 && b < z1 - 8 && !onTrack(a, 8),
         ),
@@ -281,8 +279,8 @@ function waitsOf({ pregates, gates }, ways, [x0, z0, x1, z1], onTrack) {
       if (!free) continue;
       if ([...ways, ...plazas, ...out.map((o) => o.shape)].some((o) => common(o, shape).length > 2))
         continue;
-      const [a, b] = at(u, middle);
-      out.push({ x: a, z: b, angle: Math.atan2(-side[0], -side[1]), shape });
+      const [x, z] = besides(node, middle, u);
+      out.push({ x, z, angle: Math.atan2(b0, -a0), shape });
       break;
     }
   }

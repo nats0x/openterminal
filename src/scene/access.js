@@ -117,15 +117,19 @@ export function entrance({
       });
   }
   for (const gate of G.gates) open(gate);
-  // The pre-gates: those of the straight avenues and the ones of the plan that some gate uses. `users` are
-  // the gates whose trucks stop there, each one with the place of that stop on its way.
+  // The pre-gates: those by a bridge and the ones of the plan. `users` are the gates whose trucks stop
+  // there, each one with the place of that stop on its way.
   const controls = [
-    ...G.gates.flatMap((g, i) =>
-      g.pregate ? [{ x: g.bridge, z: g.pregate, h: [0, 1], users: [[i, 0]] }] : [],
-    ),
+    ...G.bridges.flatMap((x) => {
+      const users = G.gates.flatMap((g, i) => (g.pregate && g.bridge === x ? [[i, 0]] : []));
+      return users.length ? [{ x, z: G.gates[users[0][0]].pregate, h: [0, 1], users }] : [];
+    }),
     ...G.pregates.map((p) => ({
       ...p,
-      users: p.gates.map((i) => [i, G.gates[i].stops.indexOf(p)]),
+      users: p.gates.map((i) => {
+        const g = G.gates[i];
+        return [i, (g.pregate ? 1 : 0) + g.stops.indexOf(p)];
+      }),
     })),
   ];
   for (const { users, ...place } of controls)

@@ -3,7 +3,7 @@
 // on -Z and Z = 0 at the quay, or at the part of it furthest out.
 import { t } from "../i18n/index.js";
 import { phrase } from "../i18n/phrase.js";
-import { soundPregates, soundVia } from "./circuit.js";
+import { controlGround, groundOf, plazaOf, soundPregates, soundVia } from "./circuit.js";
 import {
   bend,
   conflicts,
@@ -412,6 +412,7 @@ export function problems(G) {
       t("A la curva de las vías le faltan {n} m hasta la valla", { n: short }),
       true,
     );
+  outside(G, say);
   const idle = G.cranes.filter((c) => c.wanted && !c.block).length;
   if (idle)
     say({ kind: "ships" }, t("{n} STS sin bloque: faltan bloques con calle", { n: idle }), false);
@@ -443,6 +444,47 @@ export function problems(G) {
       names.add(code);
     }
   return list.sort((a, b) => b.stop - a.stop);
+}
+// Faults of the pre-gates, and of the roads that go through them
+function outside(G, say) {
+  const { pregates, gates, half, rail, front, gate } = G,
+    name = (i) => t("el pre-gate {n}", { n: i + 1 }),
+    // The road of a gate, with its straight avenue when it has no other one
+    roadOf = (g) =>
+      g.way ? groundOf(g, 10) : [cornersOf([g.x - 10, front, g.x + 10, gate.fence])],
+    share = (a, b) => common(a, b).length > 2,
+    used = new Set([G.plan.gate, ...(G.plan.gates ?? [])].flatMap((g) => g.via ?? []));
+  for (const [i, node] of pregates.entries()) {
+    const shape = controlGround(node),
+      a = name(i),
+      fault = (text) => say({ kind: "pregates", index: i }, text, true);
+    if (shape.some(([x]) => Math.abs(x) > half + slack))
+      fault(t("Fuera de la terminal: {a}", { a }));
+    if (
+      rail &&
+      share(shape, cornersOf([Math.min(...rail.lineX) - 5, -1e5, Math.max(...rail.lineX) + 5, 0]))
+    )
+      fault(t("Se pisan: {a} y {b}", { a, b: t("las vías") }));
+    for (const [k, other] of pregates.slice(0, i).entries())
+      if (share(shape, controlGround(other))) fault(t("Se pisan: {a} y {b}", { a, b: name(k) }));
+    for (const [k, g] of gates.entries()) {
+      const b = gates.length > 1 ? t("la puerta {n}", { n: k + 1 }) : t("la puerta");
+      if (share(shape, plazaOf(g))) fault(t("Se pisan: {a} y {b}", { a, b }));
+      if (!g.stops.includes(node) && roadOf(g).some((o) => share(shape, o)))
+        fault(t("La carretera de {a} pisa {b}", { a: b, b: a }));
+    }
+    if (!used.has(i))
+      say({ kind: "pregates", index: i }, t("Ninguna puerta usa {a}", { a }), false);
+  }
+  for (const [i, g] of gates.entries())
+    if (g.blocked)
+      say(
+        i ? { kind: "gates", index: i - 1 } : { kind: "gate" },
+        t("La carretera de {a} no puede pasar por sus pre-gates", {
+          a: gates.length > 1 ? t("la puerta {n}", { n: i + 1 }) : t("la puerta"),
+        }),
+        false,
+      );
 }
 // The quay of a ship of the plan, along a chain
 const quayOf = (G, ship) => G.quays.find((q) => q.index === ship.quay);

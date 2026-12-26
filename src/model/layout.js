@@ -913,15 +913,34 @@ export function terminal(measured) {
     lastAt = (x) => inland.find((r) => r.at > portal && reaches(r, x)) ?? inland[0] ?? none,
     last = lastAt(gx),
     rear = last.at;
-  const { front, shore, city, bridges, pregates, ways } = circuits(plan, { half, fence });
+  const entries = [plan.gate, ...(plan.gates ?? [])],
+    // The tracks with the water at a Z. They leave the terminal along one of its sides.
+    tracks = (shore) =>
+      railSite(plan.rail.tracks, {
+        half,
+        edge: plan.rail.z + railInset,
+        gate: across(entries.map(({ x, lanes }) => ({ x, width: gateWidth(lanes) }))),
+        side: plan.side > 0,
+        dir: plan.rail.dir,
+        shore,
+        cranes: plan.rail.cranes,
+      }),
+    leaving = tracks(0),
+    { front, shore, city, bridges, pregates, ways } = circuits(plan, {
+      from: leaving?.dir === -1 ? Math.max(...leaving.lineX) + 5 : -half,
+      to: leaving?.dir === 1 ? Math.min(...leaving.lineX) - 5 : half,
+      fence,
+    }),
+    // The bridges with a control of their own, on the straight avenue of some gate
+    guarded = new Set(ways.flatMap((w, i) => (entries[i].pregate && !w.way ? [w.bridge] : [])));
   // All of them on the same fence, with the one of plan.gate first
-  const gates = [plan.gate, ...(plan.gates ?? [])].map(({ x, lanes, type, pregate }, i) => ({
+  const gates = entries.map(({ x, lanes, type }, i) => ({
     x,
     lanes,
     type,
     ...ways[i],
-    // The Z where trucks stop on a straight avenue. The pre-gates of a way are its `stops`.
-    pregate: pregate && !ways[i].way ? shore + early : null,
+    // The Z of the control by its bridge, or null. The pre-gates of its way are its `stops`.
+    pregate: guarded.has(ways[i].bridge) ? shore + early : null,
     portal,
     fence,
     rear: lastAt(x).at,
@@ -1038,15 +1057,7 @@ export function terminal(measured) {
   }
   // Without a ship its cranes stand idle.
   if (side) side.cranes = guest ? [] : [76, 177, 278].filter((x) => x < length - 50);
-  const rail = railSite(plan.rail.tracks, {
-    half,
-    edge: plan.rail.z + railInset,
-    gate: across(gates),
-    side: plan.side > 0,
-    dir: plan.rail.dir,
-    shore,
-    cranes: plan.rail.cranes,
-  });
+  const rail = tracks(shore);
   const G = {
     plan,
     rail,

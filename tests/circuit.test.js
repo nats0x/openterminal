@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { checks, groundOf } from "../src/model/circuit.js";
+import { problems } from "../src/model/drawing.js";
 import { exchange } from "../src/model/exchange.js";
 import { draw, preset, terminal, validate } from "../src/model/layout.js";
 import { outskirts } from "../src/model/outskirts.js";
@@ -222,13 +223,84 @@ test("Un pre-gate por el que no pasa nadie no mueve la carretera de ninguna puer
   assert.equal(G.pregates.length, 1);
   assert.deepEqual(G.pregates[0].gates, []);
 });
+// Two pre-gates that look at each other, so that no truck can go from one to the other
+const facing = [
+  [-140, 200, 1],
+  [-60, 200, -1],
+];
 test("Si la carretera no puede llegar a un pre-gate, la puerta conserva su avenida recta", () => {
-  // Beside the gate and against the fence, where no truck can turn
-  const plan = with_(sample(), [[60, 30, -1]], [0]),
-    G = terminal(validate(plan));
+  const G = terminal(validate(with_(sample(), facing, [0, 1])));
   assert.equal(G.gate.way, null);
   assert.equal(G.gate.blocked, true);
   assert.ok(dispatch(G).stations.length >= 4);
+});
+test("La carretera de un pre-gate no se arrima a las vías del tren", () => {
+  let many = 0;
+  for (const turn of [0, 1, -1])
+    for (let x = -285; x <= -150; x += 15) {
+      const G = terminal(with_(sample(), [[x, 200, turn]], [0])),
+        tracks = cornersOf([
+          Math.min(...G.rail.lineX) - 5,
+          -9999,
+          Math.max(...G.rail.lineX) + 5,
+          0,
+        ]);
+      if (G.gate.blocked || problems(G).some((p) => p.stop)) continue;
+      many++;
+      assert.ok(
+        !groundOf(G.gate, 10).some((shape) => common(shape, tracks).length > 2),
+        `en ${x} con giro ${turn}`,
+      );
+      assert.ok(
+        G.bridges.every((u) => u - 10 > tracks[1][0]),
+        `el puente, en ${x}`,
+      );
+    }
+  assert.ok(many > 12, `solo ${many} posiciones`);
+});
+test("El diseñador dice qué falla en los pre-gates y en sus carreteras", () => {
+  const said = (list, ...vias) =>
+      problems(terminal(with_(gated["la de ejemplo"](), list, ...vias))).map((p) =>
+        [p.kind, p.index ?? "", p.stop ? "impide" : "avisa", p.text].join(" "),
+      ),
+    // The second gate of that plan
+    { x } = terminal(gated["la de ejemplo"]()).gates[1];
+  assert.deepEqual(said([[-140, 200]], [0]), []);
+  assert.deepEqual(said([[-140, 200]]), ["pregates 0 avisa Ninguna puerta usa el pre-gate 1"]);
+  assert.deepEqual(said(facing, [0, 1]), [
+    "gate  avisa La carretera de la puerta 1 no puede pasar por sus pre-gates",
+  ]);
+  for (const [list, vias, text] of [
+    [[...facing.slice(0, 1), [-130, 210]], [[0]], "Se pisan: el pre-gate 2 y el pre-gate 1"],
+    [[[60, 30, -1]], [[0]], "Se pisan: el pre-gate 1 y la puerta 1"],
+    [[[-280, 200]], [[0]], "Se pisan: el pre-gate 1 y las vías"],
+    [[[305, 200]], [[0]], "Fuera de la terminal: el pre-gate 1"],
+    // The straight avenue of the other gate goes over it.
+    [[[x, 200]], [[0]], "La carretera de la puerta 2 pisa el pre-gate 1"],
+  ]) {
+    const all = said(list, ...vias);
+    assert.ok(
+      all.some((s) => /^pregates \d impide /.test(s) && s.endsWith(text)),
+      `${text}: ${all}`,
+    );
+  }
+});
+test("La carretera del puerto deja sitio también a un pre-gate que todavía no usa nadie", () => {
+  for (const turn of [0, 1, -1]) {
+    const G = terminal(with_(sample(), [[-140, 400, turn]])),
+      [{ z }] = G.pregates;
+    assert.ok(z - (turn ? 11 : 30) > G.front + 10, `con giro ${turn}`);
+  }
+});
+test("Una puerta que sale por el puente de otra para también en el pre-gate de ese puente", () => {
+  const plan = with_(gated["la de ejemplo"](), [[45, 240]], [], [0]);
+  plan.gate.pregate = true;
+  const G = terminal(plan),
+    [first, second] = G.gates;
+  assert.equal(second.bridge, first.bridge);
+  assert.equal(checks(second, 0).length, 3);
+  assert.deepEqual(checks(second, 0)[0], checks(first, 0)[0]);
+  for (const s of dispatch(G).stations) assert.equal(halts(s).length, s.gate ? 3 : 2, s.block.name);
 });
 test("Los pre-gates cambian de lado con el plano", () => {
   const plan = chained(plans["dos seguidos"]),

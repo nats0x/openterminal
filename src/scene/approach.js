@@ -1,4 +1,4 @@
-import { groundOf } from "../model/circuit.js";
+import { besides, groundOf } from "../model/circuit.js";
 import { noise } from "../model/noise.js";
 import { around } from "./around.js";
 import { box, cylinder, placed, strip } from "./kit.js";
@@ -66,8 +66,6 @@ function* along(line, every, from = every / 2) {
     gone += long;
   }
 }
-// The place v metres to the right of another one
-const beside = ({ x, z, h }, v) => [x - v * h[1], z + v * h[0]];
 const turnOf = ([u, w]) => Math.atan2(u, w); // the turn that takes +Z to a heading
 
 // Once, from harbour(). `tree` is its own, and `arrow` that of surroundings.js.
@@ -83,7 +81,7 @@ export function approach({ tree, arrow, asphalt, onTrack }) {
     // without gaps
     const paint = (v, wide, color, long, every = long) => {
       for (const p of along(line, every)) {
-        const [x, z] = beside(p, v);
+        const [x, z] = besides(p, v);
         if (clear(x, z)) strip(x, z, wide, long + 0.15, color).rotation.y = turnOf(p.h);
       }
     };
@@ -93,15 +91,15 @@ export function approach({ tree, arrow, asphalt, onTrack }) {
       paint(d * 4.8, 0.16, undefined, 4, 9);
       for (const p of along(line, 64, 24))
         for (const v of [2.5, 7.1]) {
-          const [x, z] = beside(p, d * v);
+          const [x, z] = besides(p, d * v);
           if (clear(x, z)) arrow(x, z, turnOf(p.h) + (d > 0 ? 0 : Math.PI));
         }
       for (const p of along(line, 30)) {
-        const [x, z] = beside(p, d * 11.5);
+        const [x, z] = besides(p, d * 11.5);
         if (!parts.some((o) => nearest(o, x, z).far < 11)) lamp(p, d);
       }
       for (const p of along(line, 10.5)) {
-        const [x, z] = beside(p, d * 17);
+        const [x, z] = besides(p, d * 17);
         if (!onWay(x, z) && !onTrack(x, 6) && !byGate(x, z)) tree(x, z);
       }
     }
@@ -132,8 +130,8 @@ const byGate = (x, z) =>
   G.gates.some((g) => Math.abs(x - g.x) < (z > g.portal - 128 ? g.width / 2 + 12 : g.way ? 0 : 16));
 // Street lamp on the side d of the road, whose arm looks to it
 function lamp(p, d) {
-  const [x, z] = beside(p, d * 11.5),
-    [u, w] = beside(p, d * 8.9),
+  const [x, z] = besides(p, d * 11.5),
+    [u, w] = besides(p, d * 8.9),
     high = 9;
   // Looking along the road, its right is -X.
   placed(x, z, turnOf(p.h), () => {

@@ -3,6 +3,11 @@ export default {
   "el vial del muelle": "the quay road",
   "la puerta": "the gate",
   "la puerta {n}": "gate {n}",
+  "el pre-gate {n}": "pre-gate {n}",
+  "La carretera de {a} pisa {b}": "The road of {a} goes over {b}",
+  "Ninguna puerta usa {a}": "No gate uses {a}",
+  "La carretera de {a} no puede pasar por sus pre-gates":
+    "The road of {a} cannot get through its pre-gates",
   "la calle": "the street",
   "las vías": "the tracks",
   "Fuera de la terminal: {a}": "Outside the terminal: {a}",
