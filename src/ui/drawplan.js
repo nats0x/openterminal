@@ -15,7 +15,8 @@ import { lanes, yardPoint } from "../model/railyard.ts";
 import { shipDesign, box as steel, water } from "../model/stowage.js";
 import { wayBoxes } from "../model/ways.js";
 import { brush, farFirst } from "./planbrush.js";
-import { building, gateway, sts, trains, trees, zone } from "./planpieces.js";
+import { building } from "./planbuildings.js";
+import { gateway, sts, trains, trees, zone } from "./planpieces.js";
 import { block, funnelPaint, hullPaint, keep, paint, ship } from "./planstacks.js";
 import { fitted, sight } from "./planview.js";
 

@@ -3,17 +3,18 @@
 import * as T from "three";
 import { noise } from "../../model/noise.js";
 import { bollard, clear, graphite, person } from "../gates/parts.js";
-import { beam, box, cylinder, sign, strip } from "../kit.js";
+import { beam, box, cylinder, sign } from "../kit.js";
 import { ladder } from "../makers/parts.js";
 import { lamps } from "../stage.js";
 import {
-  asphalt,
   concrete,
   dock,
   floors,
   forecourt,
   glazing,
+  ground,
   light,
+  line,
   loadBox,
   metal,
   number,
@@ -26,13 +27,8 @@ import {
 
 const crane = 0xf2b51d,
   tyre = 0x14191d;
-// Paint and pieces of the ground lie over the paving of the plot, which is 0.2 m thick.
-const line = (u, v, w, d, c) => {
-  strip(u, v, w, d, c).position.y = 0.235;
-};
-const ground = (u, v, w, d, c = asphalt) => box(u, 0.205, v, w, 0.03, d, c);
 // Wall of upright sheets with their joints, from a to b, [u, v] with the outside in front
-function sheets(a, b, y0, y1, c, joint = 0x6f818c, every = 2.4) {
+export function sheets(a, b, y0, y1, c, joint = 0x6f818c, every = 2.4) {
   const long = Math.hypot(b[0] - a[0], b[1] - a[1]),
     n = Math.max(1, Math.round(long / every)),
     [du, dv] = [(b[0] - a[0]) / long, (b[1] - a[1]) / long],
@@ -76,7 +72,7 @@ const wheelAt = (u, y, v, r, wide) => {
   box(u, y, v, r, wide + 0.04, r, 0xd9dfdf, null, cylinder).rotation.z = Math.PI / 2;
 };
 // Pallets with their boxes, stacked beside each other
-function pallets(u, v, n, key) {
+export function pallets(u, v, n, key) {
   for (let i = 0; i < n; i++) {
     const s = noise("palé", key, i),
       at = u + (i - (n - 1) / 2) * 1.5;
@@ -160,8 +156,9 @@ export function workshop({ w, d, h, key, name }) {
     }
     number(i + 1, x, door + (eave - door > 1.4 ? 0.02 : 0.4), front + 0.2, 0.7);
     if (open[i]) {
-      line(x - wide / 2 + 0.6, front + 2, 0.14, 8, crane);
-      line(x + wide / 2 - 0.6, front + 2, 0.14, 8, crane);
+      const long = Math.min(8, d / 2 - front + 1.7);
+      for (const e of [-1, 1])
+        line(x + e * (wide / 2 - 0.6), front - 2 + long / 2, 0.14, long, crane);
       repair(x, v, bay, D, eave, (i + Math.floor(5 * noise("obra", key))) % 4);
       light(x, v + D * 0.2, 13, true, 0.75);
     } else box(x, eave / 2, v + D / 2 - 1.2, bay - 0.3, eave - 0.6, 0.1, 0x33434d); // dark behind

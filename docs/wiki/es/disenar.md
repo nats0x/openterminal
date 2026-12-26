@@ -117,7 +117,20 @@ La puerta se arrastra como una pieza más. Tiene de uno a seis carriles por sent
 
 En **Tipo** se elige cómo es: cabinas, pórtico automático sin cabinas, gran marquesina o intercambio con shuttles. Este último necesita a un lado de la puerta un terreno de 85 × 117 m para los muelles donde los camiones se cargan y descargan, y el plano avisa si no cabe. Los shuttles llevan los contenedores a dos bloques del patio, que dejan de recibir camiones, por una calle propia que también necesita sitio libre hasta la última calle.
 
-**Oficinas** cambia el edificio que hay junto a la puerta, y **Formato**, en una zona de edificio, elige entre nave sencilla, sede de cristal, terrazas, torre de control, taller, consolidación, almacén automático, subestación, inspección y carga de AGV. Cada uno se adapta al ancho, al fondo y a la altura de su zona.
+**Oficinas**, en el panel de la puerta, cambia el edificio que hay junto a ella.
+
+## Formatos de edificio
+
+**Formato**, en el panel de una zona de edificio, elige cómo es. El catálogo de la herramienta **Zona** los enseña en los mismos grupos.
+
+| Grupo | Formatos |
+|---|---|
+| Oficinas | Sede de cristal, torre curva de vidrio, oficinas en voladizo, dos edificios con pasarela, oficinas con celosía, con patio, en terrazas y en contenedores, edificio portuario de ladrillo, pabellón de cubierta verde y módulos prefabricados |
+| Edificios de personal | Torre de control, torre de control redonda, comedor y vestuarios, enfermería, centro de formación y aparcamiento en altura |
+| Edificios de trabajo | Nave sencilla, taller de máquinas, nave de consolidación, almacén automático, nave frigorífica, lavado y reparación de contenedores, inspección con escáner, puesto de inspección fronteriza, escáner de contenedores, parque de bomberos, combustible e hidrógeno y carga de AGV |
+| Instalaciones | Subestación eléctrica y estación de bombeo |
+
+Cada uno se adapta al ancho, al fondo y a la altura de su zona, y en una zona larga caben varios seguidos.
 
 ## Acceso de los edificios
 
