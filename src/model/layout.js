@@ -1070,6 +1070,7 @@ export function terminal(measured) {
     gate,
     gates,
     shore,
+    front: fence - 86,
     city,
     blocks,
     zones: plan.zones.map((z) => ({ ...z })),

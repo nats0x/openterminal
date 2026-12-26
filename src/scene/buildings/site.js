@@ -204,6 +204,11 @@ export function entry(u, v, wide = 6, high = 3.2) {
   box(u, 0.13, v + 2, wide + 1.6, 0.1, 4, 0x8f9a99);
   light(u, v + 3, 12, true, 0.7);
 }
+let walkers = false;
+// Whether people only come on foot to the buildings drawn from now on, which then have no cars in front
+export const onFoot = (v) => {
+  walkers = v;
+};
 // Garden, square or car park of w by d in front of a building, whatever fits
 export function forecourt(u, v, w, d, key) {
   if (d < 3) return;
@@ -227,6 +232,7 @@ export function forecourt(u, v, w, d, key) {
           }
     }
   if (d < 13) return;
+  if (walkers) return forecourt(u, v + d / 4 + 1, w, d / 2 - 2, `${key} 2`);
   // A row of cars, open in the middle for the way that comes from the street
   const z = v + d / 2 - 3.2;
   box(u, 0.265, z - 2.6, w - 2, 0.03, 11.4, asphalt);

@@ -8,11 +8,12 @@ import { aside, fences, spots } from "../model/gates.js";
 import { boot, deckY, funnelParts, gearParts, keel, rim, stemAt } from "../model/hull.js";
 import { craneColumns, draw, limits, preset, terminal } from "../model/layout.js";
 import { noise } from "../model/noise.js";
-import { cityOf } from "../model/outskirts.js";
+import { cityOf, outskirts } from "../model/outskirts.js";
 import { frameOf } from "../model/polygon.js";
 import { crossovers, roundPoint } from "../model/rail.ts";
 import { lanes, yardPoint } from "../model/railyard.ts";
 import { shipDesign, box as steel, water } from "../model/stowage.js";
+import { wayBoxes } from "../model/ways.js";
 import { brush, farFirst } from "./planbrush.js";
 import { building, gateway, sts, trains, trees, zone } from "./planpieces.js";
 import { block, funnelPaint, hullPaint, keep, paint, ship } from "./planstacks.js";
@@ -395,6 +396,42 @@ function tracks(p, G) {
   g.setLineDash([]);
 }
 
+// The streets of the staff with their barriers, the gardens and the paths beside them, and the fence that
+// keeps them apart from the yard
+function staffGround(p, { streets, lawns, paths, doors, fences: rails }, fence) {
+  const { g, px } = p;
+  for (const box of lawns) p.flat(box, "#bfd29a");
+  for (const [color, wide] of [
+    ["#d6d8d3", 10],
+    [ink.road, 6],
+  ]) {
+    [g.strokeStyle, g.lineWidth, g.lineJoin] = [color, wide, "round"];
+    g.beginPath();
+    for (const { points } of streets) {
+      g.moveTo(...points[0]);
+      for (const q of points.slice(1)) g.lineTo(...q);
+    }
+    g.stroke();
+  }
+  g.lineJoin = "miter";
+  for (const path of paths) {
+    for (const box of wayBoxes(path)) p.flat(box, "#d6d8d3");
+    const [a, b, c, d] = path.crossing ?? [0, 0, 0, 0],
+      along = path.points.at(-1)[1] === (b + d) / 2;
+    for (let u = 0.5; u < (along ? c - a : d - b); u += 1)
+      p.flat(along ? [a + u, b, a + u + 0.5, d] : [a, b + u, c, b + u + 0.5], white);
+  }
+  g.strokeStyle = ink.text;
+  g.lineWidth = Math.max(0.3, 0.8 * px);
+  g.beginPath();
+  for (const [a, b, c, d] of rails) {
+    g.moveTo(a, b);
+    g.lineTo(c, d);
+  }
+  g.stroke();
+  for (const x of doors) p.flat([x - 3, fence - 5.4, x + 3, fence - 4.6], ink.fault);
+}
+
 // All that stands on a terminal, once for each one: `on`, by the ground, and `over`, what flies over it
 const sets = new WeakMap();
 function piecesOf(G) {
@@ -404,6 +441,7 @@ function piecesOf(G) {
     yard = plan.colours?.yard ?? ink.crane, // also for the cranes of the trains
     quay = plan.colours?.sts ?? ink.crane,
     idle = "#8b979c",
+    { staff } = outskirts(G),
     // The side quay keeps its cranes without a ship.
     side = { frame: { x: G.half + 45, z: 0, angle: Math.PI / 2 } },
     cranes = [
@@ -420,13 +458,22 @@ function piecesOf(G) {
           ...{ style: plan.offices, back: true },
         }),
       ),
-      ...plan.zones.map((o) => zone(o, ink)),
+      // The front of a building looks to the street of the staff that comes to it.
+      ...plan.zones.map((o, i) =>
+        zone(
+          {
+            ...{ ...o, back: staff.streets.some((s) => s.zone === i && s.turn) },
+            park: staff.parks.find((p) => p.zone === i),
+          },
+          ink,
+        ),
+      ),
       ...G.blocks.map((b) => block(b, { tint: modeInk[b.mode], color: yard, inks: ink })),
       ...G.berths.map(ship),
       ...cranes,
     ],
     made = {
-      all,
+      ...{ all, staff },
       on: all.filter((o) => !o.over),
       over: [...all.filter((o) => o.over), ...cranes.map((o) => o.air)],
       sorted: new Map(),
@@ -542,7 +589,7 @@ export function drawPlan(
   { px = 1, ratio = 1, up = [0, 0], texts = true, quick, album } = {},
 ) {
   const p = brush(g, { px, ratio, up, quick }),
-    { on, over, all, sorted } = piecesOf(G),
+    { on, over, all, sorted, staff } = piecesOf(G),
     { width, height } = g.canvas ?? {},
     // Whether any of a piece, or of its shadow, is on the canvas
     seen = ({ box: [a, b, c, d], high }) => {
@@ -566,6 +613,7 @@ export function drawPlan(
   streets(p, G);
   if (G.rail) tracks(p, G);
   gateGround(p, G);
+  staffGround(p, staff, G.gate.fence);
   const near = all.filter(seen);
   for (const o of near) o.ground?.(p);
   for (const o of near) o.shade?.(p);
@@ -573,10 +621,10 @@ export function drawPlan(
   // The trees are a belt behind the terminal, seen from the quay.
   const eye = ({ box: [a, b, c, d] }) => -(a + c) * up[0] - (b + d) * up[1];
   album?.open();
-  if (up[1] <= 0) trees(p, G);
+  if (up[1] <= 0) trees(p, G, staff.boxes);
   show(p.lean ? sorted.get(way.join()) : on);
   show(over.toSorted((a, b) => eye(a) - eye(b)));
-  if (up[1] > 0) trees(p, G);
+  if (up[1] > 0) trees(p, G, staff.boxes);
   album?.close();
   if (!texts) return;
   names(p, G);

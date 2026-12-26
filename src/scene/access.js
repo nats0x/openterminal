@@ -1,6 +1,7 @@
 import * as T from "three";
 import { quayEnds } from "../model/front.js";
 import { guardRails } from "../model/guardrail.js";
+import { around } from "./around.js";
 import { booths } from "./gates/booths.js";
 import { canopy } from "./gates/canopy.js";
 import { offices } from "./gates/offices.js";
@@ -159,9 +160,10 @@ export function entrance({
     { rail } = G,
     // It ends where a quay begins on that side, or before the crane rails of the main one.
     [west, s] = quayEnds(G.plan.front, G.line, G.R).map((z) => z || -30);
-  // The fence opens at the gates and where the railway leaves the terminal.
+  // The fence opens at the gates, where the railway leaves the terminal and at the streets of the staff.
   const cuts = G.gates.map(({ x, width }) => [x - width / 2, x + width / 2]);
   if (rail) cuts.push([Math.min(...rail.lineX) - 3.2, Math.max(...rail.lineX) + 3.2]);
+  for (const x of around.staff.doors) cuts.push([x - 5.3, x + 5.3]);
   let from = -e;
   for (const [a, b] of [...cuts.sort((p, q) => p[0] - q[0]), [e, e]]) {
     fence(from, F, a - from, 0);

@@ -119,6 +119,16 @@ You drag the gate like any other piece. It has one to six lanes each way.
 
 **Offices** changes the building beside the gate, and **Format**, in a building zone, chooses between a plain hall, glass headquarters, terraces, control tower, workshop, consolidation, automatic warehouse, substation, inspection and AGV charging. Each one adapts to the width, depth and height of its zone.
 
+## Access to the buildings
+
+Buildings for people, such as the offices or the control tower, and car parks do not join the streets where the cranes work. They have a staff street that comes from the port road, with pavements, trees and a barrier, and a fence keeps them apart from the yard. The ones that stand together share a street.
+
+Working buildings, such as the workshop, the consolidation shed or the inspection, have their own way to a street of the yard. An installation, such as the substation, has none.
+
+A building for people with no free way to the road stays inside its fence, with a footpath to the nearest street and a pedestrian crossing when there is room on the other side.
+
+**Access**, in the panel of the zone, changes what a building or a car park does: from outside the fence, from a street of the yard or only on foot.
+
 ## Manual, semi-automatic and automatic yard
 
 Each block has its own operation, so a terminal can mix all three:

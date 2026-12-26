@@ -1,7 +1,8 @@
 // What there is around a terminal and no plan says: the plots of the port area, along the frontage
 // road, by the shore and inside the fence, the ways to all of it, and what is moored by the city.
 import { spots } from "./gates.js";
-import { beltOf, gatesTo, inside } from "./ways.js";
+import { staffOf } from "./staff.js";
+import { beltOf, gatesTo, inside, meet } from "./ways.js";
 
 // In the order in which they come, so that two alike are far from each other
 const roadKinds = [
@@ -122,6 +123,8 @@ export const pavement = 3; // on both sides of it
 const edge = roadHalf + pavement; // from its middle to the plots
 export const circle = 13; // radius of the place to turn at its end
 
+// Ground of a plot of the belt, from Z = a to b
+const plotAt = (x, a, b) => [x - 35, a, x + 35, b];
 // Metres on each side of the city, which is centred on `cx` and `wide` metres long
 export const cityOf = (G) => ({
   cx: G.gate.x * 0.4,
@@ -131,7 +134,8 @@ export const cityOf = (G) => ({
 // with the x of each way in, how wide it is, the z of the edge of the road and how `deep` it goes from
 // the edge of the plot. Those of the belt go from `a`, by the fence, to `b`. `turn` is the X of the
 // middle of the circle where the frontage road ends, on the right. On the left it goes on. `cruise` and
-// `marina`, by the city, are null without room. The rest is what inside() gives.
+// `marina`, by the city, are null without room. `staff` has the streets of the staff, as staffOf()
+// gives them, and the rest is what inside() gives.
 export function outskirts(G) {
   const { x: gx, fence: F } = G.gate,
     { rail, shore: S, city: C } = G,
@@ -151,6 +155,18 @@ export function outskirts(G) {
     // Where the road has to end on the right: the edge of the land, or the hill of the tunnel
     last = (track && track[0] > gx ? track[0] - 4 : right) - circle - 6,
     ends = last - circle - 2;
+  // Where a street of the staff may come out to the road, between the avenues
+  const avenues = G.gates.map((g) => g.x).sort((a, b) => a - b),
+    staff = staffOf(
+      G,
+      [left, ...avenues.map((x) => x + 10)].flatMap((a, i) => {
+        const b = (avenues[i] ?? last - circle + 10) - 10;
+        return b - a < 30
+          ? []
+          : [[a + pavement, G.front - roadHalf, b - pavement, G.front + roadHalf]];
+      }),
+    ),
+    taken = (box) => staff.boxes.some((o) => meet(o, box));
   // Ways in of a plot whose front is on the side of `s`, towards +Z or -Z
   const gates = (kind, x, s) =>
     entries[kind].map(([u, wide, deep]) => ({ x: x + s * u, wide, deep, z: front - s * roadHalf }));
@@ -163,14 +179,13 @@ export function outskirts(G) {
     for (let x = d < 0 ? b - 48 : a + 48; x > a + 28 && x < b - 28; x += d * 66) {
       if (grove(x) || onTrack(x, 34)) continue;
       const z = front + 43,
-        kind = roadKinds[i++ % roadKinds.length];
-      road.push({
-        kind,
-        x,
-        z,
-        box: [x - 31, front + edge, x + 31, z + 25],
-        gates: gates(kind, x, -1),
-      });
+        box = [x - 31, front + edge, x + 31, z + 25];
+      if (taken(box)) {
+        x -= d * 62; // the next one to try is 4 m further on
+        continue;
+      }
+      const kind = roadKinds[i++ % roadKinds.length];
+      road.push({ kind, x, z, box, gates: gates(kind, x, -1) });
     }
   }
   let k = 0;
@@ -203,6 +218,9 @@ export function outskirts(G) {
       // Past the offices of the first gate, or past its exchange. The others have none.
       past = gate !== G.gate ? 53 : G.exchange?.d === d ? spots.far + 36 : 110;
     for (let u = gate.width / 2 + past; u + 36 < until; u += 76) {
+      // Past the next street of the staff
+      while (u + 36 < until && taken(plotAt(gate.x + d * u, a, b))) u += 4;
+      if (u + 36 >= until) break;
       const x = gate.x + d * u;
       // The deepest plot takes 62 m, more than what some drawings leave
       if (b - a < 62 || (rail && onTrack(x, rail.radius[0] + 34))) break;
@@ -215,7 +233,7 @@ export function outskirts(G) {
         a,
         b,
         z: (a + b) / 2,
-        box: [x - 35, a, x + 35, b],
+        box: plotAt(x, a, b),
       });
     }
   }
@@ -238,7 +256,8 @@ export function outskirts(G) {
   const reached = [
       ...[...road, ...byShore].map((p) => p.box[2]),
       ...G.gates.slice(1).map((g) => g.x + 12),
+      ...staff.mouths.map((x) => x + 8),
     ],
     turn = Math.min(last, Math.max(...reached) + circle + 4);
-  return { road, shore: byShore, turn, cruise, marina, ...inside(G, belt) };
+  return { road, shore: byShore, turn, cruise, marina, staff, ...inside(G, belt, staff) };
 }

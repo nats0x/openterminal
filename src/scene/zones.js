@@ -7,6 +7,8 @@ import { place } from "../model/motion.js";
 import { noise } from "../model/noise.js";
 import { coldYard } from "../model/reefer.js";
 import { longOf } from "../model/sizes.js";
+import { onAisle } from "../model/staff.js";
+import { around } from "./around.js";
 import { building, finish } from "./buildings/index.js";
 import { container, storage } from "./containers.js";
 import { marks, placards, tank } from "./danger.js";
@@ -246,37 +248,45 @@ const kinds = {
             );
         }
   },
-  // Its doors and its name face the quay, on +Z. The lowest and the narrowest have no name.
-  building(zone) {
-    const { name, x, z, w, d, h, style } = zone;
-    if (style) return building(style, zone);
+  // Its doors and its name face the quay, on +Z, or the street of the staff that comes to it. The lowest
+  // and the narrowest have no name.
+  building(zone, i) {
+    const { name, x, z, w, d, h, style } = zone,
+      { streets, paths } = around.staff,
+      turn = streets.find((s) => s.zone === i)?.turn ?? 0,
+      s = turn ? -1 : 1;
+    if (style) return building(style, { ...zone, turn, shut: paths.some((p) => p.zone === i) });
     box(x, 0.12, z, w, 0.24, d, 0xb3bfc0);
     const [W, D] = [w - Math.min(4, w / 5), d - Math.min(4, d / 5)];
     box(x, h / 2, z, W, h, D, 0xe7eeed);
     box(x, h + 0.2, z, W + 0.6, 0.5, D + 0.6, 0x119689);
     for (const u of spots(W - 14, 16)) box(x + u, h + 0.9, z, 4, 1.2, Math.min(5, D / 3), steel);
-    // Doors on the side of the quay. Over 9 m tall, windows under the roof on the other side.
+    // Doors on the front. Over 9 m tall, windows under the roof on the other side.
     for (const u of spots(W - 4, 7)) {
-      box(x + u, Math.min(2.4, h * 0.4), z + D / 2, 4.6, Math.min(4.6, h * 0.75), 0.16, dark);
-      if (h > 9) box(x + u, h - 1.8, z - D / 2, 5, 1.4, 0.16, random() < 0.5 ? lamps : dark);
+      box(x + u, Math.min(2.4, h * 0.4), z + (s * D) / 2, 4.6, Math.min(4.6, h * 0.75), 0.16, dark);
+      if (h > 9) box(x + u, h - 1.8, z - (s * D) / 2, 5, 1.4, 0.16, random() < 0.5 ? lamps : dark);
     }
     if (h > 5 && W > 10) {
       const wide = Math.min(24, W * 0.7),
         tall = Math.min(2.4, h * 0.24);
-      box(x, h - tall, z + D / 2 + 0.1, wide + 0.6, tall + 0.4, 0.3, white);
-      sign(name.trim(), x, h - tall, z + D / 2 + 0.3, wide, tall, 0x123752, white, 0);
+      box(x, h - tall, z + s * (D / 2 + 0.1), wide + 0.6, tall + 0.4, 0.3, white);
+      sign(name.trim(), x, h - tall, z + s * (D / 2 + 0.3), wide, tall, 0x123752, white, turn);
     }
   },
-  // Pairs of rows of spaces, each 3 m wide, or only one row. Almost half have a car.
-  parking({ x, z, w, d }) {
+  // Pairs of rows of spaces, each 3 m wide, or only one row. Almost half have a car. The rows open for
+  // the aisle that crosses them, in line with the street that comes in, and for the ones that go on.
+  parking({ x, z, w, d }, i) {
+    const park = around.staff.parks.find((p) => p.zone === i);
     box(x, 0.03, z, w, 0.07, d, asphalt);
     for (const v of spots(Math.max(d - 1, 17), 17))
       for (const s of d < 18 ? [0] : [-1, 1])
         for (const u of spots(w - 2, 3)) {
-          const at = z + v + s * 5.4;
+          const at = z + v + s * 5.4,
+            free = random() < 0.55,
+            color = free ? 0 : [0xd9dfe2, 0x7d1f22, 0x25405c, 0x30363b][Math.floor(random() * 4)];
+          if (onAisle(park, x + u, at)) continue;
           strip(x + u - 1.5, at, 0.12, 5.4);
-          if (random() < 0.55) continue;
-          const color = [0xd9dfe2, 0x7d1f22, 0x25405c, 0x30363b][Math.floor(random() * 4)];
+          if (free) continue;
           box(x + u, 0.75, at, 1.8, 0.7, 4.3, color);
           box(x + u, 1.35, at + 0.2, 1.6, 0.7, 2.3, 0x1b2c38);
           for (const e of [-1.35, 1.35])
@@ -285,8 +295,8 @@ const kinds = {
         }
   },
 };
-for (const zone of G.zones) {
-  kinds[zone.use](zone);
+for (const [i, zone] of G.zones.entries()) {
+  kinds[zone.use](zone, i);
   if (zone.use !== "building")
     for (const u of spots(Math.max(zone.w, 60), 60))
       for (const v of spots(Math.max(zone.d, 60), 60)) addLight(zone.x + u, zone.z + v, 44);

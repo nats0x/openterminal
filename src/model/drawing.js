@@ -3,6 +3,7 @@
 // on -Z and Z = 0 at the quay, or at the part of it furthest out.
 import { t } from "../i18n/index.js";
 import { phrase } from "../i18n/phrase.js";
+import { accesses, styles } from "./buildings.js";
 import {
   bend,
   conflicts,
@@ -15,7 +16,7 @@ import {
   strip,
   widthOf,
 } from "./front.js";
-import { aside, otherTypes, soundGate, soundPregate, styles } from "./gates.js";
+import { aside, otherTypes, soundGate, soundPregate } from "./gates.js";
 import { limits, misfits } from "./layout.js";
 import { soundBlock, soundFleet } from "./makers.js";
 import { boxIn } from "./motion.js";
@@ -680,7 +681,8 @@ export function checkShape(p, fail = stop) {
       !within(z.d, L.zone) ||
       !within(z.h, L.height) ||
       !zoneUses.includes(z.use) ||
-      !(z.style === undefined || styles.includes(z.style))
+      !(z.style === undefined || styles.includes(z.style)) ||
+      !(z.access === undefined || accesses.includes(z.access))
     )
       fail(t("Hay una zona no válida."));
   if (!p.ships.every(named)) fail(t("Hay un nombre vacío o de más de 20 letras."));

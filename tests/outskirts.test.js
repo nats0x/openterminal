@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { automated } from "../src/model/automated.js";
+import { accessOf } from "../src/model/buildings.js";
 import { serviceOf } from "../src/model/coast.js";
 import { pieces, roadBox } from "../src/model/drawing.js";
 import { hillsOf } from "../src/model/hills.js";
@@ -181,13 +182,13 @@ for (const [name, plan] of Object.entries(plans)) {
         : Math.abs((z > q ? b : d) - z) < 0.1 && x - h > a - 0.1 && x + h < c + 0.1,
     );
   };
-  test(`Alrededores, ${name}: todo lo de dentro tiene un vial hasta una calle`, () => {
+  test(`Alrededores, ${name}: todo lo que trabaja con el patio tiene un vial hasta una calle`, () => {
     for (const [i, z] of G.zones.entries())
-      assert.ok(
+      assert.equal(
         ways.some((w) => w.zone === i),
-        `${z.name} no tiene vial`,
+        accessOf(z) === "yard",
+        z.name,
       );
-    assert.equal(ways.filter((w) => w.of === "office").length, G.offices.length);
     for (const p of belt) assert.ok(p.gates.length, `${p.kind} no tiene entrada`);
     for (const l of lots) assert.ok(l.kind === "garden" || l.gate !== undefined, l.kind);
     for (const w of ways) assert.ok(joins(w, [...street, ...lane]), `${w.of}: ${w.points}`);

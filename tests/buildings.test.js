@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
 import * as T from "three";
-import { styles } from "../src/model/gates.js";
+import { styles } from "../src/model/buildings.js";
 
 const stands = {
   "ui/live.js": "export const real = false, plan = undefined, fleet = null;",

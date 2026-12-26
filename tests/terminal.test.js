@@ -309,8 +309,12 @@ test("una zona pequeña enseña lo que es, y sin salirse de su suelo", async () 
     plan.zones.push({ name: `Zona ${name}`, use, x, z, w, d, h: 12 });
   }
   const { parked, scene, around } = await terminal(validate(plan), "stage", "zones", "around"),
-    // The ways out of the zones are not theirs, with their kerbs.
-    ways = around.ways.flatMap(wayBoxes),
+    // The ways out of the zones are not theirs, with their kerbs, and nor is the fence of the staff.
+    ways = [...around.ways, ...around.staff.paths].flatMap(wayBoxes),
+    fence = ({ min, max }) =>
+      around.staff.fences.some(
+        ([a, b, c, d]) => min.x > a - 0.1 && min.z > b - 0.1 && max.x < c + 0.1 && max.z < d + 0.1,
+      ),
     way = ({ min, max }) =>
       ways.some(([a, b, c, d]) => min.x > a - 5 && min.z > b - 5 && max.x < c + 5 && max.z < d + 5),
     V = (...v) => new T.Vector3(...v),
@@ -326,6 +330,7 @@ test("una zona pequeña enseña lo que es, y sin salirse de su suelo", async () 
     for (const { min, max } of own)
       assert.ok(
         way({ min, max }) ||
+          fence({ min, max }) ||
           (Math.max(x - min.x, max.x - x) < w / 2 + 0.01 &&
             Math.max(z - min.z, max.z - z) < d / 2 + 0.01),
         `algo fuera de ${name}: ${min.x - x}, ${min.z - z}`,
@@ -412,6 +417,17 @@ test("en las entradas de las parcelas y en los viales no hay nada en medio", asy
             box: [Math.min(from, to), z - wide / 2, Math.max(from, to), z + wide / 2],
           })),
         { kind: "carretera", box: [G.gate.x + 16, front - 5, around.turn - 14, front + 5] },
+        // The streets of the staff, but for the barrier before the fence
+        ...around.staff.streets.flatMap((w) =>
+          wayBoxes(w).flatMap(([a, b, c, d]) =>
+            [
+              [b, Math.min(d, G.gate.fence - 7)],
+              [Math.max(b, G.gate.fence + 2), d],
+            ]
+              .filter(([from, to]) => to - from > 1)
+              .map(([from, to]) => ({ kind: `calle de ${w.of}`, box: [a, from, c, to] })),
+          ),
+        ),
       ];
     assert.ok(open.length > 10);
     assert.deepEqual(blocked(scene, open), []);
