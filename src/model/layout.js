@@ -1,4 +1,5 @@
 import { t } from "../i18n/index.js";
+import { circuits } from "./circuit.js";
 import {
   blockDepth,
   checkShape,
@@ -912,12 +913,14 @@ export function terminal(measured) {
     lastAt = (x) => inland.find((r) => r.at > portal && reaches(r, x)) ?? inland[0] ?? none,
     last = lastAt(gx),
     rear = last.at;
+  const { front, shore, city, bridges, pregates, ways } = circuits(plan, { half, fence });
   // All of them on the same fence, with the one of plan.gate first
-  const gates = [plan.gate, ...(plan.gates ?? [])].map(({ x, lanes, type, pregate }) => ({
+  const gates = [plan.gate, ...(plan.gates ?? [])].map(({ x, lanes, type, pregate }, i) => ({
     x,
     lanes,
     type,
-    pregate: pregate ? portal - early : null, // its Z, where the trucks stop
+    ...ways[i],
+    pregate: pregate ? shore + early : null, // its Z, where the trucks stop
     portal,
     fence,
     rear: lastAt(x).at,
@@ -931,8 +934,6 @@ export function terminal(measured) {
       2 * k < lanes ? [x - dir * 2.5, portal - 120, 30] : [x - dir * 7.1, portal - 112, 30],
   }));
   const [gate] = gates;
-  const shore = fence - 150,
-    city = shore - 270;
   const blocks = plan.blocks.flatMap((b, index) => sites(b, index, plan, roads));
   // Quays where ships berth. `joints` are the places where other streets reach their road, by
   // their distance along it.
@@ -1069,8 +1070,11 @@ export function terminal(measured) {
     rearWidth: last.width,
     gate,
     gates,
+    front,
     shore,
     city,
+    bridges,
+    pregates,
     blocks,
     zones: plan.zones.map((z) => ({ ...z })),
     bollards: quays[0]?.bollards ?? [],

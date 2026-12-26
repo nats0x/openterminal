@@ -1,6 +1,8 @@
 // What there is around a terminal and no plan says: the plots of the port area, along the frontage
 // road, by the shore and inside the fence, the ways to all of it, and what is moored by the city.
+import { groundOf } from "./circuit.js";
 import { spots } from "./gates.js";
+import { common, cornersOf } from "./polygon.js";
 import { beltOf, gatesTo, inside } from "./ways.js";
 
 // In the order in which they come, so that two alike are far from each other
@@ -124,7 +126,7 @@ export const circle = 13; // radius of the place to turn at its end
 
 // Metres on each side of the city, which is centred on `cx` and `wide` metres long
 export const cityOf = (G) => ({
-  cx: G.gate.x * 0.4,
+  cx: G.gate.bridge * 0.4,
   wide: Math.max(1500, G.plan.quay * 1.9),
 });
 // Lists of plots, each with its `kind`, its middle x, z, its `box`, [x0, z0, x1, z1], and its `gates`,
@@ -133,18 +135,20 @@ export const cityOf = (G) => ({
 // middle of the circle where the frontage road ends, on the right. On the left it goes on. `cruise` and
 // `marina`, by the city, are null without room. The rest is what inside() gives.
 export function outskirts(G) {
-  const { x: gx, fence: F } = G.gate,
-    { rail, shore: S, city: C } = G,
+  const { bridge: gx } = G.gate,
+    { rail, front, bridges, shore: S, city: C } = G,
     left = -G.half - 14,
     right = G.half + 14 + (G.side ? 45 : 0),
-    front = F - 86,
     track = rail && [Math.min(...rail.lineX) - 5, Math.max(...rail.lineX) + 5],
     onTrack = (x, m) => track && x > track[0] - m && x < track[1] + m,
-    // Whether x is less than so many metres from the avenue of any gate
-    near = (x, by) => G.gates.some((g) => Math.abs(x - g.x) < by),
+    // Whether x is less than so many metres from any avenue
+    near = (x, by) => bridges.some((u) => Math.abs(x - u) < by),
     // The trees beside a gate take 40 m. The places of the plots keep them free by the first one.
     grove = (x) =>
-      G.gates.some((g) => Math.abs(x - g.x) < g.width / 2 + (g === G.gate ? 40 : 40 + 31));
+      G.gates.some((g) => Math.abs(x - g.bridge) < g.width / 2 + (g === G.gate ? 40 : 40 + 31)),
+    // Whether the way of some trucks, with its verges, goes over a box
+    ways = G.gates.flatMap((g) => groundOf(g, 14)),
+    taken = (box) => ways.some((shape) => common(shape, cornersOf(box)).length > 2);
   const road = [],
     byShore = [],
     belt = [],
@@ -163,12 +167,14 @@ export function outskirts(G) {
     for (let x = d < 0 ? b - 48 : a + 48; x > a + 28 && x < b - 28; x += d * 66) {
       if (grove(x) || onTrack(x, 34)) continue;
       const z = front + 43,
-        kind = roadKinds[i++ % roadKinds.length];
+        box = [x - 31, front + edge, x + 31, z + 25];
+      if (taken(box)) continue;
+      const kind = roadKinds[i++ % roadKinds.length];
       road.push({
         kind,
         x,
         z,
-        box: [x - 31, front + edge, x + 31, z + 25],
+        box,
         gates: gates(kind, x, -1),
       });
     }
@@ -189,9 +195,9 @@ export function outskirts(G) {
       k++;
     }
   // The plot beside a pre-gate, on the side of the lanes that come, is where its trucks wait.
-  for (const g of G.gates.filter((g) => g.pregate)) {
+  for (const { bridge } of G.gates.filter((g) => g.pregate)) {
     const by = byShore
-      .filter((p) => p.x < g.x && g.x - p.x < 140)
+      .filter((p) => p.x < bridge && bridge - p.x < 140)
       .reduce((a, p) => (a?.x > p.x ? a : p), null);
     if (by) Object.assign(by, { kind: "waiting", gates: gates("waiting", by.x, 1) });
   }
@@ -223,7 +229,7 @@ export function outskirts(G) {
   const { cx, wide } = cityOf(G),
     sides = [cx - wide / 2 + 20, cx + wide / 2 - 60],
     long = 118,
-    from = Math.max(...G.gates.map((g) => g.x)) + 88 + long,
+    from = Math.max(...bridges) + 88 + long,
     cruise =
       from + long < sides[1] ? { x: from, box: [from - long, C, from + long, C + 42] } : null,
     places = [gx - 118, gx - 190, gx + 118, gx - 270],
@@ -237,7 +243,7 @@ export function outskirts(G) {
   // The road goes at least past the avenue of the last gate.
   const reached = [
       ...[...road, ...byShore].map((p) => p.box[2]),
-      ...G.gates.slice(1).map((g) => g.x + 12),
+      ...bridges.filter((x) => x !== gx).map((x) => x + 12),
     ],
     turn = Math.min(last, Math.max(...reached) + circle + 4);
   return { road, shore: byShore, turn, cruise, marina, ...inside(G, belt) };

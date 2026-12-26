@@ -58,7 +58,7 @@ export function hillsOf(G) {
         ...{ long: 22, fall: 27, foot: -4 },
       }),
     road: hill({
-      ...{ x: -G.half - 62, z: G.gate.fence - 86, angle: Math.PI / 2 },
+      ...{ x: -G.half - 62, z: G.front, angle: Math.PI / 2 },
       ...{ half: 6.4, arch: 5.2, spring: 1.6, long: 14, fall: 34, foot: -0.4 },
     }),
   };

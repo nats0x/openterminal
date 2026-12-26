@@ -210,7 +210,7 @@ function tracks(r) {
   for (let z = from - 0.6; z > to; z -= 1.25)
     tie((a + b) / 2, z, Math.PI / 2, 2.6 + Math.abs(a - b));
   // Level crossing with the frontage road, which ends before the tracks on the right
-  if (r.dir < 0) for (const x of r.lineX) box(x, 0.3, G.gate.fence - 86, 3.4, 0.2, 11, asphalt);
+  if (r.dir < 0) for (const x of r.lineX) box(x, 0.3, G.front, 3.4, 0.2, 11, asphalt);
 }
 const crossing = [G.gate.fence - 16, G.gate.fence - 62]; // Z of the crossover between the main lines
 
@@ -247,7 +247,7 @@ function catenary(r) {
     for (let u = cuts[4]; u < cuts[5] - 4; u += (cuts[5] - cuts[4]) / 7) stops.push(u);
     for (let u = cuts[5]; u < last - 20; u += 42) {
       // The level crossing stays clear.
-      const w = r.curve.z - (u - cuts[5]) - (G.gate.fence - 86);
+      const w = r.curve.z - (u - cuts[5]) - G.front;
       stops.push(Math.abs(w) < 9 ? u + (w > 0 ? w - 10 : 10 + w) : u);
     }
     stops.push(last);

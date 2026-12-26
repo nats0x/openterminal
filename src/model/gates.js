@@ -29,15 +29,8 @@ export const otherTypes = gateTypes.filter((type) => type !== "exchange");
 // Metres along X of a gate with so many lanes to go in and as many to go out
 export const gateWidth = (lanes) => 20 + 20 * lanes;
 export const aside = 10; // metres that a gate leaves free on each side, for the roofs of two in a row
-// Metres from a gate out to its pre-gate, the control on its avenue between the shore and the road of
-// the port where the trucks that come stop first
-export const early = 180;
-// Points [x, z] where a truck stops on its way in through a lane: at the pre-gate, if there is one, and
-// at the booth
-export const checks = (gate, k) => [
-  ...(gate.pregate ? [[gate.avenue(1, k)[0], gate.pregate]] : []),
-  [gate.lane(1, k), gate.portal - 6],
-];
+// Metres from the shore to the pre-gate that a gate may have on its avenue, before the road of the port
+export const early = 32;
 // The ground of some gates along X as if they were only one. The tracks stay outside of all of them.
 export function across(gates) {
   if (gates.length === 1) return gates[0];

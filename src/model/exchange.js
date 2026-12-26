@@ -4,12 +4,13 @@
 // back with it. The crane of each block stacks what they leave and has the next one ready for them. All
 // of it is a function of the hour.
 import { fleet, trail } from "./carriers.js";
-import { checks, spots } from "./gates.js";
+import { checks, comes, goes } from "./circuit.js";
+import { spots } from "./gates.js";
 import { smooth } from "./motion.js";
 import { chassis, idleRtg, stacked, tripSeconds } from "./sim.js";
 import { exchangeFeet, grip, rest } from "./sizes.js";
 import { timetable } from "./timetable.js";
-import { axles, bodyPoints, corners, lanesOf, route, touching, trip } from "./traffic.js";
+import { axles, bodyPoints, cleared, corners, lanesOf, route, touching, trip } from "./traffic.js";
 
 export const period = 600; // seconds from a truck to the next one of its bay
 const dt = 0.5,
@@ -60,8 +61,7 @@ function visit(G, v, k) {
     stood = booth * entry.length,
     go = trip(
       [
-        [g.avenue(1, k)[0], far],
-        g.avenue(1, k),
+        ...comes(g, k, far),
         [a, P - 62, 30],
         [a, P + rows[0]],
         p(spots.down, rows[0]),
@@ -88,8 +88,7 @@ function visit(G, v, k) {
         p(spots.up, rows[1]),
         [b, P + rows[1]],
         [b, P - 62, 30],
-        g.avenue(-1, k),
-        [g.avenue(-1, k)[0], far],
+        ...goes(g, k, far),
       ],
       [p(spots.bay, v), [b, P + 6]],
       false,
@@ -108,7 +107,7 @@ function visit(G, v, k) {
   return {
     parked,
     passIn: to(go, -2) + stood,
-    checked: g.pregate ? to(go, 0) + booth : null, // when it leaves the pre-gate
+    checked: entry.slice(1).map((_, i) => cleared(go, i)), // when it leaves each pre-gate
     passOut: to(leave, 1) - l0 + booth,
     exit: last.total - l0,
     comes: (s) =>

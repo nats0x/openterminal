@@ -2,9 +2,9 @@
 // can jump to any instant. Start times are chosen so that no two trucks meet.
 import { t } from "../i18n/index.js";
 import { fleet, ride, shuttleLoops } from "./carriers.js";
+import { checks, comes, goes } from "./circuit.js";
 import { placeOn, pointOn, reaches } from "./drawing.js";
 import { heading } from "./front.js";
-import { checks } from "./gates.js";
 import { apronZ, quayLane } from "./layout.js";
 import { place as inFrame, within } from "./motion.js";
 import { jobAt, turnsOf } from "./sim.js";
@@ -407,6 +407,8 @@ const fits = (G, b) =>
   narrow = (G, c) => Boolean(G.side && c.ship.frame.angle);
 const cycle = 150,
   booth = 3; // plate and container are read on the move, the driver only confirms
+// Seconds up to when a truck leaves the control k of its way in
+export const cleared = (way, k) => way.travel(0, way.stopAt[k]) + (k + 1) * booth;
 export const maxStations = 24;
 // Quay loop: crane, block, waiting place and back to the crane. Yields the same loop with the spare
 // time shared out in other ways, for when its trucks would meet each other or the ones of other
@@ -664,12 +666,9 @@ function gateTrip(G, b, gate, lane, period, double, loose) {
   ];
   const a = g.lane(1, lane),
     d = g.lane(-1, lane),
-    far = G.city - 60,
-    before = g.avenue(1, lane),
-    after = g.avenue(-1, lane);
+    far = G.city - 60;
   const points = [
-    [g.avenue(1, lane)[0], far],
-    before,
+    ...comes(g, lane, far),
     [a, g.portal - 62, 30],
     [a, g.portal + 26, 20],
     [g.x - offIn, g.portal + 58, 20],
@@ -677,8 +676,7 @@ function gateTrip(G, b, gate, lane, period, double, loose) {
     [g.x + offOut, g.portal + 58 + back, 20],
     [d, g.portal + 26 + back, 20],
     [d, g.portal - 62, 30],
-    after,
-    [g.avenue(-1, lane)[0], far],
+    ...goes(g, lane, far),
   ];
   const places = double
       ? Math.max(0, Math.min(b.queue, Math.floor((upstream(b) - bend) / (spacing + coupled))))
@@ -728,8 +726,8 @@ function gateTrip(G, b, gate, lane, period, double, loose) {
       [1, passIn],
       [-1, passOut],
     ],
-    // When it leaves the pre-gate, or null without one
-    checked: first ? start + t.travel(0, t.stopAt[0]) + booth : null,
+    // When it leaves each pre-gate
+    checked: Array.from({ length: first }, (_, k) => cleared(t, k) + start),
     at: plan.at,
   };
 }
@@ -759,8 +757,7 @@ function dockTrip(G, b, gate, lane, period, loose) {
     // Where it stops before it backs in, and a bit further on
     [turn, beyond] = [0, 4].map((m) => corner.map((v, i) => v + H[i] * (dock.past + m)));
   const come = [
-      [g.avenue(1, lane)[0], far],
-      g.avenue(1, lane),
+      ...comes(g, lane, far),
       [a, g.portal - 62, 30],
       [a, g.portal + 26, 20],
       [g.x - offIn, g.portal + 58, 20],
@@ -774,8 +771,7 @@ function dockTrip(G, b, gate, lane, period, loose) {
       [g.x + offOut, g.portal + 58, 20],
       [d, g.portal + 26, 20],
       [d, g.portal - 62, 30],
-      g.avenue(-1, lane),
-      [g.avenue(-1, lane)[0], far],
+      ...goes(g, lane, far),
     ];
   const fast = (z) => z < g.portal - 130,
     way = (points, stops) => trip(points, stops, false, fast, axles.road),
@@ -814,7 +810,7 @@ function dockTrip(G, b, gate, lane, period, loose) {
       [1, start + arrival.travel(0, A[0]) + stood],
       [-1, late + 35 + exit.travel(exit.stopAt[0], exit.stopAt[1]) + booth],
     ],
-    checked: g.pregate ? start + arrival.travel(0, arrival.stopAt[0]) + booth : null,
+    checked: Array.from({ length: entry.length - 1 }, (_, k) => cleared(arrival, k) + start),
     at(t, short) {
       if (t < first) return plans[0](t, short);
       const s = t - first - pause;

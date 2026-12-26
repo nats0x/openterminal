@@ -3,6 +3,7 @@
 // on -Z and Z = 0 at the quay, or at the part of it furthest out.
 import { t } from "../i18n/index.js";
 import { phrase } from "../i18n/phrase.js";
+import { soundPregates, soundVia } from "./circuit.js";
 import {
   bend,
   conflicts,
@@ -613,7 +614,9 @@ export function checkShape(p, fail = stop) {
     ![p.gate, p.rail].every(object) ||
     ![p.double, p.duo].every((v) => v === undefined || typeof v === "boolean") ||
     !soundFleet(p) ||
-    !soundGate(p)
+    !soundGate(p) ||
+    !soundPregates(p.pregates, p.quay) ||
+    !soundVia(p.gate.via, p.pregates?.length ?? 0)
   )
     fail(wrong);
   if ([p.roads, p.blocks, p.zones].some((l) => l.length > L.items))
@@ -642,7 +645,8 @@ export function checkShape(p, fail = stop) {
           within(g.x, [-p.quay, p.quay]) &&
           whole(g.lanes, limits.lanes) &&
           (g.type === undefined || otherTypes.includes(g.type)) &&
-          soundPregate(g),
+          soundPregate(g) &&
+          soundVia(g.via, p.pregates?.length ?? 0),
       )
     )
   )
