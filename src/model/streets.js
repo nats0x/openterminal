@@ -80,7 +80,7 @@ function seat(G, flat, point, width, { near = 0, exact }) {
     at = caught ?? wish;
   }
   let [from, to] = [Math.ceil(site[0] + verge), Math.floor(site[2] - verge)];
-  for (const box of inBox(walls, turn([-far, at - width / 2, far, at + width / 2]))) {
+  for (const box of inBox(walls, turn([-far, at - need, far, at + need]))) {
     const [a, , b] = turn(box);
     if (a < u && b > u) return null;
     if (b <= u) from = Math.max(from, Math.ceil(b + verge));

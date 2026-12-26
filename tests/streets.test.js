@@ -186,6 +186,26 @@ test("Una calle nueva sigue la línea de otra que está cerca", () => {
     street = seatStreet(terminal(empty), [60, -147], 16, 9);
   assert.equal(street.z, -150);
 });
+test("Una calle que pasa junto al extremo de un bloque de otra fila le deja sitio para girar", () => {
+  const plan = sample(),
+    [block] = plan.blocks.filter((b) => !b.turn).sort((a, b) => a.z - b.z),
+    empty = {
+      ...plan,
+      zones: [],
+      rail: { ...plan.rail, tracks: 0 },
+      roads: [-100, -260].map((z) => ({ z, from: -300, to: 300, width: 16 })),
+      // Between two blocks, and beside a third one that ends some centimetres nearer than the trucks
+      // need to turn
+      blocks: [
+        { ...block, name: "A01", x: 100, w: 82, z: -150 },
+        { ...block, name: "A02", x: 220, w: 90, z: -150 },
+        { ...block, name: "A03", x: 100, w: 84.4, z: -200 },
+      ],
+    },
+    street = seatStreet(terminal(empty), [158, -150], 16);
+  assert.equal(street.x, 158);
+  assert.deepEqual(stops({ ...empty, roads: [...empty.roads, street] }), []);
+});
 test("En cualquier muelle, la calle que se propone en cada punto cabe", () => {
   for (const [name, outline] of Object.entries(angled)) {
     const plan = compose(outline()),
