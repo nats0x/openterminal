@@ -44,6 +44,7 @@ import {
   key,
   limits,
   maxCranes,
+  moreRows,
   oldKey,
   openDrawing,
   preset,
@@ -2622,8 +2623,9 @@ export function editor(layout, notice, close, common) {
         own = (p) => p.blocks[picked.index],
         halves = G.blocks.filter((o) => o.index === picked.index),
         racked = halves.flatMap((o) => o.bays.filter((_, i) => isCold(o, i))).length,
+        extra = moreRows(b),
         looks = {
-          ...{ ...b, extra: halves[0].extra, bays: halves.flatMap((o) => o.bays).length },
+          ...{ ...b, extra, bays: halves.flatMap((o) => o.bays).length },
           color: plan.colours?.yard ?? ink.crane,
         },
         // Its two ends, as somebody sees them on the plan: the name of each one and the text for its buttons
@@ -2674,10 +2676,13 @@ export function editor(layout, notice, close, common) {
           racked > 0 && [String(racked * b.rows * b.tiers), t("Tomas reefer")],
         ),
         grid(
-          stepper(t("Filas"), b.rows, drawLimits.rows, (o, v) => (o.rows = v), {
-            less: t("Una fila menos"),
-            more: t("Una fila más"),
-          }),
+          stepper(
+            t("Filas"),
+            b.rows + extra,
+            drawLimits.rows.map((v) => v + extra),
+            (o, v) => (o.rows = v - extra),
+            { less: t("Una fila menos"), more: t("Una fila más") },
+          ),
           stepper(t("Alturas"), b.tiers, drawLimits.tiers, (o, v) => (o.tiers = v), {
             less: t("Una altura menos"),
             more: t("Una altura más"),
@@ -2872,10 +2877,8 @@ export function editor(layout, notice, close, common) {
           for (const o of list) fn(p[o.kind][o.index], v);
         },
         // The value that all of them share, or nothing
-        same = (k, usual) => {
-          const [first, ...rest] = ones.map((o) => o[k] ?? usual);
-          return rest.every((v) => v === first) ? first : undefined;
-        },
+        alike = ([first, ...rest]) => (rest.every((v) => v === first) ? first : undefined),
+        same = (k, usual) => alike(ones.map((o) => o[k] ?? usual)),
         // A list with one more option while they are not alike
         choice = (text, k, options, apply, usual) => {
           const now = same(k, usual);
@@ -2911,7 +2914,13 @@ export function editor(layout, notice, close, common) {
             "",
           ),
           count(t("Largo (m)"), "w", drawLimits.long, 0.5),
-          count(t("Filas"), "rows", drawLimits.rows),
+          // As many as all of them can have
+          number(
+            t("Filas"),
+            alike(ones.map((o) => o.rows + moreRows(o))),
+            [Math.max, Math.min].map((far, i) => drawLimits.rows[i] + far(...ones.map(moreRows))),
+            all((o, v) => (o.rows = v - moreRows(o))),
+          ),
           count(t("Alturas"), "tiers", drawLimits.tiers),
         ],
         zones: () => [

@@ -156,7 +156,7 @@ Each block has its own operation, so a terminal can mix all three:
 - **Semi-automatic**: RTG without a cab, driven from the control room.
 - **Automatic**: rail-mounted crane, with a fence around the block.
 
-The truck loads beside the stack. An automatic block can also have transfer areas at its ends, for shuttles or for road trucks, and then the containers come in and out there.
+The truck loads beside the stack. An automatic block can also have transfer areas at its ends, for shuttles or for road trucks, and then the containers come in and out there. Three more rows fit where the truck lane was.
 
 ## Block contents
 
@@ -197,6 +197,7 @@ Click the warning to go to the piece. If there are more, each click goes on to t
 | Street width | 12 m | 20 m |
 | Block length | 52 m | 420 m |
 | Rows in a block | 5 | 10 |
+| Rows in a block with a transfer area | 8 | 13 |
 | Tiers in a block | 1 | 6 |
 | Ship length | 120 m | 400 m |
 | Ships | 1 | 8 |

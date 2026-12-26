@@ -57,9 +57,10 @@ class Node extends EventTarget {
   blur() {
     document.activeElement = document.body;
   }
-  // Of the properties that are attributes too, the ones that the tests look at
+  // Of the properties that are attributes too, the ones that the tests look at, and the drawings, which
+  // on a page are nodes inside this one.
   get attributes() {
-    return ["title", "className"]
+    return ["title", "className", "innerHTML"]
       .filter((name) => this[name] !== undefined)
       .map((name) => ({ name, value: this[name] }));
   }
@@ -192,6 +193,8 @@ function open({ plan = preset(), common, own } = {}) {
     colours: (row) => find("div", row).childNodes.slice(1),
     // The names of a drop-down
     options: (text) => find("label", text).childNodes[1].childNodes.map((o) => o.textContent),
+    // What the control with that name has
+    value: (text) => find("label", text).childNodes[1].value,
     // Writes a value in the control with that name.
     write: (text, value) => find("label", text).childNodes[1].onchange({ target: { value } }),
     // Ticks a box, or takes its mark away.
@@ -1200,6 +1203,40 @@ test("Los botones de una fila más o menos se paran en los límites", () => {
     ),
     [true, false, false, true],
   );
+});
+test("Las filas que dice el panel son las del dibujo, también en un bloque con zona de transferencia", () => {
+  const plan = draw(preset()),
+    [a, b, c] = plan.blocks;
+  for (const o of [a, b, c]) Object.assign(o, { mode: "auto", rows: 6 });
+  b.transfer = { hi: "trucks" };
+  c.transfer = { lo: "trucks" };
+  const { drag, drawing, value, write, icon, kept, add } = open({ plan }),
+    own = (i) => (kept() ?? plan).blocks[i].rows,
+    // Containers on the ground in the drawing
+    across = () =>
+      (drawing("section").innerHTML.match(/<[^>]*data-cell="\d+ 1"[^>]*>/g) ?? []).filter(
+        (s) => !s.includes('class="free"'),
+      ).length;
+  drag([a.x, a.z]);
+  assert.deepEqual([value("Filas"), across()], [6, 6]);
+  // Its truck lane is at one end, and in its place there are three rows more.
+  drag([b.x, b.z]);
+  assert.deepEqual([value("Filas"), across()], [9, 9]);
+  icon("Una fila más").onclick();
+  assert.deepEqual([value("Filas"), across(), own(1)], [10, 10, 7]);
+  write("Filas", 8);
+  assert.deepEqual([value("Filas"), across(), own(1)], [8, 8, 5]);
+  assert.ok(icon("Una fila menos").disabled);
+  write("Filas", 9);
+  // Several of them, alike or not
+  add([c.x, c.z]);
+  assert.equal(value("Filas"), 9);
+  write("Filas", 13);
+  assert.deepEqual([own(0), own(1), own(2)], [6, 10, 10]);
+  add([a.x, a.z]);
+  assert.equal(value("Filas"), "");
+  write("Filas", 10);
+  assert.deepEqual([value("Filas"), own(0), own(1), own(2)], [10, 10, 7, 7]);
 });
 test("El manejo, el contenido y los extremos de un bloque se eligen con botones con dibujo", () => {
   const plan = draw(preset()),

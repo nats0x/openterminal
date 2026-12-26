@@ -156,7 +156,7 @@ Cada bloque tiene su manejo, así que una terminal puede mezclar los tres:
 - **Semiautomático**: RTG sin cabina, llevada desde la sala de control.
 - **Automático**: grúa sobre raíles, con el bloque vallado.
 
-El camión carga al lado de la pila. Un bloque automático puede tener también zonas de transferencia en sus extremos, para shuttles o para camiones de calle, y entonces los contenedores entran y salen por ahí.
+El camión carga al lado de la pila. Un bloque automático puede tener también zonas de transferencia en sus extremos, para shuttles o para camiones de calle, y entonces los contenedores entran y salen por ahí. Donde estaba el carril de camiones caben tres filas más.
 
 ## Contenido de los bloques
 
@@ -197,6 +197,7 @@ Pulsa el aviso para ir a la pieza. Si hay más, cada pulsación pasa al siguient
 | Ancho de calle | 12 m | 20 m |
 | Largo de un bloque | 52 m | 420 m |
 | Filas de un bloque | 5 | 10 |
+| Filas de un bloque con zona de transferencia | 8 | 13 |
 | Alturas de un bloque | 1 | 6 |
 | Eslora | 120 m | 400 m |
 | Buques | 1 | 8 |
