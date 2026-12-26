@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { clashes, heir, listed, occupancy, planned, quaysOf } from "../src/model/berthing.js";
+import {
+  admitted,
+  clashes,
+  heir,
+  listed,
+  occupancy,
+  planned,
+  quaysOf,
+} from "../src/model/berthing.js";
 import { callsBetween, portCalls } from "../src/model/calls.js";
 import { preset, terminal } from "../src/model/layout.js";
 import { dispatch } from "../src/model/traffic.js";
@@ -36,6 +44,21 @@ test("El plan de siete días cabe en cada muelle y ningún barco pisa a otro", (
     const share = occupancy(calls, quays, i, from, from + 7 * day);
     assert.ok(share > 0.2 && share < 1, String(share));
   }
+});
+
+test("Una escala admite las STS que caben en su eslora, y las del modelo de su barco si lo lleva", () => {
+  const plan = preset();
+  plan.ships[1].model = "bangkokmax";
+  const its = terminal(plan),
+    calls = planned(
+      callsBetween(portCalls(its, dispatch(its)), from, from + 7 * day),
+      quaysOf(its),
+    ),
+    most = (model) => new Set(calls.filter((c) => c.ship.model === model).map(admitted));
+  assert.deepEqual([...most("bangkokmax")], [2]);
+  assert.deepEqual([...most(undefined)].sort(), [3, 4]);
+  // One of a list of calls does not say which ship it is
+  assert.equal(admitted({ from: 100, to: 272 }), 3);
 });
 
 test("Con un solo muelle, da igual cómo lo llame el listado", () => {

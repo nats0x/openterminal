@@ -1,5 +1,6 @@
 // Berth plan: which stretch of quay each ship takes and for how long. Metres along each quay
 // start at its left end as seen from the water.
+import { maxCranes } from "./layout.js";
 
 // Only letters and digits, in capitals, so that «Muelle 1» and MUELLE-1 are the same
 const plain = (s) =>
@@ -26,6 +27,8 @@ export const planned = (calls, quays) =>
       { start } = quays[quay];
     return { ...c, quay, from: c.ship.stern - start, to: c.ship.bow - start };
   });
+// Most cranes for a call: the ones that fit on its metres, or those that the model of its ship takes
+export const admitted = (c) => maxCranes(c.to - c.from, c.ship?.model);
 // Calls of a list. They only have a place when their quay and both bollards are of the plan. The
 // ones that name no quay go to the first one, and with a single quay all of them do.
 export const listed = (calls, quays) =>

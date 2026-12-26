@@ -2,9 +2,8 @@
 import { locale, t } from "../i18n/index.js";
 import { phrase } from "../i18n/phrase.js";
 import { ago, span } from "../model/arrivals.js";
-import { clashes, heir, listed, occupancy, planned, quaysOf } from "../model/berthing.js";
+import { admitted, clashes, heir, listed, occupancy, planned, quaysOf } from "../model/berthing.js";
 import { callsBetween } from "../model/calls.js";
-import { maxCranes } from "../model/layout.js";
 import { cost, remedies, replan } from "../model/ripple.js";
 import { colors } from "../model/sim.js";
 import { G, port } from "../scene/plan.js";
@@ -51,9 +50,7 @@ export function berthing(stow, show) {
     held = false; // a ship is being dragged
   const cranes = quays.map((q) => q.cranes.length),
     // Whether any change of the plan is being tried
-    trying = () => Object.keys(changes).length > 0,
-    // Cranes that fit on the metres of a call
-    most = (c) => maxCranes(c.to - c.from);
+    trying = () => Object.keys(changes).length > 0;
   // Whether the calls are those of the connector and not the simulated ones
   const fromList = () => Boolean(fleet && (real || fleet.calls.length)),
     // Pixels from the top of the plan to a time: 13 for each hour, and 7 in the week
@@ -242,7 +239,7 @@ export function berthing(stow, show) {
     fixing = setTimeout(
       () =>
         $("#berthFixes").append(
-          ...remedies(placed, changes, now, cranes, most).map((o) => fix(o.id, o.set, o.saves)),
+          ...remedies(placed, changes, now, cranes, admitted).map((o) => fix(o.id, o.set, o.saves)),
         ),
       250,
     );
