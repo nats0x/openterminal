@@ -152,6 +152,26 @@ test("La proa se levanta con el deflector y con la caseta de proa, y el bulbo so
   }
 });
 
+test("El deflector tiene grueso: con las dos caras en el mismo sitio, una daría sombra a la otra", () => {
+  for (const { d, body, name } of all()) {
+    if (!d.shield && !d.cowl) continue;
+    const { position, normal } = body.children.find((o) => !o.isInstancedMesh && !o.material.map)
+        .geometry.attributes,
+      seen = new Map();
+    for (let i = 0; i < position.count; i++) {
+      const [x, y, z] = [position.getX(i), position.getY(i), position.getZ(i)];
+      // Without the stem, where the faces of both sides meet
+      if (y < railAt(d, x) + 0.5 || x > d.bow - 2) continue;
+      const key = [x, y, z].map((v) => v.toFixed(2)).join(),
+        n = new T.Vector3().fromBufferAttribute(normal, i);
+      for (const other of seen.get(key) ?? []) assert.ok(n.dot(other) > -0.9, `${name}: ${key}`);
+      seen.set(key, [...(seen.get(key) ?? []), n]);
+    }
+    assert.ok(seen.size, name);
+    dismantle(body);
+  }
+});
+
 test("Las cajas que evita la cámara tapan la caseta, la chimenea, las grúas y la proa del barco", () => {
   const m = new T.Matrix4(),
     p = new T.Vector3(),

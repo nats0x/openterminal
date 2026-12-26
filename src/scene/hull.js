@@ -117,11 +117,26 @@ export function hull(d, fleet, parent, whole = false) {
     const walls = up(14, 1, 0, 0.7).map((u) => d.bow - u * (d.bow - from)),
       shade = d.cowl ? color : (fleet.visor ?? white);
     for (const s of [-1, 1]) {
-      const wall = walls.map((x) =>
-        [railAt(d, x), coverAt(d, x)].map((y) => [x, y, z + s * breadthAt(d, y, x)]),
+      // Point of the wall, some metres inside the plating
+      const at = (x, y, deep) => [x, y, z + s * Math.max(breadthAt(d, y, x) - deep, 0)],
+        ends = (x) => [railAt(d, x), coverAt(d, x)],
+        face = (deep) => walls.map((x) => ends(x).map((y) => at(x, y, deep)));
+      patch(face(0), shade, s > 0);
+      if (d.cowl) continue;
+      // The inner face of a deflector, with its edges. In the same place as the outer one, it would
+      // cast its shadow on it.
+      const edge = (x, y) => [0, 0.8].map((deep) => at(x, y, deep));
+      patch(face(0.8), shade, s < 0);
+      patch(
+        walls.map((x) => edge(x, coverAt(d, x))),
+        shade,
+        s > 0,
       );
-      patch(wall, shade, s > 0);
-      patch(wall, shade, s < 0);
+      patch(
+        ends(from).map((y) => edge(from, y)),
+        shade,
+        s > 0,
+      );
     }
     if (d.cowl) {
       patch(
