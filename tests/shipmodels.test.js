@@ -4,7 +4,7 @@ import { portCalls } from "../src/model/calls.js";
 import { coverFrom } from "../src/model/hull.js";
 import { craneColumns, draw, maxCranes, preset, terminal, validate } from "../src/model/layout.js";
 import { models } from "../src/model/shipmodels.js";
-import { bay, box, shipDesign } from "../src/model/stowage.js";
+import { bay, box, shipDesign, workRows } from "../src/model/stowage.js";
 import { dispatch } from "../src/model/traffic.js";
 
 // One ship alone in a quay of 1,600 m, with n cranes
@@ -87,7 +87,9 @@ test("Las grúas de a bordo no tocan la carga, la caseta ni lo que mueven las ST
   assert.ok(all.filter(({ d }) => d.gear.length).length > 20);
   for (const { m, ship, d, name } of all) {
     assert.equal(d.gear.length, m.gear?.length ?? 0, name);
-    for (const { x, z, tip } of d.gear) {
+    for (const [i, { x, z, tip }] of d.gear.entries()) {
+      // At most a bay and a half from its place, more or less as the deckhouse
+      assert.ok(Math.abs(x - d.stern - m.gear[i] * (d.bow - d.stern)) < 20.5, `${name}: grúa ${i}`);
       assert.ok(z + 2 <= d.centre + d.beam / 2 + 0.3, name);
       for (const s of d.stacks)
         assert.ok(
@@ -98,9 +100,20 @@ test("Las grúas de a bordo no tocan la carga, la caseta ni lo que mueven las ST
       const [a, b] = [Math.min(x, tip), Math.max(x, tip)];
       for (const h of d.house === "aft" ? [d.bridge] : [d.bridge, d.funnel])
         assert.ok(h + 4.5 < a || h - 4.5 > b, `${name}: pluma contra la caseta`);
-      for (const c of ship.columns) assert.ok(Math.abs(ship.x + c * 12.8 - x) > 8, name);
+      for (const c of ship.columns) {
+        const at = ship.x + c * bay;
+        assert.ok(Math.abs(at - x) > 8, name);
+        // Nor over a cell where an STS lowers its boxes, which would go through it
+        if (at + box.length / 2 > a && at - box.length / 2 < b)
+          for (const w of workRows)
+            assert.ok(Math.abs(w - z) > box.width / 2 + 0.75 + 0.3, `${name}: pluma en ${c}`);
+      }
       assert.ok(a > d.stern && b < d.bow, name);
     }
+    // The jib of one ends before the next crane.
+    const spans = d.gear.map(({ x, tip }) => [Math.min(x, tip) - 1.8, Math.max(x, tip) + 1.8]);
+    for (const [i, [a, b]] of spans.entries())
+      for (const [o, p] of spans.slice(i + 1)) assert.ok(b < o || a > p, `${name}: plumas juntas`);
   }
 });
 

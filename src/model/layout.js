@@ -38,7 +38,7 @@ import { railSite } from "./rail.ts";
 import { yardFrom, yardInset } from "./railyard.ts";
 import { coldBays, coldEnds } from "./reefer.js";
 import { models } from "./shipmodels.js";
-import { bayNumber, bayRange } from "./stowage.js";
+import { bayNumber, bayRange, fittings } from "./stowage.js";
 
 // Two kinds of plan. The measured one, version 3, holds rows, columns and widths, and
 // draw(plan) turns it into a drawing, version 4, where every piece has its own place.
@@ -122,7 +122,7 @@ export function columnRange(p) {
 // Columns with a street every 205 m or so. It is what the editor proposes to fill the yard.
 export const bestColumns = (p) => clamp(Math.round((p.quay - p.road) / 205), columnRange(p));
 // Most cranes for a ship of that length in metres: one every four bays, which is 51 m. With a model,
-// the ones that leave its deckhouse in its place.
+// the ones that leave its deckhouse and its own cranes in their places.
 export function maxCranes(length, model) {
   let n = 1 + Math.floor(lastColumn(length) / 2);
   while (model && n > 1 && !clearColumns(length, n, model)) n--;
@@ -141,10 +141,11 @@ export function craneColumns(length, n, model) {
     )
   );
 }
-// Bays for n cranes, as even as they can be, with the bridge and the funnel of a model in the ones
-// where they should be or, if there is no room like that, one bay from there. Without room, undefined.
+// Bays for n cranes, as even as they can be, with the bridge, the funnel and the cranes of a model in
+// the ones where they should be or, if there is no room like that, one bay from there. Without room,
+// undefined.
 function clearColumns(length, n, model) {
-  const { house, at, funnels } = models[model],
+  const { house, at, funnels, gear = [] } = models[model],
     ends = mooring(0, { x: 0, length }),
     last = lastColumn(length),
     [first, end] = bayRange({ ...ends, x: 0, model }),
@@ -180,7 +181,10 @@ function clearColumns(length, n, model) {
         free.filter((c) => c >= from && c <= limit).reduce((a, b) => (miss(b) < miss(a) ? b : a)),
       );
     }
-    return columns;
+    // The cranes of the ship also have to stay as near to theirs.
+    const { feet } = fittings({ ...ends, x: 0, columns, model }),
+      off = (share, i) => Math.abs((feet[i] + 0.5) * 12.8 - ends.stern - share * length);
+    if (gear.every((share, i) => off(share, i) < 20.5)) return columns;
   }
 }
 // `first` is the place of B01, from which the bollards follow every 20 m.

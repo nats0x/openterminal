@@ -93,28 +93,15 @@ export function bayRange({ stern, bow, x, model }) {
 // `col` is 0 in the middle bay of the ship and grows towards the bow.
 export const bayNumber = (ship, col) => 2 + 4 * (bayRange(ship)[1] - col);
 
-// Hull, deckhouses and load on deck of a ship, in the frame of its berth: x along the quay and z
-// from its edge. `columns` are the bays of its cranes, and a known `beam` goes before that of its
-// model or its class. It makes up to some 3,000 boxes, so whoever calls keeps the result.
-export function shipDesign(ship) {
-  const { stern, bow, x, line, columns, vessel } = ship,
+// Where the deckhouse, the funnel and the cranes of a ship stand, clear of the bays of `columns`, where
+// the STS work. `closed` are the bays that they take, and `feet` the ones just astern of its cranes.
+export function fittings(ship) {
+  const { stern, bow, x, columns } = ship,
     length = bow - stern,
-    cls = models[ship.model] ?? shipClass(length, line),
-    { depth = 21, block, funnels, stem, shield, cowl, prow, legs } = cls,
-    hull = { stern, bow, beam: ship.beam ?? cls.beam };
-  // X of the middle of a bay
-  const at = (col) => x + col * bay;
-  // Half the breadth of the deck that a bay can use: that of its narrower end
-  const breadth = (col) =>
-    Math.min(...[-1, 1].map((d) => halfBreadth(hull, at(col) + (d * box.length) / 2)));
-  // Half steps of the row grid put the ship next to the fenders with the STS cells on board.
-  const outer = Math.max(...workRows) + box.width / 2 + 0.3;
-  let half = -12;
-  // Whether, centred at z, it clears the quay by 3.5 m and has the cells of its cranes on board
-  const fits = (z) => z - hull.beam / 2 >= 3.5 && columns.every((c) => z + breadth(c) >= outer);
-  while (!fits(25 + (half * row) / 2)) half++;
-  const centre = 25 + (half * row) / 2;
-
+    cls = models[ship.model] ?? shipClass(length, ship.line),
+    { depth = 21, funnels } = cls,
+    // X of the middle of a bay
+    at = (col) => x + col * bay;
   const [first, last] = bayRange(ship);
   // Deckhouses stand on bays without a crane, clear of its boom.
   const near = (col) => Math.min(...columns.map((c) => Math.abs(c - col)));
@@ -152,10 +139,8 @@ export function shipDesign(ship) {
       closed.add(fore).add(back);
     }
   }
-  const eye = house === "aft" ? Math.min(cls.eye, 29) : cls.eye;
-  // Its own cranes: each one stands between two bays, on the side of the sea and where no STS works,
-  // and rests its jib along the ship, towards the side without the deckhouse.
-  const gear = [];
+  // Its own cranes: each one stands between two bays, on the side of the sea and where no STS works
+  const feet = [];
   for (const share of cls.gear ?? []) {
     const miss = (c) => Math.abs(at(c + 0.5) - stern - share * length);
     let best = null;
@@ -165,20 +150,54 @@ export function shipDesign(ship) {
         near(c + 1) &&
         !(closed.has(c) && closed.has(c + 1)) &&
         (house !== "aft" || at(c) - box.length / 2 > bridge + 7) &&
-        !gear.some((g) => g.col === c) &&
+        feet.every((o) => Math.abs(o - c) > 1) &&
         (best === null || miss(c) < miss(best))
       )
         best = c;
-    if (best === null) continue;
-    const foot = at(best + 0.5),
-      ahead = [bridge, funnel].some((h) => h > foot && h < foot + jib + 6);
-    gear.push({
-      col: best,
-      x: foot,
-      z: centre + hull.beam / 2 - 2,
-      tip: foot + (ahead ? -jib : jib),
-    });
+    if (best !== null) feet.push(best);
   }
+  return { first, last, house, bridge, funnel, closed, feet };
+}
+
+// Hull, deckhouses and load on deck of a ship, in the frame of its berth: x along the quay and z
+// from its edge. `columns` are the bays of its cranes, and a known `beam` goes before that of its
+// model or its class. It makes up to some 3,000 boxes, so whoever calls keeps the result.
+export function shipDesign(ship) {
+  const { stern, bow, x, line, columns, vessel } = ship,
+    length = bow - stern,
+    cls = models[ship.model] ?? shipClass(length, line),
+    { depth = 21, block, funnels, stem, shield, cowl, prow, legs } = cls,
+    hull = { stern, bow, beam: ship.beam ?? cls.beam };
+  // X of the middle of a bay
+  const at = (col) => x + col * bay;
+  // Half the breadth of the deck that a bay can use: that of its narrower end
+  const breadth = (col) =>
+    Math.min(...[-1, 1].map((d) => halfBreadth(hull, at(col) + (d * box.length) / 2)));
+  // Half steps of the row grid put the ship next to the fenders with the STS cells on board.
+  const outer = Math.max(...workRows) + box.width / 2 + 0.3;
+  let half = -12;
+  // Where its own cranes stand, 2 m from the side of the sea, with their jibs along the ship
+  const rail = hull.beam / 2 - 2;
+  // Whether, centred at z, it clears the quay by 3.5 m and has the cells of the STS on board, with the
+  // jibs of its own cranes farther out
+  const fits = (z) =>
+    z - hull.beam / 2 >= 3.5 &&
+    columns.every((c) => z + breadth(c) >= outer) &&
+    (!cls.gear || z + rail >= outer + 0.8);
+  while (!fits(25 + (half * row) / 2)) half++;
+  const centre = 25 + (half * row) / 2;
+
+  const { first, last, house, bridge, funnel, closed, feet } = fittings(ship),
+    // Bays from one to the nearest one with a crane
+    near = (col) => Math.min(...columns.map((c) => Math.abs(c - col)));
+  const eye = house === "aft" ? Math.min(cls.eye, 29) : cls.eye;
+  // They rest their jib along the ship, on the side without the deckhouse and up to the next crane.
+  const gear = feet.map((col) => {
+    const x = at(col + 0.5),
+      way = [bridge, funnel].some((h) => h > x && h < x + jib + 6) ? -1 : 1,
+      next = feet.map((o) => way * (o - col) * bay - 4).filter((v) => v > 0);
+    return { col, x, z: centre + rail, tip: x + way * Math.min(jib, ...next) };
+  });
   const stacks = [];
   for (let col = first; col <= last; col++) {
     if (closed.has(col) || (house === "aft" && at(col) - box.length / 2 < bridge + 7)) continue;

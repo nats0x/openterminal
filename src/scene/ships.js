@@ -307,7 +307,8 @@ function cranes(d) {
     for (const u of [-0.8, 0.8])
       beam([x - s * 0.7, 25.7, z + u], [x + (tip - x) * 0.7, 22, z + u * 0.8], 0.12, steel);
     // The crutch goes in the gap between two bays, like the foot.
-    box(x + s * 2 * bay, (deckY + 20.4) / 2, z, 0.4, 20.4 - deckY, 0.9, white);
+    const rest = Math.floor(Math.abs(tip - x) / bay) * bay;
+    box(x + s * rest, (deckY + 20.4) / 2, z, 0.4, 20.4 - deckY, 0.9, white);
   }
 }
 // Areas of the sheet that holds all the lettering of a ship.
