@@ -1735,6 +1735,58 @@ aside .zoom button:not([data-icon="down"], td button, [aria-pressed="true"]) {
   min-width: 0;
   padding: 8px 4px;
 }
+.route {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.route li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 42px;
+  padding-left: 24px;
+}
+.route li::before {
+  content: "";
+  position: absolute;
+  left: 9px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--ink);
+}
+.route li:first-child::before {
+  top: 50%;
+}
+.route li:last-child::before {
+  bottom: 50%;
+}
+.route li::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--bg);
+}
+.route li > :first-child {
+  flex: 1;
+  text-align: left;
+}
+.route li button + button {
+  min-width: 0;
+  padding: 8px;
+}
+.headings {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 14px;
+}
 .stretches {
   display: flex;
   flex-wrap: wrap;
@@ -1828,11 +1880,13 @@ aside .zoom button:not([data-icon="down"], td button, [aria-pressed="true"]) {
     display: none;
   }
   #drawTools {
-    gap: 4px;
+    gap: 3px;
   }
+  /* Each one as wide as its name */
   #drawTools button {
-    padding-inline: 0;
-    font-size: 12px;
+    flex: 1 1 auto;
+    padding-inline: 2px;
+    font-size: 11px;
   }
   /* Over the buttons of the view */
   #planFaults {

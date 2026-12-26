@@ -18,6 +18,7 @@ const port = 86, // metres from the fence to the middle of the road of the port,
   plaza = 76, // metres from the fence where it is already in line with its gate
   apart = 60, // the least between two bridges
   edge = 12, // from the middle of a way to the end of the ground, at the least
+  edgeRoom = 42, // and from the middle of a pre-gate
   radii = [60, 46, 34, 26],
   usual = 34; // the radius for which it leaves room
 
@@ -169,6 +170,18 @@ export const plazaOf = ({ x, width, fence }) => [
   [x + width / 2, fence],
   [x - width / 2, fence],
 ];
+// Metres from x, z to the middle of a road, given as a list of places
+export function farFrom(line, x, z) {
+  let far = Infinity;
+  for (let i = 1; i < line.length; i++) {
+    const [p, q] = [line[i - 1], line[i]],
+      [dx, dz] = [q.x - p.x, q.z - p.z],
+      long = dx * dx + dz * dz,
+      k = long ? Math.min(1, Math.max(0, ((x - p.x) * dx + (z - p.z) * dz) / long)) : 0;
+    far = Math.min(far, Math.hypot(x - p.x - k * dx, z - p.z - k * dz));
+  }
+  return far;
+}
 // Points [x, z, early] of the lane that goes `off` metres to the right of the middle of a way. A truck
 // turns little by little along its arcs, `early` metres before each point.
 const laneOf = (way, off) => way.flat().map((p) => [...besides(p, off), 10]);
@@ -213,3 +226,78 @@ export const soundVia = (via, n) =>
   (Array.isArray(via) &&
     via.every((i) => Number.isInteger(i) && i >= 0 && i < n) &&
     new Set(via).size === via.length);
+
+// ---- Changes of a plan
+
+// The gates of a plan, the first one included
+export const entriesOf = (plan) => [plan.gate, ...(plan.gates ?? [])];
+// Whether the trucks of a gate go through a pre-gate or not, by their places in the lists. A new one goes
+// before the first one of that gate that is nearer to the fence.
+export function route(plan, gate, index, through) {
+  const own = entriesOf(plan)[gate],
+    via = (own.via ?? []).filter((i) => i !== index);
+  if (through) {
+    const { out } = plan.pregates[index],
+      at = via.findIndex((i) => plan.pregates[i].out < out);
+    via.splice(at < 0 ? via.length : at, 0, index);
+  }
+  if (via.length) own.via = via;
+  else delete own.via;
+}
+// Adds a pre-gate for the trucks of a gate, and gives its place in the list
+export function addPregate(plan, piece, gate) {
+  plan.pregates = [...(plan.pregates ?? []), piece];
+  route(plan, gate, plan.pregates.length - 1, true);
+  return plan.pregates.length - 1;
+}
+// Takes one away, also from the ways that went through it
+export function dropPregate(plan, index) {
+  plan.pregates = plan.pregates.filter((_, i) => i !== index);
+  if (!plan.pregates.length) delete plan.pregates;
+  for (const own of entriesOf(plan)) {
+    if (!own.via) continue;
+    own.via = own.via.filter((i) => i !== index).map((i) => (i > index ? i - 1 : i));
+    if (!own.via.length) delete own.via;
+  }
+}
+// Puts a pre-gate at a place outside the fence, as near to it as it can go. `ground` is G.outside.
+export function movePregate(piece, { from, to, fence }, x, z) {
+  const [least, most] = circuitLimits.out;
+  piece.x = Math.round(Math.min(to - edgeRoom, Math.max(from + edgeRoom, x)));
+  piece.out = Math.round(Math.min(most, Math.max(least, fence - z)));
+}
+// A new pre-gate for a place outside the fence, as { piece, gate, way, node }: for the trucks of the nearest
+// gate, or of `gate`, by its place in entriesOf(), and turned so that their road is the shortest. Null where no
+// road gets there. `way`, `node` and `shore` are what circuits() gives with it.
+export function seatPregate(plan, ground, { x, z }, gate) {
+  const all = entriesOf(plan),
+    near = all.map((g, i) => [Math.abs(g.x - x), i]).sort((a, b) => a[0] - b[0])[0][1],
+    own = gate ?? near,
+    piece = {};
+  movePregate(piece, ground, x, z);
+  let best = null;
+  for (const turn of [0, 1, -1]) {
+    const { gates, pregates } = plan,
+      draft = structuredClone({ gate: plan.gate, gates, pregates }),
+      index = addPregate(draft, { ...piece, turn }, own),
+      { ways, pregates: nodes, shore } = circuits(draft, ground),
+      { way } = ways[own];
+    if (!way) continue;
+    const line = way.flat(),
+      long = line.slice(1).reduce((s, b, i) => s + Math.hypot(b.x - line[i].x, b.z - line[i].z), 0);
+    if (!best || long < best.long - 1)
+      best = { piece: { ...piece, turn }, gate: own, long, way, node: nodes[index], shore };
+  }
+  return best;
+}
+// What a truck of the outer lanes of a gate goes through outside, as points [x, z]: `come` up to its booth,
+// `leave` from there on, and `stops`, where it stands
+export function tourOf(gate, city) {
+  const k = gate.lanes - 1,
+    lane = (dir, z) => [gate.lane(dir, k), gate.portal + z];
+  return {
+    come: [...comes(gate, k, city), lane(1, -70), lane(1, 20)],
+    leave: [lane(-1, 20), lane(-1, -70), ...goes(gate, k, city)],
+    stops: checks(gate, k),
+  };
+}

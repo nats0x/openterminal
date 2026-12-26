@@ -1,7 +1,8 @@
 // What there is around a terminal and no plan says: the plots of the port area, along the frontage
 // road, by the shore and inside the fence, the ways to all of it, and what is moored by the city.
-import { besides, groundOf } from "./circuit.js";
+import { besides, farFrom, groundOf } from "./circuit.js";
 import { spots } from "./gates.js";
+import { noise } from "./noise.js";
 import { common, cornersOf } from "./polygon.js";
 import { beltOf, gatesTo, inside } from "./ways.js";
 
@@ -248,7 +249,28 @@ export function outskirts(G) {
       ...bridges.filter((x) => x !== gx).map((x) => x + 12),
     ],
     turn = Math.min(last, Math.max(...reached) + circle + 4);
-  return { road, shore: byShore, waits, turn, cruise, marina, ...inside(G, belt) };
+  // Whether a place is on the way of some trucks, up to `by` metres from its edge, or where they wait
+  const lines = G.gates.filter((g) => g.way).map((g) => g.way.flat()),
+    onWay = (x, z, by = 5) =>
+      lines.some((line) => farFrom(line, x, z) < 10 + by) ||
+      waits.some((w) => Math.hypot(x - w.x, z - w.z) < 42),
+    woods = lines.length ? woodsOf(G, (x, z) => onWay(x, z, 9) || onTrack(x, 9)) : [];
+  return { road, shore: byShore, waits, onWay, woods, turn, cruise, marina, ...inside(G, belt) };
+}
+// Places [x, z] of the trees on the grass that far pre-gates leave between the plots and the fence, in clumps
+// with clearings
+function woodsOf({ half, front, gates }, busy) {
+  const list = [],
+    { fence, portal } = gates[0],
+    byGate = (x, z) =>
+      gates.some((g) => Math.abs(x - g.x) < (z > portal - 128 ? g.width / 2 + 12 : g.way ? 0 : 16));
+  for (let x = 16 - half; x < half - 16; x += 11)
+    for (let z = front + 78; z < fence - 22; z += 11) {
+      const [u, w] = [x, z].map((v, k) => v + 7 * (noise("bosque", k, x, z) - 0.5));
+      if (Math.sin(u / 43 + 1.3) * Math.cos(w / 37) + 0.6 * Math.sin((u + w) / 59) < 0.25) continue;
+      if (!busy(u, w) && !byGate(u, w)) list.push([u, w]);
+    }
+  return list;
 }
 // The ground where trucks wait beside each pre-gate that has a way, on the side of the lanes that come and
 // as far before it as there is room: its middle x, z, the `angle` that turns its front to the road and its

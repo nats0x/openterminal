@@ -6,7 +6,7 @@ import { quayEnds } from "../model/front.js";
 import { hillsOf } from "../model/hills.js";
 import { cityOf } from "../model/outskirts.js";
 import { tugBase } from "../model/tugs.js";
-import { approach, onWay } from "./approach.js";
+import { approach } from "./approach.js";
 import { around } from "./around.js";
 import { bridge } from "./bridge.js";
 import { city } from "./city.js";
@@ -201,7 +201,7 @@ export function harbour({
   // A row of trees behind the plots and, where there are none, another two by the water and by the road
   for (let x = left + 12; x < right - 8; x += 11)
     if (!onTrack(x, 8)) {
-      if (!near(x, 6) && !onWay(x, F - 10)) tree(x, F - 10);
+      if (!near(x, 6) && !around.onWay(x, F - 10)) tree(x, F - 10);
       if (!onAvenue(x, 24) && !around.shore.some((p) => Math.abs(x - p.x) < 34)) {
         tree(x, S + 12);
         if (Math.abs(x - around.turn) > 22) tree(x, front - 16);
@@ -210,7 +210,7 @@ export function harbour({
         x > around.turn + 22 ||
         (!near(x, 50) && !around.road.some((p) => Math.abs(x - p.x) < 34))
       )
-        for (const v of [16, 34, 52]) if (!onWay(x, front + v)) tree(x, front + v);
+        for (const v of [16, 34, 52]) if (!around.onWay(x, front + v)) tree(x, front + v);
     }
   // Overhead signs on a portal whose legs stand clear of the road. Each one is for a way: the
   // trucks that arrive (1) or the ones that leave (-1).
@@ -283,7 +283,7 @@ export function harbour({
         for (const u of [2.5, 7.1]) arrow(gx - d * u, z, d > 0 ? 0 : Math.PI);
   }
 
-  groves(G.gates, F, front, onWay);
+  groves(G.gates, F, front, around.onWay);
 
   // Offices, service belt between the yard and the fence, and the ground left over
   for (const d of G.offices) {

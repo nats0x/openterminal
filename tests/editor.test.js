@@ -132,7 +132,7 @@ function open({ plan = preset(), common, own } = {}) {
       },
       addEventListener() {},
     },
-    tools = ["select", "several", "roads", "blocks", "zones", "ships", "rail"].map(
+    tools = ["select", "several", "roads", "blocks", "zones", "ships", "rail", "pregates"].map(
       (tool) => new Node("button", { dataset: { tool } }),
     );
   for (const [name, value] of Object.entries(page))
@@ -171,6 +171,8 @@ function open({ plan = preset(), common, own } = {}) {
     sight: () => sight,
     title: () => find("h3", "").textContent,
     button: (text) => find("button", text),
+    // A button that only has a drawing
+    icon: (name) => all(part("#inspector")).find((n) => n.title === name),
     // The plans to begin with
     plans: () => part("#beginnings").childNodes,
     // Runs the frames that are waiting, one after another.
@@ -935,40 +937,146 @@ test("Otra puerta se añade desde el panel de la primera, se mueve por la valla 
   press("Delete");
   assert.equal("gates" in kept(), false);
 });
-test("Al marcar el pre-gate con el plano entero a la vista, también él se ve", () => {
+test("Un toque fuera de la valla pone un pre-gate en el camino de la puerta más cercana", () => {
   const plan = gated["la de ejemplo"](),
-    { drag, tick, sight, kept } = open({ plan }),
-    [{ x, portal }] = terminal(plan).gates;
-  drag([x, portal]);
-  tick("Pre-gate", true);
-  const [{ pregate }] = terminal(kept()).gates,
-    [a, b, c, d, left, top] = sight(),
-    [u, v] = [x * a + pregate * c + left, x * b + pregate * d + top];
-  // The canvas has 720 by 480 pixels.
-  assert.ok(u > 10 && u < 710 && v > 10 && v < 470, `en ${Math.round(u)}, ${Math.round(v)}`);
+    { tool, drag, kept, title, said, part, press } = open({ plan }),
+    { fence } = terminal(plan).gate;
+  tool("pregates");
+  assert.notEqual(part("#toolHint").textContent, "");
+  drag([-120, fence - 200]);
+  assert.equal(title(), "Pre-gate 1");
+  assert.equal(part("#toolHint").textContent, "");
+  assert.deepEqual(kept().pregates, [{ x: -120, out: 200, turn: 0 }]);
+  assert.deepEqual(kept().gate.via, [0]);
+  assert.equal("via" in kept().gates[0], false);
+  // Of several on the same road, trucks go first through the one that is further out.
+  tool("pregates");
+  drag([-60, fence - 340]);
+  assert.deepEqual(kept().gate.via, [1, 0]);
+  tool("pregates");
+  drag([215, fence - 130]);
+  assert.deepEqual(kept().gates[0].via, [2]);
+  assert.deepEqual(problems(terminal(kept())), []);
+  assert.deepEqual(said, []);
+  // On top of another one it does not go, and there is nothing to undo.
+  tool("pregates");
+  drag([-115, fence - 205]);
+  assert.deepEqual(said, ["Ahí ya hay otra pieza."]);
+  assert.equal(kept().pregates.length, 3);
+  press("z", { ctrlKey: true });
+  assert.equal(kept().pregates.length, 2);
 });
-test("El pre-gate se marca en el panel de cada puerta y sigue al rellenar el patio", () => {
+test("Con la herramienta de pre-gate y el plano entero a la vista se ve lo de fuera de la valla", () => {
+  const plan = preset(),
+    { sight, press } = open({ plan }),
+    { fence } = terminal(plan).gate,
+    // The canvas has 720 by 480 pixels.
+    shown = (z) => {
+      const [, , , d, , top] = sight();
+      return z * d + top > 0 && z * d + top < 480;
+    };
+  assert.ok(!shown(fence - 250));
+  press("8");
+  assert.ok(shown(fence - 250) && shown(0));
+  press("Escape");
+  assert.ok(!shown(fence - 250));
+});
+test("Un pre-gate se arrastra, se gira con G y se quita, y las puertas siguen por los demás", () => {
+  const plan = gated["la de ejemplo"](),
+    { tool, drag, kept, title, press, write, tick } = open({ plan }),
+    { fence } = terminal(plan).gate;
+  for (const at of [
+    [-120, fence - 200],
+    [215, fence - 130],
+  ]) {
+    tool("pregates");
+    drag(at);
+  }
+  drag([-120, fence - 200], [-150, fence - 230]);
+  assert.equal(title(), "Pre-gate 1");
+  assert.deepEqual(kept().pregates[0], { x: -150, out: 230, turn: 0 });
+  press("ArrowUp"); // further from the fence
+  assert.equal(kept().pregates[0].out, 231);
+  for (const turn of [1, -1, 0]) {
+    press("g");
+    assert.equal(kept().pregates[0].turn, turn);
+  }
+  write("Hasta la valla", 220);
+  assert.equal(kept().pregates[0].out, 220);
+  // The trucks of the other gate as well, and those of the first one no longer
+  tick("Puerta 2", true);
+  assert.deepEqual(kept().gates[0].via, [0, 1]);
+  tick("Puerta 1", false);
+  assert.equal("via" in kept().gate, false);
+  press("Delete");
+  assert.deepEqual(kept().pregates, [{ x: 215, out: 130, turn: 0 }]);
+  assert.deepEqual(kept().gates[0].via, [0]);
+  press("n"); // the site is picked, and the pre-gate is one more of the pieces
+  drag([215, fence - 130]);
+  press("Delete");
+  assert.equal(kept(), null, "no vuelve al plano de antes");
+});
+test("El recorrido de los camiones se ordena en el panel de cada puerta", () => {
   const plan = gated["una recta"](),
-    { drag, kept, tick, button, press } = open({ plan }),
+    { drag, kept, button, icon, press, sight, title } = open({ plan }),
     pick = (k) => {
       const { x, portal } = terminal(kept() ?? plan).gates[k];
       drag([x, portal]);
     };
-  pick(1);
-  tick("Pre-gate", true);
-  assert.equal(kept().gates[0].pregate, true);
-  assert.equal("pregate" in kept().gate, false);
   pick(0);
-  tick("Pre-gate", true);
+  button("Añadir pre-gate").onclick();
+  assert.equal(title(), "Puerta 1");
+  button("Añadir pre-gate").onclick();
+  assert.deepEqual([kept().gate.via.length, kept().pregates.length], [2, 2]);
+  // Both of them are seen with the whole plan.
+  const [a, b, c, d, left, top] = sight();
+  for (const { x, z } of terminal(kept()).pregates) {
+    const [u, v] = [x * a + z * c + left, x * b + z * d + top];
+    assert.ok(u > 10 && u < 710 && v > 10 && v < 470, `en ${Math.round(u)}, ${Math.round(v)}`);
+  }
+  assert.deepEqual(stops(kept()), []);
+  const [one, two] = kept().gate.via;
+  icon("Pasar después").onclick();
+  assert.deepEqual(kept().gate.via, [two, one]);
+  icon("No pasar por aquí").onclick();
+  assert.deepEqual(kept().gate.via, [one]);
+  button(`Pasar por el pre-gate ${two + 1}`).onclick();
+  assert.deepEqual(kept().gate.via.toSorted(), [0, 1]);
+  // A press on its name picks it.
+  button("Pre-gate 1").onclick();
+  assert.equal(title(), "Pre-gate 1");
+  // They stay as the yard is laid again, and with another quay.
   press("Escape");
   button("Sustituir calles y bloques").onclick({
     target: { closest: () => ({ querySelectorAll: () => [{ value: "6" }] }) },
   });
-  assert.deepEqual([kept().gate.pregate, kept().gates[0].pregate], [true, true]);
+  assert.equal(kept().pregates.length, 2);
+  assert.equal(kept().gate.via.length, 2);
   assert.deepEqual(stops(kept()), []);
-  pick(0);
-  tick("Pre-gate", false); // what every gate had before is not written
+});
+test("Los pre-gates siguen al elegir otro muelle", () => {
+  const plan = gated["una recta"]();
+  plan.pregates = [{ x: -300, out: 220, turn: 0 }];
+  plan.gate.via = [0];
+  const { kept, plans, part } = open({ plan });
+  part("#plans").onclick();
+  plans()
+    .find((b) => b.textContent === "Dos U")
+    .onclick();
+  assert.equal(kept().pregates.length, 1);
+  assert.deepEqual(kept().gate.via, [0]);
+  assert.ok(validate(kept()));
+});
+test("El pre-gate del puente de un plano de antes sale en el recorrido y se puede quitar", () => {
+  const plan = gated["una recta"]();
+  plan.gate.pregate = true;
+  const { drag, kept, icon } = open({ plan }),
+    { x, portal } = terminal(plan).gate;
+  drag([x, portal]);
+  assert.ok(icon("No pasar por aquí"));
+  icon("No pasar por aquí").onclick();
   assert.equal("pregate" in kept().gate, false);
+  assert.equal(icon("No pasar por aquí"), undefined);
 });
 test("Las puertas siguen al elegir otro muelle y al rellenar el patio", () => {
   const { kept, plans, part, button, press } = open({ plan: gated["una recta"]() });

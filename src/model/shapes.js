@@ -653,7 +653,11 @@ export function spread(p) {
 }
 // Gives p, whose yard has just been laid, the kind of gate of another plan, with its pre-gates, and the
 // other gates of that one. An exchange that finds no room there is left out.
-export function sameGates(p, { gate: { type, pregate, via }, gates }) {
+export function sameGates(p, { gate: { type, pregate, via }, gates, pregates }) {
+  // Clear of the ends of another quay
+  const most = p.quay / 2 - 45;
+  if (pregates)
+    p.pregates = pregates.map((o) => ({ ...o, x: Math.min(most, Math.max(-most, o.x)) }));
   if (pregate) p.gate.pregate = true;
   if (via) p.gate.via = via;
   p.gates = structuredClone(gates);
@@ -710,7 +714,7 @@ export function settle(p, before) {
   }
   Object.assign(p, made);
   if (cranes !== undefined) p.rail.cranes = cranes;
-  sameGates(p, { gate, gates });
+  sameGates(p, { gate, gates, pregates: p.pregates });
   return true;
 }
 // Gives p ships on the stretches that have just been drawn, whose indexes are `fresh`, and on the

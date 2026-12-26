@@ -1,7 +1,6 @@
-import { besides, groundOf } from "../model/circuit.js";
-import { noise } from "../model/noise.js";
+import { besides, farFrom } from "../model/circuit.js";
 import { around } from "./around.js";
-import { box, cylinder, placed, strip } from "./kit.js";
+import { box, cylinder, placed, strip, surface } from "./kit.js";
 import { addLight } from "./light.js";
 import { rect } from "./mason.js";
 import { G } from "./plan.js";
@@ -27,26 +26,6 @@ const parts = [
     ),
   ).values(),
 ];
-// Metres from x, z to the middle of a part, and how far along it that is
-function nearest(line, x, z) {
-  let best = { far: Infinity, along: 0 },
-    from = 0;
-  for (let i = 1; i < line.length; i++) {
-    const [p, q] = [line[i - 1], line[i]],
-      [dx, dz] = [q.x - p.x, q.z - p.z],
-      long = Math.hypot(dx, dz);
-    if (long < 0.01) continue;
-    const u = Math.min(long, Math.max(0, ((x - p.x) * dx + (z - p.z) * dz) / long)),
-      far = Math.hypot(x - p.x - (u * dx) / long, z - p.z - (u * dz) / long);
-    if (far < best.far) best = { far, along: from + u };
-    from += long;
-  }
-  return best;
-}
-// Whether a place is on one of those roads or up to `more` metres from its edge, or where trucks wait
-export const onWay = (x, z, more = 5) =>
-  parts.some((line) => nearest(line, x, z).far < 10 + more) ||
-  around.waits.some((w) => Math.hypot(x - w.x, z - w.z) < 42);
 // Places along a part from metre `from` on, every `every` metres, with their heading and `metre`
 function* along(line, every, from = every / 2) {
   let next = from,
@@ -71,11 +50,14 @@ const turnOf = ([u, w]) => Math.atan2(u, w); // the turn that takes +Z to a head
 // Once, from harbour(). `tree` is its own, and `arrow` that of surroundings.js.
 export function approach({ tree, arrow, asphalt, onTrack }) {
   for (const [i, line] of parts.entries()) {
-    for (const shape of groundOf({ way: [line] }, 10))
-      works.prism(shape, -0.3, 0.06, { color: asphalt, cap: asphalt });
+    surface(
+      [...line.map((p) => besides(p, 10)), ...line.toReversed().map((p) => besides(p, -10))],
+      0.06,
+      asphalt,
+    );
     // Nothing is painted where another one of them goes over it.
     const clear = (x, z) =>
-      parts.every((o, k) => k === i || nearest(o, x, z).far > 9.9) &&
+      parts.every((o, k) => k === i || farFrom(o, x, z) > 9.9) &&
       G.gates.every((g) => g.way || Math.abs(x - g.x) > 10.3 || z > g.portal - 124);
     // A line v metres to the right of the middle, in pieces that follow it, `long` metres each, with or
     // without gaps
@@ -96,11 +78,11 @@ export function approach({ tree, arrow, asphalt, onTrack }) {
         }
       for (const p of along(line, 30)) {
         const [x, z] = besides(p, d * 11.5);
-        if (!parts.some((o) => nearest(o, x, z).far < 11)) lamp(p, d);
+        if (!parts.some((o) => farFrom(o, x, z) < 11)) lamp(p, d);
       }
       for (const p of along(line, 10.5)) {
         const [x, z] = besides(p, d * 17);
-        if (!onWay(x, z) && !onTrack(x, 6) && !byGate(x, z)) tree(x, z);
+        if (!around.onWay(x, z) && !onTrack(x, 6) && !byGate(x, z)) tree(x, z);
       }
     }
   }
@@ -113,17 +95,7 @@ export function approach({ tree, arrow, asphalt, onTrack }) {
     });
     addLight(w.x, w.z, 40, false, 0.8);
   }
-  // Woods on the grass that is left between the plots and the fence
-  const [x0, x1] = [16 - G.half, G.half - 16],
-    [z0, z1] = [G.front + 78, G.gate.fence - 22];
-  if (!parts.length) return;
-  for (let x = x0; x < x1; x += 11)
-    for (let z = z0; z < z1; z += 11) {
-      const [u, w] = [x, z].map((v, k) => v + 7 * (noise("bosque", k, x, z) - 0.5));
-      // Clumps of them with clearings
-      if (Math.sin(u / 43 + 1.3) * Math.cos(w / 37) + 0.6 * Math.sin((u + w) / 59) < 0.25) continue;
-      if (!onWay(u, w, 9) && !onTrack(u, 9) && !byGate(u, w)) tree(u, w);
-    }
+  for (const [x, z] of around.woods) tree(x, z);
 }
 // Whether a place is on the ground before the lanes of a gate, or by a straight avenue
 const byGate = (x, z) =>

@@ -926,13 +926,15 @@ export function terminal(measured) {
         cranes: plan.rail.cranes,
       }),
     leaving = tracks(0),
-    { front, shore, city, bridges, pregates, ways } = circuits(plan, {
+    // The ground outside the fence that is free for the roads, along X
+    outside = {
       from: leaving?.dir === -1 ? Math.max(...leaving.lineX) + 5 : -half,
       to: leaving?.dir === 1 ? Math.min(...leaving.lineX) - 5 : half,
       fence,
-    }),
-    // The bridges with a control of their own, on the straight avenue of some gate
-    guarded = new Set(ways.flatMap((w, i) => (entries[i].pregate && !w.way ? [w.bridge] : [])));
+    },
+    { front, shore, city, bridges, pregates, ways } = circuits(plan, outside),
+    // The bridges with a control of their own
+    guarded = new Set(ways.flatMap((w, i) => (entries[i].pregate ? [w.bridge] : [])));
   // All of them on the same fence, with the one of plan.gate first
   const gates = entries.map(({ x, lanes, type }, i) => ({
     x,
@@ -1082,6 +1084,7 @@ export function terminal(measured) {
     rearWidth: last.width,
     gate,
     gates,
+    outside,
     front,
     shore,
     city,
