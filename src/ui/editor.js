@@ -73,7 +73,7 @@ import {
 import { facing, gaps, levels, room } from "./planhelp.js";
 import { marker } from "./planmarks.js";
 import { album } from "./planpictures.js";
-import { paint as hues, hullOf } from "./planstacks.js";
+import { hullOf } from "./planstacks.js";
 import { fitted, sight } from "./planview.js";
 
 // Keeps v between two limits, both included
