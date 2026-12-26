@@ -14,7 +14,7 @@ En [Diseñar](disenar.md#modelos-de-buque) eliges el modelo de cada buque entre 
 
 ![Tres buques seguidos, con el nombre de su naviera en el casco y su logotipo en la chimenea](../../../web/img/wiki/logos-navieras.jpg)
 
-Los cascos y las chimeneas de Maersk, MSC, Hapag-Lloyd, ONE, Evergreen, CMA CGM, COSCO y OOCL llevan sus letras, sus emblemas y sus colores reales.
+Los cascos y las chimeneas de Maersk, MSC, Hapag-Lloyd, ONE, Evergreen, CMA CGM, COSCO y OOCL llevan el nombre, el emblema y los colores de su naviera.
 
 ### Muelles en cualquier ángulo
 

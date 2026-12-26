@@ -135,12 +135,13 @@ export function cutaway(ship, fleet, cells, glass) {
     body.add(m);
     return m;
   };
-  // Half the outline of some stacks from the bottom up, with a step for each one that ends higher
+  // Half the outline of some stacks from the bottom up, with a step for each one that ends higher. It
+  // goes by the side of the quay, as on the other one the cranes of the ship take the place of some.
   const outline = (stacks) => {
     const list = [];
-    for (const [z, y] of stacks.filter(([z]) => z >= d.centre).sort(([a], [b]) => a - b)) {
+    for (const [z, y] of stacks.filter(([z]) => z <= d.centre).sort(([a], [b]) => b - a)) {
       if (list.length) list.push([list.at(-1)[0], y]);
-      list.push([z - d.centre + row / 2, y]);
+      list.push([d.centre - z + row / 2, y]);
     }
     return [...list, [list.at(-1)[0], deckY - 0.05]];
   };

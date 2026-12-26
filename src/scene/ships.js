@@ -608,7 +608,9 @@ export function volumes(d) {
     topOf(c.levels),
     c.to + 1.3,
   ]);
-  for (const x of new Set([d.bridge, d.funnel]))
+  // The bays of the bridge and the funnel up to both sides, as they stand between the containers. In a
+  // corner of the stern the funnel only takes its place.
+  for (const x of d.funnels === "corner" ? [d.bridge] : new Set([d.bridge, d.funnel]))
     list.push([x - 5, 0, d.centre - d.beam / 2, x + 5, d.eye + 2, d.centre + d.beam / 2]);
   for (const { x, z, long, wide, from, to } of [...funnelParts(d), ...gearParts(d)])
     list.push([x - long / 2, from, z - wide / 2, x + long / 2, to, z + wide / 2]);

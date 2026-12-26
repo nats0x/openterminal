@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { funnelParts } from "../src/model/hull.js";
 import {
   craneColumns,
   maxCranes,
@@ -96,6 +97,9 @@ test("Las celdas de las STS están libres, dentro del buque y sobre tres alturas
       // have to be clear, and in the middle also its wings and masts.
       for (const h of d.house === "aft" ? [] : [d.bridge])
         assert.ok(Math.abs(h - x) > (d.house === "bow" ? 14.5 : 25), name(ship));
+      // So are some funnels and the casing of the ones in one piece with the deckhouse.
+      for (const p of funnelParts(d))
+        assert.ok(p.to < 31 || Math.abs(p.x - x) - p.long / 2 > 9.5, `${name(ship)}: chimenea`);
     }
 });
 

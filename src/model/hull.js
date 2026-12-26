@@ -109,13 +109,14 @@ export function funnelParts(d) {
   // Alone in a corner of the stern, on the side of the sea
   if (funnels === "corner")
     return parts({ z: z + beam / 2 - 8, long: 8, wide: 7, to: 16 }, { long: 6, wide: 5, to: 27 });
-  // In one piece with the deckhouse, it fills the bay behind the bridge, almost as high as it.
+  // In one piece with the deckhouse, it fills the bay behind the bridge, almost as high as it and at
+  // 10 m from the middle of the one behind, where an STS may have its boom down.
   if (block) {
     const { wide } = houseBox(d),
       thick = Math.min(wide - 6, funnels === "broad" ? 16 : 9);
     return parts(
-      { x: bridge - 11.2, long: 13.3, wide, to: eye - 3 },
-      { x: bridge - 12.4, long: 8, wide: thick, to: eye + 6 },
+      { x: bridge - 10.1, long: 11.1, wide, to: eye - 3 },
+      { x: bridge - 11.4, long: 8, wide: thick, to: eye + 6 },
     );
   }
   if (house === "aft") {

@@ -4,6 +4,7 @@ import { portCalls } from "../src/model/calls.js";
 import { coverFrom } from "../src/model/hull.js";
 import { craneColumns, draw, maxCranes, preset, terminal, validate } from "../src/model/layout.js";
 import { models } from "../src/model/shipmodels.js";
+import { lines } from "../src/model/sim.js";
 import { bay, box, shipDesign, workRows } from "../src/model/stowage.js";
 import { dispatch } from "../src/model/traffic.js";
 
@@ -36,6 +37,23 @@ test("Hay modelos de todas las familias, del feeder al de 24.000 TEU, y cada uno
     assert.ok(name && teu >= 500 && teu <= 25000, key);
     assert.ok(min >= 120 && min <= usual && usual <= max && max <= 400, key);
   }
+  // In the catalogue they go by what they carry, which is what it says of each one.
+  const sizes = Object.values(models).map((m) => m.teu);
+  assert.deepEqual(
+    sizes,
+    sizes.toSorted((a, b) => a - b),
+  );
+});
+
+test("Un modelo con el nombre de una naviera sale con los colores de esa naviera", () => {
+  let named = 0;
+  for (const [key, { name, line }] of Object.entries(models)) {
+    const own = lines.findIndex((l) => name.toUpperCase().startsWith(`${l.toUpperCase()} `));
+    if (own < 0) continue;
+    named++;
+    assert.equal(line, own, key);
+  }
+  assert.ok(named > 5);
 });
 
 test("Un modelo desconocido, o con una eslora que no es la suya, no se acepta", () => {
@@ -81,6 +99,8 @@ test("Las STS de un modelo trabajan a 51 m o más unas de otras y fuera de la ca
   // Without a model they stay where they were.
   assert.deepEqual(craneColumns(228, 3), [-6, 0, 6]);
   assert.equal(maxCranes(400), 7);
+  // The editor asks for them at each of the hundreds of places that it tries, so they are kept.
+  assert.equal(craneColumns(400, 5, "gulsun"), craneColumns(400, 5, "gulsun"));
 });
 
 test("Las grúas de a bordo no tocan la carga, la caseta ni lo que mueven las STS", () => {

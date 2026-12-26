@@ -14,7 +14,7 @@ In [Design](disenar.md#vessel-models) you choose the model of each vessel from 3
 
 ![Three vessels in a row, with the name of their carrier on the hull and its logo on the funnel](../../../web/img/wiki/logos-navieras.jpg)
 
-The hulls and funnels of Maersk, MSC, Hapag-Lloyd, ONE, Evergreen, CMA CGM, COSCO and OOCL have their real lettering, emblems and colours.
+The hulls and funnels of Maersk, MSC, Hapag-Lloyd, ONE, Evergreen, CMA CGM, COSCO and OOCL carry the name, the emblem and the colours of their line.
 
 ### Quays at any angle
 

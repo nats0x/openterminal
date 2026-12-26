@@ -509,6 +509,19 @@ test("El modelo de un barco se elige en su panel y trae su eslora, sus grúas y 
   assert.deepEqual([now().model, now().length], [undefined, 400]);
   assert.ok(!Object.hasOwn(now(), "model"));
 });
+test("Al volver a «Según la eslora» el barco también busca sitio, porque sus STS trabajan más separadas", () => {
+  const plan = longQuay();
+  Object.assign(plan.ships[0], { model: "bowFeeder", length: 204, x: -620, line: 5 });
+  plan.ships[0].cranes = [0, 1].map(() => ({ on: true, loading: false }));
+  assert.ok(fits(plan));
+  const { point, write, kept } = open({ plan });
+  point("down", [-620, 25]);
+  point("up", [-620, 25]);
+  write("Modelo", "none");
+  const [ship] = kept().ships;
+  assert.deepEqual([ship.model, ship.length, ship.cranes.length], [undefined, 204, 2]);
+  assert.ok(fits(kept()));
+});
 test("Al elegir un modelo más largo el barco se aparta de los demás, y sin sitio se queda como estaba", () => {
   const plan = { ...longQuay(), quay: 580 };
   plan.ships[0].x = -205;

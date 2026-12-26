@@ -28,7 +28,7 @@ registerHooks({
       ? { format: "module", source: renderer, shortCircuit: true }
       : next(url, context),
 });
-const any = new Proxy(() => {}, {
+const any = new Proxy(function () {}, {
   get: (_, key) => (key === Symbol.toPrimitive ? () => 0 : key === "length" ? 0 : any),
   set: () => true,
   apply: () => any,

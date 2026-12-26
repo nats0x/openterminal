@@ -80,8 +80,8 @@ export default {
   OPERACIONES: "OPERATIONS",
   "Buque del Muelle 2": "Quay 2 vessel",
   "Hace falta al menos un buque.": "You need at least one vessel.",
-  "No queda sitio para otro buque. Alarga el muelle o quita uno.":
-    "There is no room for another ship. Make the quay longer or remove one.",
+  "No queda sitio para otro buque. Alarga el muelle, quita uno o cámbiale el modelo.":
+    "There is no room for another vessel. Lengthen the quay, remove one or change its model.",
   "Las vías no caben ahí. Prueba más cerca de la puerta o en el otro lado.":
     "The tracks do not fit there. Try closer to the gate or on the other side.",
   "Arrastra de un extremo a otro de la calle": "Drag from one end of the street to the other",
@@ -196,6 +196,8 @@ export default {
   "Altura (m)": "Height (m)",
   "No cabe en el muelle con la separación mínima.":
     "It does not fit along the quay with the minimum spacing.",
+  "No cabe en el muelle con la separación mínima. Alarga el muelle o quita un buque.":
+    "It does not fit along the quay with the minimum spacing. Lengthen the quay or remove a vessel.",
   "Grúas STS": "STS cranes",
   "STS {n} trabaja": "STS {n} works",
   "Rellenar el patio": "Fill the yard",

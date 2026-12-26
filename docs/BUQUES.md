@@ -37,7 +37,7 @@ Cada terminal pone sus propios códigos, así que el mismo buque puede llamarse 
 | Neo-Panamax | 13.200 | 366 × 48,2 m | Hamburg Express de 2012 | foto |
 | Clase E | 14.770 | 398 × 56,4 m | Emma Maersk | plano |
 | Neo-Panamax | 15.000 | 366 × 51 m | El más ancho que cabe en las esclusas nuevas | estimado |
-| Clase H | 15.282 | 353 × 53,5 m | Maersk Honam | estimado |
+| Clase H | 15.226 | 353 × 53,5 m | Maersk Honam | estimado |
 | Puente en la proa | 16.592 | 351 × 53,5 m | Ane Maersk | plano |
 | Triple E | 18.270 | 399 × 58,6 m | Maersk Mc-Kinney Møller | foto |
 | Evergreen G | 20.124 | 400 × 58,8 m | Ever Given | foto |
@@ -47,7 +47,7 @@ Cada terminal pone sus propios códigos, así que el mismo buque puede llamarse 
 | Hamburg Express | 23.660 | 400 × 61 m | Berlin Express de 2023 | foto |
 | MSC Gülsün | 23.756 | 400 × 61,5 m | MSC Gülsün | foto |
 | HMM Algeciras | 23.964 | 400 × 61 m | HMM Algeciras | foto |
-| Evergreen A | 24.004 | 400 × 61,5 m | Ever Ace | foto |
+| Evergreen A | 23.992 | 400 × 61,5 m | Ever Ace | foto |
 | ONE Innovation | 24.136 | 400 × 61,4 m | ONE Innovation | foto |
 | OOCL Spain | 24.188 | 400 × 61,3 m | OOCL Spain | foto |
 

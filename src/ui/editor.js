@@ -1035,7 +1035,7 @@ export function editor(layout, notice, close, common) {
       choose("select");
       return pick("ships", plan.ships.length - 1);
     }
-    notice(t("No queda sitio para otro buque. Alarga el muelle o quita uno."));
+    notice(t("No queda sitio para otro buque. Alarga el muelle, quita uno o cámbiale el modelo."));
   }
   // Lays the first track at z, on the side of the gate where x is: as many as there were, or two.
   // If they do not fit, the plan stays as it was.
@@ -2580,18 +2580,21 @@ export function editor(layout, notice, close, common) {
             // it was and without the cranes that are too many. Without a place it stays as it was.
             (v) => {
               const { model, ...bare } = s,
-                { length, line = s.line } = models.ships[v];
-              let ship = length ? null : bare;
-              for (const long of length ? [length[1], length[0]] : [])
+                { length: own, line = s.line } = models.ships[v],
+                next = { ...bare, line, ...(own && { model: v }) };
+              let ship;
+              for (const length of own ? [own[1], own[0]] : [s.length])
                 ship ??= moored(
-                  {
-                    ...{ ...bare, model: v, length: long, line },
-                    cranes: s.cranes.slice(0, maxCranes(long, v)),
-                  },
+                  { ...next, length, cranes: s.cranes.slice(0, maxCranes(length, next.model)) },
                   plan.ships.filter((o) => o !== s),
                   s.x,
                 );
-              if (!ship) notice(t("No cabe en el muelle con la separación mínima."));
+              if (!ship)
+                notice(
+                  t(
+                    "No cabe en el muelle con la separación mínima. Alarga el muelle o quita un buque.",
+                  ),
+                );
               change((p) => {
                 if (ship) p.ships[picked.index] = ship;
               });

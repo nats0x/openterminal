@@ -45,7 +45,9 @@ const { deckY, hullForm, railAt, stemAt } = await import("../src/model/hull.js")
   { craneColumns, maxCranes } = await import("../src/model/layout.js"),
   { models } = await import("../src/model/shipmodels.js"),
   { lines } = await import("../src/model/sim.js"),
+  { stowPlan } = await import("../src/model/stow.js"),
   { bay, box, row, shipDesign, topOf, water } = await import("../src/model/stowage.js"),
+  { cutaway } = await import("../src/scene/cutaway.js"),
   { names, shapes } = await import("../src/scene/liveries.js"),
   { build, dismantle, fleets, volumes } = await import("../src/scene/ships.js");
 
@@ -56,7 +58,7 @@ function draw(length, line, model) {
   ship.design = shipDesign(ship);
   written = [];
   filled = [];
-  return { d: ship.design, body: build(ship, fleets[line]) };
+  return { ship, d: ship.design, body: build(ship, fleets[line]) };
 }
 function* all() {
   for (const [model, m] of Object.entries(models))
@@ -207,5 +209,48 @@ test("Las cajas que evita la cámara tapan la caseta, la chimenea, las grúas y 
       if (at[1] > railAt(d, at[0]) + 2) assert.ok(covered(at), `${name}: ${at}`);
     }
     dismantle(body);
+  }
+});
+
+test("La cámara pasa por la popa abierta de los barcos con la chimenea en una esquina", () => {
+  const { d, body } = draw(351, 0, "bowLarge"),
+    [x, z] = [d.funnel, d.centre - d.beam / 4];
+  for (const [a, , c, b, high, e] of volumes(d))
+    assert.ok(x < a || x > b || z < c || z > e || high < deckY + 1, `caja de ${high} m de alto`);
+  dismantle(body);
+});
+
+test("Al cortar el barco ningún contenedor de la bodega queda dentro del acero", () => {
+  const at = new T.Vector3(),
+    corners = [0, 1, 2].map(() => new T.Vector3());
+  for (const { ship, d, body, name } of all()) {
+    dismantle(body);
+    const { cells } = stowPlan(
+        ship,
+        "a",
+        400,
+        ship.columns.map((_, i) => i + 1),
+      ),
+      hold = cells.filter((c) => c.hold),
+      cut = cutaway(ship, fleets[ship.line], cells, new T.MeshBasicMaterial());
+    for (const x of new Set(hold.map((c) => c.x))) {
+      cut.cut(x);
+      // The section of the double hull goes first, on the middle line of the ship.
+      const { index, attributes } = cut.body.children
+        .at(-1)
+        .children.find((o) => o.geometry?.type === "ShapeGeometry").geometry;
+      for (const c of hold) {
+        if (c.x !== x) continue;
+        at.set(0, c.y, c.z - d.centre);
+        for (let i = 0; i < index.count; i += 3) {
+          for (const [k, v] of corners.entries())
+            v.fromBufferAttribute(attributes.position, index.getX(i + k)).setX(0);
+          const inside = T.Triangle.containsPoint(at, ...corners);
+          assert.ok(!inside, `${name}: bahía ${c.bay}, ${at.z.toFixed(1)} m`);
+        }
+      }
+    }
+    cut.cut(null);
+    dismantle(cut.body);
   }
 });

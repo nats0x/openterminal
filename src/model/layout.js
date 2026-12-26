@@ -141,10 +141,17 @@ export function craneColumns(length, n, model) {
     )
   );
 }
+// The bays of clearBays(), kept because the editor asks for them again at every place that it tries
+const cleared = new Map();
+function clearColumns(length, n, model) {
+  const key = `${length} ${n} ${model}`;
+  if (!cleared.has(key)) cleared.set(key, clearBays(length, n, model));
+  return cleared.get(key);
+}
 // Bays for n cranes, as even as they can be, with the bridge, the funnel and the cranes of a model in
 // the ones where they should be or, if there is no room like that, one bay from there. Without room,
 // undefined.
-function clearColumns(length, n, model) {
+function clearBays(length, n, model) {
   const { house, at, funnels, gear = [] } = models[model],
     ends = mooring(0, { x: 0, length }),
     last = lastColumn(length),

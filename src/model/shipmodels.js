@@ -34,30 +34,15 @@ export const models = {
     ...{ name: "Feeder de GNL", teu: 1400, length: [160, 170, 180], beam: 27 },
     ...{ tiers: 5, eye: 29, house: "aft", depth: 35, shield: 3 },
   },
-  // SDARI 1900, 172 x 27.5 m
-  bangkokmax: {
-    ...{ name: "Bangkokmax", teu: 1930, length: [165, 172, 180], beam: 27.5 },
-    ...{ tiers: 5, eye: 29, house: "single", at: [0.18, 0.14] },
-  },
-  // Laura Maersk, 172 x 32.2 m
-  feederMethanol: {
-    ...{ name: "Feeder de metanol", teu: 2100, length: [165, 172, 180], beam: 32.2, line: 0 },
-    ...{ tiers: 5, eye: 30, house: "single", at: [0.2, 0.14], block: true, stem: "straight" },
-  },
   // Raquel S, 184 x 25.3 m
   feedermaxGeared: {
     ...{ name: "Feedermax con grúas", teu: 1700, length: [176, 184, 195], beam: 25.3 },
     ...{ tiers: 5, eye: 29, house: "single", at: [0.23, 0.18], gear: [0.27, 0.46, 0.76] },
   },
-  // Seatrade Orange, 185 x 30 m
-  reefer: {
-    ...{ name: "Reefer con grúas", teu: 2259, length: [178, 185, 192], beam: 30 },
-    ...{ tiers: 5, eye: 28, house: "aft", gear: [0.35, 0.53, 0.71] },
-  },
-  // Tsuneishi 2806, 186 x 35.6 m
-  chittagongmax: {
-    ...{ name: "Chittagongmax con grúas", teu: 2806, length: [180, 186, 190], beam: 35.6 },
-    ...{ tiers: 5, eye: 29, house: "single", at: [0.18, 0.14], gear: [0.3, 0.51, 0.71] },
+  // SDARI 1900, 172 x 27.5 m
+  bangkokmax: {
+    ...{ name: "Bangkokmax", teu: 1930, length: [165, 172, 180], beam: 27.5 },
+    ...{ tiers: 5, eye: 29, house: "single", at: [0.18, 0.14] },
   },
   // CMA CGM Mermaid, 204.3 x 29.6 m
   bowFeeder: {
@@ -65,25 +50,40 @@ export const models = {
     ...{ tiers: 4, eye: 24, house: "bow", at: [0.86, 0.1], stem: "straight" },
     ...{ cowl: true, prow: true },
   },
+  // Laura Maersk, 172 x 32.2 m
+  feederMethanol: {
+    ...{ name: "Feeder de metanol", teu: 2100, length: [165, 172, 180], beam: 32.2, line: 0 },
+    ...{ tiers: 5, eye: 30, house: "single", at: [0.2, 0.14], block: true, stem: "straight" },
+  },
+  // Seatrade Orange, 185 x 30 m
+  reefer: {
+    ...{ name: "Reefer con grúas", teu: 2259, length: [178, 185, 192], beam: 30 },
+    ...{ tiers: 5, eye: 28, house: "aft", gear: [0.35, 0.53, 0.71] },
+  },
   // SDARI 2800, 222 x 30 m
   handy: {
     ...{ name: "Handy", teu: 2800, length: [205, 222, 235], beam: 30 },
     ...{ tiers: 5, eye: 29, house: "single", at: [0.2, 0.16] },
+  },
+  // Tsuneishi 2806, 186 x 35.6 m
+  chittagongmax: {
+    ...{ name: "Chittagongmax con grúas", teu: 2806, length: [180, 186, 190], beam: 35.6 },
+    ...{ tiers: 5, eye: 29, house: "single", at: [0.18, 0.14], gear: [0.3, 0.51, 0.71] },
   },
   // Barcelona Express, 228 x 37 m
   wideGeared: {
     ...{ name: "Manga ancha con grúas", teu: 3600, length: [220, 228, 240], beam: 37 },
     ...{ tiers: 5, eye: 30, house: "single", at: [0.29, 0.26], gear: [0.25, 0.45, 0.6, 0.78] },
   },
-  // Maersk Cotonou, 249.1 x 37.4 m
-  wafmax: {
-    ...{ name: "WAFmax con grúas", teu: 4500, length: [241, 249, 258], beam: 37.4, line: 0 },
-    ...{ tiers: 5, eye: 30, house: "single", at: [0.29, 0.26], gear: [0.25, 0.45, 0.6, 0.78] },
-  },
   // Zim Kingston, 260 x 32.2 m
   panamax: {
     ...{ name: "Panamax", teu: 4250, length: [250, 260, 275], beam: 32.2 },
     ...{ tiers: 5, eye: 29, house: "single", at: [0.27, 0.24] },
+  },
+  // Maersk Cotonou, 249.1 x 37.4 m
+  wafmax: {
+    ...{ name: "WAFmax con grúas", teu: 4500, length: [241, 249, 258], beam: 37.4, line: 0 },
+    ...{ tiers: 5, eye: 30, house: "single", at: [0.29, 0.26], gear: [0.25, 0.45, 0.6, 0.78] },
   },
   // 294.1 x 32.2 m, the longest one that the old locks took
   panamaxLong: {
@@ -95,56 +95,56 @@ export const models = {
     ...{ name: "Post-Panamax", teu: 6750, length: [276, 300, 318], beam: 40 },
     ...{ tiers: 6, eye: 30, house: "single", at: [0.23, 0.2] },
   },
+  // Sovereign Maersk, 347 x 42.8 m
+  classS: {
+    ...{ name: "Clase S", teu: 8160, length: [340, 347, 353], beam: 42.8, line: 0 },
+    ...{ tiers: 6, eye: 31, house: "single", at: [0.36, 0.32] },
+  },
   // Maersk Lima, 299.9 x 45.6 m
   sammax: {
     ...{ name: "Sammax", teu: 8700, length: [290, 300, 312], beam: 45.6, line: 0 },
     ...{ tiers: 6, eye: 31, house: "single", at: [0.27, 0.23], funnels: "broad" },
-  },
-  // San Nicolas Maersk, once Cap San Nicolas, 333.2 x 48.2 m
-  capSan: {
-    ...{ name: "Cap San", teu: 9600, length: [325, 333, 340], beam: 48.2, line: 0 },
-    ...{ tiers: 6, eye: 34, house: "twin", at: [0.66, 0.27] },
   },
   // Tsingtao Express, 335.5 x 42.8 m
   postPanamaxLong: {
     ...{ name: "Post-Panamax", teu: 8750, length: [320, 335, 345], beam: 42.8 },
     ...{ tiers: 6, eye: 31, house: "single", at: [0.31, 0.28] },
   },
+  // San Nicolas Maersk, once Cap San Nicolas, 333.2 x 48.2 m
+  capSan: {
+    ...{ name: "Cap San", teu: 9600, length: [325, 333, 340], beam: 48.2, line: 0 },
+    ...{ tiers: 6, eye: 34, house: "twin", at: [0.66, 0.27] },
+  },
   // MOL Bravo, 336.9 x 48.2 m
   wideSingle: {
     ...{ name: "Neo-Panamax", teu: 10100, length: [325, 337, 350], beam: 48.2 },
     ...{ tiers: 6, eye: 32, house: "single", at: [0.3, 0.27], block: true, funnels: "broad" },
-  },
-  // Sovereign Maersk, 347 x 42.8 m
-  classS: {
-    ...{ name: "Clase S", teu: 8160, length: [340, 347, 353], beam: 42.8, line: 0 },
-    ...{ tiers: 6, eye: 31, house: "single", at: [0.36, 0.32] },
-  },
-  // Ane Maersk, 350.6 x 53.5 m
-  bowLarge: {
-    ...{ name: "Puente en la proa", teu: 16592, length: [343, 351, 358], beam: 53.5, line: 0 },
-    ...{ tiers: 7, eye: 30, house: "bow", at: [0.94, 0.03], stem: "straight" },
-    funnels: "corner",
-  },
-  // Maersk Honam, 353 x 53.5 m
-  classH: {
-    ...{ name: "Clase H", teu: 15282, length: [345, 353, 360], beam: 53.5, line: 0 },
-    ...{ tiers: 7, eye: 35, house: "twin", at: [0.64, 0.25] },
   },
   // Hamburg Express of 2012, 366.5 x 48.2 m
   neoPanamax: {
     ...{ name: "Neo-Panamax", teu: 13200, length: [353, 366, 370], beam: 48.2 },
     ...{ tiers: 6, eye: 34, house: "twin", at: [0.64, 0.26] },
   },
+  // Emma Maersk, 397.7 x 56.4 m
+  classE: {
+    ...{ name: "Clase E", teu: 14770, length: [390, 398, 400], beam: 56.4, line: 0 },
+    ...{ tiers: 7, eye: 36, house: "single", at: [0.41, 0.38], block: true },
+  },
   // 366 x 51 m, the widest one that the new locks take
   neoPanamaxWide: {
     ...{ name: "Neo-Panamax", teu: 15000, length: [355, 366, 370], beam: 51 },
     ...{ tiers: 7, eye: 35, house: "twin", at: [0.64, 0.25], funnels: "broad" },
   },
-  // Emma Maersk, 397.7 x 56.4 m
-  classE: {
-    ...{ name: "Clase E", teu: 14770, length: [390, 398, 400], beam: 56.4, line: 0 },
-    ...{ tiers: 7, eye: 36, house: "single", at: [0.41, 0.38], block: true },
+  // Maersk Honam, 353 x 53.5 m
+  classH: {
+    ...{ name: "Clase H", teu: 15226, length: [345, 353, 360], beam: 53.5, line: 0 },
+    ...{ tiers: 7, eye: 35, house: "twin", at: [0.64, 0.25] },
+  },
+  // Ane Maersk, 350.6 x 53.5 m
+  bowLarge: {
+    ...{ name: "Puente en la proa", teu: 16592, length: [343, 351, 358], beam: 53.5, line: 0 },
+    ...{ tiers: 7, eye: 30, house: "bow", at: [0.94, 0.03], stem: "straight" },
+    funnels: "corner",
   },
   // Maersk Mc-Kinney Møller, 399.2 x 58.6 m
   tripleE: {
@@ -189,7 +189,7 @@ export const models = {
   },
   // Ever Ace, 399.9 x 61.5 m
   evergreenA: {
-    ...{ name: "Evergreen A", teu: 24004, length: [390, 400, 400], beam: 61.5, line: 4 },
+    ...{ name: "Evergreen A", teu: 23992, length: [390, 400, 400], beam: 61.5, line: 4 },
     ...{ tiers: 7, eye: 37, house: "twin", at: [0.71, 0.2], funnels: "pair" },
   },
   // ONE Innovation, 399.9 x 61.4 m
@@ -198,9 +198,9 @@ export const models = {
     ...{ tiers: 7, eye: 37, house: "twin", at: [0.65, 0.18], stem: "straight", shield: 4 },
     ...{ funnels: "broad", legs: true },
   },
-  // OOCL Spain and its sisters of COSCO, 399.9 x 61.3 m
+  // OOCL Spain, 399.9 x 61.3 m
   ooclSpain: {
-    ...{ name: "OOCL Spain", teu: 24188, length: [390, 400, 400], beam: 61.3 },
+    ...{ name: "OOCL Spain", teu: 24188, length: [390, 400, 400], beam: 61.3, line: 7 },
     ...{ tiers: 7, eye: 37, house: "twin", at: [0.7, 0.25], funnels: "broad" },
   },
 };

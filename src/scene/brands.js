@@ -100,6 +100,7 @@ function fill(g, paths, ink) {
     g.fill(new Path2D(d), "evenodd");
   }
 }
+// A name of liveries.js in its box, to go in a single ink
 const lettered = (name) => [[0, 0, names[name][0], 100], [["", names[name][1]]]];
 // The name of each carrier along the hull and its emblem on the funnel: the box of its paths, as
 // [x, y, w, h], the paths, and the ink when they do not go in their own colours.
