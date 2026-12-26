@@ -410,13 +410,33 @@ function round({ way, yard, bays, lap, stay }) {
 }
 
 // Trucks, shuttles and cranes of the exchange of G, among the `cranes` and the `stations` of
-// dispatch(), which stay as they are. Null without an exchange. It runs once on load. When the
-// shuttles find no way to go, all its lists are empty.
+// dispatch(). Null without an exchange. It runs once on load. When the shuttles find no way to go, all
+// its lists are empty. With the roads full its trucks have no gap, and then the last stations leave,
+// no more of them than it takes.
 export function exchange(G, others) {
+  if (!G.exchange) return null;
+  const { stations } = others,
+    all = stations.length;
+  for (let n = all; n >= Math.max(0, all - spared); n--) {
+    const yard = among(G, { ...others, stations: stations.slice(0, n) });
+    if (!yard) continue;
+    stations.length = n;
+    return yard;
+  }
+  return idle(G.exchange);
+}
+// Most stations that leave their place to the trucks of the exchange
+const spared = 6;
+// An exchange where nothing moves
+const idle = (yard) => ({
+  ...yard,
+  ...{ doors: [], trucks: [], shuttles: [], cranes: [], loads: [] },
+});
+// The exchange among all of `others`, or null when its trucks find no gap
+function among(G, others) {
   const yard = G.exchange,
-    none = { ...yard, doors: [], trucks: [], shuttles: [], cranes: [], loads: [] };
-  if (!yard) return null;
-  const { doors } = yard;
+    none = idle(yard),
+    { doors } = yard;
   if (doors.length < 2) return none;
   const ways = [streets(G, ...doors), streets(G, doors[1], doors[0])];
   if (!ways.every(Boolean)) return none;
@@ -518,11 +538,11 @@ export function exchange(G, others) {
           trucks = visits(G, shuttles, gate);
         if (trucks)
           return { ...yard, lap, trucks, shuttles, ...chain(doors, shuttles, trucks, lap) };
-        if (++tries > 6) return none;
+        if (++tries > 6) return null;
         k += 10 / dt - 1; // half a second later it would meet the same trucks
       }
     }
-  return none;
+  return null;
 }
 // Road trucks for what the shuttles do, among those of the gate in `road`, or null when one of them
 // finds no gap. Each one is in its bay some time before its shuttle and leaves when the way is clear.

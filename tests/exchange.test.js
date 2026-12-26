@@ -29,6 +29,7 @@ const withGate = (plan, type, lanes = plan.gate.lanes) => ({
   ...plan,
   gate: { ...plan.gate, lanes, type },
 });
+const early = (plan) => ({ ...plan, gate: { ...plan.gate, pregate: true } });
 // Each one with the trucks that come in ten minutes
 const cases = [
   ["la de ejemplo", withGate(preset(), "exchange"), 8],
@@ -40,6 +41,8 @@ const cases = [
   ["la de varios muelles", waterside(), 8],
   // It has no gaps for more.
   ["la de varios muelles con dos carriles", withGate(waterside(), "exchange", 2), 4],
+  // The two lanes of the avenue are full with the trucks of the yard.
+  ["la de varios muelles con pre-gate", early(waterside()), 8],
 ];
 
 test("Un plano dice qué puerta, qué oficinas y qué edificios tiene, y lo que no se conoce se rechaza", () => {
@@ -419,10 +422,24 @@ test("Un intercambio sin salida para los shuttles se abre, quieto y con un aviso
     h: 5,
   });
   const G = terminal(validate(plan)),
-    yard = exchange(G, dispatch(G));
+    traffic = dispatch(G),
+    stations = [...traffic.stations],
+    yard = exchange(G, traffic);
   assert.equal(G.exchange.road, null);
   assert.deepEqual([yard.trucks, yard.shuttles, yard.cranes, yard.loads], [[], [], [], []]);
+  assert.deepEqual(traffic.stations, stations, "ningún bloque se queda sin sus camiones para nada");
   assert.deepEqual(fences(G), []);
   const [notice] = problems(G).filter((p) => p.text.includes("intercambio"));
   assert.equal(notice?.stop, false);
+});
+
+test("Con las calles llenas, los últimos bloques dejan sitio a los camiones del intercambio", () => {
+  const G = terminal(validate(early(waterside()))),
+    traffic = dispatch(G),
+    before = [...traffic.stations],
+    { trucks } = exchange(G, traffic),
+    left = traffic.stations.length;
+  assert.equal(trucks.length, 8);
+  assert.ok(left < before.length && left > before.length - 7, `${left} de ${before.length}`);
+  assert.deepEqual(traffic.stations, before.slice(0, left));
 });
