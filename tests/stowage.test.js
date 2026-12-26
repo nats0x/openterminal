@@ -8,6 +8,7 @@ import {
   terminal,
   validate,
 } from "../src/model/layout.js";
+import { models } from "../src/model/shipmodels.js";
 import { deck, source } from "../src/model/sim.js";
 import {
   blindLimit,
@@ -21,10 +22,13 @@ import {
   workRows,
 } from "../src/model/stowage.js";
 
-// Every length with every number of cranes that the editor allows.
+// Every length with every number of cranes that the editor allows, and the same for each model.
 function* berths() {
-  for (let length = 120; length <= 400; length += 7)
-    for (let n = 1; n <= maxCranes(length); n++) {
+  const sizes = Array.from({ length: 41 }, (_, i) => ({ length: 120 + 7 * i }));
+  for (const [model, m] of Object.entries(models))
+    for (const length of new Set(m.length)) sizes.push({ length, model });
+  for (const { length, model } of sizes)
+    for (let n = 1; n <= maxCranes(length, model); n++) {
       const plan = preset();
       plan.quay = 1600;
       plan.cols = [1, 1, 1, 1, 1, 1];
@@ -32,6 +36,7 @@ function* berths() {
         {
           name: `Prueba ${length}`,
           length,
+          model,
           x: 0,
           line: (length + n) % 8,
           cranes: Array.from({ length: n }, () => ({ on: true, loading: false })),
@@ -39,12 +44,12 @@ function* berths() {
       ];
       const [ship] = terminal(validate(repair(plan))).berths;
       assert.equal(ship.columns.length, n);
-      assert.deepEqual(ship.columns, craneColumns(length, n));
+      assert.deepEqual(ship.columns, craneColumns(length, n, model));
       yield ship;
     }
 }
 const all = [...berths()].map((ship) => ({ ship, d: shipDesign(ship) }));
-const name = (s) => `${s.length} m con ${s.columns.length} STS`;
+const name = (s) => `${s.model ?? "Sin modelo"} de ${s.length} m con ${s.columns.length} STS`;
 
 test("El plano de carga no deja contenedores flotando ni repetidos", () => {
   for (const { ship, d } of all) {
@@ -87,7 +92,10 @@ test("Las celdas de las STS están libres, dentro del buque y sobre tres alturas
       // A box hangs 1.3 m below the hook, which crosses the deck at 23 m.
       for (const c of d.load.filter((c) => Math.abs(c.x - x) < 0.01))
         assert.ok(c.y + box.height / 2 < 21.6, name(ship));
-      for (const h of d.house === "aft" ? [] : [d.bridge]) assert.ok(Math.abs(h - x) > 25);
+      // The bridge is higher than the boom, which takes 10 m to each side. At the bow only its own 4.5 m
+      // have to be clear, and in the middle also its wings and masts.
+      for (const h of d.house === "aft" ? [] : [d.bridge])
+        assert.ok(Math.abs(h - x) > (d.house === "bow" ? 14.5 : 25), name(ship));
     }
 });
 

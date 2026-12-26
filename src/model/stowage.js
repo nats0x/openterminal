@@ -1,11 +1,13 @@
 // Ship designs taken from real container ships, and the load each one carries. Everything
 // follows from the berth, so the same plan always gives the same ship.
 import { noise } from "./noise.js";
+import { models } from "./shipmodels.js";
 import { deck, source } from "./sim.js";
 import { lashing, long, pairsIn } from "./sizes.js";
 
 // Beams in metres, as published for the reference ship of each class. The deck keeps the
-// 2.7 m rows of the STS model, so the widest ships carry two rows less than the real ones.
+// 2.7 m rows of the STS model, so the widest ships carry two rows less than the real ones. They are
+// for the ships without a model, and what they say is as in shipmodels.js.
 const classes = [
   // Sietas 168, 134.4 x 22.5 m
   { name: "Feeder", upTo: 155, beam: 22.5, tiers: 4, eye: 27, house: "aft" },
@@ -14,12 +16,14 @@ const classes = [
   // Barcelona Express, 228 x 37 m
   { name: "Manga ancha", upTo: 255, beam: 37, tiers: 5, eye: 29, house: "aft" },
   // Limits of the old Panama locks, 294.1 x 32.3 m
-  { name: "Panamax", upTo: 305, beam: 32.2, tiers: 5, eye: 28, house: "single" },
+  { name: "Panamax", upTo: 305, beam: 32.2, tiers: 5, eye: 28, house: "single", at: [0.29] },
   // OOCL Shenzhen, 323 x 42.8 m
-  { name: "Post-Panamax", upTo: 345, beam: 42.8, tiers: 6, eye: 29, house: "single" },
+  { name: "Post-Panamax", upTo: 345, beam: 42.8, tiers: 6, eye: 29, house: "single", at: [0.29] },
   // Maersk Elba, 366 x 48.2 m, bridge at a third from the bow
-  { name: "Neo-Panamax", upTo: 385, beam: 48.2, tiers: 6, eye: 34, house: "twin" },
-  { name: "Megamax", upTo: Infinity, beam: 61.5, tiers: 7, eye: 37, house: "twin" },
+  ...[
+    { name: "Neo-Panamax", upTo: 385, beam: 48.2, tiers: 6, eye: 34 },
+    { name: "Megamax", upTo: Infinity, beam: 61.5, tiers: 7, eye: 37 },
+  ].map((c) => ({ ...c, house: "twin", at: [0.67, 0.25] })),
 ];
 // Largest class of each carrier: Triple E, MSC Gülsün, Hamburg Express, ONE Innovation,
 // Ever Ace, CMA CGM Jacques Saadé, COSCO Shipping Universe and OOCL Hong Kong.
@@ -28,18 +32,18 @@ const flagships = [
   ["Gülsün", 61.5],
   ["Hamburg Express", 61],
   ["ONE Innovation", 61.4],
-  ["Evergreen A", 61.5],
+  ["Evergreen A", 61.5, "pair"],
   ["Jacques Saadé", 61.3],
   ["Universe", 58.6],
   ["OOCL G", 58.8],
 ];
 // Class of a ship of so many metres. Over 385 it also needs its carrier, from 0 to 7, which gives
-// the name and the beam.
+// the name, the beam and the funnels.
 export function shipClass(length, line) {
   const c = classes.find((k) => length <= k.upTo);
   if (c.name !== "Megamax") return c;
-  const [name, beam] = flagships[line];
-  return { ...c, name, beam };
+  const [name, beam, funnels] = flagships[line];
+  return { ...c, name, beam, funnels };
 }
 
 export const bay = 12.8,
@@ -48,6 +52,7 @@ export const bay = 12.8,
   firstTier = 7.65, // centre of the lowest container on deck
   water = -2.6,
   box = { length: long[40], height: 2.62, width: 2.44 };
+const jib = 27; // of the cranes of a ship
 export const workRows = [0, 2, 4].map(source);
 // Y of the top of a stack of so many containers on deck
 export const topOf = (levels) => firstTier + (levels - 1) * tier + box.height / 2;
@@ -71,18 +76,29 @@ function sightLimit(hull, bridge, eye, x) {
   return Math.floor((height - box.height / 2 - firstTier) / tier) + 1;
 }
 
-// Last bay with containers, towards the bow, and number of a bay counting from there: 02, 06…
-const lastBay = ({ bow, x }) => Math.floor((bow - 18 - box.length / 2 - x) / bay);
+// First and last bay with containers, counted from the middle one of the ship towards the bow. The
+// deck is free at both ends, or taken by a deckhouse that stands there.
+export function bayRange({ stern, bow, x, model }) {
+  const { house, at, depth, funnels } = models[model] ?? {},
+    aft = house === "aft" ? (depth ?? 21) : funnels === "corner" ? 15 : 4,
+    fore = house === "bow" ? 1.4 * (1 - at[0]) * (bow - stern) : 18;
+  return [
+    Math.ceil((stern + aft + box.length / 2 - x) / bay),
+    Math.floor((bow - fore - box.length / 2 - x) / bay),
+  ];
+}
+// Number of a bay, counting from the bow: 02, 06…
 // `col` is 0 in the middle bay of the ship and grows towards the bow.
-export const bayNumber = (ship, col) => 2 + 4 * (lastBay(ship) - col);
+export const bayNumber = (ship, col) => 2 + 4 * (bayRange(ship)[1] - col);
 
 // Hull, deckhouses and load on deck of a ship, in the frame of its berth: x along the quay and z
-// from its edge. `columns` are the bays of its cranes, and a known `beam` goes before that of the
-// class. It makes up to some 3,000 boxes, so whoever calls keeps the result.
+// from its edge. `columns` are the bays of its cranes, and a known `beam` goes before that of its
+// model or its class. It makes up to some 3,000 boxes, so whoever calls keeps the result.
 export function shipDesign(ship) {
   const { stern, bow, x, line, columns, vessel } = ship,
     length = bow - stern,
-    cls = shipClass(length, line),
+    cls = models[ship.model] ?? shipClass(length, line),
+    { depth = 21, block, funnels, stem, shield, legs } = cls,
     hull = { stern, bow, beam: ship.beam ?? cls.beam };
   // X of the middle of a bay
   const at = (col) => x + col * bay;
@@ -97,8 +113,7 @@ export function shipDesign(ship) {
   while (!fits(25 + (half * row) / 2)) half++;
   const centre = 25 + (half * row) / 2;
 
-  const first = Math.ceil((stern + 4 + box.length / 2 - x) / bay),
-    last = lastBay(ship);
+  const [first, last] = bayRange(ship);
   // Deckhouses stand on bays without a crane, clear of its boom.
   const near = (col) => Math.min(...columns.map((c) => Math.abs(c - col)));
   // Free bay nearest to a share of the length from the stern, or null when there is none
@@ -113,12 +128,20 @@ export function shipDesign(ship) {
     return best;
   };
   let { house } = cls,
-    bridge = stern + 14,
-    funnel = stern + 5;
+    bridge = stern + depth - 7,
+    funnel = stern + Math.max(5, depth - 18);
   const closed = new Set();
-  if (house !== "aft") {
-    const aft = place(house === "twin" ? 0.25 : 0.29),
-      fore = house === "twin" ? place(0.67) : aft;
+  if (house === "bow") {
+    bridge = stern + cls.at[0] * length;
+    funnel = stern + 8;
+    if (funnels !== "corner") {
+      const back = place(cls.at[1]);
+      funnel = at(back);
+      closed.add(back);
+    }
+  } else if (house !== "aft") {
+    const aft = place(cls.at.at(house === "twin" ? 1 : 0)),
+      fore = house === "twin" ? place(cls.at[0]) : aft;
     if (aft === null || (house === "twin" && fore <= aft)) house = "aft";
     else {
       const back = house === "twin" ? aft : aft - 1;
@@ -128,6 +151,32 @@ export function shipDesign(ship) {
     }
   }
   const eye = house === "aft" ? Math.min(cls.eye, 29) : cls.eye;
+  // Its own cranes: each one stands between two bays, on the side of the sea and where no STS works,
+  // and rests its jib along the ship, towards the side without the deckhouse.
+  const gear = [];
+  for (const share of cls.gear ?? []) {
+    const miss = (c) => Math.abs(at(c + 0.5) - stern - share * length);
+    let best = null;
+    for (let c = first; c < last; c++)
+      if (
+        near(c) &&
+        near(c + 1) &&
+        !(closed.has(c) && closed.has(c + 1)) &&
+        (house !== "aft" || at(c) - box.length / 2 > bridge + 7) &&
+        !gear.some((g) => g.col === c) &&
+        (best === null || miss(c) < miss(best))
+      )
+        best = c;
+    if (best === null) continue;
+    const foot = at(best + 0.5),
+      ahead = [bridge, funnel].some((h) => h > foot && h < foot + jib + 6);
+    gear.push({
+      col: best,
+      x: foot,
+      z: centre + hull.beam / 2 - 2,
+      tip: foot + (ahead ? -jib : jib),
+    });
+  }
   const stacks = [];
   for (let col = first; col <= last; col++) {
     if (closed.has(col) || (house === "aft" && at(col) - box.length / 2 < bridge + 7)) continue;
@@ -139,6 +188,8 @@ export function shipDesign(ship) {
       const z = 25 + k * row,
         side = Math.abs(z - centre) + box.width / 2;
       if (side > room) continue;
+      const foot = gear.some((g) => (g.col === col || g.col === col - 1) && z > g.z - 3.3);
+      if (foot) continue;
       const wing = side > room - row ? 1 : 0,
         gap = noise(vessel, col, k) < 0.22 ? 1 : 0,
         handled = workRows.some((w) => Math.abs(w - z) < 0.01);
@@ -177,5 +228,8 @@ export function shipDesign(ship) {
             : Math.floor(noise(k, s.z, s.col, vessel, "p") * 8),
       })), // one for each tier, from the deck up
   );
-  return { ...hull, class: cls.name, centre, house, bridge, funnel, eye, stacks, load };
+  return {
+    ...{ ...hull, class: cls.name, centre, house, bridge, funnel, eye, stacks, load },
+    ...{ depth, block, funnels, stem, shield, legs, gear },
+  };
 }

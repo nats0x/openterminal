@@ -37,7 +37,8 @@ import { common, cornersOf, sizeOf } from "./polygon.js";
 import { railSite } from "./rail.ts";
 import { yardFrom, yardInset } from "./railyard.ts";
 import { coldBays, coldEnds } from "./reefer.js";
-import { bayNumber } from "./stowage.js";
+import { models } from "./shipmodels.js";
+import { bayNumber, bayRange } from "./stowage.js";
 
 // Two kinds of plan. The measured one, version 3, holds rows, columns and widths, and
 // draw(plan) turns it into a drawing, version 4, where every piece has its own place.
@@ -120,16 +121,67 @@ export function columnRange(p) {
 }
 // Columns with a street every 205 m or so. It is what the editor proposes to fill the yard.
 export const bestColumns = (p) => clamp(Math.round((p.quay - p.road) / 205), columnRange(p));
-// Most cranes for a ship of that length in metres: one every four bays, which is 51 m
-export const maxCranes = (length) => 1 + Math.floor(lastColumn(length) / 2);
+// Most cranes for a ship of that length in metres: one every four bays, which is 51 m. With a model,
+// the ones that leave its deckhouse in its place.
+export function maxCranes(length, model) {
+  let n = 1 + Math.floor(lastColumn(length) / 2);
+  while (model && n > 1 && !clearColumns(length, n, model)) n--;
+  return n;
+}
 // Bays on each side of the middle one where a crane may work. Bow and stern take 56 m together.
 const lastColumn = (length) => Math.floor((Math.floor((length - 56) / 12.8) - 1) / 2);
-// Bays are spread over the deck and at least 51 m apart, so two cranes never touch.
-export function craneColumns(length, n) {
+// Bays are spread over the deck and at least 51 m apart, so two cranes never touch. The ones of a
+// model go round its deckhouse.
+export function craneColumns(length, n, model) {
   const last = lastColumn(length);
-  return Array.from({ length: n }, (_, k) =>
-    n === 1 ? 0 : Math.round(-last + (2 * last * k) / (n - 1)) + 0,
+  return (
+    (model && clearColumns(length, n, model)) ??
+    Array.from({ length: n }, (_, k) =>
+      n === 1 ? 0 : Math.round(-last + (2 * last * k) / (n - 1)) + 0,
+    )
   );
+}
+// Bays for n cranes, as even as they can be, with the bridge and the funnel of a model in the ones
+// where they should be or, if there is no room like that, one bay from there. Without room, undefined.
+function clearColumns(length, n, model) {
+  const { house, at, funnels } = models[model],
+    ends = mooring(0, { x: 0, length }),
+    last = lastColumn(length),
+    [first, end] = bayRange({ ...ends, x: 0, model }),
+    [least, most] = [Math.max(-last, first), Math.min(last, end)],
+    // The ones that stand between bays with load: the bridge, the funnel or both
+    places = (at ?? []).slice(house === "bow" ? 1 : 0, house === "single" ? 1 : 2),
+    own = (funnels === "corner" ? [] : places).map((v) => (ends.stern + v * length) / 12.8),
+    away = (way) => way.reduce((sum, c, i) => sum + Math.abs(c - own[i]), 0),
+    ways = own
+      .reduce(
+        (list, c) => list.flatMap((w) => [0, -1, 1].map((d) => [...w, Math.round(c) + d])),
+        [[]],
+      )
+      .filter((way) => way.every((c) => c > first && c < end));
+  for (const closed of ways.sort((a, b) => away(a) - away(b))) {
+    const free = Array.from({ length: most - least + 1 }, (_, i) => least + i).filter((c) =>
+      closed.every((h) => Math.abs(h - c) > 1),
+    );
+    // The bay nearest to the bow that each crane can take if the ones after it have to fit
+    let to = most;
+    const far = Array.from({ length: n }, () => {
+      const c = free.findLast((f) => f <= to);
+      to = c - 4;
+      return c;
+    }).reverse();
+    if (far[0] === undefined) continue;
+    const columns = [];
+    for (const [k, limit] of far.entries()) {
+      const from = k ? columns[k - 1] + 4 : least,
+        want = n === 1 ? 0 : least + ((most - least) * k) / (n - 1),
+        miss = (c) => Math.abs(c - want);
+      columns.push(
+        free.filter((c) => c >= from && c <= limit).reduce((a, b) => (miss(b) < miss(a) ? b : a)),
+      );
+    }
+    return columns;
+  }
 }
 // `first` is the place of B01, from which the bollards follow every 20 m.
 function mooring(first, s) {
@@ -146,8 +198,11 @@ function mooring(first, s) {
 // Bollards of Muelle 1 when there is no `front`: one every 20 m from its left end
 const bollardCount = (p) => Math.floor(p.quay / 20) + 1;
 const craneMargin = 72; // the trucks join and leave the quay lane beyond the last crane
-// Metres from the middle bay of a ship to its last crane
-const spread = (s) => craneColumns(s.length, s.cranes.length).at(-1) * 12.8,
+// Metres from the middle bay of a ship to its furthest crane
+const spread = (s) => {
+    const columns = craneColumns(s.length, s.cranes.length, s.model);
+    return Math.max(-columns[0], columns.at(-1)) * 12.8;
+  },
   // and to where its trucks join or leave the lane, which has to be on the quay too
   reach = (s) => spread(s) + craneMargin;
 
@@ -227,7 +282,11 @@ function arrange(p) {
   const longest = Math.min(limits.shipLength[1], p.quay - 60);
   for (const s of p.ships) {
     s.length = clamp(Math.min(s.length, longest), limits.shipLength);
-    while (s.cranes.length > 1 && (s.cranes.length > maxCranes(s.length) || 2 * reach(s) > p.quay))
+    if (s.model && s.length < models[s.model].length[0]) delete s.model;
+    while (
+      s.cranes.length > 1 &&
+      (s.cranes.length > maxCranes(s.length, s.model) || 2 * reach(s) > p.quay)
+    )
       s.cranes.pop();
   }
   if (fits(p)) return;
@@ -276,7 +335,13 @@ function checkShips(p, fail, tight = true) {
     if (p.front && !p.front[s.quay]?.berth) fail(t("Hay un buque sin muelle."));
     if (!range(s.length, limits.shipLength) || !Number.isInteger(s.x) || !range(s.line, [0, 7]))
       fail(t("Revisa la eslora y la posición de los buques."));
-    if (!Array.isArray(s.cranes) || !range(s.cranes.length, [1, maxCranes(s.length)]))
+    if (s.model !== undefined) {
+      if (!Object.hasOwn(models, s.model))
+        fail(t("Uno de los buques es de un modelo desconocido."));
+      const [min, , max] = models[s.model].length;
+      if (!range(s.length, [min, max])) fail(t("Revisa la eslora y la posición de los buques."));
+    }
+    if (!Array.isArray(s.cranes) || !range(s.cranes.length, [1, maxCranes(s.length, s.model)]))
       fail(t("Demasiadas STS para la eslora del buque."));
     if (
       !s.cranes.every(
@@ -804,7 +869,7 @@ export function moor(plan, quays, parts) {
         to,
         bollardFrom: from.id,
         bollardTo: to.id,
-        columns: craneColumns(s.length, s.cranes.length),
+        columns: craneColumns(s.length, s.cranes.length, s.model),
         beamM: s.length > 300 ? 42 : s.length > 200 ? 37 : 32,
         frame,
       };

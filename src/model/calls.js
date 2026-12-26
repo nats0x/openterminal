@@ -7,6 +7,7 @@ import { inDock } from "./front.js";
 import { channel, place, sail, shift, smooth, tugLength } from "./motion.js";
 import { pilotTrip } from "./pilot.js";
 import { proforma, week } from "./proforma.js";
+import { models } from "./shipmodels.js";
 import { callOf, cargoAt, clocks, cycleSeconds, jobAt, spanOf, splitAt } from "./sim.js";
 import { shipDesign } from "./stowage.js";
 import { fleetAt, mission, speed, tugBase } from "./tugs.js";
@@ -17,6 +18,14 @@ export { callOf, channel, sail, shift, tugLength };
 // crane, which goes up to five minutes ahead.
 const start = 6;
 
+// Model of a ship of carrier `line` that takes the berth of a planned one: the same or, when only one
+// carrier has it, the largest of its own that comes in that length, if any.
+function sister({ model, length }, line) {
+  const only = (k) => models[k].line,
+    comes = ([min, , max]) => length >= min && length <= max;
+  if (!model || only(model) === undefined || only(model) === line) return model;
+  return Object.keys(models).findLast((k) => only(k) === line && comes(models[k].length));
+}
 // Remainder from 0 to k - 1, also when n is negative
 const mod = (n, k) => ((n % k) + k) % k;
 // Berths with their calls of the week, which the rest of this file works from. It runs once, on
@@ -59,7 +68,7 @@ export function portCalls(G, traffic) {
       if (found && (v < 4 || away(found) < ship.length / 4 || !list.some(fits))) {
         const { name, line } = found;
         taken.add(name.toUpperCase());
-        list.push(vessel({ ...ship, name, vessel: name, line }));
+        list.push(vessel({ ...ship, name, vessel: name, line, model: sister(ship, line) }));
       } else {
         // Calls that a ship already has
         const times = (s) => list.filter((o) => o === s).length;

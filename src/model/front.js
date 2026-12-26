@@ -4,6 +4,7 @@
 // the middle of the whole width at X = 0.
 import { place } from "./motion.js";
 import { common, cornersOf, frameOf, slabs, wrap } from "./polygon.js";
+import { models } from "./shipmodels.js";
 import { shipClass } from "./stowage.js";
 
 export const apronZ = -26; // centre of the road that follows the quay
@@ -179,9 +180,10 @@ export function stretches(front, width) {
 }
 
 // ---- Room to manoeuvre
-// Beam in metres by the length alone. In the largest class it depends on the carrier, and here it
-// is the widest.
-const beamOf = ({ length }) => (length > 385 ? 61.5 : shipClass(length).beam);
+// Beam in metres of the widest ship that takes a berth: that of its model or that of its length, as
+// the ones of other carriers may have none. In the largest class it depends on the carrier.
+const beamOf = ({ length, model }) =>
+  length > 385 ? 61.5 : Math.max(shipClass(length).beam, models[model]?.beam ?? 0);
 // Ships that cannot go straight from the fairway to their berth
 export const inDock = ({ angle, z }) => Boolean(angle || z);
 // Metres off the berth where a ship sails along its quay: past the ones moored on the side `way` of it,
