@@ -13,7 +13,7 @@ const m = works,
   steel = 0x66747e,
   white = 0xe7eeed,
   red = 0xc8372d,
-  front = G.gate.fence - 86;
+  { front } = G;
 const flat = (x0, z0, x1, z1, y, color) =>
   m.lid(rect(x1 - x0, z1 - z0, (x0 + x1) / 2, (z0 + z1) / 2), () => y, color);
 // What closes the way into a plot: a gate that slides along a fence, or a barrier. The rest are open.
@@ -121,7 +121,7 @@ const gated = (x, s, by) =>
 export function frontage({ lamp, strip, box, left, onTrack }) {
   const { rail } = G,
     { turn } = around,
-    avenues = G.gates.map((g) => g.x).sort((p, q) => p - q);
+    avenues = G.bridges.toSorted((p, q) => p - q);
   for (let k = 0; k <= avenues.length; k++) {
     // From one avenue to the next. On the left it goes on, out of the port.
     const [before, after] = [avenues[k - 1], avenues[k]],

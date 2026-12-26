@@ -4,6 +4,7 @@
 import { t } from "../i18n/index.js";
 import { phrase } from "../i18n/phrase.js";
 import { accesses, styles } from "./buildings.js";
+import { controlGround, groundOf, plazaOf, soundExit, soundPregates, soundVia } from "./circuit.js";
 import {
   bend,
   conflicts,
@@ -42,7 +43,7 @@ export const drawLimits = {
 export const blockDepth = (rows) => 18.3 + 3 * rows;
 // The other way round: rows for so many metres, to the nearest one and without any limit
 export const rowsIn = (depth) => Math.round((depth - 18.3) / 3);
-const craneRoom = 58; // from a crane to the street where its trucks come in or go out
+export const craneRoom = 58; // from a crane to the street where its trucks come in or go out
 export const slack = 0.5; // streets that end this close to another one meet it
 // Whether two boxes share more than `by` metres both ways, so that neighbours may touch
 const overlap = ([a, b, c, d], [e, f, g, h], by = 0.3) =>
@@ -57,12 +58,14 @@ export function network(plan, own) {
   // A road of the plan, with x or with z, in one form for both: `at` and `axis`. Only one of a quay may
   // go at another angle.
   const line = (r, index) => {
-    const { from, to, width, inland, way, ends } = r;
+    const { from, to, width, inland, way, ends, flow } = r,
+      // The only way that trucks may go along it, 1 towards +X or +Z and -1 the other way
+      more = flow ? { flow } : {};
     if (way && index < 0)
       return { axis: "o", x: r.x, z: r.z, way, from, to, width, index, ends, cross: [] };
     return r.z === undefined
-      ? { axis: "v", at: r.x, from, to, width, inland, index }
-      : { axis: "h", at: r.z, from, to, width, ...(inland && { inland }), index };
+      ? { axis: "v", at: r.x, from, to, width, inland, index, ...more }
+      : { axis: "h", at: r.z, from, to, width, ...(inland && { inland }), index, ...more };
   };
   const all = [...own.map((r, k) => line(r, -1 - k)), ...plan.roads.map(line)],
     h = all.filter((r) => r.axis === "h"),
@@ -322,15 +325,16 @@ export function overWater({ stretches: chain, line, land, half, gate }, [x0, z0,
   return Math.abs(x) < half && z > gate.fence && !inside(land, x, z);
 }
 
-// What is wrong with a drawing. The ones with `stop` have to be solved before the 3D view.
+// What is wrong with a drawing. The ones with `stop` have to be solved before the 3D view, and with `mend`
+// there is a street missing, which mended() may lay.
 export function problems(G) {
   const { plan, gate, half } = G,
     list = [],
     all = pieces(G);
   // Only the first problem with `stop` of each piece stays. Warnings, all of them.
-  const say = (piece, text, stop) =>
+  const say = (piece, text, stop, mend) =>
     list.some((p) => p.kind === piece.kind && p.index === piece.index && p.stop && stop) ||
-    list.push({ kind: piece.kind, index: piece.index, text, stop });
+    list.push({ kind: piece.kind, index: piece.index, text, stop, ...(mend && { mend }) });
   for (const kind of ["roads", "blocks", "zones"])
     if (plan[kind].length > drawLimits.items)
       say({ kind }, t("Caben {n} piezas de cada clase.", { n: drawLimits.items }), true);
@@ -370,6 +374,7 @@ export function problems(G) {
           ? t("{a} no tiene calle en su zona de transferencia", { a: b.name })
           : t("{a} no tiene calle en los dos extremos", { a: b.name }),
         false,
+        true,
       );
     // An exchange has shuttles of its own for its blocks.
     const served = G.exchange?.doors.some((o) => o.b === b);
@@ -412,6 +417,7 @@ export function problems(G) {
       t("A la curva de las vías le faltan {n} m hasta la valla", { n: short }),
       true,
     );
+  outside(G, say);
   const idle = G.cranes.filter((c) => c.wanted && !c.block).length;
   if (idle)
     say({ kind: "ships" }, t("{n} STS sin bloque: faltan bloques con calle", { n: idle }), false);
@@ -428,6 +434,7 @@ export function problems(G) {
         { kind: "ships", index },
         t("{a} necesita una calle a cada lado de sus grúas", { a: ship.name }),
         false,
+        true,
       );
   }
   const names = new Set();
@@ -444,8 +451,49 @@ export function problems(G) {
     }
   return list.sort((a, b) => b.stop - a.stop);
 }
+// Faults of the pre-gates, and of the roads that go through them
+function outside(G, say) {
+  const { pregates, gates, half, rail, front, gate } = G,
+    name = (i) => t("el pre-gate {n}", { n: i + 1 }),
+    // The road of a gate, with its straight avenue when it has no other one
+    roadOf = (g) =>
+      g.way ? groundOf(g, 10) : [cornersOf([g.x - 10, front, g.x + 10, gate.fence])],
+    share = (a, b) => common(a, b).length > 2,
+    used = new Set([G.plan.gate, ...(G.plan.gates ?? [])].flatMap((g) => g.via ?? []));
+  for (const [i, node] of pregates.entries()) {
+    const shape = controlGround(node),
+      a = name(i),
+      fault = (text) => say({ kind: "pregates", index: i }, text, true);
+    if (shape.some(([x]) => Math.abs(x) > half + slack))
+      fault(t("Fuera de la terminal: {a}", { a }));
+    if (
+      rail &&
+      share(shape, cornersOf([Math.min(...rail.lineX) - 5, -1e5, Math.max(...rail.lineX) + 5, 0]))
+    )
+      fault(t("Se pisan: {a} y {b}", { a, b: t("las vías") }));
+    for (const [k, other] of pregates.slice(0, i).entries())
+      if (share(shape, controlGround(other))) fault(t("Se pisan: {a} y {b}", { a, b: name(k) }));
+    for (const [k, g] of gates.entries()) {
+      const b = gates.length > 1 ? t("la puerta {n}", { n: k + 1 }) : t("la puerta");
+      if (share(shape, plazaOf(g))) fault(t("Se pisan: {a} y {b}", { a, b }));
+      if (!g.stops.includes(node) && roadOf(g).some((o) => share(shape, o)))
+        fault(t("La carretera de {a} pisa {b}", { a: b, b: a }));
+    }
+    if (!used.has(i))
+      say({ kind: "pregates", index: i }, t("Ninguna puerta usa {a}", { a }), false);
+  }
+  for (const [i, g] of gates.entries())
+    if (g.blocked)
+      say(
+        i ? { kind: "gates", index: i - 1 } : { kind: "gate" },
+        t("La carretera de {a} no puede pasar por sus pre-gates", {
+          a: gates.length > 1 ? t("la puerta {n}", { n: i + 1 }) : t("la puerta"),
+        }),
+        false,
+      );
+}
 // The quay of a ship of the plan, along a chain
-const quayOf = (G, ship) => G.quays.find((q) => q.index === ship.quay);
+export const quayOf = (G, ship) => G.quays.find((q) => q.index === ship.quay);
 // Faults of a chain of quays: ships and cranes that do not fit along the quays or in the water
 // between them, a quay that gets to the fence and a pier that is too narrow
 function afloat(G, say) {
@@ -614,7 +662,10 @@ export function checkShape(p, fail = stop) {
     ![p.gate, p.rail].every(object) ||
     ![p.double, p.duo].every((v) => v === undefined || typeof v === "boolean") ||
     !soundFleet(p) ||
-    !soundGate(p)
+    !soundGate(p) ||
+    !soundPregates(p.pregates, p.quay) ||
+    !soundVia(p.gate.via, p.pregates?.length ?? 0) ||
+    !soundExit(p.gate.exit, 0, p.gates?.length ?? 0)
   )
     fail(wrong);
   if ([p.roads, p.blocks, p.zones].some((l) => l.length > L.items))
@@ -638,12 +689,14 @@ export function checkShape(p, fail = stop) {
       Array.isArray(p.gates) &&
       p.gates.length <= L.gates &&
       p.gates.every(
-        (g) =>
+        (g, i) =>
           object(g) &&
+          soundExit(g.exit, i + 1, p.gates.length) &&
           within(g.x, [-p.quay, p.quay]) &&
           whole(g.lanes, limits.lanes) &&
           (g.type === undefined || otherTypes.includes(g.type)) &&
-          soundPregate(g),
+          soundPregate(g) &&
+          soundVia(g.via, p.pregates?.length ?? 0),
       )
     )
   )
@@ -656,7 +709,8 @@ export function checkShape(p, fail = stop) {
       !real(r.from, r.to, r.x ?? r.z) ||
       (r.x === undefined) === (r.z === undefined) ||
       r.to - r.from < 5 ||
-      !within(r.width, L.width)
+      !within(r.width, L.width) ||
+      ![undefined, 1, -1].includes(r.flow)
     )
       fail(t("Hay una calle no válida."));
   const long = [L.long[0] - slack, L.long[1]];

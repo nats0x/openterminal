@@ -295,16 +295,18 @@ for (const r of [...along, ...across, ...oblique]) {
   for (const [a, b] of pieces(lo, hi, cuts)) {
     if (b - a < 12) continue;
     for (const s of [-1, 1]) {
-      // Stop line before the crossing
-      const end = s > 0 ? b : a;
-      if ((s > 0 ? b < hi : a > lo) && !bends.some(([u, v]) => end > u - 1 && end < v + 1))
-        put(end - s * 1.2, right(s), 0.5, W / 2 - 1.4);
+      // On a street of one way both lanes go that way.
+      const d = r.flow ?? s,
+        // Stop line before the crossing
+        end = d > 0 ? b : a;
+      if ((d > 0 ? b < hi : a > lo) && !bends.some(([u, v]) => end > u - 1 && end < v + 1))
+        put(end - d * 1.2, right(s), 0.5, W / 2 - 1.4);
       const every = r.axis === "v" ? 40 : 62;
       for (let u = a + (r.axis === "v" ? 20 : 24); u < b - 12; u += every) {
-        const at2 = s > 0 ? u : a + b - u;
-        if (flat) arrow(at2, at + right(s), (s * Math.PI) / 2);
-        else if (r.way) arrow(...spot(r, at2, right(s)), (s * Math.PI) / 2 + angleOf(r));
-        else arrow(at + right(s), at2, s > 0 ? 0 : Math.PI);
+        const at2 = d > 0 ? u : a + b - u;
+        if (flat) arrow(at2, at + right(s), (d * Math.PI) / 2);
+        else if (r.way) arrow(...spot(r, at2, right(s)), (d * Math.PI) / 2 + angleOf(r));
+        else arrow(at + right(s), at2, d > 0 ? 0 : Math.PI);
       }
     }
     dashes(a + 5, b - 5, (u) => put(u, 0, 4, 0.18));

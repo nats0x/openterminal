@@ -127,7 +127,7 @@ function pile(p, columns, y0 = 0) {
   }
 }
 // The colours of a stack of so many, from a number between 0 and 1
-const hues = (levels, v) =>
+export const hues = (levels, v) =>
   Array.from({ length: levels }, (_, l) => paint[Math.floor(v * 4099 + l * 13) % 8]);
 
 // ---- Trucks and yard cranes

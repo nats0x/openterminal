@@ -81,7 +81,7 @@ function tracks(r) {
     }
     box(x + r.dir * 0.2, 1.3, z, 0.3, 0.5, 2.5, white);
     // Level crossing with the frontage road, which ends before the tracks on the right
-    if (r.dir < 0) box(r.lineX[k], 0.3, G.gate.fence - 86, 3.4, 0.16, 11, asphalt);
+    if (r.dir < 0) box(r.lineX[k], 0.3, G.front, 3.4, 0.16, 11, asphalt);
   }
   mainland(r);
 }

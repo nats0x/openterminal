@@ -307,8 +307,9 @@ export function gardens(x, a, b, cars, d) {
     for (const u of [12, 18, 24]) tree(x + e * u, a + 6);
   }
 }
-// Rows of trees on both sides of the plaza of each gate, along its avenue and clear of its signs.
-export function groves(gates, fence, front) {
+// Rows of trees on both sides of the plaza of each gate, along its avenue and clear of its signs. A gate
+// with pre-gates has them only by the plaza. onWay(x, z) tells where their roads go.
+export function groves(gates, fence, front, onWay) {
   // Whether x, z is off the ground that a gate opens on, and the gate that x is nearer to
   const off = (x, z, g) => {
       const t = Math.min(1, Math.max(0, (z - g.portal + 124) / 64));
@@ -321,6 +322,7 @@ export function groves(gates, fence, front) {
         const x = g.x + d * u;
         if (own(x) !== g) continue;
         for (let z = front + 16; z < fence - 14; z += 10)
-          if (gates.every((o) => off(x, z, o))) tree(x, z, r % 3 === 1 ? "cypress" : "round");
+          if ((!g.way || z > fence - 76) && !onWay(x, z) && gates.every((o) => off(x, z, o)))
+            tree(x, z, r % 3 === 1 ? "cypress" : "round");
       }
 }

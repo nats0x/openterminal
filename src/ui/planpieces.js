@@ -157,7 +157,7 @@ export function zone(o, inks) {
 }
 
 // ---- Gate: what stands on its lanes, each at laneX
-export function gateway({ x, portal, width, type, pregate }, laneX, color) {
+export function gateway({ x, portal, width, type }, laneX, color) {
   const [a, b] = [x - width / 2, x + width / 2],
     list = [],
     piece = (box, y0, y1, roof, side) =>
@@ -192,20 +192,6 @@ export function gateway({ x, portal, width, type, pregate }, laneX, color) {
     for (const u of laneX)
       piece([u + 4, portal - 2.4, u + 6, portal + 2.4], 0.5, 3.4, "#f1f4f3", "#cfdadd");
     piece([a, portal - 11, b, portal + 11], 6, 7.4, color, tone(color, 0.9));
-  }
-  if (pregate) {
-    // On the avenue: the island and the kiosk of each lane that comes, a truck in one, and the arch
-    // that reads them
-    for (const u of [x, x - 4.8]) {
-      piece([u - 0.5, pregate - 19, u + 0.5, pregate + 17.6], 0, 0.4, "#dcdcd4");
-      piece([u - 0.8, pregate + 6.2, u + 0.8, pregate + 9.8], 0.4, 4, "#f1f4f3", "#cfdadd");
-    }
-    list.push({
-      ...{ box: [x - 8.4, pregate - 10.2, x - 5.8, pregate + 10.2], high: 5 },
-      solid: (p) =>
-        p.within({ x: x - 7.1, z: pregate, angle: Math.PI / 2 }, () => truck(p, 0, 0, -1, 0.6)),
-    });
-    piece([x - 10.4, pregate - 17, x + 0.4, pregate - 13], 5.4, 6.6, color);
   }
   return list;
 }
@@ -291,36 +277,44 @@ export function trains(rail, color) {
 
 // ---- Trees
 const greens = ["#7fa368", "#6d9460", "#8fae6f", "#5f8757"];
-// The trees around the terminal, in rows, away from the ways that leave it and off the boxes `taken`. They
-// are round from wherever they are seen.
-export function trees(p, G, taken) {
-  const { half, shore } = G,
+// The trees around the terminal, in rows, away from the ways that leave it. They are round from wherever
+// they are seen. `around` is what outskirts() gives.
+export function trees(p, G, around) {
+  const { half, shore, front } = G,
     { fence } = G.gate,
-    front = fence - 86,
     right = half + (G.side ? 45 : 0),
     line = G.rail?.lineX ?? [],
-    ways = G.gates.map((o) => [o.x, o.width]),
-    all = keep(["árboles", half, right, shore, ways, fence, line, taken].join("|"), () => {
-      const list = [],
-        plant = (x, z, key) => list.push([x, z, noise("árbol", key)]);
-      for (const [j, z] of [fence - 10, front + 40, front + 18, front - 18, shore + 14].entries())
-        for (let x = -half - 4; x < right + 8; x += 11) {
-          const i = Math.round(x),
-            at = x + 6 * noise("fila", j, i);
-          if (
-            ways.every(([x, width]) => Math.abs(at - x) > (j ? 24 : width / 2 + 10)) &&
-            !line.some((l) => Math.abs(at - l) < 9)
-          )
-            plant(at, z + 5 * noise(j, "fila", i), `${j} ${i}`);
-        }
-      for (let z = shore + 16; z < fence - 70; z += 11)
-        if (Math.abs(z - front) > 12)
-          for (const [x] of ways)
-            for (const d of [-16, 16]) plant(x + d, z, `${d} ${Math.round(z)}`);
-      return list.filter(
-        ([x, z]) => !taken.some(([a, b, c, d]) => x > a && x < c && z > b && z < d),
-      );
-    }),
+    ways = [...G.bridges.map((x) => [x, 20]), ...G.gates.map((o) => [o.x, o.width])],
+    { woods, staff } = around,
+    all = keep(
+      ["árboles", half, right, shore, ways, fence, line, woods, staff.boxes].join("|"),
+      () => {
+        const list = [],
+          plant = (x, z, key) => {
+            if (!around.onWay(x, z)) list.push([x, z, noise("árbol", key)]);
+          };
+        for (const [x, z] of woods) plant(x, z, Math.round(x + 7 * z));
+        for (const [j, z] of [fence - 10, front + 40, front + 18, front - 18, shore + 14].entries())
+          for (let x = -half - 4; x < right + 8; x += 11) {
+            const i = Math.round(x),
+              at = x + 6 * noise("fila", j, i);
+            if (
+              ways.every(([x, width]) => Math.abs(at - x) > (j ? 24 : width / 2 + 10)) &&
+              !line.some((l) => Math.abs(at - l) < 9)
+            )
+              plant(at, z + 5 * noise(j, "fila", i), `${j} ${i}`);
+          }
+        for (let z = shore + 16; z < fence - 70; z += 11)
+          if (Math.abs(z - front) > 12)
+            // An avenue goes on to its gate, and a way turns after the road of the port.
+            for (const x of G.bridges)
+              if (z < front || G.gates.some((o) => o.x === x && !o.way))
+                for (const d of [-16, 16]) plant(x + d, z, `${d} ${Math.round(z)}`);
+        return list.filter(
+          ([x, z]) => !staff.boxes.some(([a, b, c, d]) => x > a && x < c && z > b && z < d),
+        );
+      },
+    ),
     { g, px } = p,
     seen = all.map(([x, z, v]) => [
       p.pixel(x, z, 3 + 1.8 * v),

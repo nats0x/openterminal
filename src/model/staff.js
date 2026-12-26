@@ -2,7 +2,9 @@
 // the buildings and car parks where people go. They never touch a street where the cranes work. What
 // has nothing free as far as that road stays shut, with a path to go on foot.
 import { accessOf } from "./buildings.js";
+import { groundOf, plazaOf } from "./circuit.js";
 import { boxOf, pieces } from "./drawing.js";
+import { frameOf } from "./polygon.js";
 import { ahead, beltOf, hits, left, linkOf, meet, wayBoxes, yardOf, zoneWay } from "./ways.js";
 
 export const pavement = 2; // metres on each side of a street
@@ -98,7 +100,8 @@ export const onAisle = (park, x, z) =>
     (v) => Math.abs(x - v) < 4.6,
   );
 
-// `roads` are the parts of the road of the port where a street may come out, as boxes. Of what it gives:
+// `roads` are the parts of the road of the port where a street may come out, as boxes, and `waits` the
+// shapes where trucks wait beside the pre-gates. Of what it gives:
 // - `streets`, each with what it is `of`, its `zone`, its `points`, that end on that road or on what it
 //   comes to, `room` metres on each side of them and the `turn` of the front of its building
 // - `boxes`, all the ground that they take, on both sides of the fence, and `mouths` and `doors`, the X
@@ -108,19 +111,31 @@ export const onAisle = (park, x, z) =>
 // - `grounds`, all that is fenced off from the yard, with its `fences`, and `lawns`, what is planted
 // - `parks`, the X of the aisle that crosses each car park by its `zone`, with those where it is `open`
 // - `paths` to what is shut, with their `crossing` over a street
-export function staffOf(G, roads) {
+export function staffOf(G, roads, waits = []) {
   const { x: main, portal: P, fence: F, width } = G.gate,
     w = width / 2,
     far = 1e4, // beyond everything
     track = G.rail?.lineX,
     solid = pieces(G),
+    framed = (shape) => ({ shape, box: frameOf(shape) }),
+    // The ways of the trucks through the pre-gates, each one as a list of shapes
+    ways = G.gates.map((g) => groundOf(g, 13.5)).filter((list) => list.length),
+    trucks = ways.flat().map(framed),
     walls = [
       ...solid,
+      ...waits.map(framed),
       ...[
         [-far, -far, 1 - G.half, far],
         [G.half - 1, -far, far, far],
-        // Outside the fence, the ground that opens before each gate, and the tracks
-        ...G.gates.map((g) => [g.x - g.width / 2 - 4, -far, g.x + g.width / 2 + 4, F]),
+        // Nothing goes past the road of the port.
+        [-far, -far, far, roads[0]?.[3] ?? -far],
+        // Outside the fence, the ground that opens before each gate with its avenue, and the tracks
+        ...G.gates.map((g) => [
+          g.x - g.width / 2 - 4,
+          g.way ? plazaOf(g)[0][1] : -far,
+          g.x + g.width / 2 + 4,
+          F,
+        ]),
         ...(track ? [[Math.min(...track) - 5, -far, Math.max(...track) + 5, F]] : []),
       ].map((box) => ({ box })),
     ],
@@ -146,7 +161,7 @@ export function staffOf(G, roads) {
       side = at[1 - k];
     // None goes along the fence on top of it.
     if (!k && Math.abs(side - F) < room) return [0, 0];
-    return [walls, taken].map((list) => {
+    const [wall, lane, other] = [walls, trucks, taken].map((list) => {
       let most = far;
       for (const o of list) {
         const { box } = o;
@@ -167,6 +182,7 @@ export function staffOf(G, roads) {
       }
       return most;
     });
+    return [Math.min(wall, lane), other];
   }
   // Whether it may go `long` metres to the street where it ends, over the pavement and the grass of that
   // one, or to its next turn
@@ -188,10 +204,11 @@ export function staffOf(G, roads) {
     const by = room + 0.1,
       // The X and the Z where it may turn
       turns = [0, 1].map((k) => {
-        const edges = [...walls, ...taken, { box: [x, F, x, F] }].flatMap((o) => [
-          o.box[k] - by,
-          o.box[k + 2] + by,
-        ]);
+        const round = ways.map((list) => ({ box: frameOf(list.flat()) })),
+          edges = [...walls, ...round, ...taken, { box: [x, F, x, F] }].flatMap((o) => [
+            o.box[k] - by,
+            o.box[k + 2] + by,
+          ]);
         return [...new Set(edges)].sort((p, q) => p - q);
       }),
       costs = new Map(), // the least one of each place and way
@@ -273,8 +290,22 @@ export function staffOf(G, roads) {
         room = on && rooms.find((v) => fits(clearance(from, [0, -1], v), on.far, true, v));
       return room ? { of: "office", d, points: [from, on.end], room } : null;
     };
-    const aside = down([out, (behind ?? visitors) + h]),
-      street = [20, 10, 0, -10, -20].reduce((s, u) => s ?? down([x + d * u, P - 53]), aside);
+    // The same with turns outside the fence, round the ways of the trucks, which go across before a gate
+    // with pre-gates
+    const winding = (from) => {
+      const [room, u, z] = [rooms[1], from[0], F - 5],
+        best = find({ x: u, z, box: [u - h, z, u + h, z] }, { back: 0 }, room);
+      return best && from[1] - z <= Math.min(...clearance(from, [0, -1], room))
+        ? { of: "office", d, points: [from, ...best.points.slice(1)], room }
+        : null;
+    };
+    const beside = [out, (behind ?? visitors) + h],
+      before = [20, 10, 0, -10, -20].map((u) => [x + d * u, P - 53]),
+      only = (from) => (s, at) => s ?? from(at);
+    let aside = down(beside),
+      street = before.reduce(only(down), aside);
+    if (!street) street = aside = winding(beside);
+    street ??= before.reduce(only(winding), null);
     if (street) open(street);
     // Into both car parks
     for (const [u, z] of aside ? [[30, visitors], ...(behind ? [[31.2, behind]] : [])] : []) {
@@ -360,10 +391,9 @@ export function staffOf(G, roads) {
     mouths: streets
       .map((s) => s.points.at(-1))
       .flatMap(([x, z]) => (z < F && roads.some((r) => r[3] === z) ? [x] : [])),
-    doors: streets.flatMap(({ points }) => {
-      const [x, z] = points.at(-1);
-      return z < F && points.at(-2)[1] > F ? [x] : [];
-    }),
+    doors: streets.flatMap(({ points }) =>
+      points.slice(1).flatMap(([x, z], i) => (z < F && points[i][1] > F ? [x] : [])),
+    ),
     fences: outline(grounds, paths.flatMap(wayBoxes)).filter((side) => !onFence(side)),
   };
 }

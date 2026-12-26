@@ -651,10 +651,15 @@ export function spread(p) {
   delete p.gates;
   for (const own of gates) gateAt(p, own, around(own.x, p.quay, 10));
 }
-// Gives p, whose yard has just been laid, the kind of gate of another plan, with its pre-gate, and the
+// Gives p, whose yard has just been laid, the kind of gate of another plan, with its pre-gates, and the
 // other gates of that one. An exchange that finds no room there is left out.
-export function sameGates(p, { gate: { type, pregate }, gates }) {
+export function sameGates(p, { gate: { type, pregate, via }, gates, pregates }) {
+  // Clear of the ends of another quay
+  const most = p.quay / 2 - 45;
+  if (pregates)
+    p.pregates = pregates.map((o) => ({ ...o, x: Math.min(most, Math.max(-most, o.x)) }));
   if (pregate) p.gate.pregate = true;
+  if (via) p.gate.via = via;
   p.gates = structuredClone(gates);
   spread(p);
   if (type) p.gate.type = type;
@@ -709,7 +714,7 @@ export function settle(p, before) {
   }
   Object.assign(p, made);
   if (cranes !== undefined) p.rail.cranes = cranes;
-  sameGates(p, { gate, gates });
+  sameGates(p, { gate, gates, pregates: p.pregates });
   return true;
 }
 // Gives p ships on the stretches that have just been drawn, whose indexes are `fresh`, and on the
@@ -763,7 +768,7 @@ export function chained(plan) {
 // ships stay.
 function slide(p, x, z) {
   for (const o of [...p.blocks, ...p.zones, p.gate]) [o.x, o.z] = [x(o.x), z(o.z)];
-  for (const g of p.gates ?? []) g.x = x(g.x);
+  for (const g of [...(p.gates ?? []), ...(p.pregates ?? [])]) g.x = x(g.x);
   p.rail.z = z(p.rail.z);
   for (const r of p.roads)
     if (r.x === undefined) [r.z, r.from, r.to] = [z(r.z), x(r.from), x(r.to)];
@@ -863,11 +868,16 @@ export function mirror(p) {
     (x) => -x,
     (z) => z,
   );
-  for (const r of p.roads) if (r.x === undefined) [r.from, r.to] = [r.to, r.from];
+  for (const r of p.roads) {
+    if (r.x !== undefined) continue;
+    [r.from, r.to] = [r.to, r.from];
+    if (r.flow) r.flow *= -1;
+  }
   for (const b of p.blocks) {
     if (b.turn) b.dir *= -1;
     else for (const k of ["cold", "transfer"]) if (b[k]) b[k] = { lo: b[k].hi, hi: b[k].lo };
   }
+  for (const g of p.pregates ?? []) g.turn = 0 - (g.turn ?? 0);
   p.rail.dir *= -1;
   for (const s of p.ships) {
     s.x = p.front[s.quay].length - s.x;

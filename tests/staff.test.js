@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { automated } from "../src/model/automated.js";
 import { accessOf, styles } from "../src/model/buildings.js";
+import { groundOf } from "../src/model/circuit.js";
 import { boxOf, pieces, roadBox } from "../src/model/drawing.js";
 import { draw, preset, terminal, validate } from "../src/model/layout.js";
 import { circle, outskirts, roadHalf } from "../src/model/outskirts.js";
@@ -12,7 +13,7 @@ import { compose, mirror, shapes } from "../src/model/shapes.js";
 import { staffOf } from "../src/model/staff.js";
 import { waterside } from "../src/model/waterside.js";
 import { wayBoxes } from "../src/model/ways.js";
-import { angled, fenced, gated } from "./outlines.js";
+import { angled, checked, fenced, gated } from "./outlines.js";
 
 const flip = (p) => {
   mirror(p);
@@ -69,6 +70,7 @@ const samples = {
   ...Object.fromEntries(Object.entries(gated).map(([k, f]) => [`varias puertas, ${k}`, f()])),
   ...Object.fromEntries(Object.entries(fenced).map(([k, f]) => [`${k}, hasta la valla`, f()])),
   ...Object.fromEntries(Object.entries(angled).map(([k, f]) => [k, compose(f())])),
+  ...Object.fromEntries(Object.entries(checked).map(([k, p]) => [`pre-gates, ${k}`, p])),
 };
 const plans = {
   ...samples,
@@ -169,7 +171,8 @@ test("Los aparcamientos abren sus filas donde llega una calle", () => {
 for (const [name, plan] of Object.entries(plans)) {
   const G = terminal(validate(plan)),
     around = outskirts(G),
-    { staff, ways, lanes, lots, belt, road, shore, turn } = around,
+    { staff, ways, lanes, lots, belt, road, shore, turn, waits } = around,
+    trucks = [...G.gates.flatMap((g) => groundOf(g, 12)), ...waits.map((w) => w.shape)],
     F = G.gate.fence,
     solid = pieces(G),
     yard = [...G.roads.h, ...G.roads.v].map(roadBox),
@@ -193,7 +196,10 @@ for (const [name, plan] of Object.entries(plans)) {
       if (!isPeople(z)) assert.ok(!street && !path, z.name);
       else if (accessOf(z) === "foot") assert.ok(!street, z.name);
     }
-    for (const d of G.offices) assert.ok(staff.streets.some((s) => s.of === "office" && s.d === d));
+    // Between the ways of two gates that share a pre-gate there is none for some offices.
+    for (const d of G.offices)
+      if (G.bridges.length === G.gates.length)
+        assert.ok(staff.streets.some((s) => s.of === "office" && s.d === d));
   });
   test(`Personal, ${name}: sus calles no pisan nada, y cruzan la valla de frente`, () => {
     const tracks = G.rail
@@ -211,6 +217,11 @@ for (const [name, plan] of Object.entries(plans)) {
           assert.ok(
             !meet([g.x - g.width / 2, F - 62, g.x + g.width / 2, F], box),
             `${where}: puerta`,
+          );
+        for (const shape of trucks)
+          assert.ok(
+            common(shape, cornersOf(box)).length < 3,
+            `${where} pisa el paso a un pre-gate`,
           );
         for (const p of [...road, ...shore, ...belt, ...lots])
           assert.ok(!meet(p.box, box), `${where} pisa ${p.kind}`);
@@ -243,7 +254,7 @@ for (const [name, plan] of Object.entries(plans)) {
       assert.ok(from[0] === x || from[1] === z);
       if (z === G.front + roadHalf) {
         assert.ok(x + 5 < turn - circle && x - 5 > -G.half - 14, `${called(s)}: sin carretera`);
-        for (const g of G.gates) assert.ok(Math.abs(g.x - x) > 18, `${called(s)}: en un cruce`);
+        for (const at of G.bridges) assert.ok(Math.abs(at - x) > 18, `${called(s)}: en un cruce`);
         assert.ok(staff.mouths.includes(x));
         out.push(i);
       }

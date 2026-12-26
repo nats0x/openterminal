@@ -4,6 +4,7 @@ import test from "node:test";
 import { automated } from "../src/model/automated.js";
 import { coverAt, coverFrom, funnelParts, gearParts, houseBox } from "../src/model/hull.js";
 import { draw, preset, terminal } from "../src/model/layout.js";
+import { inside } from "../src/model/polygon.js";
 import { compose, shapes } from "../src/model/shapes.js";
 import { models } from "../src/model/shipmodels.js";
 import { funnels, hulls } from "../src/model/sim.js";
@@ -85,7 +86,14 @@ function pen([width, height] = size) {
         if (name === "fillText") texts.push(values[0]);
         if (name === "fillRect") {
           const [x, z, w, d] = values;
-          paths.push({ name, box: [x, z, x + w, z + d], color: styles.fillStyle });
+          paths.push({
+            ...{ name, box: [x, z, x + w, z + d], color: styles.fillStyle },
+            // Where its middle ends up on the canvas
+            at: [
+              m[0] * (x + w / 2) + m[2] * (z + d / 2) + m[4],
+              m[1] * (x + w / 2) + m[3] * (z + d / 2) + m[5],
+            ],
+          });
         }
         if (name === "beginPath") points = [];
         if (name === "moveTo" || name === "lineTo") {
@@ -228,27 +236,63 @@ for (const [name, make] of Object.entries(gated))
     }
     for (const n of G.gates.keys()) assert.ok(texts.includes(`Puerta ${n + 1}`), texts.join(", "));
   });
-test("La planta enseña el pre-gate en la avenida de su puerta, con sus kioscos y su nombre", () => {
+test("La planta enseña cada pre-gate mirando hacia donde van sus camiones, con sus kioscos y su nombre", () => {
   const plan = gated["la de ejemplo"](),
     // From above, up to the shore
-    flat = { turn: 0, tilt: 0, high: 20, room: 40 },
-    seen = (G) => drawn(G, fitted([-G.half, G.shore, G.half, 60], size, flat));
-  assert.ok(!seen(terminal(plan)).texts.includes("Pre-gate"));
+    viewOf = (G) =>
+      fitted([-G.half, G.shore, G.half, 60], size, { turn: 0, tilt: 0, high: 20, room: 40 }),
+    seen = (G) => drawn(G, viewOf(G));
+  assert.ok(!seen(terminal(plan)).texts.some((s) => /Pre-gate/.test(s)));
+  // One by the bridge of the second gate, and two of the plan for the first one
   plan.gates[0].pregate = true;
+  plan.pregates = [
+    { x: -120, out: 260 },
+    { x: -100, out: 160, turn: 1 },
+  ];
+  plan.gate.via = [0, 1];
   const G = terminal(plan),
     { texts, paths } = seen(G),
-    flats = paths.filter((o) => o.name === "fillRect").map((o) => o.box),
+    { seen: pixel } = sight(viewOf(G), size),
     { x, pregate } = G.gates[1];
-  assert.equal(texts.filter((s) => s === "Pre-gate").length, 1);
+  assert.deepEqual(texts.filter((s) => /Pre-gate/.test(s)).toSorted(), [
+    "Pre-gate",
+    "Pre-gate 1",
+    "Pre-gate 2",
+  ]);
   // A kiosk for each lane that comes, 8 m past the middle of a truck that waits
-  for (const u of [x, x - 4.8])
-    assert.ok(
-      flats.some(
-        ([a, b, c, d]) =>
-          Math.abs((a + c) / 2 - u) < 0.01 && c - a < 2 && b > pregate + 5 && d < pregate + 11,
-      ),
-      `sin kiosco en ${u}`,
-    );
+  for (const [place, [a, b]] of [
+    [{ x, z: pregate }, [0, 1]],
+    [G.pregates[0], [0, 1]],
+    [G.pregates[1], [1, 0]],
+  ])
+    for (const v of [0, 4.8]) {
+      const [u, w] = pixel(place.x + 8 * a - v * b, place.z + 8 * b + v * a);
+      assert.ok(
+        paths.some((o) => o.color === "#f1f4f3" && Math.hypot(o.at?.[0] - u, o.at?.[1] - w) < 0.1),
+        `sin kiosco en ${place.x}, ${place.z}`,
+      );
+    }
+});
+test("La planta pinta la carretera por donde pasan los camiones, con sus curvas", () => {
+  const plan = draw(preset());
+  plan.pregates = [
+    { x: -150, out: 260 },
+    { x: -60, out: 150, turn: 1 },
+  ];
+  plan.gate.via = [0, 1];
+  const G = terminal(plan),
+    view = fitted([-G.half, G.city, G.half, 60], size, { turn: 0, tilt: 0, high: 20, room: 40 }),
+    { paths } = drawn(G, view),
+    { seen } = sight(view, size),
+    paved = paths.filter((o) => o.name === "fill" && o.color === ink.road).map((o) => o.points);
+  for (const { x, z, h } of G.gate.way.flat())
+    for (const v of [-8, 8]) {
+      const at = seen(x - v * h[1], z + v * h[0]);
+      assert.ok(
+        paved.some((o) => inside(o, ...at)),
+        `sin asfalto en ${Math.round(x)}, ${Math.round(z)}`,
+      );
+    }
 });
 test("En relieve, lo que tapa a otro se pinta después", () => {
   const boxes = waterside()

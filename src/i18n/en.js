@@ -553,6 +553,7 @@ export default {
   "y {n} más": "and {n} more",
   "TERMINAL DE CONTENEDORES": "CONTAINER TERMINAL",
   "PUERTA {n}": "GATE {n}",
+  "PUERTAS {n}": "GATES {n}",
   "PRE-GATE": "PRE-GATE",
   "ESPERA DE CAMIONES": "TRUCK WAITING AREA",
   "ENTRADA {n} CARRILES": "ENTRANCE {n} LANES",

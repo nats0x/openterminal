@@ -33,6 +33,13 @@ export function entrance({
   const go = new T.MeshBasicMaterial({ color: 0x42ff9b }),
     stop = new T.MeshBasicMaterial({ color: 0xff4031 });
   const bars = [];
+  // The trucks that go under a barrier, with the moment when each one leaves its stop
+  const under = (list, leaves) =>
+    list.map((s) => ({
+      at: leaves(s) - s.phase,
+      every: s.period * s.boxes,
+      stay: 6.5 + 3 * (s.loose ? 1 : s.boxes),
+    }));
   // The ground of a gate, from the avenue to the yard, and what stands on it
   function open(gate) {
     const { x: gx, portal: P, width: W, type } = gate,
@@ -100,32 +107,47 @@ export function entrance({
     strip(gx - 2 * off, rearEdge - 1.2, R - 1.4, 0.5);
     strip(gx + R + 2.6, gate.rear - gate.rearWidth / 4, 0.5, gate.rearWidth / 2 - 1.4);
     const draw = { portal, canopy, exchange: portal }[type] ?? booths,
-      mine = stations.filter((s) => s.gate === G.gates.indexOf(gate)),
-      // The trucks that go under a barrier, with the moment when each one leaves its stop
-      under = (list, leaves) =>
-        list.map((s) => ({
-          at: leaves(s) - s.phase,
-          every: s.period * s.boxes,
-          stay: 6.5 + 3 * (s.loose ? 1 : s.boxes),
-        }));
+      here = G.gates.indexOf(gate);
     for (const bar of draw({ gate, box, beam, group, sign, arrow, strip, lamps, stop }))
       bars.push({
         ...bar,
+        // Some come in by one gate and go out by another.
         own: under(
-          mine.filter((s) => s.lane === bar.k),
+          stations.filter((s) =>
+            bar.d > 0 ? s.gate === here && s.lane === bar.k : s.exit === here && s.out === bar.k,
+          ),
           (s) => s.passes.find(([dir]) => dir === bar.d)[1],
-        ),
-      });
-    for (const bar of gate.pregate ? pregate({ gate, arrow, stop }) : [])
-      bars.push({
-        ...bar,
-        own: under(
-          mine.filter((s) => Math.abs(gate.avenue(1, s.lane)[0] - bar.x) < 0.1),
-          (s) => s.checked,
         ),
       });
   }
   for (const gate of G.gates) open(gate);
+  // The pre-gates: those by a bridge and the ones of the plan. `users` are the gates whose trucks stop
+  // there, each one with the place of that stop on its way.
+  const controls = [
+    ...G.bridges.flatMap((x) => {
+      const users = G.gates.flatMap((g, i) => (g.pregate && g.bridge === x ? [[i, 0]] : []));
+      return users.length ? [{ x, z: G.gates[users[0][0]].pregate, h: [0, 1], users }] : [];
+    }),
+    ...G.pregates.map((p) => ({
+      ...p,
+      users: p.gates.map((i) => {
+        const g = G.gates[i];
+        return [i, (g.pregate ? 1 : 0) + g.stops.indexOf(p)];
+      }),
+    })),
+  ];
+  for (const { users, ...place } of controls)
+    for (const [k, bar] of (users.length ? pregate(place, { arrow, stop }) : []).entries())
+      bars.push({
+        ...bar,
+        own: users.flatMap(([i, n]) =>
+          under(
+            // The inner lane is that of the first half of the lanes of the gate.
+            stations.filter((s) => s.gate === i && (2 * s.lane < G.gates[i].lanes ? 0 : 1) === k),
+            (s) => s.checked[n],
+          ),
+        ),
+      });
   offices({ G, box, cylinder, sign, strip, lamps });
   // Guard rails: a double-wave beam on short posts, with a bright piece at both ends
   for (const line of guardRails(G))

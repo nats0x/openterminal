@@ -36,7 +36,7 @@ export function lay(point, from, to, step) {
 export function mainland(r) {
   const x0 = Math.min(...r.lineX) - 3.4,
     x1 = Math.max(...r.lineX) + 3.4;
-  const road = G.gate.fence - 86;
+  const road = G.front;
   for (const d of [-1, 1]) {
     const x = d < 0 ? x0 - 1.4 : x1 + 1.4,
       z = road - d * 6.6;

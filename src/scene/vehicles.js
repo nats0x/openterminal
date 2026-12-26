@@ -84,8 +84,8 @@ const animateGates = entrance({
   stations: [
     ...traffic.stations,
     ...visits.map((v) => ({
-      gate: 0,
-      lane: v.lane,
+      ...{ gate: 0, exit: 0 },
+      ...{ lane: v.lane, out: v.lane },
       phase: -v.start,
       period,
       boxes: 1,

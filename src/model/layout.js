@@ -1,4 +1,5 @@
 import { t } from "../i18n/index.js";
+import { circuits } from "./circuit.js";
 import {
   blockDepth,
   checkShape,
@@ -680,7 +681,7 @@ export function draw(p) {
 const railInset = 22.5; // from the edge of its ground to the first track
 // The same for so many tracks: the cranes of a yard have their stack and their lanes in between.
 export const insetOf = (tracks) => (tracks >= yardFrom ? yardInset : railInset);
-const farthest = 90; // from the end of a block to the street that serves it
+export const farthest = 90; // from the end of a block to the street that serves it
 // Transfer area at an end of an automatic block. Nobody goes along the block, and its truck lane has
 // `inner` rows more.
 // From the end of the block to the middle of the places where they give and take. A shuttle backs away
@@ -912,12 +913,38 @@ export function terminal(measured) {
     lastAt = (x) => inland.find((r) => r.at > portal && reaches(r, x)) ?? inland[0] ?? none,
     last = lastAt(gx),
     rear = last.at;
+  const entries = [plan.gate, ...(plan.gates ?? [])],
+    // The tracks with the water at a Z. They leave the terminal along one of its sides.
+    tracks = (shore) =>
+      railSite(plan.rail.tracks, {
+        half,
+        edge: plan.rail.z + railInset,
+        gate: across(entries.map(({ x, lanes }) => ({ x, width: gateWidth(lanes) }))),
+        side: plan.side > 0,
+        dir: plan.rail.dir,
+        shore,
+        cranes: plan.rail.cranes,
+      }),
+    leaving = tracks(0),
+    // The ground outside the fence that is free for the roads, along X
+    outside = {
+      from: leaving?.dir === -1 ? Math.max(...leaving.lineX) + 5 : -half,
+      to: leaving?.dir === 1 ? Math.min(...leaving.lineX) - 5 : half,
+      fence,
+    },
+    { front, shore, city, bridges, pregates, ways } = circuits(plan, outside),
+    // The bridges with a control of their own
+    guarded = new Set(ways.flatMap((w, i) => (entries[i].pregate ? [w.bridge] : [])));
   // All of them on the same fence, with the one of plan.gate first
-  const gates = [plan.gate, ...(plan.gates ?? [])].map(({ x, lanes, type, pregate }) => ({
+  const gates = entries.map(({ x, lanes, type }, i) => ({
     x,
     lanes,
     type,
-    pregate: pregate ? portal - early : null, // its Z, where the trucks stop
+    // The gate where its trucks leave, by its place in this list
+    exit: entries[i].exit ?? i,
+    ...ways[i],
+    // The Z of the control by its bridge, or null. The pre-gates of its way are its `stops`.
+    pregate: guarded.has(ways[i].bridge) ? shore + early : null,
     portal,
     fence,
     rear: lastAt(x).at,
@@ -931,8 +958,6 @@ export function terminal(measured) {
       2 * k < lanes ? [x - dir * 2.5, portal - 120, 30] : [x - dir * 7.1, portal - 112, 30],
   }));
   const [gate] = gates;
-  const shore = fence - 150,
-    city = shore - 270;
   const blocks = plan.blocks.flatMap((b, index) => sites(b, index, plan, roads));
   // Quays where ships berth. `joints` are the places where other streets reach their road, by
   // their distance along it.
@@ -1036,15 +1061,7 @@ export function terminal(measured) {
   }
   // Without a ship its cranes stand idle.
   if (side) side.cranes = guest ? [] : [76, 177, 278].filter((x) => x < length - 50);
-  const rail = railSite(plan.rail.tracks, {
-    half,
-    edge: plan.rail.z + railInset,
-    gate: across(gates),
-    side: plan.side > 0,
-    dir: plan.rail.dir,
-    shore,
-    cranes: plan.rail.cranes,
-  });
+  const rail = tracks(shore);
   const G = {
     plan,
     rail,
@@ -1069,9 +1086,12 @@ export function terminal(measured) {
     rearWidth: last.width,
     gate,
     gates,
+    outside,
+    front,
     shore,
-    front: fence - 86,
     city,
+    bridges,
+    pregates,
     blocks,
     zones: plan.zones.map((z) => ({ ...z })),
     bollards: quays[0]?.bollards ?? [],
