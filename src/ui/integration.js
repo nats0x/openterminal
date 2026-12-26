@@ -33,6 +33,8 @@ export function integrate(locate, tos = false) {
       t("Estado"),
       t("Fase"),
       t("Tamaño ISO"),
+      t("Temperatura"),
+      t("Mercancía peligrosa"),
     ];
   let input,
     rows = [],

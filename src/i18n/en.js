@@ -516,6 +516,10 @@ export default {
   "El archivo EDIFACT no trae ningún contenedor con su matrícula.":
     "The EDIFACT file has no container with its number.",
 
+  // Orders of the TOS that do not fit the plan
+  Temperatura: "Temperature",
+  "Mercancía peligrosa": "Dangerous goods",
+
   // Rail crane
   "Sin carga": "No load",
   "{load}, altura {height} m, {n} movimientos": "{load}, height {height} m, {n} moves",

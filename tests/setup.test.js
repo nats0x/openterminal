@@ -221,6 +221,16 @@ test("Una fila que no vale no deja fuera a las demás", () => {
     ],
   );
   assert.deepEqual([skipped.other, skipped.repeated], [1, 1]);
+  // One that only says an end is good, and one that says none is not.
+  const half = usable(
+    [row, { ...row, id: "2", destination: null }, { ...row, id: "3", origin: "", destination: "" }],
+    guess(Object.keys(row)),
+  );
+  assert.deepEqual(
+    half.jobs.map((j) => j.destination),
+    ["B", "Sin indicar"],
+  );
+  assert.equal(half.skipped.incomplete, 1);
 });
 
 // The bridge, which reads the database in memory unless `extra` says another

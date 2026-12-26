@@ -31,6 +31,8 @@ Se siguen los manuales públicos de [SMDG](https://smdg.org/). Las demás versio
 | `equipment` | No | `STS-03` |
 | `operator` | No | `MSC` |
 | `iso` | No | `22G1`, `45R1`, `L5G1`. De él sale si es de 20, 40 o 45 pies |
+| `temperature` | No | `-18`. La de un refrigerado que va enchufado |
+| `hazard` | No | `3`, `5.1`. Clase IMDG de la mercancía peligrosa |
 | `vessel` | No | `Barcelona Express` |
 | `vesselLengthM` | No | `228` |
 | `quay` | No | `Muelle 1` |
@@ -43,6 +45,8 @@ Un ejemplo con lo mínimo:
 id;container;origin;destination
 WI-884213;MSCU1234566;Barcelona Express;A03-008-03-04
 ```
+
+Si una orden trae vacío el origen o el destino, ese dato sale como **Sin indicar**. Le tiene que quedar uno de los dos.
 
 Los nombres de origen y destino se escriben como en tu TOS. Cómo se lee una posición está en [Cómo funciona una terminal](terminal.md#posicion-de-un-contenedor).
 

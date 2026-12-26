@@ -31,6 +31,8 @@ They follow the public manuals of [SMDG](https://smdg.org/). Other versions are 
 | `equipment` | No | `STS-03` |
 | `operator` | No | `MSC` |
 | `iso` | No | `22G1`, `45R1`, `L5G1`. It tells whether it is a 20, 40 or 45 ft container |
+| `temperature` | No | `-18`. That of a reefer that is plugged in |
+| `hazard` | No | `3`, `5.1`. IMDG class of the dangerous goods |
 | `vessel` | No | `Barcelona Express` |
 | `vesselLengthM` | No | `228` |
 | `quay` | No | `Muelle 1` |
@@ -43,6 +45,8 @@ An example with the minimum:
 id;container;origin;destination
 WI-884213;MSCU1234566;Barcelona Express;A03-008-03-04
 ```
+
+If the origin or the destination of an order is empty, it shows as **Not given**. It needs one of the two.
 
 Origins and destinations are written as in your TOS. How to read a position is in [How a terminal works](terminal.md#position-of-a-container).
 
