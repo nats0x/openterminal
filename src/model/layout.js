@@ -829,9 +829,11 @@ export function terminal(measured) {
     gx = plan.gate.x,
     portal = plan.gate.z,
     fence = portal - 62;
-  // The road of a gate joins the last street in front of it.
+  // The road of a gate joins the last street in front of it. Without any along X, as behind quays at
+  // an angle, it is as long as the shortest that a gate can have.
   const inland = [...roads.h].sort((a, b) => a.at - b.at),
-    lastAt = (x) => inland.find((r) => r.at > portal && reaches(r, x)) ?? inland[0],
+    none = { at: portal + 85 + R / 2, width: R },
+    lastAt = (x) => inland.find((r) => r.at > portal && reaches(r, x)) ?? inland[0] ?? none,
     last = lastAt(gx),
     rear = last.at;
   // All of them on the same fence, with the one of plan.gate first

@@ -103,6 +103,9 @@ test("Con varias puertas, su número dice cuál es", () => {
     assert.deepEqual([own.place(text).to, own.place(text).ok], [to, true], text);
   // With only one it says nothing.
   assert.equal(auto.place("GATE 2").to, gate);
+  // A name of the TOS may have a line break, as in a cell of a spreadsheet.
+  for (const text of ["DEPOT\nEXT", "DEPOT\r\nEXT 2", "\n"])
+    for (const one of [own, auto]) assert.equal(one.place(text).ok, false, JSON.stringify(text));
   assert.equal(findPlace("Puerta 2", placesOf(twin)).name, "Puerta 2");
 });
 

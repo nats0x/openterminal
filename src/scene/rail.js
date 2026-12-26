@@ -198,7 +198,8 @@ function build(r) {
         }
       });
       wagons.count = rows.length * r.wagons;
-      wagons.instanceColor.needsUpdate = true;
+      // With one track there is a minute without any train, and no colours before the first one.
+      if (rows.length) wagons.instanceColor.needsUpdate = true;
       system.cargo = manual ? driveCargo(manual) : railCargo(r, t);
       const counts = boxes.map(() => 0);
       for (const u of system.cargo) {

@@ -312,7 +312,7 @@ export function translator({ tables = {}, rules = {}, position } = {}, plan) {
       return answer([to ?? block, ...rest].join("-"), block, to ? real(to, block) : false);
     }
     const [first = s, second] = cut(text);
-    const [, word, n] = /^(.*?)(\d*)$/.exec(first);
+    const [, word, n] = /^(.*?)(\d*)$/s.exec(first);
     if (gates.includes(word)) {
       const other = plan.gates[Number(n || second) - 1] ?? gate;
       return other === gate ? answer(gate, first) : answer(other);

@@ -138,6 +138,21 @@ test("Un dibujo a medias se puede abrir para seguir, pero no aplicar", () => {
   assert.throws(() => openDrawing({ ...plan, roads: "ninguna" }), /Formato de plano incorrecto/);
   assert.equal(openDrawing(preset()).version, 3);
 });
+test("Lo que lleve de más una calle de un fichero no la cambia", () => {
+  const plan = compose(angled["en bisel"]()),
+    more = structuredClone(plan);
+  for (const r of more.roads) Object.assign(r, { way: true, ends: 3 });
+  const [own, other] = [plan, more].map((p) => terminal(openDrawing(p)));
+  assert.deepEqual(
+    problems(other).map((o) => o.text),
+    problems(own).map((o) => o.text),
+  );
+  for (const k of ["h", "v", "o"])
+    assert.deepEqual(
+      other.roads[k].map((r) => [r.index, r.from, r.to, r.cross.length]),
+      own.roads[k].map((r) => [r.index, r.from, r.to, r.cross.length]),
+    );
+});
 test("El tope de piezas y de tramos se dice con su número", () => {
   const plan = mixed(),
     zone = { name: "Z", use: "apron", x: 0, z: -230, w: 10, d: 10, h: 3 };

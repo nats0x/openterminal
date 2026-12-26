@@ -53,10 +53,12 @@ export const reaches = (r, u) => u > r.from - slack && u < r.to + slack;
 // quays that go at another angle. `lo` and `hi` are the ends of the paving, which covers the whole
 // crossing. The roads of the quays, which nobody draws, have the indexes -1, -2…
 export function network(plan, own) {
-  // A road of the plan, with x or with z, in one form for both: `at` and `axis`
+  // A road of the plan, with x or with z, in one form for both: `at` and `axis`. Only one of a quay may
+  // go at another angle.
   const line = (r, index) => {
     const { from, to, width, inland, way, ends } = r;
-    if (way) return { axis: "o", x: r.x, z: r.z, way, from, to, width, index, ends, cross: [] };
+    if (way && index < 0)
+      return { axis: "o", x: r.x, z: r.z, way, from, to, width, index, ends, cross: [] };
     return r.z === undefined
       ? { axis: "v", at: r.x, from, to, width, inland, index }
       : { axis: "h", at: r.z, from, to, width, ...(inland && { inland }), index };

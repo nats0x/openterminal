@@ -76,12 +76,16 @@ export function interchange(yard, trucks, stations) {
     own = road ? Math.abs(road.x - at(0, 0).x) : spots.road,
     [near, far] = [own - 9.8, own + 9.8];
 
-  // Ground: asphalt for the trucks and concrete for the shuttles
-  put(spots.far / 2, 0.025, (low + high) / 2, spots.far, 0.05, high - low, asphalt);
-  {
-    const w = G.gate.width / 2 - G.R;
-    put(-w / 2, 0.025, (24 + high) / 2, w, 0.05, high - 24, asphalt);
-  }
+  // Ground: concrete for the shuttles and asphalt for the trucks, which goes round it as from afar the
+  // one below would come out
+  for (const [u0, u1, v0, v1] of [
+    [G.R - G.gate.width / 2, 0, 24, high],
+    [0, row, low, high],
+    [row, spots.far, low, bottom],
+    [row, spots.far, top, high],
+    [far, spots.far, bottom, top],
+  ])
+    put((u0 + u1) / 2, 0.04, (v0 + v1) / 2, u1 - u0, 0.08, v1 - v0, asphalt);
   put((row + far) / 2, 0.06, (top + bottom) / 2, far - row, 0.05, top - bottom, concrete);
   for (let u = row + 6; u < far - 1; u += 8)
     paint(u, (top + bottom) / 2, 0.06, top - bottom - 1, 0x7f8b90);
@@ -124,7 +128,7 @@ export function interchange(yard, trucks, stations) {
       put(tip + 3.8, 0.2, v + e * 1.62, 6, 0.22, 0.14, 0xd9dedc);
       put(tip + 0.8, 0.2, v + e * 1.62, 0.3, 0.34, 0.24, line);
     }
-    plate(k, 1, tip - 3, 0.08, v, 2.3, 1.7);
+    plate(k, 1, tip - 3, 0.12, v, 2.3, 1.7);
     plate(k, 2, spots.mouth + 3.5, 0.12, v, 2.3, 1.7);
     // Red and white stripes where the ground of the shuttles begins
     for (let i = -3; i <= 3; i++) paint(row, v + i * 0.72, 0.7, 0.36, i % 2 ? 0xffffff : 0xd0342c);

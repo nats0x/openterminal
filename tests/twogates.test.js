@@ -17,7 +17,7 @@ import {
   spread,
 } from "../src/model/shapes.js";
 import { bodies, craneTrucks, dispatch, stationTrucks, touching } from "../src/model/traffic.js";
-import { gated } from "./outlines.js";
+import { angled, gated } from "./outlines.js";
 
 for (const [name, make] of Object.entries(gated)) {
   const plan = make(),
@@ -78,6 +78,20 @@ test("Sin más puertas, la lista solo tiene la de siempre y sus camiones no camb
   const G = terminal(preset());
   assert.deepEqual(G.gates, [G.gate]);
   assert.ok(dispatch(G).stations.every((s) => s.gate === 0));
+});
+test("Sin ninguna calle a lo largo, cada puerta sale al terreno libre y el plano se puede aplicar", () => {
+  const plan = compose(angled["que se abre"]());
+  openGate(plan);
+  Object.assign(plan, { roads: [], blocks: [] });
+  const G = terminal(plan);
+  assert.equal(G.gates.length, 2);
+  for (const g of G.gates) assert.equal(g.rear - g.rearWidth / 2, g.portal + 85);
+  assert.deepEqual(
+    problems(G).flatMap((o) => (/^La puerta/.test(o.text) ? [o.text] : o.stop ? [o] : [])),
+    ["La puerta no llega a ninguna calle", "La puerta 2 no llega a ninguna calle"],
+  );
+  validate(structuredClone(plan));
+  assert.deepEqual(dispatch(G).stations, []);
 });
 test("Las vías quedan por fuera de todas las puertas", () => {
   const plan = gated["una de cinco kilómetros con cuatro"](),
@@ -183,6 +197,34 @@ test("Una puerta que ya no cabe donde estaba se corre a un lado, y se va si no h
   // There is room for three around the same place, and only for one with six lanes.
   assert.equal(at({ x: 215, ...two }, { x: 215, ...two }, { x: 215, ...two }).length, 3);
   assert.deepEqual(at({ x: 0, lanes: 6 }, { x: 0, lanes: 6 }), [130]);
+});
+test("Al girar un muelle, las otras puertas se apartan de su vial", () => {
+  for (const [a, b] of [
+    [700, 700],
+    [600, 900],
+    [500, 500],
+  ])
+    for (const [k, dir] of [
+      [0, -1],
+      [1, 1],
+      [0, -22 / 90],
+      [1, 22 / 90],
+    ]) {
+      const plan = compose([a, b].map((length) => ({ dir: 0, length, berth: true })));
+      openGate(plan);
+      const before = structuredClone(plan);
+      reshape(plan, (front) => {
+        front[k].dir = dir;
+      });
+      settle(plan, before);
+      const name = `${a} y ${b} m, el ${k + 1} a ${dir * 90} grados`;
+      assert.equal(plan.gates?.length, 1, name);
+      assert.deepEqual(
+        problems(terminal(plan)).filter((o) => /^gate/.test(o.kind)),
+        [],
+        name,
+      );
+    }
 });
 test("Al rehacer el patio la puerta sigue siendo de su tipo, y el intercambio solo se va si no cabe", () => {
   for (const [type, length, kept] of [

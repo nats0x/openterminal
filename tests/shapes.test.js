@@ -118,6 +118,28 @@ test("Los horarios de camión que no caben se descartan sin calcularlos enteros"
   assert.ok(count < 2.6e6, `${count} cosenos`);
 });
 
+test("Las rutas de un muelle curvo no repasan todos sus viales en cada cruce", () => {
+  // Eight quays, each one some degrees further round than the one before
+  const front = Array.from({ length: 8 }, (_, i) => ({
+      dir: Math.round((40 * i) / 7 - 20) / 90,
+      length: 300,
+      berth: true,
+    })),
+    G = terminal(compose(front));
+  // How many times the direction of a road of a quay is read
+  let count = 0;
+  for (const road of G.roads.o) {
+    const { way } = road;
+    Object.defineProperty(road, "way", {
+      get: () => {
+        count++;
+        return way;
+      },
+    });
+  }
+  dispatch(G);
+  assert.ok(count < 1e5, `${count} veces`); // 2.9 million when each crossing tries every road
+});
 test("Los muelles donde no entra ningún barco se dejan sin probarlos todos", () => {
   const { cos } = Math;
   let count = 0;

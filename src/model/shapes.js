@@ -1,6 +1,15 @@
 // Shapes of quay to begin with, the yard that goes with each one and the changes that keep a
 // drawn terminal attached to its quay.
-import { blockDepth, drawLimits, problems, reached } from "./drawing.js";
+import {
+  blockDepth,
+  drawLimits,
+  meet,
+  overWater,
+  pieces,
+  problems,
+  reached,
+  slack,
+} from "./drawing.js";
 import { pick } from "./fleet.js";
 import {
   apronZ,
@@ -585,19 +594,25 @@ export function compose(front, options = {}) {
     plan = { version: 4, quay: widthOf(front), road, side: 0, front, queue, ...made, ships: [] };
   return { ...plan, ships: fleet(plan, () => true) };
 }
-// Whether there is ground at an X of the fence of p for one more gate of so many lanes: inside the
-// terminal, clear of the gates of `all` and with room for the tracks outside of them
-function ground(p, lanes, all) {
-  const half = p.quay / 2,
-    { tracks, dir, z, cranes } = p.rail,
+// Whether there is ground at an X of the fence of a terminal for one more gate of so many lanes and
+// for its way in: inside it, clear of its gates, of the water and of the roads of the quays, and with
+// room for the tracks outside of the gates
+function ground(G, lanes) {
+  const { half, gates, R } = G,
+    { fence, portal } = G.gate,
+    { tracks, dir, z, cranes } = G.plan.rail,
     width = gateWidth(lanes),
-    others = all.map((g) => ({ x: g.x, width: gateWidth(g.lanes) }));
+    wide = width / 2 + aside,
+    quays = pieces(G).filter((o) => o.kind === "quay"),
+    dry = (box) => !overWater(G, box, slack) && !quays.some((q) => meet(q, { box }));
   return (x) =>
-    Math.abs(x) <= half - width / 2 - aside &&
-    others.every((g) => Math.abs(x - g.x) >= (width + g.width) / 2 + 2 * aside) &&
+    Math.abs(x) <= half - wide &&
+    gates.every((g) => Math.abs(x - g.x) >= (width + g.width) / 2 + 2 * aside) &&
+    dry([x - wide, fence, x + wide, portal + 24]) &&
+    dry([x - R, portal + 24, x + R, portal + 85]) &&
     (!tracks ||
       railSite(tracks, {
-        ...{ half, edge: z + insetOf(tracks), gate: across([...others, { x, width }]) },
+        ...{ half, edge: z + insetOf(tracks), gate: across([...gates, { x, width }]) },
         ...{ side: false, dir, shore: 0, cranes },
       }));
 }
@@ -606,28 +621,47 @@ const around = (x, wide, by) =>
   Array.from({ length: Math.ceil((2 * wide) / by) }, (_, k) =>
     Math.round(x + (k % 2 ? 1 : -1) * by * Math.ceil(k / 2)),
   );
+// Opens one more gate on the fence of p, at one of the X of a list that have ground for it: the first
+// one that brings no warning or, without any, no problem that stops the plan. Each place costs a
+// terminal(), so it tries a few. False without a place for it
+function gateAt(p, gate, places) {
+  const G = terminal(p),
+    free = ground(G, gate.lanes),
+    stops = (list) => list.filter((o) => o.stop).length,
+    now = problems(G);
+  let spot,
+    tries = 16;
+  for (const x of places) {
+    if (!free(x)) continue;
+    if (!tries--) break;
+    const gates = [...(p.gates ?? []), { ...gate, x }],
+      then = problems(terminal({ ...p, gates }));
+    if (stops(then) > stops(now)) continue;
+    const clean = then.length <= now.length;
+    if (clean || !spot) spot = gates;
+    if (clean) break;
+  }
+  if (spot) p.gates = spot;
+  return Boolean(spot);
+}
 // Finds ground on the fence for the gates of p besides the first one, after laying its yard again: each
 // one as near as it can to where it was. The ones without any go.
 export function spread(p) {
-  const list = [];
-  for (const own of p.gates ?? []) {
-    const x = around(own.x, p.quay, 10).find(ground(p, own.lanes, [p.gate, ...list]));
-    if (x !== undefined) list.push({ ...own, x });
-  }
-  if (list.length) p.gates = list;
-  else delete p.gates;
+  const { gates = [] } = p;
+  delete p.gates;
+  for (const own of gates) gateAt(p, own, around(own.x, p.quay, 10));
 }
 // Gives p, whose yard has just been laid, the kind of gate of another plan, with its pre-gate, and the
 // other gates of that one. An exchange that finds no room there is left out.
 export function sameGates(p, { gate: { type, pregate }, gates }) {
-  if (type) p.gate.type = type;
   if (pregate) p.gate.pregate = true;
   p.gates = structuredClone(gates);
   spread(p);
+  if (type) p.gate.type = type;
   if (type === "exchange" && !terminal(p).exchange) delete p.gate.type;
 }
 // Opens one more gate of two lanes on the fence of p, near the middle of the widest room that there is
-// and in front of a street if it can. One without new warnings goes first. False without a place for it
+// and in front of a street if it can. False without a place for it
 export function openGate(p) {
   const all = [p.gate, ...(p.gates ?? [])],
     half = p.quay / 2,
@@ -640,24 +674,9 @@ export function openGate(p) {
     [a, b] = rooms.reduce((best, r) => (r[1] - r[0] > best[1] - best[0] ? r : best)),
     middle = Math.round((a + b) / 2),
     far = (x) => Math.abs(x - middle),
-    streets = p.roads.flatMap(({ x }) => x ?? []).sort((a, b) => far(a) - far(b)),
-    stops = (list) => list.filter((o) => o.stop).length,
-    now = problems(terminal(p));
-  let spot;
+    streets = p.roads.flatMap(({ x }) => x ?? []).sort((a, b) => far(a) - far(b));
   if (all.length > drawLimits.gates) return false;
-  // Each place costs a terminal().
-  for (const x of [...streets, ...around(middle, p.quay, 20)]
-    .filter(ground(p, 2, all))
-    .slice(0, 16)) {
-    const gates = [...(p.gates ?? []), { x, lanes: 2 }],
-      then = problems(terminal({ ...p, gates }));
-    if (stops(then) > stops(now)) continue;
-    const clean = then.length <= now.length;
-    if (clean || !spot) spot = gates;
-    if (clean) break;
-  }
-  if (spot) p.gates = spot;
-  return Boolean(spot);
+  return gateAt(p, { lanes: 2 }, [...streets, ...around(middle, p.quay, 20)]);
 }
 // After a change in the quay, the yard of p is laid again, without its zones, when a piece of the
 // old one is in the way or the terminal gets too deep. Returns whether it has been.
@@ -678,7 +697,8 @@ export function settle(p, before) {
   // The most rows that leave the gate where it is, or the fewest
   const lay = (bands) =>
       layYard(p.front, { road, bands, lanes: gate.lanes, tracks: p.rail.tracks }),
-    rowOf = ({ blocks }) => blockDepth(blocks[0].rows) + road / 2 + 1;
+    // A quay that is too short has no blocks, and it is refused later.
+    rowOf = ({ blocks: [b] }) => blockDepth(b?.rows ?? rowsPerBlock) + road / 2 + 1;
   let made = lay(4),
     bands = Math.max(0, 6 + Math.floor((made.gate.z - far) / rowOf(made)));
   for (;;) {

@@ -30,18 +30,24 @@ const sharpest = -0.94; // cosine of the closest turn between two streets, of 16
 function route({ h: along, v: across, o: slanted = [] }, extra, from, hIn, to, hOut) {
   // Key of a place reached with a heading. The same place with another heading is another one.
   const id = (x, z, h) => `${x},${z},${h}`;
-  const dirs = [
-    [1, 0],
-    [-1, 0],
-    [0, 1],
-    [0, -1],
-    ...slanted.flatMap(({ way }) => [way, way.map((v) => -v)]),
-  ];
+  const square = [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ],
+    // The roads of the quays at an angle, with the places to stop on each one
+    lines = slanted.map((road) => ({
+      way: road.way,
+      stops: [
+        ...road.cross,
+        ...extra.filter((p) => isOn(road, p)).map((point) => ({ at: placeOn(road, point), point })),
+      ],
+    }));
   // Whether one heading is the opposite of the other, or almost
   const back = (a, b) => same(a, b) < sharpest;
   // Next place to stop from a point in a direction, or undefined at the end of the street
   const next = (x, z, h) => {
-    if (h[0] && h[1]) return nextOn(x, z, h);
     const [at, u, k, d] = h[0] ? [z, x, 0, h[0]] : [x, z, 1, h[1]],
       places = [];
     // Two of them, where one goes on from the end of another
@@ -55,22 +61,21 @@ function route({ h: along, v: across, o: slanted = [] }, extra, from, hIn, to, h
     const to = Math.min(...ahead) * d;
     return h[0] ? [to, z] : [x, to];
   };
-  // The same along the road of a quay at an angle
-  const nextOn = (x, z, h) => {
-    let best;
-    for (const road of slanted) {
-      if (Math.abs(same(road.way, h)) < 1 - 1e-9) continue;
-      const d = Math.sign(same(road.way, h)),
-        stops = [...road.cross.map((c) => c.point), ...extra.filter((p) => isOn(road, p))],
-        here = stops.find((p) => p[0] === x && p[1] === z);
-      if (!here) continue;
-      for (const p of stops) {
-        const far = (placeOn(road, p) - placeOn(road, here)) * d;
-        if (far > 1e-6 && !(far >= best?.far)) best = { far, p };
-      }
-    }
-    return best?.p;
-  };
+  // The same along the roads of the quays at an angle that go through a point, both ways, as pairs of
+  // a heading and a place
+  const onward = (x, z) =>
+    lines.flatMap(({ way, stops }) => {
+      const here = stops.find(({ point: p }) => p[0] === x && p[1] === z);
+      if (!here) return [];
+      return [1, -1].map((d) => {
+        let best;
+        for (const { at, point } of stops) {
+          const far = (at - here.at) * d;
+          if (far > 1e-6 && !(far >= best?.far)) best = { far, point };
+        }
+        return [way.map((v) => d * v), best?.point];
+      });
+    });
   const open = [{ x: from[0], z: from[1], h: hIn, cost: 0, path: [] }],
     done = new Set();
   while (open.length) {
@@ -82,10 +87,11 @@ function route({ h: along, v: across, o: slanted = [] }, extra, from, hIn, to, h
     if (done.has(k)) continue;
     done.add(k);
     if (n.x === to[0] && n.z === to[1] && !back(n.h, hOut)) return n.path;
-    for (const h of dirs) {
-      if (back(n.h, h)) continue;
-      const p = next(n.x, n.z, h);
-      if (!p) continue;
+    for (const [h, p] of [
+      ...square.map((h) => [h, !back(n.h, h) && next(n.x, n.z, h)]),
+      ...onward(n.x, n.z),
+    ]) {
+      if (!p || back(n.h, h)) continue;
       const [x, z] = p,
         turn = same(n.h, h),
         // A right angle counts whole, and the others by how much of it they are.

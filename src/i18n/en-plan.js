@@ -102,6 +102,7 @@ export default {
   Espigón: "Pier",
   "Las calles y los bloques se han rehecho para este muelle.":
     "The streets and the blocks have been laid again for this quay.",
+  "Las puertas que no caben se han quitado.": "The gates that do not fit have been removed.",
   "Sin atraque": "No berth",
   "Invertir izquierda y derecha": "Swap left and right",
   "Tramo sin atraque": "Stretch without berth",

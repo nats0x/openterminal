@@ -3,7 +3,7 @@ import test from "node:test";
 import { checkFront, problems } from "../src/model/drawing.js";
 import { outline } from "../src/model/front.js";
 import { draw, key, preset, terminal, validate } from "../src/model/layout.js";
-import { compose, shapes } from "../src/model/shapes.js";
+import { compose, mirror, openGate, shapes } from "../src/model/shapes.js";
 import { editor } from "../src/ui/editor.js";
 import { angled, fenced, gated } from "./outlines.js";
 
@@ -764,6 +764,39 @@ test("En un muelle en ángulo también se abre una dársena, y después de uno q
   );
   assert.equal(page.kept().front.length, back.front.length + 1);
 });
+test("Un tramo que vuelve hacia atrás lo sigue diciendo al dar la vuelta al plano", () => {
+  const plan = compose(angled["que vuelve hacia atrás"]());
+  mirror(plan);
+  const G = terminal(plan),
+    { drag, options, write, kept } = open({ plan });
+  drag(spotOn(G, 2));
+  assert.deepEqual(options("Dirección").slice(-1), ["Hacia atrás"]);
+  write("Largo", 480);
+  assert.equal(kept().front[2].length, 480);
+});
+test("Un muelle demasiado corto no se acepta y se dice cuánto tiene que medir", () => {
+  const plan = compose(shapes.straight()),
+    { drag, write, kept, said } = open({ plan });
+  drag(spotOn(terminal(plan), 0));
+  write("Largo", 40);
+  assert.equal(kept(), null);
+  assert.deepEqual(said, ["El muelle debe medir entre 200 y 7000 m."]);
+});
+test("Si al acortar el muelle no caben todas las puertas, el aviso lo dice", () => {
+  const plan = compose([{ dir: 0, length: 900, berth: true }]);
+  for (let k = 0; k < 3; k++) openGate(plan);
+  const { drag, write, kept, said } = open({ plan });
+  drag(spotOn(terminal(plan), 0));
+  write("Largo", 800);
+  assert.equal(kept().gates.length, 3);
+  write("Largo", 300);
+  assert.equal(kept().gates.length, 2);
+  assert.deepEqual(said, [
+    "Las calles y los bloques se han rehecho para este muelle.",
+    "Las calles y los bloques se han rehecho para este muelle. Las puertas que no caben se han quitado.",
+  ]);
+  assert.ok(problems(terminal(kept())).every((o) => !/^gate/.test(o.kind)));
+});
 test("Otra puerta se añade desde el panel de la primera, se mueve por la valla y se quita", () => {
   const plan = compose(shapes.straight()),
     { drag, kept, write, press, button, title, options, said } = open({ plan }),
@@ -896,6 +929,49 @@ test("Junto a un muelle en ángulo se pone un bloque donde hay tierra libre", ()
   assert.deepEqual(said, []);
   assert.equal(kept().blocks.length, 1);
   assert.deepEqual(stops(kept()), []);
+});
+test("Con el muelle en ángulo y sin ninguna calle, el plano se ve, se cambia y se deshace", () => {
+  const plan = compose(angled["que se abre"]()),
+    { part, plans, frames, kept, button, said } = open({ plan });
+  part("#plans").onclick();
+  // The picture of each plan to begin with
+  frames();
+  plans()
+    .find((b) => b.textContent === "En blanco")
+    .onclick();
+  assert.deepEqual(kept().roads, []);
+  assert.deepEqual(stops(kept()), []);
+  validate(kept());
+  button("Invertir izquierda y derecha").onclick();
+  part("#undoPlan").onclick();
+  part("#undoPlan").onclick();
+  assert.equal(kept(), null, "no vuelve al plano de la escena");
+  assert.deepEqual(said, []);
+  // The only stretch of a straight quay, with nothing behind it, takes an angle too.
+  const empty = { ...compose(shapes.straight()), roads: [], blocks: [], zones: [] },
+    page = open({ plan: empty });
+  page.drag(spotOn(terminal(empty), 0));
+  page.write("Ángulo", 10);
+  assert.equal(page.kept().front[0].dir, 10 / 90);
+  assert.deepEqual(page.said, []);
+});
+test("Una calle cuyos extremos se enganchan a la misma no se queda en nada", () => {
+  const plan = compose([
+      { dir: 0, length: 3500, berth: true },
+      { dir: 0, length: 3400, berth: true },
+    ]),
+    { drag, kept, tool, title } = open({ plan }),
+    { x } = plan.roads.find((r) => r.x > 400),
+    z = plan.gate.z + 12;
+  // From so far away, nine pixels are more than forty metres.
+  tool("roads");
+  drag([x - 30, z], [x + 30, z]);
+  assert.equal(kept(), null);
+  assert.equal(title(), "Terminal");
+  drag([x - 200, z], [x + 30, z]);
+  const { from, to } = kept().roads.at(-1);
+  assert.deepEqual([kept().roads.length, to], [plan.roads.length + 1, x]);
+  assert.ok(to - from > 150, `${to - from} m`);
 });
 test("Una terminal de siete kilómetros se ve entera, se aleja y sus calles se miden enteras", () => {
   const plan = compose([

@@ -232,11 +232,12 @@ export function editor(layout, notice, close, common) {
 
   // ---- Changes. Every one works on a copy and can be undone.
   // The only way to change `plan`, because G and `faults` are made from it. It neither draws nor
-  // leaves a step to undo.
+  // leaves a step to undo. If it throws, everything stays as it was.
   function set(next) {
+    const site = terminal(next);
+    faults = problems(site);
+    G = site;
     plan = next;
-    G = terminal(plan);
-    faults = problems(G);
     told = -1;
   }
   // Changes a copy of the plan with `fn`. If it throws, the plan stays and the message is shown.
@@ -316,15 +317,19 @@ export function editor(layout, notice, close, common) {
   // already had do not count. After a drag, `before` is the plan where it began, and who calls
   // leaves the step to undo.
   function reform(fn, whole, before) {
+    const was = before ?? plan;
     let laid = false;
     const ok = change((p) => {
       const fresh = bend(fn)(p);
-      laid = settle(p, before ?? plan);
+      laid = settle(p, was);
       if (whole) crew(p, fresh);
       if (!p.ships.length) throw Error(t("Hace falta al menos un buque."));
       checkShape(p);
     }, !before);
-    if (ok && laid) notice(t("Las calles y los bloques se han rehecho para este muelle."));
+    if (ok && laid)
+      notice(
+        [t("Las calles y los bloques se han rehecho para este muelle."), ...shut(was)].join(" "),
+      );
     return ok;
   }
   // The pieces that are picked and can go together: blocks, zones and streets
@@ -1254,8 +1259,10 @@ export function editor(layout, notice, close, common) {
       set(drag.before);
       picked = { kind: "site" };
       drag.said = "";
-      if (grown) {
-        put(kind, shape[kind]([drag.x, drag.z, p.x, p.z]));
+      const one = grown && shape[kind]([drag.x, drag.z, p.x, p.z]);
+      // Both ends of a street may catch on the same one.
+      if (one && !(one.to - one.from < least.roads)) {
+        put(kind, one);
         drag.box = boxFor[kind](item());
         drag.said = describe[kind](item());
       }
@@ -1474,7 +1481,7 @@ export function editor(layout, notice, close, common) {
     if (was?.type === "new") {
       // Without dragging, one of the usual size
       if (!item() && models[tool]) place(was);
-      if (!item()) return paint();
+      if (!item()) return refresh();
       remember(was.before);
       // With Shift, another one after it
       if (!e.shiftKey) choose("select");
@@ -2007,6 +2014,8 @@ export function editor(layout, notice, close, common) {
     front() {
       const q = item(),
         { index } = picked,
+        // Half a turn is the same to both sides.
+        dir = q.dir === -2 ? 2 : q.dir,
         turns = [
           [0, t("A lo largo")],
           [1, t("Hacia tierra")],
@@ -2016,8 +2025,8 @@ export function editor(layout, notice, close, common) {
       // Changes this stretch in the chain. `whole` is for the changes that need new ships.
       const own = (fn, whole) => reform((front) => void fn(front[index]), whole),
         // A quay cannot turn back over itself nor leave through the sides.
-        may = ([dir]) =>
-          dir === q.dir || possible((front) => void Object.assign(front[index], { dir }));
+        may = ([way]) =>
+          way === dir || possible((front) => void Object.assign(front[index], { dir: way }));
       // Puts a new stretch in the chain and picks it, unless the quay cannot take it. It goes the first
       // of some ways that is possible.
       const add = (at, ways) => {
@@ -2057,7 +2066,7 @@ export function editor(layout, notice, close, common) {
           s.name = target.value.trim() || undefined;
         });
       const ways = turns.filter(may);
-      if (!turns.some(([dir]) => dir === q.dir)) ways.push([q.dir, t("En ángulo")]);
+      if (!turns.some(([way]) => way === dir)) ways.push([dir, t("En ángulo")]);
       return [
         q.berth ? phrase(q.name) : t("Tramo sin atraque"),
         grid(
@@ -2071,7 +2080,7 @@ export function editor(layout, notice, close, common) {
             "any",
             (fn) => own(fn, true),
           ),
-          select(t("Dirección"), q.dir, ways, (v) => own((s) => (s.dir = +v), true), true),
+          select(t("Dirección"), dir, ways, (v) => own((s) => (s.dir = +v), true), true),
           check(t("Atracan buques"), q.berth, (s, v) => (s.berth = v), own),
         ),
         el(
@@ -2585,15 +2594,20 @@ export function editor(layout, notice, close, common) {
       ];
     },
   };
-  // Says which of the zones that there were are not in the plan any more
-  function lost(zones) {
-    const gone = zones.filter((z) => !plan.zones.some((o) => o.name === z.name));
-    if (gone.length)
-      notice(
-        t("También se han quitado las zonas: {list}.", {
-          list: gone.map((z) => z.name).join(", "),
-        }),
-      );
+  // What to say if the plan has fewer gates than one that there was, in a list
+  const shut = ({ gates }) =>
+    gates?.length > (plan.gates?.length ?? 0)
+      ? [t("Las puertas que no caben se han quitado.")]
+      : [];
+  // Says which zones of a plan that there was, and whether any of its gates, are not in this one
+  function lost(was) {
+    const gone = was.zones.filter((z) => !plan.zones.some((o) => o.name === z.name)),
+      list = gone.map((z) => z.name).join(", "),
+      said = [
+        ...(list ? [t("También se han quitado las zonas: {list}.", { list })] : []),
+        ...shut(was),
+      ];
+    if (said.length) notice(said.join(" "));
   }
   // Fields to lay the yard again from the rows and, without a chain of quays, the columns. The
   // zones that there were go away, and the gate and the tracks move with the new streets.
@@ -2614,8 +2628,9 @@ export function editor(layout, notice, close, common) {
         // Streets and blocks are laid again from scratch. The numbers come from the fields on the
         // page, which after merge() may not be the ones made above.
         const [rows, cols] = target.closest("details").querySelectorAll("input");
+        const was = plan;
         if (plan.front) {
-          const { zones, rail } = plan,
+          const { rail } = plan,
             made = layYard(plan.front, {
               road: Math.min(17, Math.round(plan.road)),
               bands: rows.value === "" ? 4 : clamp(Math.round(+rows.value), behind),
@@ -2628,12 +2643,11 @@ export function editor(layout, notice, close, common) {
             Object.assign(q, now, { gates });
             checkShape(q);
           });
-          lost(zones);
+          lost(was);
           frame();
           return paint();
         }
-        const p = preset(),
-          { zones } = plan;
+        const p = preset();
         Object.assign(p, {
           quay: plan.quay,
           road: Math.min(17, Math.round(plan.road)),
@@ -2655,7 +2669,7 @@ export function editor(layout, notice, close, common) {
             rail: { ...q.rail, ...made.rail },
           }),
         );
-        lost(zones);
+        lost(was);
         frame();
         paint();
       }),
