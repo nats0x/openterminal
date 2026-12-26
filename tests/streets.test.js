@@ -6,7 +6,7 @@ import { dropGate } from "../src/model/circuit.js";
 import { network, problems } from "../src/model/drawing.js";
 import { draw, preset, terminal, validate } from "../src/model/layout.js";
 import { chained, compose, mirror } from "../src/model/shapes.js";
-import { mended, seatStreet } from "../src/model/streets.js";
+import { mended, moveStreet, seatStreet } from "../src/model/streets.js";
 import { craneTrucks, dispatch, stationTrucks, stranded } from "../src/model/traffic.js";
 import { angled, gated } from "./outlines.js";
 
@@ -236,4 +236,47 @@ test("Las calles que faltan a los lados de las grúas de un buque se ponen solas
     taken = { name: "Z9", use: "apron", x, z: (from + to) / 2, w: 40, d: to - from - 40, h: 3 },
     full = { ...left, zones: [...left.zones, taken] };
   assert.equal(mended(full, asked[0]), null);
+});
+test("Al mover una calle la siguen las que acaban en ella, y entre dos cruces solo va de lado", () => {
+  const plan = sample(),
+    index = plan.roads.findIndex((r) => r.z === Math.min(...plan.roads.map((o) => o.z ?? 0))),
+    { z, from, to } = plan.roads[index],
+    aisles = plan.roads.filter((r) => r.x !== undefined);
+  assert.ok(aisles.length > 2 && aisles.every((r) => r.from === z));
+  // With more room behind it, for the gate
+  const next = structuredClone(plan);
+  next.gate.z -= 30;
+  next.rail.tracks = 0;
+  moveStreet(next, index, 7, -5);
+  const moved = next.roads[index];
+  assert.deepEqual([moved.z, moved.from, moved.to], [Math.round(z - 5), from, to]);
+  assert.ok(
+    next.roads
+      .filter((r) => r.x !== undefined)
+      .every((r) => r.from === moved.z && r.to === aisles[0].to),
+  );
+  assert.deepEqual(stops(next), []);
+  // A loose one goes wherever it is taken, and does not take the ones that it only crosses.
+  const loose = {
+    ...sample(),
+    roads: [
+      { z: -100, from: -90, to: 80, width: 16 },
+      { x: 0, from: -200, to: -50, width: 16 },
+    ],
+  };
+  moveStreet(loose, 0, 30, -10);
+  assert.deepEqual(loose.roads, [
+    { z: -110, from: -60, to: 110, width: 16 },
+    { x: 0, from: -200, to: -50, width: 16 },
+  ]);
+  // Nor leaves another one too short.
+  const near = {
+    ...sample(),
+    roads: [
+      { z: -100, from: -90, to: 80, width: 16 },
+      { x: 0, from: -100, to: -70, width: 16 },
+    ],
+  };
+  moveStreet(near, 0, 0, 25);
+  assert.deepEqual([near.roads[0].z, near.roads[1].from], [-75, -100]);
 });

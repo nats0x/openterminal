@@ -69,7 +69,7 @@ import {
 } from "../model/shapes.js";
 import { models as ships } from "../model/shipmodels.js";
 import { lines } from "../model/sim.js";
-import { mended, seatStreet } from "../model/streets.js";
+import { mended, moveStreet, seatStreet } from "../model/streets.js";
 import { carrierNotes, dispatch, doubleNotes, stranded, yardTour } from "../model/traffic.js";
 import { waterside } from "../model/waterside.js";
 import { cargoPicture, cranePicture, fromAbove, section } from "./blockface.js";
@@ -1554,7 +1554,7 @@ export function editor(layout, notice, close, common) {
         }
         one.x = x;
       }
-    } else if (kind === "roads") slide(one, dx, dz);
+    } else if (kind === "roads") moveStreet(q, index, dx, dz);
     else if (kind === "many") {
       // All together, as the one under the pointer catches
       const lead = structuredClone(q[drag.lead.kind][drag.lead.index]);
@@ -1822,7 +1822,8 @@ export function editor(layout, notice, close, common) {
   // The arrow keys move by the metre, or by ten with Shift, without catching on anything.
   function nudge(q, dx, dz) {
     const one = q[picked.kind]?.[picked.index];
-    if (boxes[picked.kind]) slide(one, dx, dz, 0);
+    if (picked.kind === "roads") moveStreet(q, picked.index, dx, dz, { step: 0, held: false });
+    else if (boxes[picked.kind]) slide(one, dx, dz, 0);
     else if (picked.kind === "many")
       for (const o of picked.list) slide(q[o.kind][o.index], dx, dz, 0);
     else if (picked.kind === "pregates")
@@ -2596,17 +2597,11 @@ export function editor(layout, notice, close, common) {
             mine((o, v) => (o.to = o.from + v)),
           ),
           flat
-            ? number(
-                t("Hasta el muelle (m)"),
-                -r.z,
-                inland,
-                mine((o, v) => (o.z = -v)),
+            ? number(t("Hasta el muelle (m)"), -r.z, inland, (p, v) =>
+                moveStreet(p, picked.index, 0, -v - r.z, { step: 0 }),
               )
-            : number(
-                t("Desde el centro (m)"),
-                r.x,
-                [-G.half, G.half],
-                mine((o, v) => (o.x = v)),
+            : number(t("Desde el centro (m)"), r.x, [-G.half, G.half], (p, v) =>
+                moveStreet(p, picked.index, v - r.x, 0, { step: 0 }),
               ),
         ),
         facts([t("Superficie"), area((r.to - r.from) * r.width)]),

@@ -117,6 +117,29 @@ export function seatStreet(G, point, width, near) {
   return best?.street ?? null;
 }
 
+// Moves a street of a plan by dx, dz, to whole metres unless `step` is 0, and the ends of the ones that end
+// on it come along. With `held`, one that goes from a street to another one only moves sideways.
+export function moveStreet({ roads }, index, dx, dz, { step = 1, held = true } = {}) {
+  const one = roads[index],
+    axis = one.x === undefined ? "z" : "x",
+    [along, aside] = axis === "z" ? [dx, dz] : [dz, dx],
+    was = { ...one, at: one[axis] },
+    others = roads.filter((r) => r[axis] === undefined),
+    to = (v, by) => (step ? Math.round(v + by) : v + by),
+    // Whether an end of a street is on the middle of another one, or nearly
+    on = (end, r) => Math.abs(end - r) <= was.width / 2 + slack,
+    joined = (end) => others.some((r) => on(end, r.x ?? r.z) && reaches(r, was.at));
+  one[axis] = to(was.at, aside);
+  if (!held || !joined(was.from) || !joined(was.to))
+    [one.from, one.to] = [to(was.from, along), to(was.to, along)];
+  const by = one[axis] - was.at;
+  for (const r of others) {
+    if (!reaches(was, r.x ?? r.z)) continue;
+    if (on(r.from, was.at) && r.to - r.from - by >= shortest) r.from += by;
+    if (on(r.to, was.at) && r.to + by - r.from >= shortest) r.to += by;
+  }
+}
+
 // Points where a street is missing for a block, by its ends, or for the cranes of a ship, on both sides of
 // them, as { flat, points, exact }: any of the points will do, or the corridor where it is without `exact`.
 function missing(G, kind, index) {

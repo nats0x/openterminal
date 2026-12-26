@@ -1092,6 +1092,28 @@ test("Al doblar la esquina mientras se arrastra quedan dos calles unidas, en un 
   assert.equal(title(), "Calle");
   assert.equal(kept().roads.length, 1);
 });
+test("Al arrastrar una calle, o al escribir dónde va, la siguen las que acaban en ella", () => {
+  const plan = draw(preset()),
+    z = Math.min(...plan.roads.map((r) => r.z ?? 0)),
+    k = plan.roads.findIndex((r) => r.z === z),
+    { drag, kept, write, press } = open({ plan }),
+    ends = () =>
+      kept()
+        .roads.filter((r) => r.x !== undefined)
+        .map((r) => r.from);
+  drag([-200, z], [-196, z - 12], [-190, z - 30]);
+  assert.deepEqual(new Set([kept().roads[k].z, ...ends()]).size, 1);
+  assert.ok(Math.abs(kept().roads[k].z - z + 30) < 1);
+  assert.deepEqual(
+    [kept().roads[k].from, kept().roads[k].to],
+    [plan.roads[k].from, plan.roads[k].to],
+  );
+  write("Hasta el muelle (m)", 290);
+  assert.deepEqual(new Set([-290, ...ends()]).size, 1);
+  press("z", { ctrlKey: true });
+  press("z", { ctrlKey: true });
+  assert.equal(kept(), null);
+});
 test("El sentido de una calle se elige en su panel o con la G", () => {
   const plan = draw(preset()),
     row = plan.roads.findIndex((r) => r.x === undefined),
