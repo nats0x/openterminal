@@ -54,6 +54,7 @@ import {
   settle,
   shapes,
 } from "../model/shapes.js";
+import { models as ships } from "../model/shipmodels.js";
 import { lines } from "../model/sim.js";
 import { carrierNotes, dispatch, doubleNotes } from "../model/traffic.js";
 import { waterside } from "../model/waterside.js";
@@ -66,12 +67,13 @@ import {
   panorama,
   portrait,
   sample,
+  silhouette,
   zoneInk,
 } from "./drawplan.js";
 import { facing, gaps, levels, room } from "./planhelp.js";
 import { marker } from "./planmarks.js";
 import { album } from "./planpictures.js";
-import { hullOf } from "./planstacks.js";
+import { paint as hues, hullOf } from "./planstacks.js";
 import { fitted, sight } from "./planview.js";
 
 // Keeps v between two limits, both included
@@ -145,12 +147,18 @@ const models = {
       ].map(([style, w, d, h]) => [style, { use: "building", style, w, d, h }]),
     ),
   },
+  // Of the ships, `none` takes its parts from its length.
+  ships: { none: {}, ...ships },
 };
 // The name of each model
 const modelName = {
   blocks: (k) =>
     k === "shuttle" ? t("Automático, con shuttles") : t(modeNames[k] ?? cargoNames[k]),
   zones: (k) => (k === "plain" ? t("Nave sencilla") : t(styleNames[k] ?? zoneNames[k])),
+  ships: (k) =>
+    k === "none"
+      ? t("Según la eslora")
+      : `${t(ships[k].name)}, ${ships[k].teu.toLocaleString(locale, grouped)} TEU`,
 };
 const shapeNames = {
   straight: "Recta",
@@ -204,7 +212,7 @@ export function editor(layout, notice, close, common) {
     applied = plan,
     asApplied = JSON.stringify(plan);
   let asked = JSON.stringify(layout); // the plan that the assistant has given to draw
-  const chosen = { blocks: "manual", zones: "plain" }; // of `models`, for the next ones
+  const chosen = { blocks: "manual", zones: "plain", ships: "none" }; // of `models`, for the next ones
   // Keeps the drawing while this tab is open, or forgets it when there is no `text`
   function keep(text) {
     try {
@@ -995,19 +1003,23 @@ export function editor(layout, notice, close, common) {
       }
     return null;
   }
-  // Adds a ship with one crane at the free place nearest to a point in metres, of 220 m or shorter
-  // if it does not fit. Without a place, or with too many ships, it only says so.
+  // Adds a ship of the chosen model with one crane at the free place nearest to a point in metres, as
+  // long as usual or shorter if it does not fit. Without a place, or with too many ships, it only
+  // says so.
   function addShip({ x, z }) {
     if (plan.ships.length >= limits.ships[1])
       return notice(t("Caben {n} buques como mucho.", { n: limits.ships[1] }));
-    const quay = plan.front && nearest(x, z);
-    for (const length of [220, 160, 120]) {
+    const quay = plan.front && nearest(x, z),
+      model = chosen.ships,
+      { length: own, line = plan.ships.length % 8 } = models.ships[model];
+    for (const length of own ? [own[1], own[0]] : [220, 160, 120]) {
       const ship = moored(
         {
           name: freeName(`${t("Buque")} `),
           length,
-          line: plan.ships.length % 8,
+          line,
           cranes: [{ on: true, loading: false }],
+          ...(own && { model }),
           ...(quay && { quay: quay.index }),
         },
         plan.ships,
@@ -1238,7 +1250,7 @@ export function editor(layout, notice, close, common) {
         next = tool === "select" && !grip ? find(p) : null;
       canvas.style.cursor =
         tool !== "select" ? "crosshair" : grip ? pullCursor(grip) : next ? "move" : "grab";
-      if (models[tool]) {
+      if (boxes[tool]) {
         haunt(p);
         return mark();
       }
@@ -2520,7 +2532,7 @@ export function editor(layout, notice, close, common) {
       const valid = (fn) => (p, v) => {
         const o = p.ships[picked.index];
         fn(o, v);
-        while (o.cranes.length > maxCranes(o.length)) o.cranes.pop();
+        while (o.cranes.length > maxCranes(o.length, o.model)) o.cranes.pop();
         if (!fits(p)) throw Error(t("No cabe en el muelle con la separación mínima."));
       };
       // The same, but a fault is only shown, and the ships stay as they were.
@@ -2560,16 +2572,42 @@ export function editor(layout, notice, close, common) {
               },
               true,
             ),
+          select(
+            t("Modelo"),
+            s.model ?? "none",
+            Object.keys(models.ships).map((k) => [k, modelName.ships(k)]),
+            // As long as usual, or as the shortest of its class, at the free place nearest to where
+            // it was and without the cranes that are too many. Without a place it stays as it was.
+            (v) => {
+              const { model, ...bare } = s,
+                { length, line = s.line } = models.ships[v];
+              let ship = length ? null : bare;
+              for (const long of length ? [length[1], length[0]] : [])
+                ship ??= moored(
+                  {
+                    ...{ ...bare, model: v, length: long, line },
+                    cranes: s.cranes.slice(0, maxCranes(long, v)),
+                  },
+                  plan.ships.filter((o) => o !== s),
+                  s.x,
+                );
+              if (!ship) notice(t("No cabe en el muelle con la separación mínima."));
+              change((p) => {
+                if (ship) p.ships[picked.index] = ship;
+              });
+            },
+            true,
+          ),
           number(
             t("Eslora (m)"),
             s.length,
-            limits.shipLength,
+            s.model ? [ships[s.model].length[0], ships[s.model].length[2]] : limits.shipLength,
             attempt((o, v) => (o.length = v)),
           ),
           number(
             t("Grúas STS"),
             s.cranes.length,
-            [1, maxCranes(s.length)],
+            [1, maxCranes(s.length, s.model)],
             attempt((o, v) => {
               while (o.cranes.length > v) o.cranes.pop();
               while (o.cranes.length < v)
@@ -2784,15 +2822,24 @@ export function editor(layout, notice, close, common) {
   // The models of a kind of piece with their pictures, to choose the one of the next pieces
   const portraits = new Map();
   function shelf(kind) {
+    const draw = (k) => {
+      const one = { name: k, dir: -1, turn: 0, ...models[kind][k] };
+      if (kind !== "ships") return portrait(kind, one, 132, 84);
+      const { length: [, length] = [0, 220], line } = one;
+      return silhouette({ length, line, ...(ships[k] && { model: k }) }, 270, 36);
+    };
     const image = (k) => {
-      const key = `${kind} ${k}`,
-        one = { name: k, dir: -1, turn: 0, ...models[kind][k] };
-      if (!portraits.has(key)) portraits.set(key, portrait(kind, one, 132, 84));
+      const key = `${kind} ${k}`;
+      if (!portraits.has(key)) portraits.set(key, draw(k));
       return portraits.get(key);
     };
     return el(
       "div",
-      { className: "models", role: "group", ariaLabel: t("Modelo") },
+      {
+        className: kind === "ships" ? "models long" : "models",
+        role: "group",
+        ariaLabel: t("Modelo"),
+      },
       ...Object.keys(models[kind]).map((k) =>
         el(
           "button",
@@ -2819,7 +2866,10 @@ export function editor(layout, notice, close, common) {
     if (picked.list?.some((o) => !plan[o.kind][o.index])) picked = { kind: "site" };
     hover = null;
     const [title, ...rest] = models[tool]
-      ? [tool === "blocks" ? t("Bloque nuevo") : t("Zona nueva"), shelf(tool)]
+      ? [
+          { blocks: t("Bloque nuevo"), zones: t("Zona nueva"), ships: t("Buque nuevo") }[tool],
+          shelf(tool),
+        ]
       : sheets[picked.kind]();
     const own = ["blocks", "zones", "many"].includes(picked.kind),
       inside = panel.contains(document.activeElement);

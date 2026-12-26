@@ -12,7 +12,7 @@ import {
   hullForm,
 } from "../model/hull.js";
 import { boxIn, place } from "../model/motion.js";
-import { colors, firsts } from "../model/sim.js";
+import { firsts, funnels, hulls as paints } from "../model/sim.js";
 import { half } from "../model/sizes.js";
 import { bay, halfBreadth, tier, topOf } from "../model/stowage.js";
 import { funnelMark, hullMark } from "./brands.js";
@@ -25,7 +25,6 @@ import { lamps } from "./stage.js";
 const ink = 0x17303f,
   black = 0x20272d,
   cream = 0xe6d6b0,
-  sand = 0xe0b95a,
   rust = 0x6d3a30;
 // Paintwork of each carrier: hull, bands of the funnel, house, trim of the wheelhouse, breakwater,
 // lashing bridges and foremast. `funnel` goes from the casing up, each band with its colour and the
@@ -35,67 +34,67 @@ const ink = 0x17303f,
 // `tall` and `at` are the height of its name on the side and its place, as a share of the length.
 export const fleets = [
   {
-    ...{ hull: 0x48a7ce, house: cream, casing: cream, mast: cream, lash: 0x8a3329, tall: 6.2 },
+    ...{ hull: paints[0], house: cream, casing: cream, mast: cream, lash: 0x8a3329, tall: 6.2 },
     funnel: [
       [black, 0.28],
-      [0x48a7ce, 0.84],
+      [funnels[0], 0.84],
       [black, 1],
     ],
   },
   {
-    ...{ hull: 0x23292f, casing: 0xe2c78a, trim: 0xe2582c, lash: 0x9a3129 },
+    ...{ hull: paints[1], casing: funnels[1], trim: 0xe2582c, lash: 0x9a3129 },
     funnel: [
-      [0xe2c78a, 0.8],
+      [funnels[1], 0.8],
       [black, 0.85],
-      [0xe2c78a, 0.9],
+      [funnels[1], 0.9],
       [black, 0.95],
-      [0xe2c78a, 1],
+      [funnels[1], 1],
     ],
   },
   {
-    ...{ hull: 0x192f41, trim: 0xee7720, visor: 0xee7720, mast: 0x82302b, lash: 0x82302b },
+    ...{ hull: paints[2], trim: funnels[2], visor: funnels[2], mast: 0x82302b, lash: 0x82302b },
     funnel: [
-      [0xee7720, 0.94],
+      [funnels[2], 0.94],
       [ink, 1],
     ],
   },
   {
-    ...{ hull: colors[3], shield: white, lash: 0x5d6b76 },
+    ...{ hull: paints[3], shield: white, lash: 0x5d6b76 },
     funnel: [
       [white, 0.28],
-      [colors[3], 0.9],
+      [funnels[3], 0.9],
       [white, 0.95],
-      [colors[3], 1],
+      [funnels[3], 1],
     ],
   },
   {
-    ...{ hull: colors[4], lash: 0xb3afa0 },
+    ...{ hull: paints[4], lash: 0xb3afa0 },
     funnel: [
-      [white, 0.88],
-      [colors[4], 1],
+      [funnels[4], 0.88],
+      [paints[4], 1],
     ],
   },
   {
-    ...{ hull: colors[5], prow: 0x17936b, visor: 0x17936b, lash: 0xcdc6b5 },
+    ...{ hull: paints[5], prow: 0x17936b, visor: 0x17936b, lash: 0xcdc6b5 },
     funnel: [
-      [colors[5], 0.3],
-      [white, 0.74],
-      [colors[5], 0.93],
+      [paints[5], 0.3],
+      [funnels[5], 0.74],
+      [paints[5], 0.93],
       [black, 1],
     ],
   },
   {
-    ...{ hull: colors[6], casing: cream, trim: 0xc8382f, lash: 0xb4252d },
+    ...{ hull: paints[6], casing: cream, trim: 0xc8382f, lash: 0xb4252d },
     funnel: [
       [cream, 0.24],
-      [colors[6], 0.94],
+      [funnels[6], 0.94],
       [black, 1],
     ],
   },
   {
-    ...{ hull: colors[7], trim: 0xd8432b, text: 0xe11e2e, lash: 0x8f979c, at: 0.6 },
+    ...{ hull: paints[7], trim: 0xd8432b, text: 0xe11e2e, lash: 0x8f979c, at: 0.6 },
     funnel: [
-      [sand, 0.95],
+      [funnels[7], 0.95],
       [black, 1],
     ],
   },

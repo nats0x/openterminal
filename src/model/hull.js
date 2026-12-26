@@ -81,6 +81,14 @@ export function coverAt(d, x) {
   if (!cowl) return topOf(shield) + 0.5;
   return eye - 1.5 - 7.5 * unit((x - bridge - 5) / (bow - bridge - 5)) ** 2;
 }
+// The top of the plating from the side, as points from the bow to the stern, with what rises over it
+export function rim(d) {
+  const wall = coverFrom(d),
+    xs = Array.from({ length: 61 }, (_, i) => d.bow + ((d.stern - d.bow) * i) / 60);
+  // What rises over the bow starts at once.
+  if (wall !== null) xs.push(wall, wall - 0.01);
+  return xs.sort((a, b) => b - a).map((x) => [x, Math.max(railAt(d, x), coverAt(d, x))]);
+}
 // The deckhouse up to the floor of the bridge, as a centre and sizes
 export function houseBox({ bridge: x, centre: z, beam, house, eye, ...ends }) {
   const long = 9,

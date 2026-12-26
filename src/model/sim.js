@@ -16,6 +16,9 @@ export const prefixes = ["MSKU", "MSCU", "HLXU", "ONEU", "EGHU", "CMAU", "CSLU",
 export const colors = [
   0xb3bfc0, 0xe7b647, 0xef6c19, 0xe21371, 0x087258, 0x10285a, 0x06468e, 0xe8e5db,
 ];
+// Of the hulls of their ships and of the tallest band of the funnel
+export const hulls = [0x48a7ce, 0x23292f, 0x192f41, ...colors.slice(3)],
+  funnels = [0x48a7ce, 0xe2c78a, 0xee7720, colors[3], 0xe7eeed, 0xe7eeed, colors[6], 0xe0b95a];
 // Where the numbers of each kind of container start. code() tells eight million apart, and there
 // is room up to the next one, so no two containers in sight carry the same.
 export const firsts = {

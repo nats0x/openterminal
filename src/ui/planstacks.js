@@ -6,7 +6,7 @@ import { boxIn, place } from "../model/motion.js";
 import { noise } from "../model/noise.js";
 import { cornersOf } from "../model/polygon.js";
 import { coldYard, isCold } from "../model/reefer.js";
-import { colors } from "../model/sim.js";
+import { colors, funnels, hulls } from "../model/sim.js";
 import { half as apart, long, pairsIn } from "../model/sizes.js";
 import { halfBreadth, shipDesign, topOf } from "../model/stowage.js";
 import { tone } from "./planbrush.js";
@@ -15,8 +15,10 @@ const tier = 2.64,
   cold = "#eef2f2",
   sun = "rgba(12, 26, 38, 0.24)";
 export const glass = "#4f7f97";
-// Of the containers of each shipping line
-export const paint = colors.map((n) => `#${n.toString(16).padStart(6, "0")}`);
+// Of the containers of each shipping line, of its hulls and of its funnels
+export const [paint, hullPaint, funnelPaint] = [colors, hulls, funnels].map((list) =>
+  list.map((n) => `#${n.toString(16).padStart(6, "0")}`),
+);
 // As many as fit in some metres, evenly spaced around the middle
 export const spread = (length, step) => {
   const n = Math.max(0, Math.floor(length / step));
@@ -452,7 +454,7 @@ export const hullOf = (s) =>
   });
 export function ship(s) {
   const { d, columns, hull } = designOf(s),
-    color = paint[s.line],
+    color = hullPaint[s.line],
     own = (draw) => (p) =>
       p.within(s.frame, () => p.within({ x: s.x, z: 0, angle: 0 }, () => draw(p))),
     c = d.centre,
@@ -509,7 +511,7 @@ export function ship(s) {
     // As high as the house in some, and in the rest hidden by the containers
     if (casing.to > 20) part(p, casing, "#f4f6f5", "#e8ecec");
     for (const f of stacks)
-      part(p, { ...f, from: casing.to > 20 ? f.from : deck }, "#2b353b", color);
+      part(p, { ...f, from: casing.to > 20 ? f.from : deck }, "#2b353b", funnelPaint[s.line]);
   };
   // Its own cranes: the foot between the containers and the jib over them
   const gear = gearParts(d);

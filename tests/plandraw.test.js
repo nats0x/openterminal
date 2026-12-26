@@ -6,9 +6,10 @@ import { coverAt, coverFrom, funnelParts, gearParts, houseBox } from "../src/mod
 import { draw, preset, terminal } from "../src/model/layout.js";
 import { compose, shapes } from "../src/model/shapes.js";
 import { models } from "../src/model/shipmodels.js";
+import { funnels, hulls } from "../src/model/sim.js";
 import { halfBreadth, shipDesign } from "../src/model/stowage.js";
 import { waterside } from "../src/model/waterside.js";
-import { drawPlan, ink, sample } from "../src/ui/drawplan.js";
+import { drawPlan, ink, sample, silhouette } from "../src/ui/drawplan.js";
 import { brush, farFirst } from "../src/ui/planbrush.js";
 import { facing, gaps, levels, room } from "../src/ui/planhelp.js";
 import { album } from "../src/ui/planpictures.js";
@@ -377,6 +378,37 @@ test("La planta de un barco enseña las chimeneas, la caseta y las grúas de su 
     );
   }
   assert.equal(keys.size, Object.keys(models).length);
+});
+test("La silueta de cada modelo cabe en su imagen y lleva el casco y la chimenea de su naviera", () => {
+  const was = globalThis.document;
+  let one;
+  globalThis.document = {
+    createElement() {
+      one = pen([0, 0]);
+      one.g.canvas.getContext = () => one.g;
+      return Object.assign(one.g.canvas, { toDataURL: () => "imagen" });
+    },
+  };
+  const css = (n) => `#${n.toString(16).padStart(6, "0")}`,
+    longest = [];
+  for (const [model, { length, line }] of [["none", {}], ...Object.entries(models)]) {
+    const own = model !== "none" && { model };
+    assert.equal(silhouette({ length: length?.[1] ?? 220, line, ...own }, 270, 36), "imagen");
+    const { width, height } = one.g.canvas,
+      points = one.paths.flatMap((p) => p.points ?? []);
+    assert.deepEqual([width, height], [540, 72]);
+    for (const [x, y] of points)
+      assert.ok(x >= 0 && x <= width && y >= 0 && y <= height + 1e-6, `${model}: ${x}, ${y}`);
+    longest.push(Math.max(...points.map(([x]) => x)));
+    if (line === undefined) continue;
+    const used = one.paths.map((p) => p.color);
+    assert.ok(used.includes(css(hulls[line])), model);
+    assert.ok(used.includes(css(funnels[line])), model);
+  }
+  globalThis.document = was;
+  // To the same scale: the longest one fills the picture and the feeder does not.
+  assert.ok(Math.max(...longest) > 530);
+  assert.ok(longest[1] < 200);
 });
 test("Cada modelo del catálogo se puede dibujar suelto, en su sitio", () => {
   const [one] = sample("blocks", {

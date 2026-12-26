@@ -5,15 +5,17 @@ import { inkOn } from "../model/colours.js";
 import { elbowOf, pointOn, roadBox, wayOf } from "../model/drawing.js";
 import { codeOf } from "../model/fleet.js";
 import { aside, fences, spots } from "../model/gates.js";
-import { draw, preset, terminal } from "../model/layout.js";
+import { boot, deckY, funnelParts, gearParts, keel, rim, stemAt } from "../model/hull.js";
+import { craneColumns, draw, limits, preset, terminal } from "../model/layout.js";
 import { noise } from "../model/noise.js";
 import { cityOf } from "../model/outskirts.js";
 import { frameOf } from "../model/polygon.js";
 import { crossovers, roundPoint } from "../model/rail.ts";
 import { lanes, yardPoint } from "../model/railyard.ts";
+import { shipDesign, box as steel, water } from "../model/stowage.js";
 import { brush, farFirst } from "./planbrush.js";
 import { building, gateway, sts, trains, trees, zone } from "./planpieces.js";
-import { block, keep, ship } from "./planstacks.js";
+import { block, funnelPaint, hullPaint, keep, paint, ship } from "./planstacks.js";
 import { fitted, sight } from "./planview.js";
 
 // The 2D plan. The editor and the assistant share it. Its dimensions go in magenta, as on a nautical chart.
@@ -467,6 +469,61 @@ export function portrait(kind, one, w, h) {
   return picture(w, h, box, Math.max(...list.map((o) => o.high)), (g, look) =>
     drawSample(g, list, look),
   );
+}
+// Picture of a ship at sea from the side, with its stern on the left. The longest one takes the whole
+// width and the rest go at the same scale. `line` is only for the ones of a single carrier.
+export function silhouette({ length, model, line }, w, h) {
+  const canvas = document.createElement("canvas"),
+    g = canvas.getContext("2d"),
+    plain = "#4a5d6a", // of the ships that any carrier may have
+    color = hullPaint[line] ?? plain,
+    d = shipDesign({
+      ...{ length, model, line: line ?? 6, stern: 0, bow: length, x: length / 2, vessel: "" },
+      columns: craneColumns(length, 1, model),
+    }),
+    k = (2 * w) / (limits.shipLength[1] + 4),
+    fill = (x, y, long, high) => g.fillRect(x, y, long, high),
+    part = (p) => fill(p.x - p.long / 2, p.from, p.long, p.to - p.from);
+  [canvas.width, canvas.height] = [2 * w, 2 * h];
+  g.setTransform(k, 0, 0, -k, 2 * k, 2 * h + keel * k);
+  g.fillStyle = "#d3e6ee";
+  fill(-2, keel, limits.shipLength[1] + 4, 99);
+  g.fillStyle = "#f4f6f5";
+  fill(d.bridge - 4.5, deckY, 9, d.eye + 2 - deckY);
+  for (const p of gearParts(d)) part(p);
+  const [casing, ...stacks] = funnelParts(d);
+  part(casing);
+  for (const p of stacks) {
+    g.fillStyle = funnelPaint[line] ?? plain;
+    part(p);
+    g.fillStyle = color;
+    part({ ...p, from: p.to - 1.6 });
+  }
+  // The hull with its red bottom
+  for (const [bottom, tint] of [
+    [keel, "#8e3b30"],
+    [boot, color],
+  ]) {
+    g.fillStyle = tint;
+    g.beginPath();
+    g.lineTo(d.stern, bottom);
+    for (let y = bottom; y < deckY; y += 0.5) g.lineTo(stemAt(d, y).x, y);
+    for (const point of rim(d)) g.lineTo(...point);
+    g.fill();
+  }
+  // Of its containers, the ones nearest to the eye
+  const near = new Map();
+  for (const c of d.load) {
+    const at = `${c.x} ${c.y}`;
+    if (!(near.get(at)?.z > c.z)) near.set(at, c);
+  }
+  for (const { x, y, line } of near.values()) {
+    g.fillStyle = paint[line];
+    fill(x - steel.length / 2, y - steel.height / 2, steel.length, steel.height - 0.3);
+  }
+  g.fillStyle = ink.water;
+  fill(-2, keel, limits.shipLength[1] + 4, water - keel);
+  return canvas.toDataURL();
 }
 // Picture of a whole terminal, from its fence to the ships
 export const panorama = (G, w, h) =>

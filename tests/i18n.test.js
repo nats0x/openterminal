@@ -23,6 +23,7 @@ const { t } = await import("../src/i18n/index.js"),
   { plugNames } = await import("../src/model/reefer.js"),
   { readCalls } = await import("../src/model/schedule.js"),
   { jobOrder, yardAt } = await import("../src/model/sim.js"),
+  { models } = await import("../src/model/shipmodels.js"),
   { statuses, types } = await import("../src/model/names.js"),
   { causes, unknown } = await import("../server/tos.js"),
   { dispatch } = await import("../src/model/traffic.js");
@@ -69,6 +70,10 @@ const data = [
     ),
   ),
   ...swatches.map(([, name]) => name),
+  // Most models of ship are called the same in English.
+  ...Object.values(models)
+    .map((m) => m.name)
+    .filter((name) => /\b(con|de|en|Clase)\b/.test(name)),
   ...Object.values(berthFields),
   ...Object.values(classes),
   ...plugNames.filter(Boolean),

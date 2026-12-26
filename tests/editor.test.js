@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { checkFront, problems } from "../src/model/drawing.js";
 import { outline } from "../src/model/front.js";
-import { draw, key, preset, terminal, validate } from "../src/model/layout.js";
+import { draw, fits, key, maxCranes, preset, terminal, validate } from "../src/model/layout.js";
 import { compose, mirror, openGate, shapes } from "../src/model/shapes.js";
+import { models as ships } from "../src/model/shipmodels.js";
 import { editor } from "../src/ui/editor.js";
 import { angled, fenced, gated } from "./outlines.js";
 
@@ -439,6 +440,90 @@ test("El modelo que se elige en el catálogo es el que se pone, y sus shuttles v
   assert.equal(carrier.type, "shuttle");
   press("z", { ctrlKey: true });
   assert.equal(kept().carrier, undefined);
+});
+// A quay of 1500 m with a feeder of the first carrier at its left end
+const longQuay = () => {
+  const plan = { ...bare(), quay: 1500 };
+  plan.ships = [{ ...plan.ships[0], name: "UNO", length: 134, x: -640, line: 0 }];
+  plan.ships[0].cranes = plan.ships[0].cranes.slice(0, 1);
+  return plan;
+};
+test("El modelo de barco que se elige en el catálogo es el que atraca, con su eslora y su naviera", () => {
+  const { tool, title, button, drag, kept, press } = open({ plan: longQuay() });
+  tool("ships");
+  assert.equal(title(), "Buque nuevo");
+  assert.equal(button("Según la eslora").ariaPressed, "true");
+  // The one of a carrier and one that any of them may have
+  button("COSCO Universe, 21.237 TEU").onclick();
+  drag([200, 30]);
+  assert.equal(title(), "Buque");
+  tool("ships");
+  button("Feeder con grúas, 1.118 TEU").onclick();
+  drag([-300, 30]);
+  tool("ships");
+  button("Según la eslora").onclick();
+  drag([600, 30]);
+  const [, big, small, plain] = kept().ships;
+  assert.deepEqual([big.model, big.length, big.line], ["universe", 400, 6]);
+  assert.deepEqual([small.model, small.length, small.line], ["feederGeared", 148, 2]);
+  assert.deepEqual([plain.model, plain.length], [undefined, 220]);
+  press("z", { ctrlKey: true });
+  assert.equal(kept().ships.length, 3);
+});
+test("Donde no cabe el modelo elegido se pone el más corto de su clase, y si tampoco cabe se dice", () => {
+  const plan = { ...longQuay(), quay: 560 };
+  plan.ships[0].x = -195;
+  const { tool, button, drag, kept, said } = open({ plan });
+  tool("ships");
+  const [least, usual] = ships.neoPanamax.length;
+  assert.ok(least < usual);
+  button("Triple E, 18.270 TEU").onclick();
+  drag([100, 30]);
+  assert.match(said.at(-1), /No queda sitio/);
+  assert.equal(kept(), null);
+  button("Neo-Panamax, 13.200 TEU").onclick();
+  drag([100, 30]);
+  assert.equal(kept().ships[1].length, least);
+});
+test("El modelo de un barco se elige en su panel y trae su eslora, sus grúas y su naviera", () => {
+  const plan = longQuay();
+  plan.ships.push({ ...plan.ships[0], name: "DOS", length: 366, x: 0, line: 5 });
+  plan.ships[1].cranes = Array.from({ length: 6 }, (_, k) => ({ on: true, loading: k % 2 === 1 }));
+  const { point, options, write, kept, said } = open({ plan });
+  point("down", [0, 25]);
+  point("up", [0, 25]);
+  assert.equal(options("Modelo").length, Object.keys(ships).length + 1);
+  assert.equal(options("Modelo")[0], "Según la eslora");
+  // A smaller one loses the cranes that are too many, and keeps the carrier.
+  write("Modelo", "handy");
+  const now = () => kept().ships[1];
+  assert.deepEqual([now().model, now().length, now().line], ["handy", 222, 5]);
+  assert.equal(now().cranes.length, maxCranes(222, "handy"));
+  // Its length stays between those of its class.
+  write("Eslora (m)", "300");
+  assert.equal(now().length, ships.handy.length[2]);
+  assert.match(said.at(-1), /235/);
+  write("Modelo", "gulsun");
+  assert.deepEqual([now().model, now().length, now().line], ["gulsun", 400, 1]);
+  write("Modelo", "none");
+  assert.deepEqual([now().model, now().length], [undefined, 400]);
+  assert.ok(!Object.hasOwn(now(), "model"));
+});
+test("Al elegir un modelo más largo el barco se aparta de los demás, y sin sitio se queda como estaba", () => {
+  const plan = { ...longQuay(), quay: 580 };
+  plan.ships[0].x = -205;
+  plan.ships.push({ ...plan.ships[0], name: "DOS", x: -5, line: 5 });
+  assert.ok(fits(plan));
+  const { point, write, kept, said } = open({ plan });
+  point("down", [-5, 25]);
+  point("up", [-5, 25]);
+  write("Modelo", "panamax");
+  const [, two] = kept().ships;
+  assert.deepEqual([two.model, two.length], ["panamax", 260]);
+  assert.ok(two.x > -5 && fits(kept()));
+  write("Modelo", "evergreenG");
+  assert.deepEqual(kept().ships[1], two);
+  assert.match(said.at(-1), /No cabe en el muelle/);
 });
 test("Con el plano girado las piezas siguen al puntero, y en relieve se coge la pila que se ve", () => {
   const plan = bare([-100, -130]);

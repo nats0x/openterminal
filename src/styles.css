@@ -1716,6 +1716,15 @@ aside .zoom button:not([data-icon="down"], td button, [aria-pressed="true"]) {
   width: 100%;
   height: auto;
 }
+.models.long {
+  grid-template-columns: 1fr;
+}
+.models.long button {
+  justify-items: start;
+}
+.models.long img {
+  border-radius: 6px;
+}
 .lineups {
   display: flex;
   gap: 4px;
