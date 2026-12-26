@@ -260,16 +260,31 @@ const trace = (at, long) =>
 // The same body with room around it for another shuttle
 const wide = (p) => [...p.slice(0, 8), apart];
 
-// Trucks and machines of the terminal by the half second of `roads`, those near the gate and those
-// near the points of `ways`, as bodyPoints(). It looks at each one along its way, in longer steps
-// the further it is.
-function traffic(G, { cranes, stations }, ways) {
-  const { x, portal: P, width } = G.gate,
-    [gate, street] = [0, 1].map(() => Array.from({ length: bins }, () => [])),
+// Strip of the plan, along the quay, of the middle of a body. Two that touch are in the same one or in two
+// that are next to each other, since their middles are not more than 34 m apart.
+const band = (p) => Math.floor(p[3] / 34);
+// Trucks and machines of the terminal by the half second of `roads`, those near the gate or the road
+// that leads to it and those near the points of `ways`, as {body, of}: its bodyPoints() and the index of
+// its station, or -1 for what is always there, which are the trucks of the cranes and of the stations
+// before `least`. Those of an instant are sorted by their band(). It looks at each one along its way, in
+// longer steps the further it is.
+function traffic(G, { cranes, stations }, ways, least) {
+  const { x, portal: P, width, way } = G.gate,
+    [gate, street] = [0, 1].map(() => Array.from({ length: bins }, () => new Map())),
     r = 14,
     far = spots.far + r,
+    // The road to the gate may come from one side, through its pre-gates.
+    aside = (way ?? []).flat().map((p) => p.x),
     boxes = [
-      [gate, [x - width / 2 - far, G.city - 100, x + width / 2 + far, P + 80]],
+      [
+        gate,
+        [
+          Math.min(x - width / 2 - far, ...aside.map((u) => u - 2 * r)),
+          G.city - 100,
+          Math.max(x + width / 2 + far, ...aside.map((u) => u + 2 * r)),
+          P + 80,
+        ],
+      ],
       ...ways.map((list) => {
         const [a, b] = [2, 3].map((k) => list.map((p) => p[k]));
         return [
@@ -280,7 +295,7 @@ function traffic(G, { cranes, stations }, ways) {
     ],
     // Metres from a pose to a box, 0 inside
     off = ({ x, z }, [a, b, c, d]) => Math.max(a - x, x - c, b - z, z - d, 0);
-  const add = (at, long, every, from) => {
+  const add = (of, at, long, every, from) => {
     // From the first instant of the clock
     const first = mod(-from, dt);
     for (let i = 0; first + i * dt < long; ) {
@@ -297,32 +312,46 @@ function traffic(G, { cranes, stations }, ways) {
         if (!near.size) continue;
         const body = bodyPoints(p);
         for (const table of near)
-          for (let j = 0; j < bins; j += every / dt) table[mod(k + j, bins)].push(body);
+          for (let j = 0; j < bins; j += every / dt) {
+            const all = table[mod(k + j, bins)],
+              list = all.get(band(body));
+            if (list) list.push({ body, of });
+            else all.set(band(body), [{ body, of }]);
+          }
       }
       // Nobody goes faster than 13 m/s.
       i += Math.max(1, Math.floor(least / 13 / dt));
     }
   };
-  for (const s of stations) add(s.at, s.total, s.boxes * s.period, s.start - s.phase);
   for (const l of cranes)
     if (l) {
       const every = l.every ?? l.boxes * 150,
         // With containers one by one, the trucks of a load do not go like the ones of a discharge.
         kinds = l.every || l.loose === undefined ? 1 : 2;
       for (let k = 0; k < kinds; k++)
-        add((s) => l.at(s, k), l.trucks * every, kinds * every, l.start - l.phase + k * every);
+        add(-1, (s) => l.at(s, k), l.trucks * every, kinds * every, l.start - l.phase + k * every);
     }
+  for (const [i, s] of stations.entries())
+    add(i < least ? -1 : i, s.at, s.total, s.boxes * s.period, s.start - s.phase);
   return { gate, street };
 }
-// For each half second of `roads`, whether a trace that begins then touches nobody
-function open(list, street) {
-  const free = new Uint8Array(bins).fill(1);
+// The first station of an instant of traffic() with a truck that a body touches, Infinity without any
+function hitBy(p, all) {
+  let first = Infinity;
+  for (let b = band(p) - 1; b <= band(p) + 1; b++)
+    for (const { body, of } of all.get(b) ?? []) if (of < first && touching(p, body)) first = of;
+  return first;
+}
+// For each half second of `roads`, the first station that a trace which begins then touches. Without
+// that one and the ones after it, the way is clear.
+function barred(list, street) {
+  const by = Array(bins).fill(Infinity);
   for (const [i, p] of list.entries())
     for (let j = 0; j < bins; j++) {
       const k = mod(j - i, bins);
-      if (free[k] && street[j].some((q) => touching(p, q))) free[k] = 0;
+      if (by[k] >= 0) by[k] = Math.min(by[k], hitBy(p, street[j]));
     }
-  return free;
+  return by;
 }
 
 // What a shuttle does in a period, from when it leaves for the streets with a container, as steps
@@ -411,17 +440,20 @@ function round({ way, yard, bays, lap, stay }) {
 // Trucks, shuttles and cranes of the exchange of G, among the `cranes` and the `stations` of
 // dispatch(). Null without an exchange. It runs once on load. When the shuttles find no way to go, all
 // its lists are empty. With the roads full its trucks have no gap, and then the last stations leave,
-// no more of them than it takes.
+// no more of them than it takes. If that is not enough, it has half the trucks.
 export function exchange(G, others) {
   if (!G.exchange) return null;
   const { stations } = others,
-    all = stations.length;
-  for (let n = all; n >= Math.max(0, all - spared); n--) {
-    const yard = among(G, { ...others, stations: stations.slice(0, n) });
-    if (!yard) continue;
-    stations.length = n;
-    return yard;
-  }
+    all = stations.length,
+    least = Math.max(0, all - spared),
+    among = seek(G, others, least);
+  for (const laps of among ? [[roads, period], [period]] : [])
+    for (let n = all; n >= least; n--) {
+      const yard = among(n, laps);
+      if (!yard) continue;
+      stations.length = n;
+      return yard;
+    }
   return idle(G.exchange);
 }
 // Most stations that leave their place to the trucks of the exchange
@@ -431,14 +463,15 @@ const idle = (yard) => ({
   ...yard,
   ...{ doors: [], trucks: [], shuttles: [], cranes: [], loads: [] },
 });
-// The exchange among all of `others`, or null when its trucks find no gap
-function among(G, others) {
+// A function that gives the exchange among the first n stations of `others`, n not under `least`, with
+// one of some `laps` for its shuttles, or null when its trucks find no gap. Null when the shuttles find
+// no way.
+function seek(G, others, least) {
   const yard = G.exchange,
-    none = idle(yard),
     { doors } = yard;
-  if (doors.length < 2) return none;
+  if (doors.length < 2) return null;
   const ways = [streets(G, ...doors), streets(G, doors[1], doors[0])];
-  if (!ways.every(Boolean)) return none;
+  if (!ways.every(Boolean)) return null;
   // Each way knows its trace, and in the exchange when it goes past the end of the bays.
   const u = (p) => Math.abs(p.x - yard.at(0, 0).x),
     known = new Map(),
@@ -476,13 +509,14 @@ function among(G, others) {
     G,
     others,
     ways.flatMap((w) => Object.values(w).map((o) => o.trace)),
+    least,
   );
   // Seconds of a round at which something happens, the same in every lap up to the way home
   const probe = [0, 1].map((i) =>
       round({ way: ways[i], yard: inside[i], bays: teams[i], lap: period, stay: 0 }),
     ),
     first = probe.map((r) => r?.laps[0]);
-  if (!probe.every(Boolean)) return none;
+  if (!probe.every(Boolean)) return null;
   const still = (p, n) => Array(Math.round(n / dt)).fill(p),
     // Trace of a round up to a second
     traced = ({ steps }, from, to, key = "trace") =>
@@ -491,8 +525,9 @@ function among(G, others) {
         .flatMap((s) =>
           s.still ? still(s.way[key].at(-1), s.to - s.from) : s.way[key].slice(0, -1),
         ),
-    leave = probe.map((r, i) => open(traced(r, 0, first[i].home), street)),
-    home = ways.map((w) => open(w.come.trace, street));
+    leave = probe.map((r, i) => barred(traced(r, 0, first[i].home), street)),
+    home = ways.map((w) => barred(w.come.trace, street)),
+    find = visits(G, gate);
   // The rounds of both, or null when one has no time or they get too close
   const together = (lap, later, stay) => {
     const made = [0, 1].map((i) =>
@@ -508,126 +543,154 @@ function among(G, others) {
     const [a, b] = made.map((r) => traced(r, 0, period, "wide"));
     return a.some((p, n) => touching(p, b[mod(n - later / dt, size)])) ? null : made;
   };
-  let tries = 0;
-  for (const lap of [roads, period])
-    for (let j = 0; j < lap / late; j++) {
-      // The second one goes about half a lap after the first one, a bit more or less
-      const later = lap / 2 + (j % 2 ? 1 : -1) * Math.ceil(j / 2) * late,
-        // From when each block is free until the other shuttle comes for its container
-        ready = [
-          mod(later + first[1].there - 6 - first[0].clear, lap),
-          mod(first[0].there - 6 - first[1].clear - later, lap),
-        ];
-      if (ready.some((s) => s < crane || s > lap - 30)) continue;
-      // How they share the exchange depends on what each one stays at its second block.
-      const known = new Map();
-      for (let k = 0; k < bins; k++) {
-        const from = [k * dt, k * dt + later];
-        if (from.some((s, i) => !leave[i][mod(s / dt, bins)])) continue;
-        const stay = from.map((s, i) => {
-          for (let n = 0; n < 60 / dt; n++)
-            if (home[i][mod((s + first[i].home) / dt + n, bins)]) return n * dt;
-          return Infinity;
-        });
-        if (!stay.every(Number.isFinite)) continue;
-        if (!known.has(stay.join())) known.set(stay.join(), together(lap, later, stay));
-        const made = known.get(stay.join());
-        if (!made) continue;
-        const shuttles = made.map((r, i) => ({ ...r, start: from[i] })),
-          trucks = visits(G, shuttles, gate);
-        if (trucks)
-          return { ...yard, lap, trucks, shuttles, ...chain(doors, shuttles, trucks, lap) };
-        if (++tries > 6) return null;
-        k += 10 / dt - 1; // half a second later it would meet the same trucks
+  // What together() has given, which depends on what each one stays at its second block
+  const made = new Map();
+  return (n, laps) => {
+    let tries = 0;
+    for (const lap of laps)
+      for (let j = 0; j < lap / late; j++) {
+        // The second one goes about half a lap after the first one, a bit more or less
+        const later = lap / 2 + (j % 2 ? 1 : -1) * Math.ceil(j / 2) * late,
+          // From when each block is free until the other shuttle comes for its container
+          ready = [
+            mod(later + first[1].there - 6 - first[0].clear, lap),
+            mod(first[0].there - 6 - first[1].clear - later, lap),
+          ];
+        if (ready.some((s) => s < crane || s > lap - 30)) continue;
+        for (let k = 0; k < bins; k++) {
+          const from = [k * dt, k * dt + later];
+          if (from.some((s, i) => leave[i][mod(s / dt, bins)] < n)) continue;
+          const stay = from.map((s, i) => {
+            for (let m = 0; m < 60 / dt; m++)
+              if (home[i][mod((s + first[i].home) / dt + m, bins)] >= n) return m * dt;
+            return Infinity;
+          });
+          if (!stay.every(Number.isFinite)) continue;
+          const id = [lap, later, ...stay].join();
+          if (!made.has(id)) made.set(id, together(lap, later, stay));
+          const both = made.get(id);
+          if (!both) continue;
+          const shuttles = both.map((r, i) => ({ ...r, start: from[i] })),
+            trucks = find(shuttles, n);
+          if (trucks)
+            return { ...yard, lap, trucks, shuttles, ...chain(doors, shuttles, trucks, lap) };
+          if (++tries > 6) return null;
+          k += 10 / dt - 1; // half a second later it would meet the same trucks
+        }
       }
-    }
-  return null;
+    return null;
+  };
 }
-// Road trucks for what the shuttles do, among those of the gate in `road`, or null when one of them
-// finds no gap. Each one is in its bay some time before its shuttle and leaves when the way is clear.
-function visits(G, shuttles, road) {
+// A function that gives the road trucks for what the shuttles do among those of the gate in `road` of the
+// first n stations, or null when one of them finds no gap. Each one is in its bay some time before its
+// shuttle and leaves when the way is clear.
+function visits(G, road) {
   const { bays, d } = G.exchange,
     { R } = G,
     { x, width, lanes, lane } = G.gate,
-    // Trucks of the exchange on the way, by the half second of a period
-    busy = Array.from({ length: size }, () => []),
-    clear = (list, k) =>
-      // One in eight is enough to rule out most of them.
-      [8, 1].every((n) => {
-        for (let i = 0; i < list.length; i += n) {
-          const p = list[i],
-            hit = (q) => touching(p, q);
-          if (road[mod(k + i, bins)].some(hit) || busy[mod(k + i, size)].some(hit)) return false;
-        }
-        return true;
-      }),
-    put = (list, k) => {
-      for (const [i, p] of list.entries()) busy[mod(k + i, size)].push(p);
+    // A little wider for what happens in between, except on the avenue, where others go alongside. `by` has
+    // what is known of barred() for it.
+    way = (at, long) => ({
+      list: trace(at, even(long)).map((p) => p.concat(p[1] < G.gate.portal - 85 ? 2.3 : 3.1)),
+      by: [],
+    }),
+    // One in eight is enough to rule out most of them.
+    steps = [8, 1],
+    // The first station that is in a way at one of the half seconds of `roads`
+    bar = ({ list, by }, k) => {
+      if (by[k] === undefined) {
+        let first = Infinity;
+        for (const n of steps)
+          for (let i = 0; i < list.length && first >= 0; i += n)
+            first = Math.min(first, hitBy(list[i], road[mod(k + i, bins)]));
+        by[k] = first;
+      }
+      return by[k];
     },
-    // A little wider for what happens in between, except on the avenue, where others go alongside
-    way = (at, long) =>
-      trace(at, even(long)).map((p) => p.concat(p[1] < G.gate.portal - 85 ? 2.3 : 3.1));
+    known = new Map(),
+    // The ways to a bay and back through a lane
+    through = (bay, k) => {
+      const id = `${bay} ${k}`;
+      if (!known.has(id)) {
+        const v = visit(G, bays[bay], k),
+          parked = even(v.parked);
+        known.set(id, { v, parked, come: way(v.comes, parked), leave: way(v.goes, v.exit) });
+      }
+      return known.get(id);
+    };
   // On the side of the gate away from the exchange a truck has to turn before the plaza gets narrow,
   // from P + 24 to P + 62, and from the furthest lanes it would leave the asphalt.
   const w = width / 2,
     near = (k) => {
       const [side, z] = Math.sign(lane(1, k) - x) === d ? [-1, rows[1]] : [1, rows[0]];
       return Math.abs(lane(side, k) - x) + 3 < w - ((w - R) * (z - 24)) / 38;
-    },
-    used = Array(lanes).fill(0),
-    trucks = [];
-  const jobs = shuttles.flatMap(({ start, laps }, i) =>
-    laps.flatMap((o, n) =>
-      [
-        [0, o.into, o.given, o.gone],
-        [1, o.set, o.taken, o.off],
-      ].map(([brings, ...at]) => {
-        const [called, hand, free] = at.map((s) => start + s);
-        return {
-          bay: teams[i][n][brings],
-          brings: Boolean(brings),
-          shuttle: i,
-          called,
-          hand,
-          free,
-        };
-      }),
-    ),
-  );
-  jobs.sort((a, b) => a.called - b.called);
-  for (const job of jobs) {
-    const truck = () => {
-      for (const k of [...used.keys()].filter(near).sort((a, b) => used[a] - used[b])) {
-        const v = visit(G, bays[job.bay], k),
-          parked = even(v.parked),
-          come = way(v.comes, parked),
-          leave = way(v.goes, v.exit),
-          last = Math.floor((job.called - out - 20 - parked) / dt);
-        for (let i = 0; i < 260 / dt; i++) {
-          if (!clear(come, last - i)) continue;
-          for (let j = Math.ceil((job.free + out) / dt); j < (job.free + 150) / dt; j++) {
-            // The next one of its bay needs a while to come in.
-            if (j + leave.length > last - i + size + come.length - 40) break;
-            if (!clear(leave, j)) continue;
-            put(come, last - i);
-            put(Array(j - (last - i) - come.length).fill(come.at(-1)), last - i + come.length);
-            put(leave, j);
-            used[k]++;
-            const start = (last - i) * dt,
-              // The rest goes in seconds from there.
-              [called, hand, free] = [job.called, job.hand, job.free].map((s) => s - start);
-            return { ...job, ...v, lane: k, start, called, hand, free, leaves: j * dt - start };
-          }
-          break;
-        }
-      }
-      return null;
     };
-    const found = truck();
-    if (!found) return null;
-    trucks.push(found);
-  }
-  return trucks;
+  return (shuttles, n) => {
+    const used = Array(lanes).fill(0),
+      trucks = [],
+      // Trucks of the exchange on the way, by the half second of a period
+      busy = Array.from({ length: size }, () => []),
+      clear = (w, k) =>
+        bar(w, mod(k, bins)) >= n &&
+        steps.every((m) => {
+          for (let i = 0; i < w.list.length; i += m)
+            if (busy[mod(k + i, size)].some((q) => touching(w.list[i], q))) return false;
+          return true;
+        }),
+      put = (list, k) => {
+        for (const [i, p] of list.entries()) busy[mod(k + i, size)].push(p);
+      };
+    const jobs = shuttles.flatMap(({ start, laps }, i) =>
+      laps.flatMap((o, m) =>
+        [
+          [0, o.into, o.given, o.gone],
+          [1, o.set, o.taken, o.off],
+        ].map(([brings, ...at]) => {
+          const [called, hand, free] = at.map((s) => start + s);
+          return {
+            bay: teams[i][m][brings],
+            brings: Boolean(brings),
+            shuttle: i,
+            called,
+            hand,
+            free,
+          };
+        }),
+      ),
+    );
+    jobs.sort((a, b) => a.called - b.called);
+    for (const job of jobs) {
+      const truck = () => {
+        for (const k of [...used.keys()].filter(near).sort((a, b) => used[a] - used[b])) {
+          const { v, parked, come, leave } = through(job.bay, k),
+            last = Math.floor((job.called - out - 20 - parked) / dt),
+            [long, away] = [come.list.length, leave.list.length];
+          for (let i = 0; i < 260 / dt; i++) {
+            if (!clear(come, last - i)) continue;
+            for (let j = Math.ceil((job.free + out) / dt); j < (job.free + 150) / dt; j++) {
+              // The next one of its bay needs a while to come in.
+              if (j + away > last - i + size + long - 40) break;
+              if (!clear(leave, j)) continue;
+              put(come.list, last - i);
+              put(Array(j - (last - i) - long).fill(come.list.at(-1)), last - i + long);
+              put(leave.list, j);
+              used[k]++;
+              const start = (last - i) * dt,
+                // The rest goes in seconds from there.
+                [called, hand, free] = [job.called, job.hand, job.free].map((s) => s - start);
+              return { ...job, ...v, lane: k, start, called, hand, free, leaves: j * dt - start };
+            }
+            break;
+          }
+        }
+        return null;
+      };
+      const found = truck();
+      if (!found) return null;
+      trucks.push(found);
+    }
+    return trucks;
+  };
 }
 
 // Seconds of the crane from when its place is free: it takes hold of a container and lets go of it, on

@@ -57,6 +57,12 @@ const plans = {
     [0],
     [0],
   ),
+  "con intercambio y el pre-gate a la derecha": with_(
+    gated["una con intercambio"](),
+    [[gated["una con intercambio"]().gate.x + 180, 260, -1]],
+    [0],
+    [0],
+  ),
 };
 // Metres from a point to a line of points
 const off = (line, x, z) =>
