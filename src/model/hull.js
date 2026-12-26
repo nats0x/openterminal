@@ -1,6 +1,6 @@
 // Lines of the hull below the deck outline of stowage.js: raked and flared bow, straight side
 // and a stern that rises from the water to a transom. It never goes beyond that outline.
-import { halfBreadth, taper, water } from "./stowage.js";
+import { halfBreadth, taper, topOf, water } from "./stowage.js";
 
 export const deckY = 6.3,
   boot = -1.2, // top of the red antifouling paint
@@ -11,16 +11,18 @@ const unit = (u) => Math.min(1, Math.max(0, u)),
   mix = (a, b, u) => a + (b - a) * u;
 
 // Proportions by length: small ships have a high forecastle and a bulb that breaks the
-// surface, the 400 m ones a low bow with an upright stem.
-export function hullForm({ stern, bow, beam }) {
+// surface, the 400 m ones a low bow with an upright stem. Some models have it plumb.
+export function hullForm({ stern, bow, beam, stem }) {
   const length = bow - stern,
     size = unit((length - 120) / 280),
-    giant = length > 385;
+    giant = length > 385,
+    plumb = stem === "straight";
   return {
     length,
     giant,
-    rake: giant ? 9 : 5 + length * 0.015,
-    curve: giant ? 2.4 : 1.15,
+    bulb: !giant && !plumb,
+    rake: plumb ? 2 : giant ? 9 : 5 + length * 0.015,
+    curve: plumb ? 1 : giant ? 2.4 : 1.15,
     entrance: Math.max(taper(beam), length * 0.2),
     run: length * 0.2,
     rise: mix(3, 1.1, size),
@@ -66,26 +68,79 @@ export function railAt(d, x) {
     u = unit((x - f.wall + f.ramp) / f.ramp);
   return deckY + (f.rise + 1.1) * u * u * (3 - 2 * u);
 }
+// Top of what closes the bow over its rail at x, or 0 where there is nothing: the deckhouse of the
+// ships with the bridge there, which falls ahead of it towards the stem, or a wind deflector.
+export function coverAt(d, x) {
+  const { house, bow, bridge, eye, shield } = d,
+    { length, giant } = hullForm(d);
+  if (house === "bow") {
+    const roof = eye - 1.5,
+      front = bridge + 5;
+    if (x < bridge + 2 - 0.4 * (bow - bridge)) return 0;
+    return mix(roof, railAt(d, x) + 1, unit((x - front) / (bow - front)) ** 2);
+  }
+  return shield && x > bow - 0.09 * length ? topOf(giant ? 4 : 3) + 0.5 : 0;
+}
+// The deckhouse up to the floor of the bridge, as a centre and sizes
+export function houseBox({ bridge: x, centre: z, beam, house, eye, ...ends }) {
+  const long = 9,
+    wide = house === "aft" ? beam * 0.72 : Math.min(beam * 0.6, 32),
+    room = 2 * halfBreadth({ beam, ...ends }, x + long / 2);
+  return { x, z, long, wide: Math.min(wide, room), from: deckY, to: eye - 1.5 };
+}
 // Engine casing on the deck and the stacks that stand on it, as centres and sizes. The
 // casing comes first and each part starts where the one below ends.
-export function funnelParts(d, pair = false) {
-  const { funnel: x, centre: z, beam, house } = d,
-    aft = house === "aft",
-    wide = aft ? Math.min(6.4, beam * 0.28) : Math.min(beam * 0.32, 15),
-    long = aft ? 5.4 : 8,
-    foot = aft ? 14 : 18,
-    top = aft ? 25.5 : house === "twin" ? 34 : 29.5,
-    twin = pair && hullForm(d).giant;
-  // `pair` asks for two stacks side by side, which only the ships over 385 m have.
-  return [
-    { x, z, long: long + 1, wide: wide + (aft ? 2 : 6), from: deckY, to: foot },
-    ...(twin ? [-0.31, 0.31] : [0]).map((u) => ({
-      x,
-      z: z + u * wide,
-      long,
-      wide: twin ? wide * 0.38 : wide,
-      from: foot,
-      to: top,
-    })),
-  ];
+export function funnelParts(d) {
+  const { funnel: x, centre: z, bridge, beam, house, eye, funnels, block, depth } = d,
+    // A casing and the stacks on it, each `u` metres to one side of its middle
+    parts = (casing, stack, sides = [0]) => [
+      { x, z, ...casing, from: deckY },
+      ...sides.map((u) => ({ x, ...stack, z: (casing.z ?? z) + u, from: casing.to })),
+    ];
+  // Alone in a corner of the stern, on the side of the sea
+  if (funnels === "corner")
+    return parts({ z: z + beam / 2 - 8, long: 8, wide: 7, to: 16 }, { long: 6, wide: 5, to: 27 });
+  // In one piece with the deckhouse, it fills the bay behind the bridge, almost as high as it.
+  if (block) {
+    const { wide } = houseBox(d),
+      thick = Math.min(wide - 6, funnels === "broad" ? 16 : 9);
+    return parts(
+      { x: bridge - 11.2, long: 13.3, wide, to: eye - 3 },
+      { x: bridge - 12.4, long: 8, wide: thick, to: eye + 6 },
+    );
+  }
+  if (house === "aft") {
+    // Behind a longer deckhouse it is a second tower.
+    const tall = depth > 21;
+    return parts(
+      tall
+        ? { long: 8, wide: beam * 0.5, to: eye - 2 }
+        : { long: 6.4, wide: Math.min(6.4, beam * 0.28) + 2, to: 14 },
+      { long: 5.4, wide: Math.min(6.4, beam * 0.28), to: tall ? eye + 6.5 : 25.5 },
+    );
+  }
+  const wide = Math.min(beam * 0.32, 15),
+    top = house === "twin" ? 34 : 29.5;
+  if (house === "bow")
+    return parts({ long: 9, wide: wide + 6, to: 14 }, { long: 8, wide, to: eye + 3 });
+  if (funnels === "pair")
+    return parts(
+      { long: 9, wide: wide + 6, to: 18 },
+      { long: 8, wide: wide * 0.38, to: top },
+      [-0.31, 0.31].map((u) => u * wide),
+    );
+  if (funnels === "tower")
+    return parts({ long: 10, wide: 15, to: 18 }, { long: 9, wide: 9, to: eye + 6 });
+  if (funnels === "broad") {
+    const large = Math.min(beam * 0.42, 24);
+    return parts({ long: 10, wide: large + 2, to: 18 }, { long: 9, wide: large, to: top + 1 });
+  }
+  return parts({ long: 9, wide: wide + 6, to: 18 }, { long: 8, wide, to: top });
 }
+// The cranes of a ship, three parts for each one: its foot, its cab and its jib at rest
+export const gearParts = (d) =>
+  d.gear.flatMap(({ x, z, tip }) => [
+    { x, z, long: 3, wide: 3, from: deckY, to: 19.7 },
+    { x, z, long: 3.6, wide: 3.8, from: 19.7, to: 24.2 },
+    { x: (x + tip) / 2, z, long: Math.abs(tip - x), wide: 1.5, from: 20.4, to: 22 },
+  ]);
