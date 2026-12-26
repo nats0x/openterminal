@@ -1,7 +1,16 @@
 // The ship from the side, to scale, with the plan of every bay squeezed into its length and the
 // cranes behind it. It works as the index of the bays: each one is a button.
 import { t } from "../i18n/index.js";
-import { boot, deckY, funnelParts, railAt, stemAt } from "../model/hull.js";
+import {
+  boot,
+  coverAt,
+  coverFrom,
+  deckY,
+  funnelParts,
+  gearParts,
+  railAt,
+  stemAt,
+} from "../model/hull.js";
 import { draught, floorAt } from "../model/stow.js";
 import { box, bay as pitch, water } from "../model/stowage.js";
 import { make } from "./dom.js";
@@ -29,7 +38,11 @@ export function profile(host, pick) {
     outline = new Path2D();
     for (const x of steps(60, d.stern, d.bow - 20)) outline.lineTo(x, floorAt(d, x));
     for (const y of steps(12, floorAt(d, d.bow - 20), deckY)) outline.lineTo(stemAt(d, y).x, y);
-    for (const x of steps(60, d.bow, d.stern)) outline.lineTo(x, railAt(d, x));
+    // What rises over the bow starts at once.
+    const wall = coverFrom(d),
+      rim = [...steps(60, d.bow, d.stern), ...(wall === null ? [] : [wall, wall - 0.01])];
+    for (const x of rim.sort((a, b) => b - a))
+      outline.lineTo(x, Math.max(railAt(d, x), coverAt(d, x)));
     // Row by row from the quay, each cell takes a slice of the length of its bay.
     places = [];
     host.replaceChildren(canvas);
@@ -87,8 +100,10 @@ export function profile(host, pick) {
       g.globalAlpha = alpha;
       g.fillStyle = house;
       fill(d.bridge - 4.5, deckY, 9, d.eye + 2 - deckY);
+      const part = (p) => fill(p.x - p.long / 2, p.from, p.long, p.to - p.from);
+      for (const p of gearParts(d)) part(p);
       for (const p of funnelParts(d)) {
-        fill(p.x - p.long / 2, p.from, p.long, p.to - p.from);
+        part(p);
         g.fillStyle = hull;
       }
       g.fill(outline);

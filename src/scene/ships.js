@@ -576,7 +576,7 @@ function mooring(d, ship) {
     }
 }
 // Boxes that the follow camera must not enter, at the berth.
-function volumes(d) {
+export function volumes(d) {
   const tall = new Map();
   for (const s of d.stacks) {
     const c = tall.get(s.x) || { from: s.z, to: s.z, levels: 0 };
@@ -597,6 +597,15 @@ function volumes(d) {
   ]);
   for (const x of new Set([d.bridge, d.funnel]))
     list.push([x - 5, 0, d.centre - d.beam / 2, x + 5, d.eye + 2, d.centre + d.beam / 2]);
+  for (const { x, z, long, wide, from, to } of [...funnelParts(d), ...gearParts(d)])
+    list.push([x - long / 2, from, z - wide / 2, x + long / 2, to, z + wide / 2]);
+  // What rises over the bow, in slices that narrow with it
+  const wall = coverFrom(d);
+  for (let i = 0; wall !== null && i < 3; i++) {
+    const [a, b] = [i, i + 1].map((k) => wall + ((d.bow - wall) * k) / 3),
+      side = halfBreadth(d, a);
+    list.push([a, 0, d.centre - side, b, coverAt(d, a), d.centre + side]);
+  }
   return list;
 }
 // The ship itself, without its cargo. `plating` draws its hull.

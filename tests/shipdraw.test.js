@@ -47,7 +47,7 @@ const { deckY, hullForm, railAt, stemAt } = await import("../src/model/hull.js")
   { lines } = await import("../src/model/sim.js"),
   { bay, box, row, shipDesign, topOf, water } = await import("../src/model/stowage.js"),
   { names, shapes } = await import("../src/scene/liveries.js"),
-  { build, dismantle, fleets } = await import("../src/scene/ships.js");
+  { build, dismantle, fleets, volumes } = await import("../src/scene/ships.js");
 
 // A ship ready to be drawn, with the most cranes that it takes
 function draw(length, line, model) {
@@ -136,6 +136,44 @@ test("La proa se levanta con el deflector y con la caseta de proa, y el bulbo so
     }
     assert.equal(high > 2, Boolean(d.shield || d.cowl), `${name}: ${high}`);
     assert.equal(bulb, f.bulb, name);
+    dismantle(body);
+  }
+});
+
+test("Las cajas que evita la cámara tapan la caseta, la chimenea, las grúas y la proa del barco", () => {
+  const m = new T.Matrix4(),
+    p = new T.Vector3(),
+    size = new T.Vector3();
+  for (const { d, body, name } of all()) {
+    const boxes = volumes(d),
+      // With the margin of the camera
+      covered = (v) =>
+        boxes.some((b) =>
+          v.every((n, i) => n > b[i] - 1.4 && n < b[i + 3] + (i === 1 ? 0.8 : 1.4)),
+        );
+    body.traverse((o) => {
+      if (!o.isInstancedMesh) return;
+      for (let i = 0; i < o.count; i++) {
+        o.getMatrixAt(i, m);
+        size.setFromMatrixScale(m);
+        // Only what is large, and not what stands on the open deck
+        if (Math.min(...size) < 1.4 || size.y * size.x < 24) continue;
+        for (const [u, v] of [
+          [0, 0],
+          [-0.45, 0.45],
+          [0.45, 0.45],
+        ]) {
+          p.set(u, v, 0).applyMatrix4(m);
+          assert.ok(covered(p.toArray()), `${name}: ${p.toArray().map((n) => n.toFixed(1))}`);
+        }
+      }
+    });
+    const { array } = body.children.find((o) => !o.isInstancedMesh && !o.material.map).geometry
+      .attributes.position;
+    for (let i = 0; i < array.length; i += 3) {
+      const at = [...array.slice(i, i + 3)];
+      if (at[1] > railAt(d, at[0]) + 2) assert.ok(covered(at), `${name}: ${at}`);
+    }
     dismantle(body);
   }
 });

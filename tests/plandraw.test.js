@@ -2,13 +2,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { automated } from "../src/model/automated.js";
+import { coverAt, coverFrom, funnelParts, gearParts, houseBox } from "../src/model/hull.js";
 import { draw, preset, terminal } from "../src/model/layout.js";
 import { compose, shapes } from "../src/model/shapes.js";
+import { models } from "../src/model/shipmodels.js";
+import { halfBreadth, shipDesign } from "../src/model/stowage.js";
 import { waterside } from "../src/model/waterside.js";
 import { drawPlan, ink, sample } from "../src/ui/drawplan.js";
-import { farFirst } from "../src/ui/planbrush.js";
+import { brush, farFirst } from "../src/ui/planbrush.js";
 import { facing, gaps, levels, room } from "../src/ui/planhelp.js";
 import { album } from "../src/ui/planpictures.js";
+import { ship as shipPiece } from "../src/ui/planstacks.js";
 import { fitted, sight } from "../src/ui/planview.js";
 import { angled, gated } from "./outlines.js";
 
@@ -328,6 +332,51 @@ test("La imagen de cada pieza se aprovecha hasta que el plano gira o se queda a 
   assert.ok(fresh({}) > 20, "al parar");
   assert.ok(fresh({ turn: 0.3 }) > 20, "girado");
   delete globalThis.document;
+});
+test("La planta de un barco enseña las chimeneas, la caseta y las grúas de su modelo", () => {
+  const keys = new Set(),
+    base = draw(preset());
+  for (const [model, { length }] of Object.entries(models)) {
+    // The longest quay of the sample, with only this ship
+    const plan = structuredClone(base);
+    plan.quay = 900;
+    plan.ships = [{ ...plan.ships[0], length: length[1], x: 0, model }];
+    plan.ships[0].cranes = plan.ships[0].cranes.slice(0, 1);
+    const [s] = terminal(plan).berths,
+      piece = shipPiece(s),
+      d = shipDesign({ ...s, stern: s.stern - s.x, bow: s.bow - s.x, x: 0 });
+    assert.ok(!keys.has(piece.key), model);
+    keys.add(piece.key);
+    const flat = pen();
+    piece.solid(brush(flat.g, {}));
+    const boxes = flat.paths.filter((p) => p.box).map((p) => p.box),
+      seen = ({ x, z, long, wide }) =>
+        boxes.some((b) =>
+          [x - long / 2, z - wide / 2, x + long / 2, z + wide / 2].every(
+            (v, i) => Math.abs(v - b[i]) < 0.01,
+          ),
+        );
+    // The stacks, and of its cranes the foot and the jib, over the load
+    for (const part of [...funnelParts(d).slice(1), ...gearParts(d).filter((_, i) => i % 3 !== 1)])
+      assert.ok(seen(part), model);
+    // The deckhouse stays on the deck, also at the bow.
+    const { x, long } = houseBox(d),
+      house = boxes.find((b) => Math.abs((b[0] + b[2]) / 2 - x) < 0.01 && b[2] - b[0] > long);
+    for (const at of [house[0], house[2]])
+      assert.ok((house[3] - house[1]) / 2 <= halfBreadth(d, at) + 0.01, model);
+    // Leaning, what rises over the bow is seen up to its top.
+    const lean = pen();
+    piece.solid(brush(lean.g, { up: [0, -1] }));
+    const tops = lean.paths.filter((p) => p.points).flatMap((p) => p.points),
+      wall = coverFrom(d);
+    if (wall === null) continue;
+    const [px, pz] = [wall + 0.1, d.centre + halfBreadth(d, wall + 0.1) - coverAt(d, wall + 0.1)];
+    assert.ok(
+      tops.some(([a, b]) => Math.hypot(a - s.x - px, b - pz) < 1),
+      model,
+    );
+  }
+  assert.equal(keys.size, Object.keys(models).length);
 });
 test("Cada modelo del catálogo se puede dibujar suelto, en su sitio", () => {
   const [one] = sample("blocks", {

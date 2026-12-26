@@ -1,6 +1,6 @@
 // Containers on the plan: the blocks with their crane, the zones where they are stacked and the ships. As the
 // rest of the pieces, see planpieces.js.
-import { funnelParts } from "../model/hull.js";
+import { coverAt, coverFrom, funnelParts, gearParts, houseBox } from "../model/hull.js";
 import { transferPlaces } from "../model/layout.js";
 import { boxIn, place } from "../model/motion.js";
 import { noise } from "../model/noise.js";
@@ -412,7 +412,7 @@ const deck = 6.3,
   water = -2.6,
   // All that the look of a ship depends on. Its place on the quay does not count.
   looks = (s) => [
-    ...["buque", s.vessel, s.line, s.beam, Math.round(10 * (s.stern - s.x))],
+    ...["buque", s.vessel, s.line, s.model, s.beam, Math.round(10 * (s.stern - s.x))],
     ...[Math.round(10 * (s.bow - s.x)), s.columns.join()],
   ];
 // The design of a ship measured from its s.x, which takes a while to work out: its hull and its load
@@ -457,24 +457,62 @@ export function ship(s) {
       p.within(s.frame, () => p.within({ x: s.x, z: 0, angle: 0 }, () => draw(p))),
     c = d.centre,
     broad = d.beam / 2;
+  // A part of its design, as a box with its roof and its walls
+  const part = (p, { x, z, long, wide, from, to }, roof, side) =>
+    p.prism([x - long / 2, z - wide / 2, x + long / 2, z + wide / 2], from, to, roof, side);
+  // What rises over the rail of the bow, the far plates first: a wind deflector or, in the colour of
+  // the hull, the walls and the roof of a deckhouse inside it
+  const cover = (p) => {
+    const [ru, rv] = p.rise,
+      from = coverFrom(d),
+      xs = Array.from({ length: 9 }, (_, i) => from + ((d.bow - from) * i) / 8),
+      rim = [-1, 1].flatMap((side) =>
+        (side < 0 ? xs : xs.toReversed()).map((x) => [x, c + side * halfBreadth(d, x)]),
+      ),
+      top = ([x]) => Math.max(deck, coverAt(d, x)),
+      raised = ([x, z], y) => [x + ru * y, z + rv * y],
+      wall = d.cowl ? color : "#e8ecec",
+      far = ([a, b]) => ru * (a[0] + b[0]) + rv * (a[1] + b[1]),
+      plates = rim.map((a, i) => [a, rim[(i + 1) % rim.length]]);
+    if (p.lean)
+      for (const [a, b] of plates.sort((a, b) => far(b) - far(a))) {
+        if (!d.cowl && a[0] === from && b[0] === from) continue;
+        const turn = Math.abs(b[0] - a[0]) / (Math.hypot(b[0] - a[0], b[1] - a[1]) || 1);
+        p.shape(
+          [raised(a, deck), raised(b, deck), raised(b, top(b)), raised(a, top(a))],
+          tone(wall, 0.66 + 0.2 * turn),
+        );
+      }
+    if (d.cowl)
+      p.shape(
+        rim.map((a) => raised(a, top(a))),
+        wall,
+      );
+  };
   // The house and the funnel, between the containers
   const house = (p) => {
-    const w = broad * 0.94,
+    // As broad as the ship with its wings, but for a bridge at the bow, where the deck is narrower
+    const w = Math.min(broad * 0.94, halfBreadth(d, d.bridge + 4.6)),
       high = d.eye + 1.5,
+      low = d.cowl ? houseBox(d).to : deck,
       b = d.bridge;
-    p.prism([b - 4.6, c - w, b + 4.6, c + w], deck, high, "#f4f6f5", "#e8ecec", (o) => {
-      for (let y = deck + 2; y < high - 2; y += 3)
+    if (d.cowl) cover(p);
+    p.prism([b - 4.6, c - w, b + 4.6, c + w], low, high, "#f4f6f5", "#e8ecec", (o) => {
+      for (let y = low + 2; y < high - 2; y += 3)
         p.patch(o, o.from + 1, o.to - 1, y, y + 1, tone(glass, o.by));
     });
     p.flat([b + 1.6, c - w, b + 4.2, c + w], glass, high + 0.1);
     p.flat([b - 2.6, c - 2, b - 0.6, c + 2], "#d5562c", high + 0.1);
   };
   const funnel = (p) => {
-    for (const f of funnelParts(d, true).slice(1)) {
-      const box = [f.x - f.long / 2, f.z - f.wide / 2, f.x + f.long / 2, f.z + f.wide / 2];
-      p.prism(box, deck, f.to, "#2b353b", color);
-    }
+    const [casing, ...stacks] = funnelParts(d);
+    // As high as the house in some, and in the rest hidden by the containers
+    if (casing.to > 20) part(p, casing, "#f4f6f5", "#e8ecec");
+    for (const f of stacks)
+      part(p, { ...f, from: casing.to > 20 ? f.from : deck }, "#2b353b", color);
   };
+  // Its own cranes: the foot between the containers and the jib over them
+  const gear = gearParts(d);
   return {
     ...footing(s.frame, s.stern, c - broad, s.bow, c + broad),
     high: d.eye + 8,
@@ -533,11 +571,17 @@ export function ship(s) {
       );
       for (const v of [c - 3, c + 1.6])
         p.flat([d.bow - 16, v, d.bow - 11, v + 1.4], "#c9d1d4", deck);
-      pile(
-        p,
-        [...columns, { u: d.bridge, draw: house }, { u: d.funnel, draw: funnel }],
-        topOf(1) - tier,
-      );
+      const more = [
+        { u: d.bridge, draw: house },
+        { u: d.funnel, draw: funnel },
+        ...d.gear.map(({ x }, i) => ({
+          u: x,
+          draw: (p) => part(p, { ...gear[3 * i], to: gear[3 * i + 1].to }, "#f4f6f5", "#e8ecec"),
+        })),
+      ];
+      if (d.shield) more.push({ u: d.bow - 5, draw: cover });
+      pile(p, [...columns, ...more], topOf(1) - tier);
+      for (let i = 2; i < gear.length; i += 3) part(p, gear[i], "#f4f6f5", "#dfe4e4");
     }),
   };
 }
