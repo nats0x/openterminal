@@ -543,11 +543,15 @@ test("De la base a la pantalla con los nombres del plano", async (t) => {
   });
 
   await t.test("Otros nombres valen también para lo que ya había llegado", async () => {
-    await ok("names", { tables: { equipment: { "QC-3": "STS-01" } } });
+    const left = async () => (await server.get("/api/jobs")).data.settled;
+    await ok("names", { tables: { equipment: { "QC-3": "STS-01", "QC-9": "" } } });
     assert.equal((await server.jobs())[0].equipment, "STS-03", "sin guardar no cambia nada");
+    assert.deepEqual(await left(), {});
     await ok("start");
     assert.equal((await server.jobs()).find((j) => j.id === "1").equipment, "STS-01");
     assert.equal((await server.jobs()).find((j) => j.id === "1").destination, "A030804");
+    // The screens do not warn of what somebody has left as it comes.
+    assert.deepEqual(await left(), { equipment: ["QC-9"] });
   });
 
   await t.test("Otro plano no llega a las pantallas hasta guardar los cambios", async () => {

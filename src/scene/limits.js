@@ -11,6 +11,7 @@ import { coldZones } from "./zones.js";
 const tones = { reefer: 0x2f8fff, imo: 0xff8a1f, zone: 0x9a7bff, block: 0xf2f7f9 },
   red = 0xff2f22,
   yellow = 0xffc21a,
+  mint = 0x69ffdf, // the one of the route of an order
   hatched = 2; // strength that asks the shader for slanted stripes
 const material = new T.ShaderMaterial({
   vertexShader: `attribute vec4 ink;varying vec4 vInk;varying vec3 vAt;
@@ -114,20 +115,16 @@ const over = (b, u0, u1, extra = 0) => {
   );
   return [u0, v0, u1, v1];
 };
+// The whole of a block, and a zone with its frame
+const whole = (b) =>
+    over(b, ...(b.end ? [b.bays[0] - 6.6, b.bays.at(-1) + 6.6] : [b.x0 - 2, b.x1 + 2]), b.extra),
+  zoned = ({ x, z, w, d }) => [
+    (u, v) => ({ x: u, z: v }),
+    [x - w / 2 + 0.3, z - d / 2 + 0.3, x + w / 2 - 0.3, z + d / 2 - 0.3],
+  ];
 const layer = group(),
   still = [
-    ...gantries.flatMap((b) =>
-      around(
-        b.at,
-        over(
-          b,
-          ...(b.end ? [b.bays[0] - 6.6, b.bays.at(-1) + 6.6] : [b.x0 - 2, b.x1 + 2]),
-          b.extra,
-        ),
-        tones[b.cargo] ?? tones.block,
-        3,
-      ),
-    ),
+    ...gantries.flatMap((b) => around(b.at, whole(b), tones[b.cargo] ?? tones.block, 3)),
     // The rows of reefers at the ends of a block
     ...gantries
       .filter((b) => b.cold && b.racks)
@@ -143,14 +140,7 @@ const layer = group(),
       ),
     ...G.zones
       .filter((z) => z.use !== "building")
-      .flatMap(({ x, z, w, d, use }) =>
-        around(
-          (u, v) => ({ x: u, z: v }),
-          [x - w / 2 + 0.3, z - d / 2 + 0.3, x + w / 2 - 0.3, z + d / 2 - 0.3],
-          tones[use] ?? tones.zone,
-          3,
-        ),
-      ),
+      .flatMap((z) => around(...zoned(z), tones[z.use] ?? tones.zone, 3)),
   ],
   closed = new T.Mesh(new T.BufferGeometry(), material),
   stores = [...gantries, ...coldZones].filter((b) => b.racks?.length);
@@ -184,5 +174,32 @@ export function updateLimits(t) {
   closed.geometry = sheet(
     stores.flatMap((b, i) => (racks[i] === undefined ? [] : shut(b, racks[i]))),
   );
+}
+// The line around the block or the zone that a warning is about. It is seen without the others, and
+// through the containers.
+const marked = new T.Mesh(new T.BufferGeometry(), material.clone());
+marked.material.depthTest = false;
+marked.visible = marked.frustumCulled = false;
+marked.renderOrder = 6;
+group().add(marked);
+// Draws that line, or takes it away without a name. It gives the middle of what it goes around and its
+// longest side, in metres, or undefined if there is nothing with that name.
+export function mark(name) {
+  // A block with a crane at each end is two here, one after the other.
+  const own = gantries.filter((b) => b.name.trim() === name),
+    ends = own.map(whole),
+    all = [Math.min, Math.min, Math.max, Math.max].map((f, i) => f(...ends.map((box) => box[i]))),
+    boxes = own.length
+      ? [[own[0].at, all]]
+      : G.zones.filter((z) => z.name.trim() === name).map(zoned),
+    points = boxes.flatMap(([at, box]) => sides(box).map(([u, v]) => at(u, v))),
+    // From the first to the last of its points along an axis
+    span = (k) => [Math.min, Math.max].map((f) => f(...points.map((p) => p[k])));
+  marked.geometry.dispose();
+  marked.geometry = sheet(boxes.flatMap(([at, box]) => around(at, box, mint, 12, 1.2)));
+  marked.visible = points.length > 0;
+  if (!points.length) return;
+  const [[x0, x1], [z0, z1]] = [span("x"), span("z")];
+  return { x: (x0 + x1) / 2, z: (z0 + z1) / 2, long: Math.max(x1 - x0, z1 - z0) };
 }
 export { layer as limits };

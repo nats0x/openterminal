@@ -2979,13 +2979,18 @@ export function editor(layout, notice, close, common) {
     paint();
   });
   choose("select");
-  // The plan of the assistant is only loaded if it is another one, to keep what is drawn on it.
-  return (next) => {
+  // The plan of the assistant is only loaded if it is another one, to keep what is drawn on it. The
+  // block or the zone called `name`, if there is one, is picked.
+  return (next, name) => {
     const text = JSON.stringify(next) ?? asked;
     if (text !== asked) load(next);
     asked = text;
     view = goal = null;
     $("#planLean").setAttribute("aria-pressed", "false");
+    for (const kind of name ? ["blocks", "zones"] : []) {
+      const index = (plan[kind] ?? []).findIndex((o) => o.name.trim() === name);
+      if (index >= 0) picked = { kind, index };
+    }
     refresh();
   };
 }
