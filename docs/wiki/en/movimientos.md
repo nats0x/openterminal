@@ -10,7 +10,9 @@ This is the list of orders being carried out. The icon and its colour tell the k
 
 The buttons at the top leave only one kind. Click a row and the camera goes to that container or crane.
 
-In the installed application, the **TOS** tab shows the orders that come from your system. Click one to mark its destination or its origin on the layout.
+In the installed application, the **TOS** tab shows the orders that come from your system. Click one to mark its destination or its origin on the layout. If any of them does not fit the plan, there is a [warning](tos.md#warnings) over the list.
+
+In the demo, **Sample TOS** brings some invented orders, with a few wrong on purpose to see the warnings.
 
 ## History
 

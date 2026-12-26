@@ -10,7 +10,9 @@ Es la lista de órdenes que se están haciendo. El icono y su color dicen el tip
 
 Con los botones de arriba se ve un solo tipo. Pulsa una fila y la cámara va a ese contenedor o a esa grúa.
 
-En la aplicación instalada, la pestaña **TOS** enseña las órdenes que llegan de tu sistema. Al pulsar una se marca en el plano dónde está su destino o su origen.
+En la aplicación instalada, la pestaña **TOS** enseña las órdenes que llegan de tu sistema. Al pulsar una se marca en el plano dónde está su destino o su origen. Si alguna no encaja con el plano, sale un [aviso](tos.md#avisos) sobre la lista.
+
+En la demo, **TOS de ejemplo** trae unas órdenes inventadas, con algunas mal a propósito para ver los avisos.
 
 ## Histórico
 

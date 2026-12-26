@@ -8,6 +8,7 @@ You prepare it from the browser, in **Set up**. It is only in the [installed app
 
 - Orders appear in **Moves**, on the **TOS** tab, with their status.
 - Click an order to mark its place on the plan.
+- If something does not fit the plan, there is a [warning](tos.md#warnings).
 - Calls fill in the [berth plan](atraques.md): times, bollards, voyage, service, cranes and expected moves.
 - Changes to each order are kept in the [log](movimientos.md).
 
@@ -106,6 +107,8 @@ Besides the permission of the database, OpenTerminal only takes queries that sta
 | Status | No | `PLANNED`, `WORKING`, `COMPLETE` |
 | Equipment | No | `QC-3` |
 | Shipping line and vessel | No | `MSC`, `ROSA DEL VENTO` |
+| ISO code | No | `45R1`. The size comes from it |
+| Temperature and IMDG class | No | `-18` and `3`. They serve to warn of a reefer or dangerous goods out of place |
 
 Ask for the pending orders and also those finished in the last half hour. An order that disappears without being completed is not kept as done in the log.
 
@@ -169,6 +172,48 @@ If a name is in the table and also fits a rule, the table wins.
 Many TOS write the position all together. In **How positions are split** you say how many letters and digits belong to each part. `A030804`, with 3, 2, 1 and 1, is block `A03`, bay `08`, row `0` and tier `4`.
 
 If they come with separators, such as `Y-A03-08-0-4`, the parts are counted: one is skipped and the next is the block.
+
+## Warnings
+
+When an order does not fit the plan, a line in **Moves > TOS** says how many there are. Press it to see the warnings, grouped by cause.
+
+- Press a warning and the list keeps only its orders. If the block is on the plan, the camera goes to it and a line surrounds it.
+- The orders affected have an exclamation mark on their icon. Press one and its card says what is wrong.
+- **Match the name** leads to the **Names** step of the assistant, which asks for the installation key. **Change the plan** opens [Design](disenar.md) with the block selected.
+
+OpenTerminal only warns. What is wrong in the TOS is corrected in the TOS, and the warning goes away when the order comes corrected, finished or cancelled.
+
+| Warning | What to do |
+| --- | --- |
+| Some orders under way do not say where they go, or where they leave from | Give them their position in the TOS |
+| “Z99” is not on the plan | Match it if it has another name on the plan, or draw it if it is missing. If it is a place outside, leave it as it comes in **Names** and it does not warn again |
+| “03A” is not on the plan and may be A03 | If they are the same block, match them |
+| Hardly any place of the TOS is on the plan | Check in **Names** how the positions are split, or the plan if it is of another terminal |
+| A03 has 5 rows and the TOS uses up to row 9, or several blocks are like that | If there are many orders, the plan does not measure the same as the terminal: correct the rows, the tiers or the length of the block. If there are two or three, check them in the TOS |
+| A03-08-09-01 does not exist | Check that order in the TOS |
+| A container leaves from two blocks at the same time, or goes to two | Cancel in the TOS the order that is not needed |
+| Several containers go to the same position, or are in it | Correct in the TOS the one that is wrong |
+| Some orders go the wrong way round | Check in **Names** which type each one of the TOS is |
+| A block has no plugs and the TOS puts containers with a temperature there | If it has them, mark it for reefers in **Design**. If not, check those orders |
+| A block is not for dangerous goods and the TOS puts them there | The same, with the kind of cargo of the block |
+| A crane, a quay or a bollard is not on the plan | Match it, or add it in **Design** |
+| A vessel has orders in progress and its call does not say the quay, or is not in the list | Complete its call in the TOS |
+
+### When it does not warn
+
+Every TOS numbers bays, rows and tiers in its own way. OpenTerminal works out yours from all the orders that come in, and if it cannot tell it does not warn. That is why a file with few orders may give no warnings of positions.
+
+It does not warn of these either:
+
+- Finished or cancelled orders.
+- Pending orders that have no position yet, or orders under way if that TOS decides it at the last moment.
+- Vessels that have not arrived.
+- EDIFACT messages, which do not bring the position in the yard.
+- Trucks and yard machines.
+- Reefers without a temperature and dangerous goods without an IMDG class.
+- Names that have been left as they come in the assistant.
+
+The names of the assistant do not apply to a file opened with **Import**, which is compared with the plan as it comes.
 
 ## Connection by files
 

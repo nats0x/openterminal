@@ -8,6 +8,7 @@ Se prepara desde el navegador, en **Poner en marcha**. Solo está en la [aplicac
 
 - Las órdenes salen en **Movimientos**, en la pestaña **TOS**, con su estado.
 - Al pulsar una orden se marca en el plano dónde está.
+- Si algo no encaja con el plano, sale un [aviso](tos.md#avisos).
 - Las escalas llenan el [plan de atraques](atraques.md): horas, bolardos, viaje, servicio, grúas y movimientos previstos.
 - Los cambios de cada orden quedan en el [histórico](movimientos.md).
 
@@ -106,6 +107,8 @@ Además del permiso de la base, OpenTerminal solo admite consultas que empiecen 
 | Estado | No | `PLANNED`, `WORKING`, `COMPLETE` |
 | Equipo | No | `QC-3` |
 | Naviera y buque | No | `MSC`, `ROSA DEL VENTO` |
+| Código ISO | No | `45R1`. De él sale el tamaño |
+| Temperatura y clase IMDG | No | `-18` y `3`. Sirven para avisar de un refrigerado o una peligrosa fuera de su sitio |
 
 Pide las órdenes pendientes y también las terminadas en la última media hora. Una orden que desaparece sin pasar por completada no queda como hecha en el histórico.
 
@@ -169,6 +172,48 @@ Si un nombre está en la tabla y además encaja en una regla, vale el de la tabl
 Muchos TOS escriben la posición de un tirón. En **Cómo se parten las posiciones** se dice cuántas letras y cifras son de cada parte. `A030804`, con 3, 2, 1 y 1, es el bloque `A03`, bahía `08`, fila `0` y altura `4`.
 
 Si vienen con separadores, como `Y-A03-08-0-4`, se cuentan los trozos: se salta uno y el siguiente es el bloque.
+
+## Avisos
+
+Cuando una orden no encaja con el plano, en **Movimientos > TOS** sale una línea que dice cuántas son. Al pulsarla se ven los avisos, agrupados por causa.
+
+- Pulsa un aviso y la lista se queda con sus órdenes. Si el bloque está en el plano, la cámara va hasta él y lo rodea una línea.
+- Las órdenes afectadas llevan una exclamación en el icono. Al pulsar una, su ficha dice qué le pasa.
+- **Emparejar el nombre** lleva al paso **Nombres** del asistente, que pide la clave de instalación. **Cambiar el plano** abre [Diseñar](disenar.md) con el bloque elegido.
+
+OpenTerminal solo avisa. Lo que esté mal en el TOS se corrige en el TOS, y el aviso se va cuando llega la orden corregida, terminada o anulada.
+
+| Aviso | Qué hacer |
+| --- | --- |
+| Hay órdenes en marcha que no dicen a dónde van, o de dónde salen | Ponles la posición en el TOS |
+| «Z99» no está en el plano | Emparéjalo si en el plano tiene otro nombre, o dibújalo si falta. Si es un sitio de fuera, déjalo como viene en **Nombres** y no vuelve a avisar |
+| «03A» no está en el plano y puede ser A03 | Si son el mismo bloque, emparéjalos |
+| Casi ningún sitio del TOS está en el plano | Revisa en **Nombres** cómo se parten las posiciones, o el plano si es de otra terminal |
+| A03 tiene 5 filas y el TOS usa hasta la 9, o hay varios bloques así | Si son muchas órdenes, el plano no mide lo mismo que la terminal: corrige las filas, las alturas o el largo del bloque. Si son dos o tres, revísalas en el TOS |
+| A03-08-09-01 no existe | Revisa esa orden en el TOS |
+| Un contenedor sale de dos bloques a la vez, o va a dos | Anula en el TOS la orden que sobra |
+| Varios contenedores van a la misma posición, o están en ella | Corrige en el TOS la que esté mal |
+| Hay órdenes que van al revés | Revisa en **Nombres** qué tipo es cada uno del TOS |
+| Un bloque no tiene enchufes y el TOS pone ahí contenedores con temperatura | Si los tiene, márcalo en **Diseñar** como de refrigerados. Si no, revisa esas órdenes |
+| Un bloque no es de mercancías peligrosas y el TOS las pone ahí | Lo mismo, con el tipo de carga del bloque |
+| Una grúa, un muelle o un bolardo no está en el plano | Emparéjalo, o añádelo en **Diseñar** |
+| Un buque tiene órdenes en curso y su escala no dice el muelle, o no sale en la lista | Completa su escala en el TOS |
+
+### Cuándo no avisa
+
+Cada TOS numera las bahías, las filas y las alturas a su manera. OpenTerminal deduce la del tuyo de todas las órdenes que llegan, y si no puede saberla no avisa. Por eso un fichero con pocas órdenes puede no dar avisos de posiciones.
+
+Tampoco avisa de esto:
+
+- Órdenes terminadas o anuladas.
+- Órdenes pendientes que aún no tienen posición, ni las que están en marcha si ese TOS la decide en el último momento.
+- Buques que no han llegado.
+- Mensajes EDIFACT, que no traen la posición en el patio.
+- Camiones y máquinas de patio.
+- Refrigerados sin temperatura y peligrosas sin clase IMDG.
+- Nombres que se hayan dejado como vienen en el asistente.
+
+Los nombres del asistente no valen para un fichero abierto con **Importar**, que se compara con el plano tal como viene.
 
 ## Conexión por ficheros
 
