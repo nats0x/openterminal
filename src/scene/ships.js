@@ -339,10 +339,11 @@ function lettering(d, ship, fleet) {
   // own proportion.
   let ratio = 1,
     badge = 0,
-    nameWide = 0;
+    nameWide = 0,
+    second = 0;
   const vessel = ship.vessel.toUpperCase();
   // All the lettering in one texture, painted once and only for this ship. It also finds `ratio`,
-  // `badge` and `nameWide`, which size the boards.
+  // `badge`, `nameWide` and `second`, which size the boards.
   const material = paint(...sheet, (g) => {
     // Text squeezed into `wide` pixels if it is longer. Returns the width that it takes.
     const write = (str, x, y, size, wide, font = "bold") => {
@@ -420,6 +421,11 @@ function lettering(d, ship, fleet) {
           g.fill();
         }
       });
+    // The name of ONE again, in its own colour, on the white of the wind deflector
+    if (ship.line === 3 && d.shield)
+      inArea(g, areas.prow, (w, h) => {
+        second = hullMark(g, ship.line, w, h, hex(paints[ship.line]));
+      });
   });
   material.transparent = true;
   material.depthWrite = false;
@@ -440,6 +446,13 @@ function lettering(d, ship, fleet) {
   for (const s of [-1, 1]) {
     art.side(s, word, 2.5, big, tall, areas.wordmark);
     if (ship.line === 1) art.side(s, d.bow - 6.5, deckY + f.rise - 2.6, 9, 1.6, areas.prow);
+    if (second) {
+      // In the middle of the deflector, between the rail and its top
+      const [low, top] = [deckY + f.rise + 1.1, coverAt(d, d.bow)],
+        high = (top - low) * 0.55,
+        x = (coverFrom(d) + d.bow) / 2 - 1;
+      art.side(s, x, (low + top) / 2, second * high, high, areas.prow);
+    }
     const x = f.wall - (f.giant ? 13 : 5) - (nameWide * fine) / 2;
     art.side(s, x, 4.6, 1024 * fine, 92 * fine, areas.name);
     art.side(s, middle, -0.2, 2, 2, areas.load);

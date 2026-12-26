@@ -110,6 +110,18 @@ test("El nombre del casco y el logo de la chimenea salen de su trazado y no de l
   }
 });
 
+test("El deflector de ONE lleva también su nombre, y el de las demás no", () => {
+  const times = (length, line, model) => {
+    dismantle(draw(length, line, model).body);
+    return filled.filter((d) => d === names.one[1]).length;
+  };
+  // On the hull and on the funnel, and on the deflector of the ones that have it
+  assert.equal(times(400, 3), 2);
+  assert.equal(times(400, 3, "innovation"), 3);
+  assert.equal(times(170, 3, "feederGas"), 3);
+  assert.equal(times(400, 5, "saade"), 0);
+});
+
 test("Ningún modelo se dibuja con más llamadas que un barco sin modelo", () => {
   const count = (body) => {
     let n = 0;
