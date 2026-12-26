@@ -196,7 +196,11 @@ header .boton {
   border-radius: var(--round);
   background: #14233f;
 }
-.portada video {
+/* The video covers its first picture, which is there from the start. */
+.portada video,
+.portada img {
+  position: absolute;
+  inset: 0;
   height: 100%;
   object-fit: cover;
 }
@@ -573,7 +577,8 @@ footer p {
   .portada {
     height: min(calc(100svh - 90px), 680px);
   }
-  .portada video {
+  .portada video,
+  .portada img {
     object-position: 70% 100%;
   }
   .portada div {
@@ -604,6 +609,11 @@ footer p {
   }
 }
 @media (max-width: 520px) {
+  /* The upright video, where all that moves is above the title */
+  .portada video,
+  .portada img {
+    object-position: 50% 60%;
+  }
   .marca {
     gap: 8px;
     font-size: 21px;

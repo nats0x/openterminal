@@ -55,7 +55,11 @@
     <!--cabecera-->
     <main>
       <div class="portada">
-        <video src="/video/portada.mp4" poster="/video/portada.jpg" aria-label="A day at the terminal: a ship arrives, a crane lowers a container, a shuttle takes it to the yard, and trucks and trains come and go" muted loop playsinline preload="none"></video>
+        <picture>
+          <source srcset="/video/movil.jpg" media="(max-width: 520px)" />
+          <img src="/video/portada.jpg" alt="" fetchpriority="high" />
+        </picture>
+        <video src="/video/portada.mp4" data-phone="/video/movil.mp4" aria-label="A day at the terminal: a ship arrives, a crane lowers a container, a shuttle takes it to the yard, and trucks and trains come and go" muted loop playsinline preload="none"></video>
         <div>
           <h1>Your container terminal <b>in 3D</b></h1>
           <a class="boton claro" href="https://demo.openterminal.eu/?lang=en">View demo</a>

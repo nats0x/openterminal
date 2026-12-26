@@ -147,12 +147,30 @@ test("cómo funciona una terminal, el glosario y los ficheros salen en el buscad
   }
 });
 
-test("la portada solo pide de entrada la carátula del primer vídeo", () => {
+test("la portada solo pide de entrada la imagen del primer vídeo", () => {
   for (const file of ["web/index.html", "web/en/index.html"]) {
     const html = readFileSync(new URL(`../${file}`, import.meta.url), "utf8"),
       [first, ...rest] = html.match(/<video[^>]*>/g);
-    assert.match(first, / poster="/, file);
+    assert.doesNotMatch(first, /poster/, file);
+    assert.match(html, /<img src="\/video\/portada\.jpg" alt="" fetchpriority="high" \/>/, file);
     for (const video of rest) assert.match(video, / data-poster="\/video\/\w+\.jpg"/, file);
+  }
+});
+
+test("en el móvil la portada lleva el vídeo vertical y su primera imagen", () => {
+  const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8"),
+    phone = "(max-width: 520px)";
+  // The picture, the video and the style change at the same width.
+  for (const file of ["web/style.css", "src/web/web.js"])
+    assert.ok(read(file).includes(phone), file);
+  for (const file of ["web/index.html", "web/en/index.html"]) {
+    const cover = read(file).split('<div class="portada">')[1].split("</video>")[0];
+    assert.ok(cover.includes(`<source srcset="/video/movil.jpg" media="${phone}" />`), file);
+    assert.match(
+      cover,
+      /<video src="\/video\/portada\.mp4" data-phone="\/video\/movil\.mp4" /,
+      file,
+    );
   }
 });
 

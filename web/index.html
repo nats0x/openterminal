@@ -55,7 +55,11 @@
     <!--cabecera-->
     <main>
       <div class="portada">
-        <video src="/video/portada.mp4" poster="/video/portada.jpg" aria-label="Un día en la terminal: llega un barco, una grúa baja un contenedor, un shuttle lo lleva al patio, y entran y salen camiones y trenes" muted loop playsinline preload="none"></video>
+        <picture>
+          <source srcset="/video/movil.jpg" media="(max-width: 520px)" />
+          <img src="/video/portada.jpg" alt="" fetchpriority="high" />
+        </picture>
+        <video src="/video/portada.mp4" data-phone="/video/movil.mp4" aria-label="Un día en la terminal: llega un barco, una grúa baja un contenedor, un shuttle lo lleva al patio, y entran y salen camiones y trenes" muted loop playsinline preload="none"></video>
         <div>
           <h1>Tu terminal de contenedores <b>en 3D</b></h1>
           <a class="boton claro" href="https://demo.openterminal.eu/">Ver demo</a>

@@ -31,6 +31,20 @@ const film = (shots) => {
 };
 // The same shot at another hour of the day
 const lit = (shot, hour) => (e, u) => ({ ...shot(e, u), hour });
+// The same shot for an upright screen, where the title covers the lower half: the lens opens to `fov`
+// and what it looks at goes up by `up`, shares of the height of the picture at the start and the end.
+const upright = (shot, fov, up) => (e, u) => {
+  const { eye, to, ...v } = shot(e, u),
+    [dx, dy, dz] = to.map((c, i) => c - eye[i]),
+    flat = Math.hypot(dx, dz),
+    lift = Math.atan(2 * mix(...up, soft(u)) * Math.tan((fov * Math.PI) / 360));
+  return {
+    ...v,
+    fov,
+    eye,
+    to: [to[0], eye[1] + flat * Math.tan(Math.atan2(dy, flat) - lift), to[2]],
+  };
+};
 const day = [11, 11],
   // Quay crane of the journey, by its index in `lanes`, and where it stands
   sts = 6,
@@ -138,6 +152,61 @@ export const tomas = {
     [2.6, loaded],
     [2.6, gate],
     [3.4, pulled],
+  ]),
+  // The cover on a phone: the same day in an upright picture, with what moves above the title.
+  movil: film([
+    [
+      4.8,
+      upright(
+        (e, u) => ({
+          ...tomas.llegada(e, u),
+          hour: 10,
+          eye: mix3([-40, 120, 215], [-160, 38, 175], soft(u)),
+          to: mix3([-480, 0, 78], [-400, 12, 112], soft(u)),
+        }),
+        48,
+        [0.12, 0.12],
+      ),
+    ],
+    [
+      3.2,
+      (e, u) => {
+        const { eye, to, ...v } = tomas.cabina(e, u);
+        return {
+          ...v,
+          eye: [eye[0] + 0.8, eye[1] + 1, eye[2] - 1.5],
+          to: [to[0] - 0.6, to[1] - 4, to[2] - 1.3],
+          fov: 72,
+        };
+      },
+    ],
+    [
+      2.8,
+      upright(
+        lit((e, u) => lowered(e, 0.3 + 0.7 * u), 11.5),
+        62,
+        [-0.1, 0.14],
+      ),
+    ],
+    [2.8, upright(lit(driven, 13), 52, [0.16, 0.16])],
+    [3.2, upright(lit(stowed, 14.5), 58, [0.2, 0.13])],
+    [2.6, upright(loaded, 58, [0.15, 0.15])],
+    [2.6, upright(gate, 50, [0.16, 0.16])],
+    [
+      3.4,
+      upright(
+        still(
+          [3700, 3748],
+          [18.8, 18.8],
+          [283, 6.6, -671],
+          [277, 5.8, -671],
+          [200, 5, -677],
+          [200, 5, -677],
+        ),
+        50,
+        [0.18, 0.18],
+      ),
+    ],
   ]),
   viaje: film([
     [5, lowered],
