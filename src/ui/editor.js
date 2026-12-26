@@ -50,7 +50,7 @@ import {
   terminal,
   validate,
 } from "../model/layout.js";
-import { cargos, carriers, makerNames, makers, makersOf } from "../model/makers.js";
+import { cargos, carriers, coldMost, makerNames, makers, makersOf } from "../model/makers.js";
 import { place as atFrame } from "../model/motion.js";
 import { inside as holds } from "../model/polygon.js";
 import { reach, yardCranes, yardTracks } from "../model/railyard.ts";
@@ -72,6 +72,7 @@ import { lines } from "../model/sim.js";
 import { mended, seatStreet } from "../model/streets.js";
 import { carrierNotes, dispatch, doubleNotes, stranded, yardTour } from "../model/traffic.js";
 import { waterside } from "../model/waterside.js";
+import { cargoPicture, cranePicture, fromAbove, section } from "./blockface.js";
 import { serverNow } from "./clock.js";
 import {
   drawPlan,
@@ -184,6 +185,7 @@ const shapeNames = {
   pier: "Espigón",
 };
 const grouped = { useGrouping: "always" };
+const bay = 13; // metres of a block that a bay takes
 const setback = 9, // from the end of a block to the street, for the trucks to turn
   verge = 1; // from its side to the street
 
@@ -195,6 +197,30 @@ const arrows = {
   down: "M12 4v16M6 14l6 6 6-6",
   across: "M3 12h18M8 7l-5 5 5 5M16 7l5 5-5 5",
   along: "M12 3v18M7 8l5-5 5 5M7 16l5 5 5-5",
+};
+// Lines of the drawings of a block: beside the quay, where its trucks go and who comes to one of its ends
+const blockPaths = {
+    along: "M3 5h18v7H3zM9 5v7M15 5v7M2 20q2.500-3 5 0t5 0 5 0 5 0",
+    across: "M8 2h8v12H8zM8 6h8M8 10h8M2 20q2.500-3 5 0t5 0 5 0 5 0",
+  },
+  lanePaths = {
+    below: "M4 3h16v9H4zM4 18h15M16 15l3 3-3 3",
+    above: "M4 12h16v9H4zM4 6h15M16 3l3 3-3 3",
+    left: "M12 4h9v16h-9zM6 20V5M3 8l3-3 3 3",
+    right: "M3 4h9v16H3zM18 20V5M15 8l3-3 3 3",
+  },
+  comers = {
+    none: "M6 6l12 12M18 6L6 18",
+    trucks:
+      "M2 6h11v10H2zM13 9h4l4 4v3h-8M4.5 18.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0M15.5 18.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0",
+    shuttle:
+      "M5 18V4h14v14M8 9h8v6H8zM12 4v5M3.5 19.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0M17.500 19.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0",
+  };
+// What tells the ways of working of a block apart
+const modeNotes = {
+  manual: t("RTG con maquinista en la cabina."),
+  remote: t("RTG sin cabina, llevada desde la sala de control."),
+  auto: t("Grúa sobre raíles, sin nadie en el bloque, con valla."),
 };
 // Ways to line up several pieces, each with its name and its icon
 const lineups = {
@@ -1989,6 +2015,57 @@ export function editor(layout, notice, close, common) {
         symbol(text, path, () => change((p) => apply(p, v)), { ariaPressed: String(v === now) }),
       ),
     );
+  // A control that is not a field, with its name over it. With `wide` it takes both columns of grid().
+  const choice = (name, control, wide) =>
+    el(
+      "div",
+      { className: wide ? "choice full" : "choice" },
+      el("span", { textContent: name }),
+      control,
+    );
+  // A drawing of blockface.js. `press` gets the data of what is pressed there.
+  const drawing = (className, innerHTML, press) =>
+    el("div", {
+      ...{ className: `drawing ${className}`, innerHTML },
+      onclick: ({ target }) => press(target.dataset ?? {}),
+    });
+  // Buttons with a drawing over their name, to choose one of [value, name, drawing, what else it is]
+  const tiles = (name, list, now, apply) =>
+    el(
+      "div",
+      { className: "models small", role: "group", ariaLabel: name },
+      ...list.map(([v, text, innerHTML, title = text]) =>
+        el(
+          "button",
+          { type: "button", title, ariaPressed: String(v === now), onclick: () => apply(v) },
+          el("span", { className: "drawing", innerHTML }),
+          text,
+        ),
+      ),
+    );
+  // number() for the piece that is picked, with a button on each side to take `by` away or to add it
+  function stepper(text, value, range, apply, { less, more, by = 1, step }) {
+    const go = (name, path, d) =>
+      symbol(name, path, () => change((p) => mine(apply)(p, clamp(value + d, range))), {
+        disabled: clamp(value + d, range) === value,
+      });
+    return el(
+      "div",
+      { className: "stepper" },
+      number(text, value, range, mine(apply), step),
+      go(less, "M6 12h12", -by),
+      go(more, "M6 12h12M12 6v12", by),
+    );
+  }
+  // Figures that stand out, as [value, name]
+  const figures = (...pairs) =>
+    el(
+      "dl",
+      { className: "figures" },
+      ...pairs
+        .filter(Boolean)
+        .map(([v, k]) => el("div", {}, el("dd", { textContent: v }), el("dt", { textContent: k }))),
+    );
   // Turns a function of the piece that is picked into the `apply` of number()
   const mine = (fn) => (p, v) => fn(p[picked.kind][picked.index], v, p);
 
@@ -2535,138 +2612,184 @@ export function editor(layout, notice, close, common) {
         facts([t("Superficie"), area((r.to - r.from) * r.width)]),
       ];
     },
-    // A block. `dir` is the side of its truck lane, with other names when the block is turned.
+    // A block, with drawings where its measures are chosen. `dir` is the side of its truck lane, with
+    // other names when the block is turned.
     blocks() {
       const b = item(),
+        own = (p) => p.blocks[picked.index],
         halves = G.blocks.filter((o) => o.index === picked.index),
         racked = halves.flatMap((o) => o.bays.filter((_, i) => isCold(o, i))).length,
-        sides = b.turn
+        looks = {
+          ...{ ...b, extra: halves[0].extra, bays: halves.flatMap((o) => o.bays).length },
+          color: plan.colours?.yard ?? ink.crane,
+        },
+        // Its two ends, as somebody sees them on the plan: the name of each one and the text for its buttons
+        ends = b.turn
           ? [
-              [-1, t("Derecha")],
-              [1, t("Izquierda")],
+              ["lo", t("Lado del muelle"), t("lado del muelle")],
+              ["hi", t("Lado de tierra"), t("lado de tierra")],
             ]
           : [
-              [-1, t("Lado del muelle")],
-              [1, t("Lado de la puerta")],
-            ];
-      // Its two ends, as somebody sees them on the plan
-      const ends = b.turn
-        ? [
-            ["lo", t("lado del muelle")],
-            ["hi", t("lado de tierra")],
-          ]
-        : [
-            ["lo", t("a la izquierda")],
-            ["hi", t("a la derecha")],
-          ];
-      // For select(): writes a field of the block, as a number unless `cast` says otherwise
-      const put =
-        (k, cast = Number) =>
-        (v) =>
-          change((p) => (p.blocks[picked.index][k] = cast(v)));
-      return [
-        t("Bloque"),
-        grid(
-          named(b),
-          select(
-            t("Manejo"),
-            b.mode,
-            modes.map((m) => [m, t(modeNames[m])]),
-            (v) => change((p) => handle(p.blocks[picked.index], v)),
-            true,
-          ),
-          select(
-            t("Contenido"),
-            b.cargo ?? "",
-            [["", t("General")], ...cargos.map((c) => [c, t(cargoNames[c])])],
-            (v) => change((p) => stow(p.blocks[picked.index], v)),
-            true,
-          ),
-          ...(b.cargo
-            ? []
-            : ends.map(([k, where]) =>
-                number(
-                  t("Filas de reefer, {a}", { a: where }),
-                  b.cold?.[k] ?? 0,
-                  [0, 12],
-                  mine((o, v) => {
-                    const cold = { ...o.cold, [k]: v || undefined };
-                    o.cold = cold.lo || cold.hi ? cold : undefined;
-                  }),
-                ),
-              )),
-          ...(b.mode === "auto"
-            ? ends.map(([k, where]) =>
-                select(
-                  t("Transferencia, {a}", { a: where }),
-                  b.transfer?.[k] ?? "",
-                  [
-                    ["", t("Sin zona")],
-                    ["shuttle", carrierNames.shuttle],
-                    ["trucks", t("Camiones de calle")],
-                  ],
-                  (v) =>
-                    change((p) => {
-                      const o = p.blocks[picked.index],
-                        transfer = { ...o.transfer, [k]: v || undefined };
-                      o.transfer = transfer.lo || transfer.hi ? transfer : undefined;
-                      if (v === "shuttle") withShuttles(p);
-                    }),
-                  true,
-                ),
-              )
-            : []),
-          crane(t("Fabricante de la grúa"), b.maker, makersOf(b.mode), (p, maker) => {
-            p.blocks[picked.index].maker = maker;
-          }),
-          number(
-            t("Largo (m)"),
-            b.w,
-            drawLimits.long,
-            mine((o, v) => (o.w = v)),
-            0.5,
-          ),
-          number(
-            t("Filas"),
-            b.rows,
-            drawLimits.rows,
-            mine((o, v) => (o.rows = v)),
-          ),
-          number(
-            t("Alturas"),
-            b.tiers,
-            drawLimits.tiers,
-            mine((o, v) => (o.tiers = v)),
-          ),
-          select(
-            t("Posición"),
-            b.turn,
-            [
-              [0, t("Paralelo al muelle")],
-              [1, t("Perpendicular")],
+              ["lo", t("Izquierda"), t("a la izquierda")],
+              ["hi", t("Derecha"), t("a la derecha")],
             ],
-            put("turn"),
-          ),
-          !b.transfer && select(t("Carril de camiones"), b.dir, sides, put("dir"), true),
+        lanes = b.turn
+          ? [
+              [1, t("Izquierda"), lanePaths.left],
+              [-1, t("Derecha"), lanePaths.right],
+            ]
+          : [
+              [-1, t("Lado del muelle"), lanePaths.below],
+              [1, t("Lado de la puerta"), lanePaths.above],
+            ];
+      // Writes what comes to an end, or how many bays of reefers it has, and takes the field away when
+      // there is nothing left in it.
+      const atEnd = (o, field, k, v) => {
+        const both = { ...o[field], [k]: v || undefined };
+        o[field] = both.lo || both.hi ? both : undefined;
+      };
+      const sheet = [
+        t("Bloque"),
+        grid(named(b)),
+        drawing(
+          "section",
+          section({ ...looks, sizes: [metres(blockDepth(b.rows)), metres(b.tiers * 2.6)] }),
+          ({ cell, lane }) =>
+            cell
+              ? change((p) => {
+                  const [rows, tiers] = cell.split(" ").map(Number);
+                  Object.assign(own(p), { rows: clamp(rows, drawLimits.rows), tiers });
+                })
+              : lane && change((p) => (own(p).dir = +lane)),
         ),
-        el("p", {
-          textContent: {
-            manual: t("RTG con maquinista en la cabina."),
-            remote: t("RTG sin cabina, llevada desde la sala de control."),
-            auto: t("Grúa sobre raíles, sin nadie en el bloque, con valla."),
-          }[b.mode],
-        }),
-        facts(
-          [t("Superficie"), area(b.w * blockDepth(b.rows))],
-          [t("Fondo"), metres(blockDepth(b.rows))],
-          [t("Altura de la pila"), `${(b.tiers * 2.6).toLocaleString(locale)} m`],
+        figures(
           [
-            t("Capacidad"),
             `${halves.reduce((s, o) => s + capacity(o), 0).toLocaleString(locale, grouped)} TEU`,
+            t("Capacidad"),
           ],
-          racked > 0 && [t("Tomas reefer"), String(racked * b.rows * b.tiers)],
+          [area(b.w * blockDepth(b.rows)), t("Superficie")],
+          racked > 0 && [String(racked * b.rows * b.tiers), t("Tomas reefer")],
+        ),
+        grid(
+          stepper(t("Filas"), b.rows, drawLimits.rows, (o, v) => (o.rows = v), {
+            less: t("Una fila menos"),
+            more: t("Una fila más"),
+          }),
+          stepper(t("Alturas"), b.tiers, drawLimits.tiers, (o, v) => (o.tiers = v), {
+            less: t("Una altura menos"),
+            more: t("Una altura más"),
+          }),
+          stepper(t("Largo (m)"), b.w, drawLimits.long, (o, v) => (o.w = v), {
+            ...{ less: t("Una bahía menos"), more: t("Una bahía más"), by: bay, step: 0.5 },
+          }),
+          choice(
+            t("Posición"),
+            aims(
+              t("Posición"),
+              [
+                [0, t("Paralelo al muelle"), blockPaths.along],
+                [1, t("Perpendicular al muelle"), blockPaths.across],
+              ],
+              b.turn ?? 0,
+              (p, v) => (own(p).turn = v),
+            ),
+          ),
+          !b.transfer &&
+            choice(
+              t("Carril de camiones"),
+              aims(t("Carril de camiones"), lanes, b.dir, (p, v) => (own(p).dir = v)),
+              true,
+            ),
+        ),
+        choice(
+          t("Manejo"),
+          tiles(
+            t("Manejo"),
+            modes.map((m) => [m, t(modeNames[m]), cranePicture(m, looks.color), modeNotes[m]]),
+            b.mode,
+            (v) => change((p) => handle(own(p), v)),
+          ),
+        ),
+        choice(
+          t("Contenido"),
+          tiles(
+            t("Contenido"),
+            [
+              ["", t("General"), cargoPicture()],
+              ["reefer", t("Reefer"), cargoPicture("reefer")],
+              ["imo", "IMO", cargoPicture("imo"), t(cargoNames.imo)],
+            ],
+            b.cargo ?? "",
+            (v) => change((p) => stow(own(p), v)),
+          ),
         ),
       ];
+      // What each end has of its own
+      if (!b.cargo || b.mode === "auto")
+        sheet.push(
+          choice(
+            t("Extremos"),
+            drawing("above", fromAbove(looks), ({ cold }) => {
+              if (!cold) return;
+              const [k, n] = cold.split(" ");
+              // The last one of an end again takes it away.
+              change((p) =>
+                atEnd(own(p), "cold", k, +n === b.cold?.[k] ? n - 1 : Math.min(n, coldMost)),
+              );
+            }),
+          ),
+          el(
+            "div",
+            { className: "measures ends" },
+            ...ends.map(([k, name, where]) =>
+              el(
+                "div",
+                {},
+                el("h5", { textContent: name }),
+                b.mode === "auto" &&
+                  aims(
+                    t("Transferencia, {a}", { a: where }),
+                    [
+                      [undefined, t("Sin zona, {a}", { a: where }), comers.none],
+                      ["trucks", t("Camiones de calle, {a}", { a: where }), comers.trucks],
+                      ["shuttle", `${carrierNames.shuttle}, ${where}`, comers.shuttle],
+                    ],
+                    b.transfer?.[k],
+                    (p, v) => {
+                      atEnd(own(p), "transfer", k, v);
+                      if (v === "shuttle") withShuttles(p);
+                    },
+                  ),
+                !b.cargo &&
+                  stepper(
+                    t("Filas de reefer"),
+                    b.cold?.[k] ?? 0,
+                    [0, coldMost],
+                    (o, v) => atEnd(o, "cold", k, v),
+                    {
+                      less: t("Una fila de reefer menos, {a}", { a: where }),
+                      more: t("Una fila de reefer más, {a}", { a: where }),
+                    },
+                  ),
+              ),
+            ),
+          ),
+        );
+      sheet.push(
+        choice(
+          t("Fabricante de la grúa"),
+          el(
+            "div",
+            { className: "stretches", role: "group", ariaLabel: t("Fabricante de la grúa") },
+            ...[undefined, ...makersOf(b.mode)].map((m) =>
+              button(m ? makerNames[m] : t("Sin marca"), () => change((p) => (own(p).maker = m)), {
+                ariaPressed: String(m === b.maker),
+              }),
+            ),
+          ),
+        ),
+      );
+      return sheet;
     },
     // A zone. Only a building and what is stacked have a height to change.
     zones() {

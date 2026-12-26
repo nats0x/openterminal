@@ -1725,6 +1725,129 @@ aside .zoom button:not([data-icon="down"], td button, [aria-pressed="true"]) {
 .models.long img {
   border-radius: 6px;
 }
+.models.small {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+}
+.models.small button {
+  gap: 5px;
+  padding: 6px 4px 8px;
+  font-size: 12px;
+}
+.models.small .drawing {
+  width: 100%;
+}
+/* The drawings of a block */
+#inspector .drawing svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  stroke: none;
+}
+.drawing :is([data-cell], [data-lane], [data-cold]) {
+  cursor: pointer;
+}
+.drawing .mark {
+  pointer-events: none;
+}
+.drawing .free {
+  fill: var(--bg);
+  stroke: var(--line);
+  stroke-width: 0.16;
+}
+.drawing .free:hover {
+  fill: var(--line);
+}
+.drawing .bay {
+  opacity: 0.8;
+}
+.drawing :is([data-cell], [data-cold]):not(.free):hover {
+  opacity: 0.6;
+}
+.drawing .size {
+  fill: none;
+  stroke: var(--soft);
+  stroke-width: 0.18;
+}
+.drawing text {
+  fill: var(--ink);
+  font-size: 2.3px;
+  font-weight: 560;
+  text-anchor: middle;
+}
+.section {
+  margin: 0 0 10px;
+}
+.choice {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 14px;
+}
+.measures .choice {
+  margin: 0;
+}
+.choice .headings {
+  margin: 0;
+}
+.choice .headings:has(> :last-child:nth-child(2)) {
+  grid-template-columns: 1fr 1fr;
+}
+#inspector .figures {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 14px;
+}
+.figures div {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: var(--sink);
+}
+#inspector .figures dd {
+  font-size: 16px;
+  text-align: left;
+}
+#inspector .figures dt {
+  font-size: 13px;
+}
+.stepper {
+  position: relative;
+}
+.stepper input {
+  padding: 0 38px;
+  text-align: center;
+  appearance: textfield;
+}
+.stepper input::-webkit-inner-spin-button {
+  display: none;
+}
+.stepper button {
+  position: absolute;
+  bottom: 1px;
+  left: 1px;
+  min-width: 0;
+  min-height: 34px;
+  padding: 0 9px;
+  border-radius: 7px;
+}
+.stepper button:last-child {
+  right: 1px;
+  left: auto;
+}
+.ends h5 {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 560;
+}
+.ends .headings {
+  margin-bottom: 8px;
+}
+.ends .headings button {
+  min-width: 0;
+  padding: 0;
+}
 .lineups {
   display: flex;
   gap: 4px;

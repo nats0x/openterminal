@@ -171,6 +171,8 @@ function open({ plan = preset(), common, own } = {}) {
     sight: () => sight,
     title: () => find("h3", "").textContent,
     button: (text) => find("button", text),
+    // One of the drawings of the panel of a block
+    drawing: (name) => all(part("#inspector")).find((n) => n.className?.split(" ").includes(name)),
     // A button that only has a drawing
     icon: (name) => all(part("#inspector")).find((n) => n.title === name),
     // The plans to begin with
@@ -1138,6 +1140,77 @@ test("El panel de un bloque sin calle dice lo que falta y la pone", () => {
   button("Poner la calle que falta").onclick();
   assert.deepEqual(kept().roads.at(-1), street);
   assert.equal(button("Poner la calle que falta"), undefined);
+});
+test("En la sección de un bloque se eligen sus filas y alturas de un toque", () => {
+  const plan = draw(preset()),
+    { drag, kept, drawing, icon, said } = open({ plan }),
+    own = () => kept()?.blocks[0] ?? plan.blocks[0];
+  drag([plan.blocks[0].x, plan.blocks[0].z]);
+  const { tiers } = own();
+  drawing("section").onclick({ target: { dataset: { cell: "7 2" } } });
+  assert.deepEqual([own().rows, own().tiers], [7, 2]);
+  // The crane needs five rows, and a press next to the drawing changes nothing.
+  drawing("section").onclick({ target: { dataset: { cell: "1 3" } } });
+  assert.deepEqual([own().rows, own().tiers], [5, 3]);
+  drawing("section").onclick({ target: { dataset: {} } });
+  drawing("section").onclick({ target: {} });
+  assert.deepEqual([own().rows, own().tiers], [5, 3]);
+  icon("Una fila más").onclick();
+  icon("Una altura más").onclick();
+  assert.deepEqual([own().rows, own().tiers], [6, 4]);
+  assert.ok(tiers > 1);
+  icon("Una bahía menos").onclick();
+  assert.ok(Math.abs(plan.blocks[0].w - own().w - 13) < 0.01);
+  // The other side of the block for its trucks
+  drawing("section").onclick({ target: { dataset: { lane: String(-plan.blocks[0].dir) } } });
+  assert.equal(own().dir, -plan.blocks[0].dir);
+  assert.deepEqual(said, []);
+});
+test("Los botones de una fila más o menos se paran en los límites", () => {
+  const plan = draw(preset());
+  plan.blocks[0].tiers = 6;
+  plan.blocks[0].rows = 5;
+  const { drag, icon } = open({ plan });
+  drag([plan.blocks[0].x, plan.blocks[0].z]);
+  assert.deepEqual(
+    ["Una fila menos", "Una fila más", "Una altura menos", "Una altura más"].map(
+      (n) => icon(n).disabled,
+    ),
+    [true, false, false, true],
+  );
+});
+test("El manejo, el contenido y los extremos de un bloque se eligen con botones con dibujo", () => {
+  const plan = draw(preset()),
+    { drag, kept, button, icon, drawing } = open({ plan }),
+    own = () => kept().blocks[1];
+  drag([plan.blocks[1].x, plan.blocks[1].z]);
+  // The reefers of an end, up to the bay that is pressed. The last one of them again takes them away.
+  const cold = (text) => drawing("above").onclick({ target: { dataset: { cold: text } } });
+  cold("lo 3");
+  cold("hi 1");
+  assert.deepEqual(own().cold, { lo: 3, hi: 1 });
+  cold("lo 3");
+  assert.deepEqual(own().cold, { lo: 2, hi: 1 });
+  icon("Una fila de reefer menos, a la derecha").onclick();
+  icon("Una fila de reefer menos, a la izquierda").onclick();
+  assert.deepEqual(own().cold, { lo: 1 });
+  button("Automático").onclick();
+  assert.equal(own().mode, "auto");
+  icon("Shuttle carrier, a la izquierda").onclick();
+  assert.equal(own().transfer.lo, "shuttle");
+  icon("Sin zona, a la izquierda").onclick();
+  icon("Sin zona, a la derecha").onclick();
+  assert.equal(own().transfer, undefined);
+  button("Künz").onclick();
+  assert.equal(own().maker, "kunz");
+  button("Sin marca").onclick();
+  assert.equal(own().maker, undefined);
+  button("IMO").onclick();
+  assert.equal(own().cargo, "imo");
+  button("General").onclick();
+  assert.equal(own().cargo, undefined);
+  icon("Perpendicular al muelle").onclick();
+  assert.equal(own().turn, 1);
 });
 test("Los pre-gates siguen al elegir otro muelle", () => {
   const plan = gated["una recta"]();
