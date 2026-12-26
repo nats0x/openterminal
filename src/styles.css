@@ -1781,6 +1781,24 @@ aside .zoom button:not([data-icon="down"], td button, [aria-pressed="true"]) {
   min-width: 0;
   padding: 8px;
 }
+/* What is wrong with the piece that is picked */
+.wrong {
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border-left: 3px solid #e0a11b;
+  border-radius: 4px 8px 8px 4px;
+  background: var(--sink);
+}
+.wrong.stop {
+  border-color: #d9472b;
+}
+.wrong p {
+  margin: 0;
+}
+#inspector .wrong button {
+  margin-top: 8px;
+  background: var(--bg);
+}
 .headings {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

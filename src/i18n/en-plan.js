@@ -89,7 +89,6 @@ export default {
     "There is no room for another vessel. Lengthen the quay, remove one or change its model.",
   "Las vías no caben ahí. Prueba más cerca de la puerta o en el otro lado.":
     "The tracks do not fit there. Try closer to the gate or on the other side.",
-  "Arrastra de un extremo a otro de la calle": "Drag from one end of the street to the other",
   "Pulsa donde va el bloque o arrastra su superficie":
     "Click where the block goes or drag its outline",
   "Pulsa donde va la zona o arrastra su superficie":
@@ -147,6 +146,18 @@ export default {
   "No queda sitio para otro pre-gate en ese recorrido.":
     "There is no room for another pre-gate on that way.",
   "Pre-gate {n}": "Pre-gate {n}",
+  "Ahí no cabe una calle.": "There is no room for a street there.",
+  "Ahí no cabe una calle. Aparta lo que está en medio.":
+    "There is no room for a street there. Move what is in the way.",
+  "Pulsa donde falta una calle, o arrastra para dibujarla":
+    "Click where a street is missing, or drag to draw it",
+  "Poner la calle que falta": "Lay the missing street",
+  Sentido: "Direction",
+  "En los dos sentidos": "Both ways",
+  "Hacia la valla": "To the fence",
+  "Salida de los camiones": "Trucks leave",
+  "Por esta puerta": "By this gate",
+  "Por la puerta {n}": "By gate {n}",
   "Por el sentido de las calles nadie va y vuelve a {a}":
     "Because of the one-way streets nobody can go to {a} and back",
   "Por el sentido de las calles, las STS de {a} no tienen camiones":

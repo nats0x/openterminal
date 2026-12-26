@@ -7,6 +7,7 @@ import {
   addPregate,
   circuitLimits,
   controlGround,
+  dropGate,
   dropPregate,
   entriesOf,
   movePregate,
@@ -68,7 +69,8 @@ import {
 } from "../model/shapes.js";
 import { models as ships } from "../model/shipmodels.js";
 import { lines } from "../model/sim.js";
-import { carrierNotes, dispatch, doubleNotes } from "../model/traffic.js";
+import { mended, seatStreet } from "../model/streets.js";
+import { carrierNotes, dispatch, doubleNotes, stranded, yardTour } from "../model/traffic.js";
 import { waterside } from "../model/waterside.js";
 import { serverNow } from "./clock.js";
 import {
@@ -185,6 +187,15 @@ const grouped = { useGrouping: "always" };
 const setback = 9, // from the end of a block to the street, for the trucks to turn
   verge = 1; // from its side to the street
 
+// Lines of the arrows of a way of the trucks
+const arrows = {
+  left: "M20 12H4M10 6l-6 6 6 6",
+  right: "M4 12h16M14 6l6 6-6 6",
+  up: "M12 20V4M6 10l6-6 6 6",
+  down: "M12 4v16M6 14l6 6 6-6",
+  across: "M3 12h18M8 7l-5 5 5 5M16 7l5 5-5 5",
+  along: "M12 3v18M7 8l5-5 5 5M7 16l5 5 5-5",
+};
 // Ways to line up several pieces, each with its name and its icon
 const lineups = {
   left: [t("Alinear a la izquierda"), "M4 3v18M8 6h12v4H8zM8 14h7v4H8z"],
@@ -219,7 +230,8 @@ export function editor(layout, notice, close, common) {
     hover = null, // what is under the pointer, as `picked`
     undone = [],
     done = [],
-    told = -1; // which of the faults was the last one to be pressed on its chip
+    told = -1, // which of the faults was the last one to be pressed on its chip
+    barred = {}; // what stranded() has found in a `plan`, as a `list`
   // The page may load again in the middle of a drawing, so the browser keeps it.
   const draft = "ot3d.draft",
     applied = plan,
@@ -256,7 +268,7 @@ export function editor(layout, notice, close, common) {
   // leaves a step to undo. If it throws, everything stays as it was.
   function set(next) {
     const site = terminal(next);
-    faults = problems(site);
+    faults = problems(site).concat(barred.plan === next ? barred.list : []);
     G = site;
     plan = next;
     told = -1;
@@ -384,11 +396,7 @@ export function editor(layout, notice, close, common) {
     if (kind === "gate" || kind === "gates") {
       if (!plan.gates?.length) return;
       if (index !== undefined) picked = { kind: "site" };
-      return change((p) => {
-        if (index === undefined) p.gate = { ...p.gates.shift(), z: p.gate.z };
-        else p.gates.splice(index, 1);
-        if (!p.gates.length) delete p.gates;
-      });
+      return change((p) => dropGate(p, index === undefined ? 0 : index + 1));
     }
     if (kind === "rail") {
       picked = { kind: "site" };
@@ -581,7 +589,8 @@ export function editor(layout, notice, close, common) {
     ];
   };
   const pictures = album();
-  let settling = 0;
+  let settling = 0,
+    toured = {}; // the last way that has been drawn, with its G and the index of its block
   const corners = ([a, b, c, d]) => [
     [a, b],
     [c, b],
@@ -674,6 +683,14 @@ export function editor(layout, notice, close, common) {
     for (const i of G.gates.keys())
       if (passed?.gates.includes(i) || (/^gates?$/.test(kind) && i === index + 1))
         tour(tourOf(G, i));
+    // For a block, all the way of the trucks that go to it by road
+    if (kind === "blocks" && !drag) {
+      if (toured.G !== G || toured.index !== index) {
+        const own = G.blocks.find((b) => b.index === index && b.transfer !== "shuttle");
+        toured = { G, index, way: own?.open ? yardTour(G, own) : null };
+      }
+      if (toured.way) tour(toured.way);
+    }
     for (const one of picked.list ?? [picked]) around(one, ink.mark, picked.list ? "26" : "38");
     // By the corner that is nearest to the top left of the canvas, clear of its grip, and red over amber
     for (const f of faults.toReversed()) {
@@ -722,7 +739,12 @@ export function editor(layout, notice, close, common) {
       m.save();
       m.globalAlpha = 0.75;
       m.setTransform(...matrix(ratio));
-      drawSample(m, looks, { x: one.x, z: one.z, px: 1 / view.k, ratio, up });
+      if (looks) drawSample(m, looks, { x: one.x, z: one.z, px: 1 / view.k, ratio, up });
+      else {
+        const [a, b, c, d] = box;
+        m.fillStyle = ink.road;
+        m.fillRect(a, b, c - a, d - b);
+      }
       m.restore();
       outline(corners(box), 0, ink.mark);
     }
@@ -889,23 +911,32 @@ export function editor(layout, notice, close, common) {
   }
   // From two corners to a piece of the plan
   const shape = {
-    // A street along the longer side of the drag, on the line where it began. Its ends catch on the
-    // streets that it crosses.
+    // A street along the longer side of the drag, on the line where it began, or two that turn a corner:
+    // first the way in which it began. Their ends catch on the streets that they cross.
     roads([x0, z0, x1, z1]) {
-      const flat = Math.abs(x1 - x0) >= Math.abs(z1 - z0),
-        others = flat ? G.roads.v : G.roads.h,
-        // An end in whole metres, moved to the middle of a street if one is near
-        catchAt = (u) =>
-          round(
-            u +
-              pull(
-                [u],
-                others.map((r) => r.at),
-              ),
-          );
-      const [from, to] = (flat ? [x0, x1] : [z0, z1]).map(catchAt).sort((a, b) => a - b),
-        base = { from, to, width: plan.road };
-      return flat ? { z: round(z0), ...base } : { x: round(x0), ...base };
+      const [dx, dz] = [Math.abs(x1 - x0), Math.abs(z1 - z0)],
+        bent = Math.min(dx, dz) > Math.max(least.roads, 24 / view.k),
+        flat = bent ? drag.flat : dx >= dz,
+        // One on the line `at`, between two places along it in whole metres, or in the middle of a street
+        leg = (flat, at, ...ends) => {
+          const others = (flat ? G.roads.v : G.roads.h).map((r) => r.at),
+            [from, to] = ends.map((u) => round(u + pull([u], others))).sort((a, b) => a - b);
+          return { ...(flat ? { z: round(at) } : { x: round(at) }), from, to, width: plan.road };
+        },
+        first = flat ? leg(true, z0, x0, x1) : leg(false, x0, z0, z1);
+      if (!bent) return [first];
+      const on = (flat ? x1 > x0 : z1 > z0) ? first.to : first.from,
+        second = flat ? leg(false, on, z0, z1) : leg(true, on, x0, x1),
+        back = flat ? z1 > z0 : x1 > x0;
+      second[back ? "from" : "to"] = first.x ?? first.z;
+      // Not over a street that is there already
+      const taken = (flat ? G.roads.v : G.roads.h).some(
+        (r) =>
+          Math.abs(r.at - on) < (r.width + plan.road) / 2 &&
+          r.from < second.to - 1 &&
+          r.to > second.from + 1,
+      );
+      return taken ? [first] : [first, second];
     },
     // A block of the size that has been drawn, within its limits, and turned if it is deeper than
     // wide. place() gives it a name.
@@ -1021,16 +1052,18 @@ export function editor(layout, notice, close, common) {
     return [pull([a], lx) || pull([c], hx), pull([b], lz) || pull([d], hz)];
   }
   const least = { roads: 20, blocks: 12, zones: 6 };
-  // Puts a new piece in the plan, with a name if it is a block or a zone, and picks it. It leaves no
-  // step to undo.
-  function put(kind, piece) {
+  // Puts a new piece in the plan, with a name if it is a block or a zone, or two streets at once, and picks
+  // them. It leaves no step to undo.
+  function put(kind, ...list) {
+    const [piece] = list,
+      from = plan[kind].length;
     if (kind === "blocks") piece.name = freeName("B");
     if (kind === "zones") piece.name = freeName(`${t(zoneNames[piece.use])} `);
     edit((p) => {
-      p[kind].push(piece);
+      p[kind].push(...list);
       if (piece.transfer) withShuttles(p);
     }, false);
-    picked = { kind, index: plan[kind].length - 1 };
+    gather(list.map((_, k) => ({ kind, index: from + k })));
   }
   // Shuttles between the quay and the yard, without which nobody would come to a transfer area
   function withShuttles(p) {
@@ -1276,6 +1309,7 @@ export function editor(layout, notice, close, common) {
           G.roads.h.map((r) => r.at),
         );
       }
+      picked = { kind: "site" };
       drag = { type: "new", kind: tool, x, z, before: plan };
       return;
     }
@@ -1323,7 +1357,7 @@ export function editor(layout, notice, close, common) {
         next = tool === "select" && !grip ? find(p) : null;
       canvas.style.cursor =
         tool !== "select" ? "crosshair" : grip ? pullCursor(grip) : next ? "move" : "grab";
-      if (boxes[tool] || tool === "pregates") {
+      if (boxes[tool] || ["roads", "pregates"].includes(tool)) {
         haunt(p);
         return mark();
       }
@@ -1340,16 +1374,21 @@ export function editor(layout, notice, close, common) {
       return glide(drag.turn - (p.sx - drag.p.sx) * 0.003, drag.tilt - (p.sy - drag.p.sy) * 0.003);
     if (drag.type === "new") {
       const { kind } = drag,
-        grown = Math.max(Math.abs(p.x - drag.x), Math.abs(p.z - drag.z)) > least[kind];
+        [dx, dz] = [Math.abs(p.x - drag.x), Math.abs(p.z - drag.z)],
+        grown = Math.max(dx, dz) > least[kind];
+      if (grown) drag.flat ??= dx >= dz; // the way in which a street began
       set(drag.before);
       picked = { kind: "site" };
       drag.said = "";
-      const one = grown && shape[kind]([drag.x, drag.z, p.x, p.z]);
-      // Both ends of a street may catch on the same one.
-      if (one && !(one.to - one.from < least.roads)) {
-        put(kind, one);
-        drag.box = boxFor[kind](item());
-        drag.said = describe[kind](item());
+      const made = grown ? [shape[kind]([drag.x, drag.z, p.x, p.z])].flat() : [],
+        // Both ends of a street may catch on the same one.
+        list = made.filter((one) => !(one.to - one.from < least.roads));
+      if (list.length) {
+        put(kind, ...list);
+        drag.box = boxFor[picked.kind](item());
+        drag.said = picked.list
+          ? list.map((r) => metres(r.to - r.from)).join(" + ")
+          : describe[kind](item());
       }
       return paint();
     }
@@ -1570,8 +1609,9 @@ export function editor(layout, notice, close, common) {
     if (was?.type === "frame") return refresh();
     if (was?.type === "new") {
       // Without dragging, one of the usual size
-      if (!item() && models[tool]) place(was);
-      if (!item()) return refresh();
+      const made = () => item() ?? picked.list;
+      if (!made() && (models[tool] || tool === "roads")) place(was);
+      if (!made()) return refresh();
       remember(was.before);
       // With Shift, another one after it
       if (!e.shiftKey) choose("select");
@@ -1596,11 +1636,14 @@ export function editor(layout, notice, close, common) {
     hover = ghost = null;
     mark();
   };
-  // Puts the chosen block or zone at a point, if there is room. It leaves no step to undo.
+  // The next street, block or zone at a point, or null without room for it
+  const seatAt = (p) =>
+    tool === "roads" ? seatStreet(G, [p.x, p.z], plan.road, near()) : seat(tool, p);
+  // Puts it there. It leaves no step to undo.
   function place(p) {
-    const one = seat(tool, p);
+    const one = seatAt(p);
     if (one) put(tool, one);
-    else notice(t("Ahí ya hay otra pieza."));
+    else notice(tool === "roads" ? t("Ahí no cabe una calle.") : t("Ahí ya hay otra pieza."));
   }
   // Puts what goes with a tap, one with the usual size, at a point
   function putAt(p) {
@@ -1616,9 +1659,13 @@ export function editor(layout, notice, close, common) {
       ghost = next ? { kind: tool, ...next } : null;
       return;
     }
-    const one = seat(tool, p);
+    const one = seatAt(p);
     if (!one) {
       ghost = null;
+      return;
+    }
+    if (tool === "roads") {
+      ghost = { kind: tool, one, said: describe.roads(one) };
       return;
     }
     const { x, z, ...rest } = one,
@@ -1726,8 +1773,14 @@ export function editor(layout, notice, close, common) {
     choose("select");
     refresh();
   }
-  // Turns a block or a zone a quarter around its middle, and a pre-gate to the next of its three ways
+  // Turns a block or a zone a quarter around its middle, a pre-gate to the next of its three ways and a
+  // street to the next one that trucks may take: both, one and the other
   function turnOver() {
+    if (picked.kind === "roads")
+      change((p) => {
+        const one = p.roads[picked.index];
+        one.flow = one.flow ? (one.flow > 0 ? -1 : undefined) : 1;
+      });
     if (picked.kind === "pregates")
       change((p) => {
         const one = p.pregates[picked.index];
@@ -1770,7 +1823,7 @@ export function editor(layout, notice, close, common) {
     $("#toolHint").textContent = {
       select: "",
       several: t("Pulsa cada pieza o arrastra alrededor de ellas"),
-      roads: t("Arrastra de un extremo a otro de la calle"),
+      roads: t("Pulsa donde falta una calle, o arrastra para dibujarla"),
       blocks: t("Pulsa donde va el bloque o arrastra su superficie"),
       zones: t("Pulsa donde va la zona o arrastra su superficie"),
       ships: t("Pulsa en el muelle, donde atraca el buque"),
@@ -1927,13 +1980,22 @@ export function editor(layout, notice, close, common) {
       ...{ type: "button", title: name, ariaLabel: name, onclick, ...props },
       innerHTML: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`,
     });
+  // Buttons with arrows to choose a way out of some, as [value, name, path]. `apply` puts it in the plan.
+  const aims = (name, list, now, apply) =>
+    el(
+      "div",
+      { className: "headings", role: "group", ariaLabel: name },
+      ...list.map(([v, text, path]) =>
+        symbol(text, path, () => change((p) => apply(p, v)), { ariaPressed: String(v === now) }),
+      ),
+    );
   // Turns a function of the piece that is picked into the `apply` of number()
   const mine = (fn) => (p, v) => fn(p[picked.kind][picked.index], v, p);
 
   // The way of the trucks of a gate outside, step by step, to choose its pre-gates and their order. `k` is
   // its place in entriesOf().
   function itinerary(k) {
-    const { via = [], pregate, x } = entriesOf(plan)[k],
+    const { via = [], pregate, x, exit = k } = entriesOf(plan)[k],
       step = (...kids) => el("li", {}, ...kids),
       stop = (text) => el("span", { textContent: text }),
       swap = (n) => () =>
@@ -1963,6 +2025,26 @@ export function editor(layout, notice, close, common) {
         ),
         step(stop(plan.gates ? t("Puerta {n}", { n: k + 1 }) : t("Puerta"))),
       ),
+      plan.gates &&
+        grid(
+          select(
+            t("Salida de los camiones"),
+            exit,
+            [
+              [k, t("Por esta puerta")],
+              ...G.gates
+                .keys()
+                .flatMap((i) => (i === k ? [] : [[i, t("Por la puerta {n}", { n: i + 1 })]])),
+            ],
+            (v) =>
+              change((p) => {
+                const own = entriesOf(p)[k];
+                if (+v === k) delete own.exit;
+                else own.exit = +v;
+              }),
+            true,
+          ),
+        ),
       el(
         "div",
         { className: "tabs" },
@@ -2330,18 +2412,15 @@ export function editor(layout, notice, close, common) {
         { from, to } = G.outside;
       return [
         t("Pre-gate {n}", { n: index + 1 }),
-        el(
-          "div",
-          { className: "headings", role: "group", ariaLabel: t("Sentido de los camiones") },
-          ...[
-            [-1, t("Hacia la izquierda"), "M20 12H4M10 6l-6 6 6 6"],
-            [0, t("Hacia el muelle"), "M12 4v16M6 14l6 6 6-6"],
-            [1, t("Hacia la derecha"), "M4 12h16M14 6l6 6-6 6"],
-          ].map(([turn, name, path]) =>
-            symbol(name, path, () => change((p) => (p.pregates[index].turn = turn)), {
-              ariaPressed: String((one.turn ?? 0) === turn),
-            }),
-          ),
+        aims(
+          t("Sentido de los camiones"),
+          [
+            [-1, t("Hacia la izquierda"), arrows.left],
+            [0, t("Hacia el muelle"), arrows.down],
+            [1, t("Hacia la derecha"), arrows.right],
+          ],
+          one.turn ?? 0,
+          (p, v) => (p.pregates[index].turn = v),
         ),
         grid(
           number(
@@ -2410,6 +2489,22 @@ export function editor(layout, notice, close, common) {
         flat = r.x === undefined;
       return [
         t("Calle"),
+        aims(
+          t("Sentido"),
+          flat
+            ? [
+                [-1, t("Hacia la izquierda"), arrows.left],
+                [undefined, t("En los dos sentidos"), arrows.across],
+                [1, t("Hacia la derecha"), arrows.right],
+              ]
+            : [
+                [-1, t("Hacia la valla"), arrows.up],
+                [undefined, t("En los dos sentidos"), arrows.along],
+                [1, t("Hacia el muelle"), arrows.down],
+              ],
+          r.flow,
+          (p, v) => (p.roads[picked.index].flow = v),
+        ),
         grid(
           number(
             t("Ancho (m)"),
@@ -2984,7 +3079,8 @@ export function editor(layout, notice, close, common) {
     pick(plan[f.kind] || f.kind === "gate" ? f.kind : "site", f.index);
   };
   let answer = null,
-    thinking = 0;
+    thinking = 0,
+    looking = 0;
   // Tells on the panel where trucks with two trailers, shuttles or AGV can work, and why not in the
   // others. `answer` keeps the last one, because dispatch() may stop the page for seconds.
   function tellTrucks() {
@@ -3064,6 +3160,26 @@ export function editor(layout, notice, close, common) {
       ),
     );
   }
+  // Lays the street that a fault asks for, if there is room
+  function mend(fault) {
+    const next = mended(plan, fault);
+    if (next) change((p) => Object.assign(p, next));
+    else notice(t("Ahí no cabe una calle. Aparta lo que está en medio."));
+  }
+  // Adds to the faults what stays without trucks because of the streets of one way. It takes a moment to
+  // look for, so it waits until nobody is drawing.
+  function tellStranded() {
+    clearTimeout(looking);
+    if (barred.plan === plan || !plan.roads.some((r) => r.flow)) return;
+    const asked = plan;
+    looking = setTimeout(() => {
+      if (asked !== plan || drag) return;
+      barred = { plan, list: stranded(G) };
+      if (!barred.list.length) return;
+      faults = faults.concat(barred.list);
+      refresh();
+    }, 300);
+  }
   // To call after a change in the plan, in what is picked or in the tool, though not at each step
   // of a drag. It updates the panel, the drawing that the browser keeps and the canvas.
   function refresh() {
@@ -3086,6 +3202,16 @@ export function editor(layout, notice, close, common) {
         "div",
         {},
         el("h3", { textContent: title }),
+        ...faults
+          .filter((f) => !models[tool] && f.kind === picked.kind && f.index === picked.index)
+          .map((f) =>
+            el(
+              "div",
+              { className: f.stop ? "wrong stop" : "wrong" },
+              el("p", { textContent: f.text }),
+              f.mend && button(t("Poner la calle que falta"), () => mend(f)),
+            ),
+          ),
         ...rest,
         picked.kind !== "site" &&
           (picked.kind !== "gate" || plan.gates) &&
@@ -3108,6 +3234,7 @@ export function editor(layout, notice, close, common) {
     if (active?.disabled || (inside && !panel.contains(active)))
       canvas.focus({ preventScroll: true });
     tellTrucks();
+    tellStranded();
     paint();
   }
 

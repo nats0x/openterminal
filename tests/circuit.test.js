@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { checks, groundOf } from "../src/model/circuit.js";
 import { problems } from "../src/model/drawing.js";
-import { exchange } from "../src/model/exchange.js";
+import { exchange, truckAt } from "../src/model/exchange.js";
 import { draw, preset, terminal, validate } from "../src/model/layout.js";
 import { outskirts } from "../src/model/outskirts.js";
 import { common, cornersOf } from "../src/model/polygon.js";
@@ -130,10 +130,12 @@ for (const [name, plan] of Object.entries(plans)) {
     }
     const yard = exchange(G, traffic);
     if (G.exchange) assert.ok(yard.trucks.length > 0, "el intercambio se queda sin camiones");
+    const own = G.exchange ? yard.trucks : [];
     for (let t = 0; t < 900; t += 2) {
       const all = [
         ...cranes.filter(Boolean).flatMap((l) => craneTrucks(l, t).filter(Boolean)),
         ...stations.flatMap((s) => stationTrucks(s, t).map((o) => o.pose)),
+        ...own.map((v) => truckAt(v, t)).filter(Boolean),
       ].map(bodies);
       for (const [i, a] of all.entries())
         for (const b of all.slice(i + 1))

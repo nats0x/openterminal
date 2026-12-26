@@ -249,6 +249,7 @@ function streets(p, G) {
     g.setLineDash(middle ? [5, 5] : []);
     g.beginPath();
     for (const r of all) {
+      if (middle && r.flow) continue;
       // From one crossing to the next
       let from = r.lo;
       for (const c of [...r.cross, null]) {
@@ -262,6 +263,32 @@ function streets(p, G) {
     g.stroke();
   }
   g.setLineDash([]);
+  // Arrows along the ones of one way, between one crossing and the next
+  for (const r of all) {
+    if (!r.flow) continue;
+    let from = r.lo;
+    for (const c of [...r.cross, null]) {
+      const to = c ? c.at - c.width / 2 : r.hi,
+        many = Math.floor((to - from) / 34);
+      for (let k = 0; k < many; k++) {
+        const u = from + ((k + 0.5) * (to - from)) / many,
+          [x, z] = pointOn(r, u),
+          [dx, dz] = wayOf(r).map((v) => v * r.flow);
+        p.within({ x, z, angle: Math.atan2(-dz, dx) }, () => {
+          p.flat([-8, -0.9, 2, 0.9], white);
+          p.shape(
+            [
+              [8, 0],
+              [1.5, -3.6],
+              [1.5, 3.6],
+            ],
+            white,
+          );
+        });
+      }
+      if (c) from = c.at + c.width / 2;
+    }
+  }
 }
 // Middle of each lane of a gate
 const lanesOf = ({ x, lanes: many }) =>

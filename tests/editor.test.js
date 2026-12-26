@@ -1054,6 +1054,91 @@ test("El recorrido de los camiones se ordena en el panel de cada puerta", () => 
   assert.equal(kept().gate.via.length, 2);
   assert.deepEqual(stops(kept()), []);
 });
+test("Un toque con la herramienta de calle pone la que cabe en el hueco, de cruce a cruce", () => {
+  const plan = draw(preset()),
+    k = plan.roads.findIndex((r) => r.x > 0 && r.x < 200),
+    [street] = plan.roads.splice(k, 1),
+    { tool, drag, kept, title, said, press } = open({ plan });
+  tool("roads");
+  drag([street.x + 3, -150]);
+  assert.equal(title(), "Calle");
+  assert.deepEqual(kept().roads.at(-1), street);
+  assert.deepEqual(stops(kept()), []);
+  tool("roads");
+  drag([plan.blocks[0].x, plan.blocks[0].z]);
+  assert.deepEqual(said, ["Ahí no cabe una calle."]);
+  press("z", { ctrlKey: true });
+  assert.equal(kept(), null, "solo había un paso");
+});
+test("Al doblar la esquina mientras se arrastra quedan dos calles unidas, en un paso", () => {
+  const { tool, drag, kept, title, press } = open({ plan: { ...bare(), roads: [] } });
+  tool("roads");
+  drag([-200, -120], [-100, -121], [60, -122], [61, -160], [62, -230]);
+  assert.equal(title(), "2 piezas");
+  assert.deepEqual(
+    kept().roads.map(({ x, z, from, to }) => [x, z, from, to]),
+    [
+      [undefined, -120, -200, 62],
+      [62, undefined, -230, -120],
+    ],
+  );
+  press("z", { ctrlKey: true });
+  assert.equal(kept(), null);
+  // With hardly any turn it is only one.
+  tool("roads");
+  drag([-200, -120], [-100, -121], [60, -132]);
+  assert.equal(title(), "Calle");
+  assert.equal(kept().roads.length, 1);
+});
+test("El sentido de una calle se elige en su panel o con la G", () => {
+  const plan = draw(preset()),
+    row = plan.roads.findIndex((r) => r.x === undefined),
+    { z } = plan.roads[row],
+    { drag, kept, press, icon, title } = open({ plan }),
+    flow = () => kept()?.roads[row].flow;
+  drag([0, z]);
+  assert.equal(title(), "Calle");
+  icon("Hacia la izquierda").onclick();
+  assert.equal(flow(), -1);
+  press("g");
+  assert.equal(flow(), undefined);
+  press("g");
+  assert.equal(flow(), 1);
+  icon("En los dos sentidos").onclick();
+  assert.equal(kept(), null, "vuelve a ser como era");
+  // The ones towards the quay have other names.
+  const aisle = plan.roads.find((r) => r.x !== undefined);
+  drag([aisle.x, (aisle.from + aisle.to) / 2]);
+  assert.ok(icon("Hacia el muelle") && icon("Hacia la valla"));
+});
+test("Los camiones de una puerta salen por la que se elija en su panel", () => {
+  const plan = gated["la de ejemplo"](),
+    { drag, kept, write, options, press } = open({ plan }),
+    pick = (k) => {
+      const { x, portal } = terminal(kept() ?? plan).gates[k];
+      drag([x, portal]);
+    };
+  pick(0);
+  assert.deepEqual(options("Salida de los camiones"), ["Por esta puerta", "Por la puerta 2"]);
+  write("Salida de los camiones", "1");
+  assert.equal(kept().gate.exit, 1);
+  pick(1);
+  press("Delete"); // and without that one, by its own
+  assert.equal("exit" in kept().gate, false);
+  assert.equal("gates" in kept(), false);
+});
+test("El panel de un bloque sin calle dice lo que falta y la pone", () => {
+  const plan = draw(preset()),
+    street = plan.roads.find((r) => r.x > 0 && r.x < 200);
+  plan.roads = plan.roads.filter((r) => r !== street);
+  const k = plan.blocks.findIndex((b) => b.x < street.x && b.x + b.w / 2 + 40 > street.x),
+    { drag, kept, button } = open({ plan });
+  drag([plan.blocks[k].x, plan.blocks[k].z]);
+  assert.ok(button("Poner la calle que falta"));
+  button("Poner la calle que falta").onclick();
+  assert.deepEqual(kept().roads.at(-1), street);
+  assert.equal(button("Poner la calle que falta"), undefined);
+});
 test("Los pre-gates siguen al elegir otro muelle", () => {
   const plan = gated["una recta"]();
   plan.pregates = [{ x: -300, out: 220, turn: 0 }];
