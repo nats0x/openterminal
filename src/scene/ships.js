@@ -31,7 +31,7 @@ const ink = 0x17303f,
 // share of the height where it ends, and the tallest one takes the emblem. `prow` and `visor` are the
 // second colour of the bow and that of the wind deflector, for the models that have them. The house,
 // the casing, the mast and the deflector are white if nothing is said, and the trim as the hull.
-// `tall` and `at` are the height of its name on the side and its place, as a share of the length.
+// `tall` is the height of its name on the side, and `middle` puts it amidships.
 export const fleets = [
   {
     ...{ hull: paints[0], house: cream, casing: cream, mast: cream, lash: 0x8a3329, tall: 6.2 },
@@ -92,7 +92,7 @@ export const fleets = [
     ],
   },
   {
-    ...{ hull: paints[7], trim: 0xd8432b, text: 0xe11e2e, lash: 0x8f979c, at: 0.6 },
+    ...{ hull: paints[7], trim: 0xd8432b, text: 0xe11e2e, lash: 0x8f979c, middle: true },
     funnel: [
       [funnels[7], 0.95],
       [black, 1],
@@ -436,8 +436,10 @@ function lettering(d, ship, fleet) {
     middle = (d.bow + d.stern) / 2,
     big = Math.min((fleet.tall ?? 5.2) * ratio, length * 0.36),
     tall = big / ratio,
-    // The name ends before the load line, amidships, but for that of OOCL, which goes ahead of it.
-    word = d.stern + (fleet.at ?? Math.min(0.42, 0.48 - big / length / 2)) * length,
+    // The name ends before the load line, amidships, but for that of OOCL, which begins right after it.
+    word = fleet.middle
+      ? middle + 3 + big / 2
+      : d.stern + Math.min(0.42, 0.48 - big / length / 2) * length,
     // Whether a mark at x has the place to itself
     clear = (x) => Math.abs(x - word) > big / 2 + 1,
     // Metres per pixel of the ship name
