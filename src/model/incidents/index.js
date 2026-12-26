@@ -1,0 +1,33 @@
+// The incidents that can be simulated, in the order in which they are shown. Each one has
+//   key       its name in the code
+//   title()   its name on the screen
+//   places(world)  { list, why }: the places { id, name } where it can happen or, without any, what the
+//             terminal lacks
+//   first(world, now)  the ids of those places, the ones that are seen better first
+//   make(world, id, now)  the incident at one of them, the first time that it can be from the hour
+//             `now` on, or null
+// where `world` is { G, port, traffic }, the terminal, its ships and its traffic. An incident is a
+// function of the hour, so it is the same forwards and backwards:
+//   at, window  the hour at which it happens and those at which its line of time begins and ends
+//   phases    [key, hour] of each one, from the beginning of the window
+//   marks     [hour, words] of its milestones
+//   lane(i, t, own)  the lane of a crane at its own hours, or undefined when it goes on as always
+//   vehicles, people  [{ kind, at(t) }], with its pose { x, z, angle } or null, and `color` or
+//             `vest`. The boats are `afloat` and give their `y` too
+//   props     [{ kind, x, z, angle, from, to }], what is put on the ground and the hours between which
+//             it is there. One that moves has at(t) instead, with `y`, `pitch` and `roll`
+//   boxes     [{ feet, color, at(t) }], the containers that fall, with their pose { x, y, z, q }
+//   rods      [{ wide, color, at(t) }], ropes and bars, with their two ends or null
+//   splashes  [{ t, x, z, angle, long, speed }], when and where something falls into the water
+//   hides     what those take the place of: `ship` with `stowed`, points of its frame, `load`, the box
+//             { lane, cycle, color } that hangs from a crane, and the numbers of `tugs` and `boats`
+//   lamps     [{ color, size, floor, at(t) }], with the point of a lamp that flashes or null, and the
+//             metres of the pool of light that it leaves at the height `floor`
+//   beacons   [{ crane, from, to }], the cranes of the quay whose own lamps flash between two hours
+//   effect(t) [number, words] of each figure of what it costs
+//   rate(t)   moves per hour without the incident and with it, of what `scope` says
+//   views     [{ key, name, icon, tied, at(t) }], its cameras as { eye, look }. A tied one moves with t
+import { breakdown } from "./quay.js";
+import { overboard } from "./sea.js";
+
+export const scenarios = [breakdown, overboard];

@@ -1,0 +1,190 @@
+// Draws an incident over the scene: its vehicles, people and props in one batch, and its lights. All of
+// it is reserved when the incident opens and depends only on the hour.
+import * as T from "three";
+import { place } from "../../model/motion.js";
+import { stsAt } from "../../model/sim.js";
+import { lit } from "../light.js";
+import { quayCrane } from "../makers/quay.js";
+import { land, sea } from "../makers/sts-parts.js";
+import { G, traffic } from "../plan.js";
+import { scene } from "../stage.js";
+import { boats, tugs } from "../tugs.js";
+import { boxes } from "./boxes.js";
+import { glare } from "./lights.js";
+import { model, strides } from "./models.js";
+import { spray } from "./spray.js";
+
+// As the usual material of bake(), for a batch
+const material = lit(new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 }), true),
+  before = material.onBeforeCompile;
+// The places of a batch are not in an attribute, so the lamps and the colours look for them elsewhere.
+material.onBeforeCompile = (shader) => {
+  before(shader);
+  shader.vertexShader = shader.vertexShader
+    .replace(
+      "vLampPos=",
+      `#ifdef USE_BATCHING
+lampP=batchingMatrix*lampP;lampN=mat3(batchingMatrix)*lampN;
+#endif
+vLampPos=`,
+    )
+    .replace(
+      "vColor.a=1.;",
+      `#ifdef USE_BATCHING_COLOR
+vColor.rgb=mix(color.rgb,getBatchingColor(getIndirectIndex(gl_DrawID)).rgb,color.a);
+#endif
+vColor.a=1.;`,
+    );
+};
+material.customProgramCacheKey = () => "lamp-batch";
+
+const o = new T.Object3D(),
+  tone = new T.Color(),
+  gone = new T.Matrix4().makeScale(0, 0, 0),
+  up = new T.Vector3(0, 1, 0),
+  way = new T.Vector3(),
+  // What makes a wake, by its kind
+  hulls = { tug: { long: 24.5, wide: 9 }, launch: { long: 14, wide: 4.2 } };
+// The lamps of a crane of the quay, on both ends of the beams over its wheels. Gives where they are at
+// t, as [x, y, z], because the crane moves a little along the quay.
+function lampsOf(i, lane) {
+  const { portal = { x: 11 }, sill } = quayCrane(G.plan.sts) ?? {},
+    { x, ship } = G.cranes[i],
+    { frame } = G.quays.find((q) => q.name === ship.quay),
+    own = traffic.cranes[i];
+  return [-1, 1].flatMap((d) =>
+    [land, sea].map((v) => (t) => {
+      const l = lane?.(i, t) ?? own,
+        p = place(frame, x + stsAt(t + l.phase, l.calls, l).dx + d * (portal.x + 0.8), v);
+      return [p.x, sill ?? 2.35, p.z];
+    }),
+  );
+}
+// Opens an incident and gives { frame(t, speed, lanes), close() }
+export function stage(incident) {
+  const { vehicles = [], people = [], beacons = [], rods = [], hides = {} } = incident,
+    domes = beacons.flatMap((b) => lampsOf(b.crane, incident.lane).map((at) => ({ ...b, at }))),
+    props = [
+      ...(incident.props ?? []),
+      ...domes.map(({ at }) => ({
+        kind: "dome",
+        at(t) {
+          const [x, y, z] = at(t);
+          return { x, y, z };
+        },
+      })),
+    ],
+    names = new Set([
+      ...vehicles.map((v) => v.kind),
+      ...props.map((p) => p.kind),
+      ...(people.length ? ["person", "pointing", ...strides] : []),
+      ...(rods.length ? ["rod"] : []),
+    ]),
+    shapes = [...names].map((name) => [name, model(name)]),
+    count = vehicles.length + people.length + props.length + rods.length,
+    batch = new T.BatchedMesh(
+      Math.max(1, count),
+      shapes.reduce((n, [, g]) => n + g.attributes.position.count, 1),
+      0,
+      material,
+    ),
+    ids = new Map(shapes.map(([name, g]) => [name, batch.addGeometry(g)]));
+  batch.castShadow = batch.receiveShadow = true;
+  batch.frustumCulled = false;
+  batch.sortObjects = false;
+  scene.add(batch);
+  // One instance of a model, that show() puts at a pose or hides without one
+  const add = (name, color = 0xffffff) => {
+      const id = batch.addInstance(ids.get(name));
+      batch.setColorAt(id, tone.set(color));
+      return id;
+    },
+    show = (id, p, y = 0) => {
+      batch.setVisibleAt(id, Boolean(p));
+      if (!p) return;
+      o.position.set(p.x, p.y ?? y, p.z);
+      o.rotation.set(p.roll ?? 0, p.angle ?? 0, p.pitch ?? 0, "YXZ");
+      o.scale.setScalar(1);
+      o.updateMatrix();
+      batch.setMatrixAt(id, o.matrix);
+    };
+  // Puts a bar between two points, or hides it without them.
+  const stretch = (id, ends, wide) => {
+    batch.setVisibleAt(id, Boolean(ends));
+    if (!ends) return;
+    o.position.set(...ends[0]);
+    way.set(...ends[1]).sub(o.position);
+    o.scale.set(wide, way.length(), wide);
+    o.quaternion.setFromUnitVectors(up, way.normalize());
+    o.updateMatrix();
+    batch.setMatrixAt(id, o.matrix);
+    o.scale.setScalar(1);
+  };
+  const cars = vehicles.map((v) => ({ ...v, id: add(v.kind, v.color) })),
+    folk = people.map((p) => ({ p, id: add("person", p.vest ?? 0xd8e02a) })),
+    things = props.map((p) => ({ ...p, id: add(p.kind, p.color) })),
+    bars = rods.map((r) => ({ ...r, id: add("rod", r.color) })),
+    cargo = incident.boxes && boxes(incident.boxes, hides),
+    wet =
+      (incident.splashes || vehicles.some((v) => hulls[v.kind])) &&
+      spray(
+        incident.splashes ?? [],
+        vehicles.filter((v) => hulls[v.kind]).map((v) => ({ ...v, ...hulls[v.kind] })),
+      ),
+    lights = glare([
+      ...(incident.lamps ?? []),
+      ...domes.map(({ from, to, at }) => ({
+        color: "amber",
+        at(t) {
+          if (t < from || t >= to) return null;
+          const [x, y, z] = at(t);
+          return [x, y + 0.22, z];
+        },
+      })),
+    ]);
+  const floor = 0.1; // height of the ground of the quay
+  return {
+    // Runs on every frame, with t in UTC seconds, how fast the hours go by, 1 or more, and the lanes
+    // of the scene
+    frame(t, speed, lanes) {
+      for (const [mesh, list] of [
+        [tugs, hides.tugs],
+        [boats, hides.boats],
+      ])
+        for (const n of list ?? []) mesh.setMatrixAt(n, gone);
+      for (const b of bars) stretch(b.id, b.at(t), b.wide);
+      cargo?.frame(t, lanes);
+      wet?.frame(t);
+      for (const c of cars) show(c.id, c.at(t), floor);
+      for (const { p, id } of folk) {
+        const at = p.at(t);
+        show(id, at, floor);
+        if (at)
+          batch.setGeometryIdAt(
+            id,
+            ids.get(
+              at.stride === null
+                ? at.arm
+                  ? "pointing"
+                  : "person"
+                : strides[Math.floor(at.stride / 0.38) % 4],
+            ),
+          );
+      }
+      for (const c of things)
+        show(
+          c.id,
+          t < (c.from ?? -Infinity) || t >= (c.to ?? Infinity) ? null : (c.at?.(t) ?? c),
+          floor,
+        );
+      lights.frame(t, speed);
+    },
+    close() {
+      scene.remove(batch);
+      batch.dispose();
+      lights.close();
+      cargo?.close();
+      wet?.close();
+    },
+  };
+}

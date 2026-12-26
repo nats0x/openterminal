@@ -1,0 +1,302 @@
+// Who has to stop, and where, when something of the terminal stops. Each one goes on along its way
+// until it would need who has stopped, and waits in a place where nobody else goes by. As all of them
+// wait the same seconds, and those are a whole number of rounds of the traffic, later they fit again
+// among the others.
+import { shuttleAt, truckAt } from "../exchange.js";
+import { laneRtg, stationRtg, stsAt } from "../sim.js";
+import { bodies, craneTrucks } from "../traffic.js";
+import { ownHour } from "./hours.js";
+import { meet, period, roadOf, wider } from "./road.js";
+
+export const beat = 300; // seconds after which the streets are the same: a delay is a multiple of it
+const gap = 1.3, // more metres of air than touching() asks for, around each one in a queue
+  sway = 0.6, // the same around who waits, for those that go by while it sets off
+  braking = 1.1, // m/s²
+  quiet = 0.5; // seconds to stop what is not moving
+// Remainder from 0 to k - 1, also when n is negative
+const mod = (n, k) => ((n % k) + k) % k;
+
+// The times at which a vehicle of a lane and one of its two cranes need each other, as
+// { crane, truck, from, to } in hours of the lane, for the laps that touch a stretch of time. A crane
+// that has to come down over a truck finds it there, and a shuttle finds the ground free.
+export function meetings(lane, from, to) {
+  const { phase, delay, trucks, boxes, start, hands, loose } = lane,
+    every = lane.every ?? boxes * 150,
+    list = [],
+    // Laps last `trucks` times `every`. The first one that may still be on its way
+    first = Math.floor((from + phase - start) / every) - trucks - 1,
+    last = Math.ceil((to + phase - start) / every) + 1;
+  for (let n = first; n <= last; n++) {
+    const truck = mod(n, trucks),
+      own = n * every - phase, // hour in which the first cycle of the lap begins
+      add = (crane, a, b) => list.push({ crane, truck, from: own + a, to: own + b });
+    if (!hands) {
+      // With two containers of 20 ft lifted one by one, the truck of a load comes sooner and the one
+      // of a discharge leaves later.
+      const slow = every === 150 && loose === mod(n, 2);
+      add("sts", slow && loose ? -20 : 48, every - 150 + (slow && !loose ? 136 : 76));
+      add("yard", delay + 86, delay + every - 150 + 108);
+      continue;
+    }
+    const [[up, down], [back, out]] = hands,
+      take = 359 - out, // when it takes the load from the block, by the clock of its crane
+      set = (trucks - 1) * every + 284 - back; // and when it leaves it at the quay
+    add("sts", up - 19, up + 4);
+    add("yard", delay + down - 6, delay + down + 18);
+    add("yard", delay + take - 18, delay + take + 4);
+    add("sts", set - 6, set + 18);
+  }
+  return list.filter((m) => m.to > from && m.from < to);
+}
+// Names of what moves: "sts 3" and "yard 3" are the cranes of a lane, "truck 3 1" one of its
+// vehicles, "gate 5" the yard crane of a station and "turn 5 1234" the road truck of one of its turns.
+const read = (id) => {
+  const [kind, i, k] = id.split(" ");
+  return { kind, i: Number(i), k: Number(k) };
+};
+// What jam() has to know of a terminal: the pose of each vehicle at an hour of its own, and whether a
+// crane may wait at one
+function things({ G, traffic }) {
+  const pose = (id, h) => {
+    const { kind, i, k } = read(id);
+    if (kind === "truck") return craneTrucks(traffic.cranes[i], h)[k];
+    const st = traffic.stations[i],
+      s = h + st.phase - k * st.period - st.start;
+    return s < 0 || s > st.total ? null : st.at(s);
+  };
+  // 2 for a crane at rest with its hook up and empty, 1 with something on it and 0 at work
+  const calm = (id, h) => {
+    const { kind, i } = read(id);
+    if (kind === "sts") {
+      const { hook, locked } = stsAt(h + traffic.cranes[i].phase, undefined, traffic.cranes[i]);
+      return hook < 22.5 ? 0 : locked ? 1 : 2;
+    }
+    if (kind === "yard") {
+      const lane = traffic.cranes[i],
+        { stops, reach } = G.cranes[i].block,
+        at = h + lane.phase - lane.delay,
+        { height, locked, away } = laneRtg(at, stops, { ...lane, calls: undefined }, reach);
+      return away || height < 10 ? 0 : locked ? 1 : 2;
+    }
+    const { phase, period: own, block, places } = traffic.stations[i],
+      { height, locked, away } = stationRtg(h + phase, own, block.stops, block.reach, places);
+    return away || height < 10.5 ? 0 : locked ? 1 : 2;
+  };
+  return { pose, calm };
+}
+
+// Stops of all those that have to wait, by their names, when the ones of `first`, a list of
+// [name, stop], stop at the hour `at` or later, and nobody may go through `walls`, a list of
+// { list, from } with bodies and the hour since when they are there. Null when somebody has no place
+// where to wait.
+export function jam(world, { at, first, walls = [] }) {
+  const { traffic } = world,
+    road = roadOf(traffic),
+    { pose, calm } = things(world),
+    stops = new Map(first),
+    given = new Set(first.map(([id]) => id)),
+    limits = new Map(), // latest hour at which each one may stop
+    standing = new Map(), // bodies of those that wait on the road
+    horizon = at + 2 * period;
+  let sound = true;
+  // Tells one that it has to stop at an hour, or before it
+  const hurry = (id, hour) => {
+    if (stops.has(id) ? stops.get(id).cut <= hour : (limits.get(id) ?? Infinity) <= hour) return;
+    if (given.has(id) || hour < at) {
+      sound = false;
+      return;
+    }
+    limits.set(id, hour);
+    stops.delete(id);
+    standing.delete(id);
+  };
+  const groupOf = (id) => {
+      const { kind, i } = read(id);
+      return kind === "truck" ? `lane ${i}` : kind === "turn" ? `gate ${i}` : "";
+    },
+    moves = (id) => /^t/.test(id),
+    // Those of the road that count as one of the names above
+    known = (mover, t) => {
+      const { kind, i, k } = read(mover.id);
+      if (kind === "truck") return [`truck ${i} ${k}`];
+      if (kind !== "road") return [];
+      const st = traffic.stations[i],
+        every = st.boxes * st.period,
+        e = t + st.phase - st.start,
+        list = [];
+      for (let m = Math.ceil((e - st.total) / every); m <= Math.floor(e / every); m++)
+        list.push(`turn ${i} ${m * st.boxes}`);
+      return list;
+    };
+  // Those of a lane or of a station that are on the road at some time from `at` on
+  const mates = (group) => {
+    const { kind, i } = read(group);
+    if (kind === "lane")
+      return Array.from({ length: traffic.cranes[i].trucks }, (_, k) => `truck ${i} ${k}`);
+    if (kind !== "gate") return [];
+    const list = new Set();
+    for (let t = at; t < horizon; t += traffic.stations[i].period)
+      for (const id of known({ id: `road ${i}` }, t)) list.add(id);
+    return [...list];
+  };
+  // First hour from `from` to `to` at which a vehicle on its way touches some bodies, or undefined
+  const contact = (id, list, from, to) => {
+    for (let h = Math.max(at, from); h <= to; h++) {
+      const p = pose(id, h);
+      if (!p) continue;
+      if (list.every((b) => Math.abs(b[2] - p.x) + Math.abs(b[3] - p.z) > 52)) continue;
+      if (meet(bodies(p), list)) return h;
+    }
+  };
+  // Latest hour at which a crane can wait, not after its limit
+  const settle = (id, limit) => {
+    for (const least of [2, 1])
+      for (let h = limit; h >= at; h--) if (calm(id, h) >= least) return { cut: h, soft: quiet };
+  };
+  // The same for a vehicle, in a place where it is in nobody's way
+  const park = (id, limit) => {
+    const group = groupOf(id),
+      others = [...standing].filter(([o]) => o !== id).map(([o, l]) => [o, stops.get(o).cut, l]),
+      // The one that stopped first also goes first, by the place where the other one still waits.
+      shut = (h, list) =>
+        others.some(([o, cut, l]) =>
+          cut < h
+            ? contact(o, wider(list, sway), cut, h + 3) !== undefined
+            : contact(id, wider(l, sway), h, cut + 3) !== undefined,
+        );
+    let last = at - 1;
+    // As far as it can go
+    for (let h = at; h <= limit; h++) {
+      const p = pose(id, h);
+      if (p && others.some(([, cut, list]) => h >= cut && meet(bodies(p), list))) break;
+      if (p && walls.some((w) => h >= w.from && meet(bodies(p), w.list))) break;
+      last = h;
+    }
+    const mine = (mover) =>
+      mover.group === group || known(mover, at).some((o) => stops.has(o) || limits.has(o));
+    for (let h = last; h >= at; h--) {
+      const p = pose(id, h);
+      if (!p) return { cut: h, soft: quiet };
+      const near = pose(id, h - 0.5) ?? p,
+        speed = 2 * Math.hypot(p.x - near.x, p.z - near.z),
+        soft = Math.max(quiet, speed / (2 * braking));
+      if (h - soft < at) continue;
+      const list = wider(bodies(p), gap);
+      if (others.some(([, , l]) => meet(list, l)) || walls.some((w) => meet(list, w.list)))
+        continue;
+      if (road.busy(bodies(p), mine) || shut(h, bodies(p))) continue;
+      return { cut: h, soft, list: bodies(p) };
+    }
+  };
+
+  for (const { list, from } of walls)
+    for (const mover of road.movers) {
+      // The road repeats, so whoever gets there does it within a period.
+      for (const id of new Set([0, 150, 300, 450, 600].flatMap((s) => known(mover, from + s)))) {
+        const hour = contact(id, list, from, from + period);
+        if (hour !== undefined) hurry(id, hour - 1);
+      }
+    }
+  const pending = [...stops.keys()];
+  for (let tries = 0; sound && tries < 400; tries++) {
+    const id = pending.shift();
+    if (id === undefined) {
+      // The one that has less time to stop
+      const [next] = [...limits].filter(([o]) => !stops.has(o)).sort((a, b) => a[1] - b[1]);
+      if (!next) return stops;
+      const stop = (moves(next[0]) ? park : settle)(...next);
+      if (!stop) return null;
+      const { list, ...own } = stop;
+      stops.set(next[0], own);
+      if (list) standing.set(next[0], list);
+      pending.push(next[0]);
+      continue;
+    }
+    if (!stops.has(id)) continue;
+    const { kind, i, k } = read(id),
+      { cut } = stops.get(id);
+    // Who needs it later cannot go on either.
+    if (kind === "turn" || kind === "gate") {
+      const { phase, period: own, boxes } = traffic.stations[i],
+        turns = kind === "turn" ? [id] : mates(`gate ${i}`);
+      for (const turn of turns) {
+        const begins = read(turn).k * own - phase,
+          other = kind === "turn" ? `gate ${i}` : turn;
+        if (begins + (boxes - 1) * own + 36 > cut) hurry(other, begins + 1);
+      }
+    } else
+      for (const m of meetings(traffic.cranes[i], cut, horizon)) {
+        const pair = [`${m.crane} ${i}`, `truck ${i} ${m.truck}`];
+        if (kind === "truck" ? m.truck === k : m.crane === kind)
+          hurry(pair[kind === "truck" ? 0 : 1], Math.max(cut, m.from));
+      }
+    // And who would run into it stops behind.
+    const list = standing.get(id);
+    if (!list) continue;
+    for (const o of new Set([...mates(groupOf(id)), ...limits.keys(), ...stops.keys()])) {
+      if (o === id || !moves(o)) continue;
+      const to = stops.get(o)?.cut ?? limits.get(o) ?? horizon,
+        hour = contact(o, list, cut, to);
+      if (hour !== undefined) hurry(o, hour - 1);
+    }
+  }
+  return null;
+}
+
+// Poses of the vehicles of a lane, each one at its own hour
+const laneAt = (lane, i, stops, delay, t) =>
+  Array.from({ length: lane.trucks }, (_, k) => {
+    const id = `truck ${i} ${k}`;
+    return [id, craneTrucks(lane, ownHour(stops.get(id), delay, t))[k]];
+  });
+// The same of the road trucks of a station. The ones that have waited come later than usual.
+function stationAt(st, j, stops, delay, t) {
+  const every = st.boxes * st.period,
+    e = t + st.phase - st.start,
+    list = [];
+  for (let m = Math.ceil((e - delay - st.total) / every); m <= Math.floor(e / every); m++) {
+    const id = `turn ${j} ${m * st.boxes}`,
+      s = ownHour(stops.get(id), delay, t) + st.phase - m * every - st.start;
+    if (s >= 0 && s <= st.total) list.push([id, st.at(s)]);
+  }
+  return list;
+}
+// Those of the road at t with the stops of jam(), as crowd() of drive() has to give them. `crew` are
+// the vehicles of the response that go before.
+export function crowdOf({ traffic }, stops, delay, crew = []) {
+  const road = roadOf(traffic),
+    held = new Set(
+      [...stops.keys()]
+        .map((id) => read(id))
+        .flatMap(({ kind, i }) =>
+          kind === "truck" ? [`lane ${i}`] : kind === "turn" ? [`gate ${i}`] : [],
+        ),
+    ),
+    skip = (mover) => held.has(mover.group);
+  return (t, fn) => {
+    road.each(t, skip, fn);
+    for (const group of held) {
+      const { kind, i } = read(group),
+        list =
+          kind === "lane"
+            ? laneAt(traffic.cranes[i], i, stops, delay, t)
+            : stationAt(traffic.stations[i], i, stops, delay, t);
+      for (const [, p] of list) if (p) fn(p.x, p.z, () => bodies(p));
+    }
+    for (const c of crew) {
+      const p = c.at(t);
+      if (p) fn(p.x, p.z, () => [c.discs(p)]);
+    }
+  };
+}
+// Where all those of the road are at t with the stops of jam(), as [name, bodies]
+export function roadAt({ traffic }, stops, delay, t) {
+  const yard = traffic.exchange,
+    list = [
+      ...traffic.cranes.flatMap((lane, i) => (lane ? laneAt(lane, i, stops, delay, t) : [])),
+      ...traffic.stations.flatMap((st, j) => stationAt(st, j, stops, delay, t)),
+      ...(yard?.trucks ?? []).map((v, j) => [`visit ${j}`, truckAt(v, t)]),
+      ...(yard?.shuttles ?? []).map((_, j) => [`shuttle ${j}`, shuttleAt(yard, j, t)]),
+    ];
+  return list.filter(([, p]) => p).map(([id, p]) => [id, bodies(p)]);
+}

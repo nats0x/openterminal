@@ -226,6 +226,8 @@ const pair = 2 * cycleSeconds;
 // they are trucks. `open` is how long the spreader is, in metres, and `twin` goes from 0 to 1 as
 // its middle twistlocks come down for two of 20 ft. Both change only while it is empty and up.
 // `dx` are the metres along the quay from the crane to its usual place.
+// A simulated incident gives the lane two more: `over`, the metres that the trolley is beyond its
+// place, and `up`, those of the hook above it.
 export function stsAt(t, calls, own = {}) {
   const { laneZ: lane = -10, low = chassis, sizes } = own;
   const n = Math.floor(t / pair),
@@ -293,9 +295,9 @@ export function stsAt(t, calls, own = {}) {
     dx += travel(118, 138, 3.5, -half) + travel(193, 207, 3, 2 * half);
   }
   return {
-    crane,
+    crane: crane + (own.over ?? 0),
     dx,
-    hook,
+    hook: hook + (own.up ?? 0),
     locked:
       (s >= 13 && s < 73) ||
       (s >= 211 && s < 271) ||

@@ -25,6 +25,11 @@ export default {
   "En curso e histórico": "Current and history",
   "Trabajos en curso e histórico": "Current jobs and history",
   Diseñar: "Design",
+  "Incidentes y su línea de tiempo": "Incidents and their timeline",
+  "Incidentes en la terminal, hacia delante y hacia atrás":
+    "Incidents in the terminal, forwards and backwards",
+  "No se ha podido abrir la simulación. Prueba otra vez.":
+    "The simulation could not be opened. Try again.",
   "Plano de la terminal": "Terminal plan",
   Ajustes: "Settings",
   "Luz, cámara y etiquetas": "Light, camera and labels",

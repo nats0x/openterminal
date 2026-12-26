@@ -1,0 +1,159 @@
+// What the incidents share: the lanes at their own hours, the work that they lose and the places of
+// a quay where those who answer may stand.
+import { t } from "../../i18n/index.js";
+import { currentCall, shipAt, shipOf, timesOf } from "../calls.js";
+import { place } from "../motion.js";
+import { cycleSeconds, jobAt, splitAt } from "../sim.js";
+import { discs } from "./crew.js";
+import { ownHour, timeOf, waits } from "./hours.js";
+import { beat } from "./jam.js";
+import { meet, roadOf, wider } from "./road.js";
+
+// Hours between two at which a crane of a quay finishes a lift, as movesAt() counts them: 73 s after
+// a cycle ashore begins, or 121 of one aboard, and one more when the two of 20 ft go one by one
+export function lifts(lane, from, to) {
+  const list = [],
+    last = Math.floor((to + lane.phase) / cycleSeconds);
+  for (let n = Math.floor((from + lane.phase) / cycleSeconds) - 1; n <= last; n++) {
+    if (!jobAt(n, lane.calls)) continue;
+    const ends = n % 2 ? [121] : [73];
+    if (splitAt(lane, n)) ends.push(n % 2 ? 34 : 133);
+    for (const s of ends) {
+      const at = n * cycleSeconds + s - lane.phase;
+      if (at > from && at <= to) list.push(at);
+    }
+  }
+  return list.sort((a, b) => a - b);
+}
+// The lanes of an incident at their own hours, given the stops of jam() and, by the index of a crane,
+// what moves its trolley and its hook apart from its work: a function of t that gives { over, up }
+export function lanesAt({ traffic }, stops, delay, extra = {}) {
+  const made = new Map();
+  for (const [i, lane] of traffic.cranes.entries()) {
+    const names = [`sts ${i}`, `yard ${i}`].concat(
+      Array.from({ length: lane?.trucks ?? 0 }, (_, k) => `truck ${i} ${k}`),
+    );
+    if (names.some((id) => stops.has(id)) || extra[i]) made.set(i, names);
+  }
+  const known = new Map();
+  // Lane i as it is at t, or undefined when the incident does not change it. `own` is the lane of the
+  // scene, that has more than the one of the model. The object is the same one on every frame.
+  return (i, t, own = traffic.cranes[i]) => {
+    const names = made.get(i);
+    if (!names) return;
+    if (known.get(i)?.own !== own)
+      known.set(i, { own, lane: Object.assign(Object.create(own), { late: [] }) });
+    const { lane } = known.get(i),
+      [sts, yard, ...trucks] = names,
+      hour = ownHour(stops.get(sts), delay, t);
+    lane.phase = own.phase + hour - t;
+    lane.delay = own.delay + hour - ownHour(stops.get(yard), delay, t);
+    for (const [k, id] of trucks.entries()) lane.late[k] = hour - ownHour(stops.get(id), delay, t);
+    const { over = 0, up = 0 } = extra[i]?.(t) ?? {};
+    lane.over = over;
+    lane.up = up;
+    return lane;
+  };
+}
+// Figures of the cranes of a quay and their vehicles at t: how many cranes wait, how many vehicles,
+// the lifts that they would have done by then and have not, and the seconds that the ship will leave
+// later. `slack` are those that it had to spare after its last lift.
+export function quayEffect({ traffic }, stops, delay, from, slack) {
+  const cranes = [...stops.keys()].filter((id) => id.startsWith("sts")),
+    vehicles = [...stops.keys()].filter((id) => id.startsWith("truck")),
+    queue = cranes.map((id) => {
+      const lane = traffic.cranes[Number(id.split(" ")[1])],
+        stop = stops.get(id);
+      return { id, stop, list: lifts(lane, from, stop.cut + 2 * delay + 3600) };
+    });
+  return (t) => {
+    const late = Math.max(0, ...cranes.map((id) => t - ownHour(stops.get(id), delay, t)));
+    return {
+      cranes: cranes.filter((id) => waits(stops.get(id), delay, t)).length,
+      vehicles: vehicles.filter((id) => waits(stops.get(id), delay, t)).length,
+      moves: queue.reduce(
+        (sum, { stop, list }) =>
+          sum +
+          list.filter((at) => at <= t).length -
+          list.filter((at) => timeOf(stop, delay, at) <= t).length,
+        0,
+      ),
+      sails: Math.max(0, late - slack),
+    };
+  };
+}
+// Moves per hour at t, given the hours of all of them: those of the last five minutes, in which a crane
+// that works always does the same
+export function rate(hours, t) {
+  let n = 0;
+  for (const at of hours) if (at <= t && at > t - beat) n++;
+  return (n * 3600) / beat;
+}
+// Moves per hour of the ship at a berth, as a function of t that gives [without, within]: as its cranes
+// always go and with the stops of an incident
+export function shipRate({ port, traffic }, berth, stops, delay, [from, to]) {
+  const work = port.berths[berth].cranes.map((n) => [
+      stops.get(`sts ${n - 1}`),
+      lifts(traffic.cranes[n - 1], from - 900, to + 900),
+    ]),
+    usual = work.flatMap(([, list]) => list),
+    real = work.flatMap(([stop, list]) => list.map((at) => timeOf(stop, delay, at)));
+  return (t) => [rate(usual, t), rate(real, t)];
+}
+// What quayEffect() counts, with its words, as [number, words]
+export const figures = ({ cranes, vehicles, moves, sails }) => [
+  [cranes, cranes === 1 ? t("grúa parada") : t("grúas paradas")],
+  [vehicles, vehicles === 1 ? t("vehículo en cola") : t("vehículos en cola")],
+  [moves, moves === 1 ? t("movimiento sin hacer") : t("movimientos sin hacer")],
+  [Math.round(sails / 60), t("min de retraso del barco")],
+];
+
+// The quay of a crane or a ship
+export const quayOf = (G, { quay }) => G.quays.find((q) => q.name === quay);
+// A camera beside a quay, from a point to another one, both as [u, v, y]
+export function shot({ frame }, eye, look) {
+  const point = ([u, v, y]) => {
+    const { x, z } = place(frame, u, v);
+    return [x, y, z];
+  };
+  return { eye: point(eye), look: point(look) };
+}
+// Pose of a vehicle at a place { u, v, d } of a quay, d is 1 when it looks towards +u
+export function stand({ frame }, { u, v, d }) {
+  const { x, z } = place(frame, u, v);
+  return { x, z, angle: frame.angle + (d > 0 ? Math.PI : 0) };
+}
+// First of some places of a quay where a vehicle may stay without being in anybody's way, now or
+// ever, nor near the bodies in `taken`. Undefined without one.
+export const freeSpot = (world, quay, kind, list, taken = []) =>
+  list.find((spot) => {
+    const body = wider([discs(kind, stand(quay, spot))], 0.3);
+    return !roadOf(world.traffic).busy(body) && !taken.some((other) => meet(body, other));
+  });
+// First pair of cycles of a lane from the hour `now` on whose second `at` falls while its ship is at
+// work, from `before` seconds earlier to `after` seconds later, as the hour of its beginning. Null
+// when there is none in a week. fits(hour) can refuse some of them.
+export function busyPair(world, i, now, { at, before, after }, fits = () => true) {
+  const lane = world.traffic.cranes[i],
+    pair = 2 * cycleSeconds,
+    works = (t) => Boolean(jobAt(Math.floor((t + lane.phase) / cycleSeconds), lane.calls));
+  let n = Math.ceil((now + lane.phase - at) / pair);
+  for (let k = 0; k < 2016; k++, n++) {
+    const hour = n * pair - lane.phase + at;
+    let all = true;
+    for (let t = hour - before; t <= hour + after && all; t += cycleSeconds) all = works(t);
+    if (all && works(hour + after) && fits(hour)) return hour;
+  }
+  return null;
+}
+// The ship at a berth, by its number, at an hour: its call, its place then and when it leaves
+export function shipThen({ port }, berth, t) {
+  const own = port.berths[berth],
+    call = currentCall(port, own, t);
+  return {
+    call,
+    ship: shipOf(own, call),
+    pose: shipAt(port, own, call, t),
+    ...timesOf(own, call),
+  };
+}
