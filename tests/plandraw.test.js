@@ -34,8 +34,8 @@ const close = (a, b, by = 1e-6) =>
     `${a} y ${b}`,
   );
 // A context of a canvas that keeps its matrix, and fails with a measure that is not a number. In `calls`
-// go the names of what it is told to draw, in `paths` the points and the colour of each shape, and in
-// `texts` what it writes.
+// go the names of what it is told to draw, in `paths` the points and the colour of each shape, in `texts`
+// what it writes and in `places` where the middle of each text is.
 function pen([width, height] = size) {
   let m = [1, 0, 0, 1, 0, 0],
     points = [];
@@ -43,6 +43,7 @@ function pen([width, height] = size) {
     calls = [],
     paths = [],
     texts = [],
+    places = {},
     styles = {},
     times = ([a, b, c, d, e, f]) => {
       const [p, q, r, s, x, y] = m;
@@ -83,7 +84,10 @@ function pen([width, height] = size) {
       ((...values) => {
         sound(name, values);
         calls.push(name);
-        if (name === "fillText") texts.push(values[0]);
+        if (name === "fillText") {
+          texts.push(values[0]);
+          places[values[0]] = [m[4], m[5]];
+        }
         if (name === "fillRect") {
           const [x, z, w, d] = values;
           paths.push({
@@ -109,7 +113,7 @@ function pen([width, height] = size) {
       return true;
     },
   });
-  return { g, calls, paths, texts };
+  return { g, calls, paths, texts, places };
 }
 // Draws a terminal as it is seen with a view, and gives the pen
 function drawn(G, view, more) {
@@ -251,7 +255,7 @@ test("La planta enseña cada pre-gate mirando hacia donde van sus camiones, con 
   ];
   plan.gate.via = [0, 1];
   const G = terminal(plan),
-    { texts, paths } = seen(G),
+    { texts, paths, places } = seen(G),
     { seen: pixel } = sight(viewOf(G), size),
     { x, pregate } = G.gates[1];
   assert.deepEqual(texts.filter((s) => /Pre-gate/.test(s)).toSorted(), [
@@ -272,6 +276,11 @@ test("La planta enseña cada pre-gate mirando hacia donde van sus camiones, con 
         `sin kiosco en ${place.x}, ${place.z}`,
       );
     }
+  // Its name is beside its road, where the way of the trucks does not cover it.
+  const [at] = pixel(-120, G.pregates[0].z);
+  assert.ok(
+    Math.abs(places["Pre-gate 1"][0] - at) > 10 * viewOf(G).k + (7 * "Pre-gate 1".length) / 2,
+  );
 });
 test("La planta pinta la carretera por donde pasan los camiones, con sus curvas", () => {
   const plan = draw(preset());

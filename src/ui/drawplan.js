@@ -712,11 +712,11 @@ function names(p, G) {
     p.write(G.gates.length > 1 ? t("Puerta {n}", { n: i + 1 }) : t("Puerta"), x, portal, {
       ...{ ...plain, y: 9, size: 12, space: width + (i && 2 * aside), back: ink.gate },
     });
-  // On the side of the lanes that leave, which has nothing over it
+  // Beside its road, on the side of the lanes that leave, which has nothing over it
   for (const o of controlsOf(G))
     p.write(
       o.index === undefined ? t("Pre-gate") : t("Pre-gate {n}", { n: o.index + 1 }),
-      ...besides(o, -10 - 12 * px),
+      ...besides(o, -10 - (o.h[0] ? 12 : 44) * px),
       { ...plain, size: 12, back: ink.gate },
     );
   if (G.exchange)
