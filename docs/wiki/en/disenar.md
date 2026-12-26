@@ -10,11 +10,12 @@ In **Design** you draw your terminal on a plan to scale. Click **Apply in 3D** a
 | --- | --- |
 | **Move** | Click a piece to see its measurements. Drag it to move it, or drag its white squares to resize it |
 | **Several** | Draw a frame around the pieces you want to choose, or click them one by one |
-| **Street** | Drag from one end to the other |
+| **Street** | Click where one is missing and the one that fits goes in, from crossing to crossing. You can also drag to draw it, and turn a corner without letting go |
 | **Block** | Choose one from the catalogue and click where it goes |
 | **Area** | Choose a hall, offices, an apron or whichever you need from the catalogue and click where it goes |
 | **Vessel** | Click on the quay where it berths |
 | **Tracks** | Click where the first track goes, to one side of the gate |
+| **Pre-gate** | Click outside the fence, where the control is |
 
 With a block or an area from the catalogue, the plan shows how it would look under the pointer. If it does not fit between the streets and its neighbours, it adjusts to the gap. To give it another size, drag the area. With **Shift** you place several in a row.
 
@@ -103,21 +104,39 @@ The vessel takes the usual length of its model or, if there is no room, the shor
 
 With **By its length** the vessel follows no model, and you can give it any length from 120 to 400 m.
 
-## Depth, streets and gate
+## Depth and yard
 
 With nothing chosen, the panel has the depth of the terminal, the width of new streets and the machines that go between the quay and the yard. **Fill the yard** lays out equal streets and blocks. In terminals with several quays you choose the rows of blocks behind them, and with 0 the quays at the sides go on to the fence.
 
 There you also choose the colour of the quay cranes and that of the yard cranes, from the usual ones in ports or any other. With **Manufacturer colours** ticked in Settings, each branded crane has that of its maker.
 
+## Streets
+
+With the **Street** tool, the one that fits in the gap shows under the pointer, joined to the ones that are already there. A click puts it in.
+
+Its panel sets whether it is two-way or one-way. One-way streets have arrows, and the trucks that went against them find another route. If that leaves a block or the cranes of a vessel without trucks, there is a warning.
+
+When a block or a vessel lacks a street, its panel has the button **Lay the missing street**.
+
+## Gates, pre-gates and route
+
 You drag the gate like any other piece. It has one to six lanes each way.
 
 **Add another gate**, in the panel of the gate, opens one more on the fence, up to four. Each one has its own lanes, type and access road, and road trucks come in through the one nearest to their block. The exchange and the offices only go at the first one.
 
-**Pre-gate**, in the panel of each gate, puts a first control on its avenue, before the port road. An arch reads the plate and the container, the driver checks in at a kiosk and the truck goes on to the gate. Next to it there is a truck park for those that arrive ahead of their time.
+A **pre-gate** is a first control outside the fence. An arch reads the plate and the container, the driver checks in at a kiosk and the truck goes on to the gate. Next to it there is a truck park for those that arrive ahead of their time. You can put up to 12 wherever they are in your terminal, in front of the gate, to one side or several hundred metres away, and the road finds its own way through them.
+
+**Way of the trucks**, in the panel of each gate, says which pre-gates its trucks go through and in which order. Two gates can share the same one. With more than one gate, **Trucks leave** chooses the one they go out by.
+
+When you choose a gate or a block, the plan draws the way of its trucks there and back.
 
 **Type** sets what it is like: booths, an automatic portal without booths, a great canopy or an exchange with shuttles. The last one needs 85 × 117 m of ground on one side of the gate for the bays where trucks are loaded and unloaded, and the plan says so when there is no room. The shuttles take the containers to two blocks of the yard, which no longer get road trucks, along a road of their own that also needs free ground up to the last street.
 
 **Offices** changes the building beside the gate, and **Format**, in a building zone, chooses between a plain hall, glass headquarters, terraces, control tower, workshop, consolidation, automatic warehouse, substation, inspection and AGV charging. Each one adapts to the width, depth and height of its zone.
+
+## Measurements of a block
+
+The panel of a block draws it to scale, seen from one end, with its crane and its containers. When you click a cell, the block takes that number of rows and tiers. The TEU and the m² change with it.
 
 ## Manual, semi-automatic and automatic yard
 
@@ -131,7 +150,7 @@ The truck loads beside the stack. An automatic block can also have transfer area
 
 ## Block contents
 
-**Cargo** sets whether the block is for general cargo, reefers or dangerous goods. Reefers come with their plugs and lights, and you can also put just a few rows of them at one end of a general block. Dangerous goods are sorted by class, one in each bay.
+**Cargo** sets whether the block is for general cargo, reefers or dangerous goods. Reefers come with their plugs and lights, and you can also put just a few rows of them at one end of a general block. To do that, click a bay in the drawing of its **Ends**. Dangerous goods are sorted by class, one in each bay.
 
 Among the zones there are **Reefer connection** and **IMO area**, which hold the same without a crane of their own.
 
@@ -162,6 +181,8 @@ Click the warning to go to the piece. If there are more, each click goes on to t
 | Stretches of quay | 1 | 30 |
 | Width of a pier | 80 m | |
 | Gates | 1 | 4 |
+| Pre-gates | 0 | 12 |
+| From a pre-gate to the fence | 14 m | 600 m |
 | Streets, blocks and areas | | 150 of each |
 | Street width | 12 m | 20 m |
 | Block length | 52 m | 420 m |
@@ -190,12 +211,12 @@ Give each block the name your TOS uses. That is how the [TOS orders](tos.md) fin
 
 | Key | What it does |
 | --- | --- |
-| 1 to 7 | Change the tool, in the order of the buttons |
+| 1 to 8 | Change the tool, in the order of the buttons |
 | Q, E | Turn the plan |
 | R, F | Tilt the plan and straighten it |
 | N, Shift N | Choose the next piece or the one before |
 | Enter | Puts the piece from the catalogue in the middle of the view |
-| G | Gives the block or the area a quarter turn |
+| G | Turns the block, the area or the pre-gate a quarter, and changes the direction of the street |
 | Arrows | Move one metre. With Shift, ten |
 | Delete | Removes what is chosen |
 | Ctrl A | Chooses all the blocks, areas and streets |

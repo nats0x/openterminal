@@ -32,7 +32,7 @@ The terminal can have up to four gates, each one with its lanes, its type and it
 
 ![A pre-gate with its arch, its kiosks and the truck park](../../../web/img/wiki/pregate.jpg)
 
-Each gate can have a [first control](disenar.md#depth-streets-and-gate) on its avenue, with an arch that reads the plate and the container, kiosks for the drivers and a truck park for those that arrive ahead of their time.
+Each gate can have a [first control](disenar.md#gates-pre-gates-and-route) on its avenue, with an arch that reads the plate and the container, kiosks for the drivers and a truck park for those that arrive ahead of their time.
 
 ### Real terminals that you can draw
 
