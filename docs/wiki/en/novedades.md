@@ -2,6 +2,76 @@
 
 What has changed in OpenTerminal, with the latest first.
 
+## 26 December 2026
+
+### Quays at any angle
+
+![A terminal with its quays in a V and ships berthed on both sides](../../../web/img/wiki/muelles-angulo.jpg)
+
+In [Design](disenar.md#stretches) each stretch of quay has its own angle in degrees and can turn back, with ships on both sides. The terminal can be 7,000 m wide and 5,000 m deep, and the quays at the sides can go on to the fence.
+
+### Several gates
+
+![A terminal with two gates, each one with its avenue and its bridge](../../../web/img/wiki/dos-puertas.jpg)
+
+The terminal can have up to four gates, each one with its lanes, its type and its access road. Road trucks come in through the one nearest to their block.
+
+### Pre-gate
+
+![A pre-gate with its arch, its kiosks and the truck park](../../../web/img/wiki/pregate.jpg)
+
+Each gate can have a [first control](disenar.md#depth-streets-and-gate) on its avenue, with an arch that reads the plate and the container, kiosks for the drivers and a truck park for those that arrive ahead of their time.
+
+### Real terminals that you can draw
+
+![A large terminal in Design, with several quays at an angle](../../../web/img/wiki/plano-grande-en.jpg)
+
+In [Design](disenar.md) you can draw these 89 terminals in 39 countries with the real shape and measures of their quays. The gallery of plans only has invented terminals.
+
+| Country | Terminals |
+| --- | --- |
+| Australia | DP World, Hutchison and Patrick (Sydney), East Swanson and West Swanson (Melbourne) |
+| Belgium | ACT, Antwerp Gateway, Europa, MPET and Noordzee (Antwerp), CSP (Zeebrugge) |
+| Brazil | BTP (Santos), Navegantes, Suape |
+| Canada | Cast (Montreal), Deltaport (Vancouver), Fairview (Prince Rupert) |
+| China | Beilun (Ningbo), Nansha (Guangzhou), Shekou and Yantian (Shenzhen), Xiamen, Yangshan (Shanghai), Zhoukou |
+| Colombia | Contecar (Cartagena) |
+| Cuba | Mariel |
+| Djibouti | Doraleh |
+| Egypt | SCCT (Port Said) |
+| Estonia | Muuga (Tallinn) |
+| France | Le Verdon (Bordeaux), Terminal de l'Europe (Le Havre) |
+| Germany | Altenwerder, Burchardkai and Eurogate (Hamburg), Bremerhaven, Eurogate (Wilhelmshaven) |
+| Greece | Piraeus |
+| India | Visakhapatnam |
+| Indonesia | JICT (Jakarta) |
+| Italy | Cagliari, Darsena Toscana (Livorno), PSA Pra' (Genoa) |
+| Japan | Oi (Tokyo), Port Island (Kobe) |
+| Kenya | Mombasa |
+| Malta | Malta Freeport |
+| Morocco | Tanger Med TC1, TC2, TC3 and TC4 |
+| Netherlands | APM Maasvlakte II, Delta II, ECT Delta, ECT Delta North, Euromax and RWG (Rotterdam), Holland Cargo (Amsterdam) |
+| New Zealand | Tauranga |
+| Pakistan | SAPT (Karachi) |
+| Panama | CCT (Colón) |
+| Peru | Muelle Sur (Callao) |
+| Philippines | MICT (Manila) |
+| Poland | Baltic Hub (Gdansk) |
+| Portugal | Terminal XXI (Sines) |
+| Romania | Constanța |
+| Singapore | Brani, Keppel, Pasir Panjang |
+| South Africa | Ngqura |
+| South Korea | Busan |
+| Spain | APM Terminals and BEST (Barcelona), APM Terminals and TTI (Algeciras) |
+| Sri Lanka | Jaya (Colombo) |
+| Taiwan | CCT (Taichung), Terminal 5 and Terminal 7 (Kaohsiung) |
+| Togo | LCT (Lomé) |
+| United Arab Emirates | Jebel Ali T1 (Dubai) |
+| United Kingdom | Felixstowe, Southampton |
+| United States | APM Terminals (Mobile), Leatherman and Wando Welch (Charleston), Sand Island (Honolulu), Tampa, Terminal 5 and Terminal 18 (Seattle) |
+
+Checked with the outlines of © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+
 ## 25 December 2026
 
 ### Stowage plan at sea

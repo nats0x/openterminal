@@ -5,6 +5,7 @@ import { guardRails } from "../src/model/guardrail.js";
 import { preset, terminal } from "../src/model/layout.js";
 import { bodies, dispatch, stationTrucks } from "../src/model/traffic.js";
 import { waterside } from "../src/model/waterside.js";
+import { fenced, gated } from "./outlines.js";
 
 const away = ([px, pz], [ax, az], [bx, bz]) => {
   const dx = bx - ax,
@@ -25,6 +26,8 @@ for (const [name, plan] of [
     withLanes(n, "exchange"),
   ]),
   ["la terminal con varios muelles", waterside()],
+  ...Object.entries(gated).map(([name, make]) => [`varias puertas, ${name}`, make()]),
+  ...Object.entries(fenced).map(([name, make]) => [`los muelles hasta la valla, ${name}`, make()]),
 ])
   test(`Ningún camión roza los quitamiedos de ${name}`, () => {
     const G = terminal(plan),
@@ -40,7 +43,7 @@ for (const [name, plan] of [
         for (let i = 0; i < c.length; i += 2)
           for (const [a, b] of rails) {
             const d = away([c[i], c[i + 1]], a, b);
-            if (d < least) [least, where] = [d, [who, c[i] - G.gate.x, c[i + 1] - G.gate.portal]];
+            if (d < least) [least, where] = [d, [who, c[i], c[i + 1] - G.gate.portal]];
           }
     };
     for (const st of stations)
@@ -52,6 +55,12 @@ for (const [name, plan] of [
         const pose = truckAt(truck, t);
         if (pose) look(pose, `intercambio ${i + 1}`);
       }
+    for (const [i, g] of G.gates.entries())
+      for (const d of [-1, 1])
+        assert.ok(
+          rails.some((l) => l.every(([x]) => Math.abs(x - g.x - (d * g.width) / 2) < 1)),
+          `la puerta ${i + 1} no tiene`,
+        );
     // Half a truck is 1.3 m wide.
     assert.ok(least > 1.6, `Pasan a ${least.toFixed(2)} m en ${where}`);
     assert.ok(least < 6);

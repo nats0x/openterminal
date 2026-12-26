@@ -71,18 +71,27 @@ export function portCalls(G, traffic) {
   // Numbers, from 1 as on the screen, of the cranes of a ship that have trucks. The rest are idle.
   const cranesOf = (ship) =>
     G.cranes.flatMap((c, i) => (c.ship === ship && traffic.cranes[i] ? [i + 1] : []));
-  const base = tugBase(G);
-  // `main` are the berths parallel to the front. One without cranes counts as if it had one.
+  const base = tugBase(G),
+    // Seconds that the way of a berth takes to its ship and to its tugs
+    ways = G.berths.map((b) => {
+      const { x } = place(b.frame, b.x + (b.along ?? 0), 0),
+        inside = docked(G.sea || {}, b.frame);
+      return (
+        (inside ? dockTime(G.sea.lane, b, { ...b, centre: 0 }) : shift.in) + (x - base.x) / speed
+      );
+    }),
+    // In a very large terminal all of them go faster, to have finished before others begin.
+    haste = Math.max(1, ...ways.map((s) => s / 1480));
+  // `main` are the berths that lie along the front, more or less. One without cranes counts as if it
+  // had one.
   const plans = proforma(
-    G.berths.map((b) => ({
+    G.berths.map((b, i) => ({
       length: b.length,
       cranes: Math.max(1, cranesOf(b).length),
-      main: !b.frame.angle,
+      main: Math.cos(b.frame.angle) > 0.7,
       // Its tugs sail more than a quarter of an hour before it makes fast, and are back that long
       // after it lets go, with up to 220 s for the work itself.
-      slow:
-        docked(G.sea ?? {}, b.frame) &&
-        dockTime(G.sea.lane, b, { ...b, centre: 0 }) + (b.frame.x - base.x) / speed > 900 - 220,
+      slow: ways[i] > 900 - 220,
     })),
   );
   // `ship` is the planned one, which gives the place, and `ships` the one of each call of the week.
@@ -114,6 +123,7 @@ export function portCalls(G, traffic) {
     end: Math.max(G.half, G.side?.x ?? 0),
     base,
     lane,
+    haste,
     far: 1900 * scale + G.half,
     traffic: { ...traffic, cranes },
   };
@@ -219,7 +229,8 @@ export function shipAt(port, berth, call, t) {
     w = t - etd,
     { frame } = berth.ship;
   if (docked(port, frame)) {
-    const pose = dockPose(port.far, port.lane, berth.ship, shipOf(berth, call).design, u, w);
+    const { design } = shipOf(berth, call),
+      pose = dockPose(port.far, port.lane, berth.ship, design, u, w, port.haste);
     return pose && { call, ...pose };
   }
   if (frame.angle) {
@@ -327,13 +338,16 @@ export function tugsAt(port, t) {
 }
 // A ship that comes in or leaves at a time, as those who help it need it
 function manoeuvre(port, { berth, call, at, leaving }) {
-  const { frame } = berth.ship,
-    { design } = shipOf(berth, call);
+  const { frame, along } = berth.ship,
+    { design } = shipOf(berth, call),
+    { haste } = port;
   return {
     at,
     frame,
     design,
-    dock: docked(port, frame) && dockTime(port.lane, berth.ship, design),
+    dock: docked(port, frame) && dockTime(port.lane, berth.ship, design, haste),
+    along,
+    haste,
     // Pose of the ship u seconds after the manoeuvre, or before it when u is negative
     ship: (u) => shipAt(port, berth, call, at + u),
     leaving,

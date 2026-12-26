@@ -15,8 +15,8 @@ import {
 import { button, choice, el, field, para, table } from "./setup-kit.js";
 
 const shown = 150; // rows of a table
-// The gate is called the same in every plan, in Spanish, so it is translated to show it.
-const label = (name) => (name === gate ? t("Puerta") : name);
+// The gates are called the same in every plan, in Spanish, so they are translated to show them.
+const label = (name) => (name.startsWith(gate) ? phrase(name) : name);
 // Heading of each domain
 const titles = () => ({
   equipment: t("Grúas y equipos"),
@@ -87,11 +87,11 @@ export function namesStep({ draft, api, plan }) {
       [t("Grúas de muelle"), plan.sts],
       [t("Grúas de patio"), plan.rtg],
     ],
-    // The last two are the same in every plan: the gate and the ship of each order.
+    // At the end, the gates and the ship of each order
     place: () => [
       [t("Bloques"), plan.blocks],
       [t("Zonas"), plan.zones],
-      ["", [gate, itsShip]],
+      ["", [...plan.gates, itsShip]],
     ],
     // Every quay of the plan
     quay: () => [["", plan.quays.map((q) => q.name)]],

@@ -15,7 +15,7 @@ import { preset, terminal, validate } from "../src/model/layout.js";
 import { within } from "../src/model/motion.js";
 import { pilotBase } from "../src/model/pilot.js";
 import { compose, mirror, shapes } from "../src/model/shapes.js";
-import { hullOf, meet, pilotOf, tugOf } from "./outlines.js";
+import { fenced, hullOf, meet, pilotOf, tugOf } from "./outlines.js";
 
 const start = 1_790_000_000,
   day = 86400,
@@ -27,6 +27,8 @@ const start = 1_790_000_000,
       mirror(p);
       return p;
     },
+    "con los dos lados, hasta la valla": fenced["con los dos lados"],
+    "que se abre, hasta la valla": fenced["que se abre hacia tierra"],
   };
 for (const [name, make] of Object.entries(plans)) {
   const G = terminal(validate(make())),

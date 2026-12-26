@@ -1,7 +1,7 @@
 // What there is around a terminal and no plan says: the plots of the port area, along the frontage
 // road, by the shore and inside the fence, the ways to all of it, and what is moored by the city.
 import { spots } from "./gates.js";
-import { beltOf, inside } from "./ways.js";
+import { beltOf, gatesTo, inside } from "./ways.js";
 
 // In the order in which they come, so that two alike are far from each other
 const roadKinds = [
@@ -95,6 +95,10 @@ export const entries = {
   sailing: [[-24.5, 6, 13.5]],
   water: [[13.5, 5, 15.5]],
   garden: [[2, 5.5, 4.5]],
+  waiting: [
+    [-22, 7, 12],
+    [22, 7, 12],
+  ],
 };
 export const beltEntries = {
   workshop: (deep) => [[24, 6, Math.min(22, deep - 43)]],
@@ -129,13 +133,18 @@ export const cityOf = (G) => ({
 // middle of the circle where the frontage road ends, on the right. On the left it goes on. `cruise` and
 // `marina`, by the city, are null without room. The rest is what inside() gives.
 export function outskirts(G) {
-  const { x: gx, fence: F, width } = G.gate,
+  const { x: gx, fence: F } = G.gate,
     { rail, shore: S, city: C } = G,
     left = -G.half - 14,
     right = G.half + 14 + (G.side ? 45 : 0),
     front = F - 86,
     track = rail && [Math.min(...rail.lineX) - 5, Math.max(...rail.lineX) + 5],
-    onTrack = (x, m) => track && x > track[0] - m && x < track[1] + m;
+    onTrack = (x, m) => track && x > track[0] - m && x < track[1] + m,
+    // Whether x is less than so many metres from the avenue of any gate
+    near = (x, by) => G.gates.some((g) => Math.abs(x - g.x) < by),
+    // The trees beside a gate take 40 m. The places of the plots keep them free by the first one.
+    grove = (x) =>
+      G.gates.some((g) => Math.abs(x - g.x) < g.width / 2 + (g === G.gate ? 40 : 40 + 31));
   const road = [],
     byShore = [],
     belt = [],
@@ -152,7 +161,7 @@ export function outskirts(G) {
     // The first of the other side is another one.
     let i = d < 0 ? 0 : 6;
     for (let x = d < 0 ? b - 48 : a + 48; x > a + 28 && x < b - 28; x += d * 66) {
-      if (Math.abs(x - gx) < width / 2 + 40 || onTrack(x, 34)) continue;
+      if (grove(x) || onTrack(x, 34)) continue;
       const z = front + 43,
         kind = roadKinds[i++ % roadKinds.length];
       road.push({
@@ -167,8 +176,8 @@ export function outskirts(G) {
   let k = 0;
   for (const d of [1, -1])
     for (let x = gx + d * 66; x > left + 34 && x < ends - 31; x += d * 70) {
-      // Clear of the hill of the tunnel
-      if (onTrack(x, 52)) continue;
+      // Clear of the hill of the tunnel and of the other avenues
+      if (onTrack(x, 52) || near(x, 60)) continue;
       const kind = k ? shoreKinds[(k - 1) % shoreKinds.length] : "authority";
       byShore.push({
         kind,
@@ -179,14 +188,22 @@ export function outskirts(G) {
       });
       k++;
     }
+  // The plot beside a pre-gate, on the side of the lanes that come, is where its trucks wait.
+  for (const g of G.gates.filter((g) => g.pregate)) {
+    const by = byShore
+      .filter((p) => p.x < g.x && g.x - p.x < 140)
+      .reduce((a, p) => (a?.x > p.x ? a : p), null);
+    if (by) Object.assign(by, { kind: "waiting", gates: gates("waiting", by.x, 1) });
+  }
   k = 0;
-  for (const d of [-1, 1]) {
-    const side = beltOf(G, d);
+  for (const [d, gate] of [-1, 1].flatMap((d) => gatesTo(G, d).map((gate) => [d, gate]))) {
+    const side = beltOf(G, d, gate);
     if (!side) continue;
-    const { a, b } = side,
-      // Past the offices of the gate, or past its exchange
-      first = width / 2 + (G.exchange?.d === d ? spots.far + 36 : 110);
-    for (let x = gx + d * first; Math.abs(x) + 36 < G.half; x += d * 76) {
+    const { a, b, until } = side,
+      // Past the offices of the first gate, or past its exchange. The others have none.
+      past = gate !== G.gate ? 53 : G.exchange?.d === d ? spots.far + 36 : 110;
+    for (let u = gate.width / 2 + past; u + 36 < until; u += 76) {
+      const x = gate.x + d * u;
       // The deepest plot takes 62 m, more than what some drawings leave
       if (b - a < 62 || (rail && onTrack(x, rail.radius[0] + 34))) break;
       const kind = beltKinds[k++ % beltKinds.length];
@@ -202,20 +219,26 @@ export function outskirts(G) {
       });
     }
   }
-  // The ship keeps to the side of the open sea.
+  // The ship keeps to the side of the open sea, past every bridge.
   const { cx, wide } = cityOf(G),
     sides = [cx - wide / 2 + 20, cx + wide / 2 - 60],
     long = 118,
-    from = gx + 88 + long,
+    from = Math.max(...G.gates.map((g) => g.x)) + 88 + long,
     cruise =
       from + long < sides[1] ? { x: from, box: [from - long, C, from + long, C + 42] } : null,
     places = [gx - 118, gx - 190, gx + 118, gx - 270],
     fits = (x) =>
       x - 60 > sides[0] &&
       x + 60 < sides[1] &&
+      !near(x, 98) &&
       !(cruise && x + 60 > cruise.box[0] - 10 && x - 60 < cruise.box[2] + 10),
     at = places.find(fits),
     marina = at === undefined ? null : { x: at, box: [at - 58, C, at + 58, C + 56] };
-  const turn = Math.min(last, Math.max(...[...road, ...byShore].map((p) => p.box[2])) + circle + 4);
+  // The road goes at least past the avenue of the last gate.
+  const reached = [
+      ...[...road, ...byShore].map((p) => p.box[2]),
+      ...G.gates.slice(1).map((g) => g.x + 12),
+    ],
+    turn = Math.min(last, Math.max(...reached) + circle + 4);
   return { road, shore: byShore, turn, cruise, marina, ...inside(G, belt) };
 }

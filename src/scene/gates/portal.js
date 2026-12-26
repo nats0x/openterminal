@@ -26,13 +26,13 @@ import {
 const side = 2.95; // from the middle of a lane to its island, on the side of the driver
 
 // Draws it and returns its barriers. `stop` is the material of a red signal.
-export function portal({ G, sign, arrow, stop }) {
-  const { x: gx, portal: P, lanes } = G.gate,
+export function portal({ gate, sign, arrow, stop }) {
+  const { x: gx, portal: P, lanes } = gate,
     gates = [];
-  reader(G, sign);
+  reader(gate, sign);
   for (const d of [-1, 1]) {
     for (let k = 0; k < lanes; k++) {
-      const x = G.gate.lane(d, k),
+      const x = gate.lane(d, k),
         at = x + d * side;
       for (const e of [-1.9, 1.9]) strip(x + e, P - 11, 0.16, 48);
       for (const z of [-30, -20, 19]) arrow(x, P + z, d > 0 ? 0 : Math.PI);
@@ -59,7 +59,7 @@ export function portal({ G, sign, arrow, stop }) {
       const [a, b] = [x + d * 4, x + d * (k ? 7.8 : 5.2)].sort((p, q) => p - q);
       hatch(a, b, P - 12, P + 10);
     }
-    overhead(G, d);
+    overhead(gate, d);
   }
   // Planted strip between the two directions, with the shelter of the electronics
   for (const [z0, z1] of [
@@ -89,8 +89,8 @@ export function portal({ G, sign, arrow, stop }) {
   return gates;
 }
 // Gantry over the lanes of a direction, with a panel of lights for each one
-function overhead(G, d) {
-  const { x: gx, portal: P, width, lanes } = G.gate,
+function overhead(gate, d) {
+  const { x: gx, portal: P, width, lanes } = gate,
     z = P - 13.5 * d,
     [x0, x1] = [gx - d * 4.4, gx - d * (width / 2 - 1.6)].sort((a, b) => a - b),
     turn = d > 0 ? Math.PI : 0;
@@ -113,7 +113,7 @@ function overhead(G, d) {
   ladder(gx - d * (width / 2 - 1.2), 0.4, z, 7.7, Math.PI / 2);
   const words = [t("TARJETA Y RESERVA"), t("BUEN VIAJE")];
   for (let k = 0; k < lanes; k++) {
-    const x = G.gate.lane(d, k);
+    const x = gate.lane(d, k);
     led("↓", x - d * 1.95, 7.35, z - d * 0.85, 1.3, 1.3, turn, 0x5dff9b);
     led(
       `${t(d > 0 ? "ENTRADA {n}" : "SALIDA {n}", { n: k + 1 })}\n${words[d > 0 ? 0 : 1]}`,
@@ -129,8 +129,8 @@ function overhead(G, d) {
   }
 }
 // The portal where cameras and lasers read what goes through, over all the lanes of both directions
-function reader(G, sign) {
-  const { x: gx, portal: P, width, lanes } = G.gate,
+function reader(gate, sign) {
+  const { x: gx, portal: P, width, lanes } = gate,
     z0 = P - 50,
     n = 5,
     step = 3,
@@ -177,7 +177,7 @@ function reader(G, sign) {
   sign(t("LECTURA AUTOMÁTICA"), gx, top + 0.44, z0 - 1.03, 13, 0.86, navy, 0xffffff, Math.PI);
   for (const d of [-1, 1])
     for (let k = 0; k < lanes; k++) {
-      const x = G.gate.lane(d, k);
+      const x = gate.lane(d, k);
       sign(
         String(k + 1),
         x,

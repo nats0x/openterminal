@@ -11,7 +11,7 @@ import { classAt, classes } from "./model/imo.js";
 import { refused } from "./model/layout.js";
 import { makerNames } from "./model/makers.js";
 import { place } from "./model/motion.js";
-import { findPlace, gate } from "./model/names.js";
+import { findPlace, known } from "./model/names.js";
 import { isCold, plug, plugAt, plugNames } from "./model/reefer.js";
 import { sharpness } from "./model/sharpness.js";
 import {
@@ -265,15 +265,18 @@ function followSts(index) {
     offset: V(from.x - to.x, 16, from.z - to.z).multiplyScalar(wide()),
   });
 }
-// The camera on the gate, from outside the fence
-const followGate = () =>
+// The name of a gate by its place in G.gates, in Spanish and with its number only when there are more
+const gateName = (index) => (G.gates.length > 1 ? `Puerta ${index + 1}` : "Puerta");
+// The camera on a gate, from outside the fence
+const followGate = (index) =>
   follow({
     kind: "gate",
-    name: t("Puerta"),
+    index,
+    name: phrase(gateName(index)),
     // It is always the same.
     detail: () => t("Los camiones paran en el control y siguen hasta su bloque"),
     // So is its place, 4 m over the ground.
-    at: () => V(G.gate.x, 4, G.gate.portal + 4),
+    at: () => V(G.gates[index].x, 4, G.gate.portal + 4),
     offset: V(-46, 30, -108).multiplyScalar(wide()),
   });
 // Follows the rail crane, from the land side. showFocus() opens its panel.
@@ -287,13 +290,12 @@ const followRail = () =>
     at: () => V((rail.state || railway.crane).x, 6, G.rail.trackZ[0] + 4),
     offset: V(-G.rail.dir * 46, 34, G.rail.legs[1] - 66 - G.rail.trackZ[0]).multiplyScalar(wide()),
   });
-// Always from the water: from the bow along the front, and from the stern or the bow on the
-// walls that look east or west.
-const shipOffset = (ship, frame) => {
-  const far = ship.length + 32;
-  return (frame.angle ? V(Math.sign(frame.angle) * far, 90, 58) : V(58, 90, far)).multiplyScalar(
-    Math.max(1, 1.35 / cam.aspect),
-  );
+// Always from the water: from the bow along the front, and from the end nearer to the open sea on
+// the quays that turn away from it.
+const shipOffset = (ship, { angle }) => {
+  const aside = Math.sin(angle) > 1e-9 ? -58 : 58,
+    { x, z } = place({ x: 0, z: 0, angle }, aside, ship.length + 32);
+  return V(x, 90, z).multiplyScalar(Math.max(1, 1.35 / cam.aspect));
 };
 // Follows a simulated ship. `vessel` is one of `vessels` and has to be in sight, with its pose.
 const followShip = (vessel) => {
@@ -877,7 +879,7 @@ canvas.ondblclick = (e) => {
 function go({ kind, index, block, vessel }) {
   if (kind === "sts") followSts(index);
   else if (kind === "rtg") followRtg(block);
-  else if (kind === "gate") followGate();
+  else if (kind === "gate") followGate(index);
   else if (kind === "rail") followRail();
   else followShip(vessel);
   $("#card").classList.add("fold");
@@ -889,9 +891,8 @@ const nameOf = ({ kind, index, block, vessel }) =>
     sts: () => `STS ${String(index + 1).padStart(2, "0")}`,
     // The name of its block
     rtg: () => `RTG ${block.name.trim()}`,
-    // There is only one gate,
-    gate: () => t("Puerta"),
-    // and only one rail terminal.
+    gate: () => phrase(gateName(index)),
+    // There is only one rail terminal.
     rail: () => t("Terminal de tren"),
     // Without the code of its visit
     ship: () => vessel.ship.vessel,
@@ -1097,8 +1098,8 @@ function animate(now) {
         container: s.number,
         size: s.size,
         operator: s.number && lines[s.line],
-        origin: o.take ? s.id : "Puerta",
-        destination: o.take ? "Puerta" : s.id,
+        origin: o.take ? s.id : gateName(s.gate),
+        destination: o.take ? gateName(s.gate) : s.id,
         equipment: `RTG-${s.id}`,
         status: o.part === 1 ? "Completada" : "En curso",
         stage: o.stage,
@@ -1346,7 +1347,10 @@ function locations() {
       return { name: b.name.trim(), point: V(x, 5, z) };
     }),
     ...G.zones.map((o) => ({ name: o.name.trim(), point: V(o.x, 5, o.z) })),
-    ...[gate, "GATE"].map((name) => ({ name, point: V(G.gate.x, 4, G.gate.portal) })),
+    ...[...known(G).gates, "GATE"].map((name, i) => {
+      const { x, portal } = G.gates[i] ?? G.gate;
+      return { name, point: V(x, 4, portal) };
+    }),
     ...port.berths.flatMap((b) =>
       [...new Set(b.ships)].map((s) => {
         const { x, z } = place(s.frame, s.x, 25);

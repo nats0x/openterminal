@@ -9,7 +9,7 @@ OpenTerminal está en **beta**.
 Lo que se ha añadido cada día está en [Novedades](wiki/es/novedades.md). La última versión con etiqueta es la 1.2.0, del 25 de diciembre.
 
 - Editor de planos en relieve, con catálogo, distancias y diez planos para empezar.
-- Terminales de hasta 15 tramos de muelle, con bloques manuales, semiautomáticos y automáticos.
+- Terminales de hasta 7 km, con muelles en cualquier ángulo, hasta cuatro puertas y bloques manuales, semiautomáticos y automáticos.
 - Camiones, shuttles o AGV entre el muelle y el patio, y puerta con intercambio.
 - Contenedores de 20, 40 y 45 pies mezclados en bloques, barcos, camiones y trenes.
 - Reefers con sus tomas y mercancías peligrosas con su clase IMO.

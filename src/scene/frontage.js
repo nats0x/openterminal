@@ -119,13 +119,14 @@ const gated = (x, s, by) =>
 
 // `lamp` is the one of harbour(), `strip` that of kit.js and onTrack(x, m) tells where the tracks go
 export function frontage({ lamp, strip, box, left, onTrack }) {
-  const { x: gx } = G.gate,
-    { rail } = G,
-    { turn } = around;
-  for (const d of [-1, 1]) {
-    // It begins at the avenue. On the left it goes on, out of the port.
-    const a = d < 0 ? left + 10 : gx + 10,
-      b = d < 0 ? gx - 10 : turn - circle + 1.5;
+  const { rail } = G,
+    { turn } = around,
+    avenues = G.gates.map((g) => g.x).sort((p, q) => p - q);
+  for (let k = 0; k <= avenues.length; k++) {
+    // From one avenue to the next. On the left it goes on, out of the port.
+    const [before, after] = [avenues[k - 1], avenues[k]],
+      a = k ? before + 10 : left + 10,
+      b = after === undefined ? turn - circle + 1.5 : after - 10;
     if (b - a < 30) continue;
     box((a + b) / 2, 0, front, b - a, 0.1, 2 * roadHalf, asphalt);
     for (const s of [-1, 1]) {
@@ -135,25 +136,25 @@ export function frontage({ lamp, strip, box, left, onTrack }) {
           .filter((g) => g.x > a && g.x < b)
           .map((g) => [g.x - g.wide / 2, g.x + g.wide / 2]);
       // The level crossing. On the right the road ends before the tracks.
-      if (d < 0 && rail?.dir === d)
+      if (!k && rail?.dir === -1)
         gaps.push([Math.min(...rail.lineX) - 5, Math.max(...rail.lineX) + 5]);
-      let from = d < 0 ? a - 10 : a + pavement;
-      const end = d < 0 ? b - pavement : b;
+      let from = k ? a + pavement : a - 10;
+      const end = after === undefined ? b : b - pavement;
       for (const [u, v] of [...gaps.sort((p, q) => p[0] - q[0]), [end, end]]) {
         walk(from, u, s);
         if (u - from > 2 * pavement) strip((from + u) / 2, front + s * 4.9, u - from - 1, 0.18);
         from = v;
       }
-      // The corner of the avenue
-      const [p, q] = d < 0 ? [b - pavement, b] : [a, a + pavement];
+      // The corners of the avenues
       const [e, f] = [roadHalf, roadHalf + pavement]
         .map((v) => front + s * v)
         .sort((u, v) => u - v);
-      flat(p, e, q, f, 0.05, asphalt);
+      if (after !== undefined) flat(b - pavement, e, b, f, 0.05, asphalt);
+      if (k) flat(a, e, a + pavement, f, 0.05, asphalt);
     }
     for (let x = a + 12; x < b - 10; x += 9) if (!onTrack(x, 4)) strip(x, front, 4, 0.18);
     // Stop lines at the level crossing
-    if (d < 0 && rail?.dir === d)
+    if (!k && rail?.dir === -1)
       for (const e of [0, 1])
         strip(
           (e ? Math.max(...rail.lineX) : Math.min(...rail.lineX)) + (e ? 8 : -8),
@@ -161,7 +162,8 @@ export function frontage({ lamp, strip, box, left, onTrack }) {
           0.5,
           4.6,
         );
-    strip(gx + d * 13, front - d * 2.5, 0.5, 4.6);
+    if (after !== undefined) strip(after - 13, front + 2.5, 0.5, 4.6);
+    if (k) strip(before + 13, front - 2.5, 0.5, 4.6);
     for (let x = a + 16; x < b - 8; x += 34) {
       let at = x;
       while (gated(at, -1, 4)) at += 1;

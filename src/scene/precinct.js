@@ -307,12 +307,20 @@ export function gardens(x, a, b, d) {
     for (const u of [12, 18, 24]) tree(x + e * u, a + 6);
   }
 }
-// Rows of trees on both sides of the gate plaza, along the avenue and clear of its signs.
-export function groves(gx, half, portal, fence, front) {
-  for (const d of [-1, 1])
-    for (let u = 19, r = 0; u < half + 40; u += 11, r++)
-      for (let z = front + 16; z < fence - 14; z += 10) {
-        const t = Math.min(1, Math.max(0, (z - portal + 124) / 64));
-        if (u > 8 + (half - 8) * t + 9) tree(gx + d * u, z, r % 3 === 1 ? "cypress" : "round");
+// Rows of trees on both sides of the plaza of each gate, along its avenue and clear of its signs.
+export function groves(gates, fence, front) {
+  // Whether x, z is off the ground that a gate opens on, and the gate that x is nearer to
+  const off = (x, z, g) => {
+      const t = Math.min(1, Math.max(0, (z - g.portal + 124) / 64));
+      return Math.abs(x - g.x) > 8 + (g.width / 2 - 8) * t + 9;
+    },
+    own = (x) => gates.toSorted((p, q) => Math.abs(x - p.x) - Math.abs(x - q.x))[0];
+  for (const g of gates)
+    for (const d of [-1, 1])
+      for (let u = 19, r = 0; u < g.width / 2 + 40; u += 11, r++) {
+        const x = g.x + d * u;
+        if (own(x) !== g) continue;
+        for (let z = front + 16; z < fence - 14; z += 10)
+          if (gates.every((o) => off(x, z, o))) tree(x, z, r % 3 === 1 ? "cypress" : "round");
       }
 }

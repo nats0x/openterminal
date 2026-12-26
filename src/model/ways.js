@@ -1,15 +1,22 @@
 // Ways inside the terminal, from each zone, office and plot of the belt to a street, and what the
-// ground left over is for. Boxes are [x0, z0, x1, z1] in metres, and `d` is the side of the gate.
+// ground left over is for. Boxes are [x0, z0, x1, z1] in metres, and `d` is the side of a gate.
 import { pieces, roadBox } from "./drawing.js";
+import { aside } from "./gates.js";
+import { common, cornersOf } from "./polygon.js";
 
 export const wayWide = 7;
 const least = 3.5; // the narrowest way, for a zone of 6 m
-const beside = 71.7; // from the edge of the lanes of the gate to the way of its offices
+// From the edge of the lanes of a gate to the way of its offices, or of the belt when it has none, as
+// all the gates but the first one
+const beside = (G, gate) => (gate === G.gate ? 71.7 : 14);
 
 // Whether two boxes share more than a hair
 export const meet = (a, b) =>
   Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 0.02 &&
   Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 0.02;
+// The same for a wall, which has a `shape` inside its `box` when it is not square to the front
+const hits = (wall, box) =>
+  meet(wall.box, box) && (!wall.shape || common(wall.shape, cornersOf(box)).length > 2);
 // Ground of a way with its corners, one box for each straight part
 export const wayBoxes = ({ points, wide }) =>
   points.slice(1).map(([x1, z1], i) => {
@@ -31,15 +38,22 @@ export const wayBoxes = ({ points, wide }) =>
     return [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[0], q[0]), Math.max(p[1], q[1])];
   });
 
-// The belt between the fence and the yard on one side: from Z = a to b, and `lane`, the road along its
-// inner edge, where the last street is not there. It is null when there is no belt.
-export function beltOf(G, d) {
-  const { rail, half } = G,
-    { x, width, fence, portal } = G.gate,
-    inland = G.inland(d),
-    street = G.rear - G.rearWidth / 2,
+// The first gate and the ones on the side `d` of it, from there outwards
+export const gatesTo = (G, d) =>
+  G.gates.filter((g) => g === G.gate || d * (g.x - G.gate.x) > 0).sort((p, q) => d * (p.x - q.x));
+// The belt between the fence and the yard on one side of a gate, up to the next one or to the side of
+// the terminal, which is `until` metres away: from Z = a to b, and `lane`, the road along its inner
+// edge, where the last street is not there. It is null when there is no belt.
+export function beltOf(G, d, gate = G.gate) {
+  const { rail } = G,
+    { x, width, fence, portal } = gate,
+    list = gatesTo(G, d),
+    next = list[list.indexOf(gate) + 1],
+    until = Math.min(G.reach(d, x), next ? d * (next.x - x) - next.width / 2 - aside : Infinity),
+    inland = G.inland(d, gate),
+    street = gate.rear - gate.rearWidth / 2,
     a = fence + 8,
-    own = rail?.dir === d ? rail : null;
+    own = rail?.dir === d && !next ? rail : null;
   let b = inland - 3,
     lane = null;
   if (own?.yard) {
@@ -49,16 +63,16 @@ export function beltOf(G, d) {
   } else if (inland < street - 3.5) {
     const z = inland - 4.5,
       // Along the tracks it leaves the way out of the gate, which narrows towards the yard.
-      edge = width / 2 + ((G.R - width / 2) * (z - portal - 24)) / 38;
+      edge = width / 2 + ((G.R - width / 2) * Math.min(38, z - portal - 24)) / 38;
     lane = {
       z,
-      from: x + d * (own ? edge - 1 : width / 2 + beside),
-      to: own ? own.curve.x : d * (half - 8),
+      from: x + d * (own ? Math.max(G.R, edge - 1) : width / 2 + beside(G, gate)),
+      to: own ? own.curve.x : x + d * (until - 8),
       wide: wayWide,
     };
     b = inland - 9.5;
   }
-  return b - a < 24 ? null : { d, a, b, lane, street, own };
+  return b - a < 24 ? null : { d, a, b, until, lane, street, own };
 }
 
 // Nearest street straight ahead of x, z, as the point where the way meets it, or null when there is
@@ -81,7 +95,7 @@ function ahead([x, z], [dx, dz], wide, streets, walls) {
       Math.max(x, end[0]) + (dx ? 0 : h),
       Math.max(z, end[1]) + (dx ? h : 0),
     ];
-  return walls.some((w) => meet(w, box)) ? null : { end, far };
+  return walls.some((w) => hits(w, box)) ? null : { end, far };
 }
 const ways4 = { front: [0, 1], back: [0, -1], right: [1, 0], left: [-1, 0] };
 // Shortest way out of a box, straight or with one bend. `sides` gives how many metres more each side
@@ -110,9 +124,9 @@ function route(box, sides, places, streets, walls) {
         const turn = [from[0] + dx * out, from[1] + dz * out],
           h = wide / 2,
           first = wayBoxes({ points: [from, [turn[0] + dx * h, turn[1] + dz * h]], wide })[0];
-        if (walls.some((w) => meet(w, first))) break;
+        if (walls.some((w) => hits(w, first))) break;
         for (const s of [-1, 1]) {
-          const on = ahead(turn, dx ? [0, s] : [s, 0], wide, streets, [...walls, box]);
+          const on = ahead(turn, dx ? [0, s] : [s, 0], wide, streets, [...walls, { box }]);
           if (on) keep([from, turn, on.end], more + 15 + out + on.far);
         }
       }
@@ -165,31 +179,38 @@ function parcels(gx, d, [from, to, a, b, green], count) {
 // out of the `belt` that it returns. Each way has what it is `of` and its `points`, the last one on
 // the edge of a street, and `lanes` are the roads of the belts.
 export function inside(G, belt) {
-  const { gate, half, R } = G,
-    { x: gx, portal: P, fence: F, width } = gate,
-    w = width / 2,
-    street = G.rear - G.rearWidth / 2,
+  const { half, R } = G,
+    { x: main, portal: P, fence: F } = G.gate,
     out = 1e4, // beyond everything
     streets = [...G.roads.h, ...G.roads.v].map(roadBox),
     solid = pieces(G).filter((p) => p.kind !== "roads"),
     walls = [
-      ...solid.map((p) => p.box),
-      [-out, -out, -half, out],
-      [half, -out, out, out],
-      [-out, -out, out, F],
-      ...G.offices.map((d) => [gx + d * (w + 38) - 30.5, P - 53, gx + d * (w + 38) + 30.5, P + 28]),
+      ...solid,
+      ...[
+        [-out, -out, -half, out],
+        [half, -out, out, out],
+        [-out, -out, out, F],
+        ...G.offices.map((d) => {
+          const x = main + d * (G.gate.width / 2 + 38);
+          return [x - 30.5, P - 53, x + 30.5, P + 28];
+        }),
+      ].map((box) => ({ box })),
     ],
     list = [],
     lanes = [],
     lots = [],
     plots = [],
     count = { n: 0 };
-  // The way out of the gate
-  if (P + 62 < street) streets.push([gx - R, P + 62, gx + R, street]);
-  for (const d of [-1, 1]) {
-    const side = beltOf(G, d),
-      office = G.offices.includes(d),
-      at = gx + d * (w + beside);
+  // The way out of each gate
+  for (const { x, rear, rearWidth } of G.gates)
+    if (P + 62 < rear - rearWidth / 2) streets.push([x - R, P + 62, x + R, rear - rearWidth / 2]);
+  for (const [d, gate] of [-1, 1].flatMap((d) => gatesTo(G, d).map((gate) => [d, gate]))) {
+    const { x: gx } = gate,
+      w = gate.width / 2,
+      street = gate.rear - gate.rearWidth / 2,
+      side = beltOf(G, d, gate),
+      office = gate === G.gate && G.offices.includes(d),
+      at = gx + d * (w + beside(G, gate));
     const lane = side?.lane,
       own = [];
     if (lane) {
@@ -199,11 +220,20 @@ export function inside(G, belt) {
         streets.push([x0, lane.z - lane.wide / 2, x1, lane.z + lane.wide / 2]);
       }
     }
+    // The end of a way that comes down at `at`: on the last street or, where it does not get there, on
+    // the way out of the gate, from its side
+    const [x0, x1] = [at - 3, at + 3],
+      there = streets.some((s) => s[0] < x0 && s[2] > x1 && Math.abs(s[1] - street) < 0.01),
+      home = there
+        ? [[at, street]]
+        : [
+            [at, street - 10],
+            [gx + d * G.R, street - 10],
+          ];
     // Along the outer side of the offices, to their car parks on the side of the fence and of the yard
     const top = lane && !side.own ? null : lane;
     if (office) {
-      const end = top ? top.z - top.wide / 2 : street,
-        x0 = gx + d * (w + 38);
+      const x0 = gx + d * (w + 38);
       list.push({
         of: "office",
         d,
@@ -211,7 +241,7 @@ export function inside(G, belt) {
         points: [
           [x0 + d * 27, P - 46.4],
           [at, P - 46.4],
-          [at, end],
+          ...(top ? [[at, top.z - top.wide / 2]] : home),
         ],
       });
     } else if (lane && !side.own)
@@ -219,19 +249,16 @@ export function inside(G, belt) {
         of: "lane",
         d,
         wide: 6,
-        points: [
-          [at, lane.z + lane.wide / 2],
-          [at, street],
-        ],
+        points: [[at, lane.z + lane.wide / 2], ...home],
       });
     if (!side) continue;
-    const { a, b } = side,
+    const { a, b, until } = side,
       up = [0, 1],
       // Its service road lies on the ground of the rail yard.
-      before = lane?.made ? solid.filter((p) => p.kind !== "rail").map((p) => p.box) : walls;
-    let end = office ? w + 72 : w + 28;
+      before = lane?.made ? solid.filter((p) => p.kind !== "rail") : walls;
+    let end = w + (office ? 75 : gate === G.gate ? 28 : 18);
     for (const p of belt) {
-      if (p.d !== d) continue;
+      if (p.d !== d || d * (p.x - gx) < 0 || d * (p.x - gx) > until) continue;
       const gates = p.entries.map(([u, wide, deep]) => {
         const on = ahead([p.x + u, b], up, wide, streets, before);
         return on && { x: p.x + u, wide, deep, z: on.end[1] };
@@ -256,7 +283,7 @@ export function inside(G, belt) {
     // circle around `curve`
     const { own: rail } = side,
       turn = rail && d * (rail.curve.x - gx),
-      strips = [[end, rail ? turn : d * (d * half - gx) - 5, a, b]];
+      strips = [[end, rail ? turn : until - 5, a, b]];
     if (rail) {
       const r = Math.min(...rail.radius) - 4,
         deep = Math.min(b, rail.curve.z + r * 0.6);
@@ -266,10 +293,11 @@ export function inside(G, belt) {
     if (lane && !rail) {
       const free = solid
         .filter((p) => p.kind === "zones" && p.box[1] < street && d * (p.box[0] - gx) > 0)
+        .filter((p) => d * (p.box[0] - gx) < until)
         .map(({ box: [x0, , x1] }) => [d * (x0 - gx), d * (x1 - gx)].sort((p, q) => p - q))
         .sort((p, q) => p[0] - q[0]);
-      let from = w + beside + 5;
-      for (const [u, v] of [...free, [d * (d * half - gx) - 1, 0]]) {
+      let from = w + beside(G, gate) + 5;
+      for (const [u, v] of [...free, [until - 1, 0]]) {
         strips.push([from, u - 4, lane.z + 6, street - 6]);
         from = v + 4;
       }
@@ -302,7 +330,7 @@ export function inside(G, belt) {
         exits(z),
         places,
         streets,
-        walls.filter((o) => o.some((v, i) => Math.abs(v - box[i]) > 0.01)),
+        walls.filter((o) => o.box.some((v, i) => Math.abs(v - box[i]) > 0.01)),
       );
     if (way) list.push({ of: z.use, zone: index, ...way });
   }

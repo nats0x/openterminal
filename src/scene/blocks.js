@@ -1,3 +1,4 @@
+import { edgeOf } from "../model/front.js";
 import { classAt } from "../model/imo.js";
 import { place } from "../model/motion.js";
 import { noise } from "../model/noise.js";
@@ -39,8 +40,10 @@ for (const turn of [0, 1]) {
       box(u, 0.03, b.lane - b.dir * z, span, 0.06, 2.4, 0xb4bab5);
       if (auto) box(u, 0.12, b.lane - b.dir * z, span, 0.12, 0.16, dark);
     }
-    // The lane of an open block reaches the street at both ends. Any other stops 8.5 m out.
-    const edge = (end, side) => (b.open ? end.u - side * (end.road.width / 2) : null),
+    // The lane of an open block reaches the street at both ends, and goes under the road of a quay at
+    // an angle. Any other stops 8.5 m out.
+    const edge = (end, side) =>
+        b.open ? end.u - (end.road.way ? 0 : side * (end.road.width / 2)) : null,
       a0 = edge(b.lo, -1) ?? b.x0 - 8.5,
       a1 = edge(b.hi, 1) ?? b.x1 + 8.5;
     box((a0 + a1) / 2, 0.03, b.lane, a1 - a0, 0.06, 5.4, asphalt);
@@ -187,11 +190,14 @@ for (const b of G.blocks) {
   const back = b.dir < 0 ? b.top : b.bottom,
     front = b.dir < 0 ? b.bottom : b.top;
   line(b, back, 30, 56);
-  const quay = G.land?.find(([x0, , x1]) => b.cx >= x0 && b.cx <= x1)[3] ?? 0;
+  const quay = edgeOf(G.parts, b.cx - 1, b.cx + 1);
   if (!b.turn && front > quay + G.apronZ - R / 2 - 6) line(b, front - 0.6, 26, 44, 20);
 }
 // The crossings are away from the masts, so each one gets a pool of its own.
 for (const r of G.roads.h) for (const c of r.cross) addLight(c.at, r.at, 40, false, 0.75);
+for (const r of G.roads.o)
+  for (const { point, road } of r.cross)
+    if (road.axis === "v" || road.index < r.index) addLight(...point, 40, false, 0.75);
 for (const c of G.cranes) {
   const { x, z } = place(c.ship.frame, c.x, -10);
   addLight(x, z, 34, false, 1);

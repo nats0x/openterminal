@@ -124,6 +124,12 @@ The control point where road trucks enter and leave.
 
 ![The gate with its entry and exit lanes](../../../web/img/wiki/puerta.jpg)
 
+### Pre-gate
+
+The first control for road trucks, before they reach the gate. The driver checks in there and, when ahead of time, waits in a truck park.
+
+![A pre-gate with its arch, its kiosks and the truck park](../../../web/img/wiki/pregate.jpg)
+
 ### Exchange
 
 An area beside the gate where the shuttles load and unload the road trucks, which then do not enter the yard.

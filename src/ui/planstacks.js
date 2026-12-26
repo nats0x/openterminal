@@ -4,6 +4,7 @@ import { funnelParts } from "../model/hull.js";
 import { transferPlaces } from "../model/layout.js";
 import { boxIn, place } from "../model/motion.js";
 import { noise } from "../model/noise.js";
+import { cornersOf } from "../model/polygon.js";
 import { coldYard, isCold } from "../model/reefer.js";
 import { colors } from "../model/sim.js";
 import { half as apart, long, pairsIn } from "../model/sizes.js";
@@ -26,6 +27,16 @@ export const area = (frame, u0, v0, u1, v1) => {
   const [a, , b, c, , d] = boxIn(frame, [u0, 0, v0, u1, 0, v1]);
   return [a, b, c, d];
 };
+// The same as a piece has it: the `box` and, when the frame is not square to the front, its `shape`
+export const footing = (frame, u0, v0, u1, v1) => ({
+  box: area(frame, u0, v0, u1, v1),
+  ...(Math.abs(Math.sin(2 * frame.angle)) > 1e-6 && {
+    shape: cornersOf([u0, v0, u1, v1]).map(([u, v]) => {
+      const { x, z } = place(frame, u, v);
+      return [x, z];
+    }),
+  }),
+});
 // What does not change from one drawing to the next, by a text that says all that it depends on
 const kept = new Map();
 export function keep(key, make) {
@@ -465,7 +476,7 @@ export function ship(s) {
     }
   };
   return {
-    box: area(s.frame, s.stern, c - broad, s.bow, c + broad),
+    ...footing(s.frame, s.stern, c - broad, s.bow, c + broad),
     high: d.eye + 8,
     key: [...looks(s), s.frame.angle].join("|"),
     ground: own((p) => {

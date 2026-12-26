@@ -21,8 +21,9 @@ const street = 14,
   pale = 0xf1f2ef;
 const glass = [0xa9c4cf, 0xc4d2d6, 0x8fb0b8, 0xb9c0c2, 0xd9d2c0, 0x9fb7a9, 0x7f98a8, 0xcdbfa6];
 
-// `cruise` and `marina` come from outskirts(), or are null when the water has to stay free.
-export function city({ gx, C, cx, wide, deep, cruise, marina }) {
+// `avenues` has the X of the one of each gate, with the first gate first. `cruise` and `marina` come
+// from outskirts(), or are null when the water has to stay free.
+export function city({ avenues, C, cx, wide, deep, cruise, marina }) {
   let seed = 4177;
   // As random() of kit.js, with its own seed
   const rand = () => {
@@ -49,7 +50,12 @@ export function city({ gx, C, cx, wide, deep, cruise, marina }) {
       ),
     // A flat piece of ground between two corners, at height y
     floor = (x0, z0, x1, z1, y, color) =>
-      m.face([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], color);
+      m.face([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], color),
+    // The streets follow the first avenue, and the others go through them.
+    [gx, ...others] = avenues,
+    // Whether x is less than so many metres from one of the others, or from any of them
+    byOther = (x, by) => others.some((u) => Math.abs(x - u) < by),
+    byAvenue = (x, by) => avenues.some((u) => Math.abs(x - u) < by);
   scene.add(town);
   const x0 = cx - wide / 2,
     cols = [];
@@ -57,7 +63,7 @@ export function city({ gx, C, cx, wide, deep, cruise, marina }) {
     for (let k = 0; ; k++) {
       const x = gx + d * (12 + W / 2 + 2 + k * pitch);
       if (Math.abs(x - cx) > wide / 2 - W / 2 - 4) break;
-      cols.push({ x, d, k });
+      if (!byOther(x, W / 2 + 14)) cols.push({ x, d, k });
     }
   const rows = Array.from({ length: 6 }, (_, r) => C - 44 - r * step),
     outer = cols.map((c) => c.x),
@@ -66,37 +72,58 @@ export function city({ gx, C, cx, wide, deep, cruise, marina }) {
     // The towers stand on the left and most of the landmarks on the right.
     centre = gx - 170,
     // Second centres of a long city, lower than the first
-    others = [-1, 1].map((d) => centre + d * 1150),
+    seconds = [-1, 1].map((d) => centre + d * 1150),
     bell = (x, at, wide) => Math.exp(-(((x - at) / wide) ** 2)),
     core = (x, r) =>
-      Math.max(bell(x, centre, 235), ...others.map((o) => 0.6 * bell(x, o, 170))) *
+      Math.max(bell(x, centre, 235), ...seconds.map((o) => 0.6 * bell(x, o, 170))) *
       [0.62, 0.92, 1, 0.9, 0.66, 0.34][r];
 
-  // Ground, avenue and streets with their paint
+  // Ground, avenues and streets with their paint
   box(cx, -2.1, C - deep / 2, wide, 4.2, deep, 0x99a391);
-  floor(gx - 10, C - deep, gx + 10, C, 0.07, asphalt);
-  for (const d of [-0.35, 0.35]) floor(gx + d - 0.09, C - deep, gx + d + 0.09, C, 0.12, 0xf0c245);
-  for (const d of [-1, 1]) {
-    floor(
-      gx + Math.min(d * 10, d * 14),
-      C - deep + 16,
-      gx + Math.max(d * 10, d * 14),
-      C - 17,
-      0.06,
-      pave,
-    );
-    for (let z = C - 24; z > C - deep + 24; z -= 11)
-      if (rows.some((v) => Math.abs(z - v) < D / 2 - 2)) {
-        tree("round", gx + d * 12, z, 7.5);
-        if (rand() < 0.5 && z < C - 74) park(gx + d * 8.7, z - 5, 0);
-      }
+  for (const x of avenues) {
+    floor(x - 10, C - deep, x + 10, C, 0.07, asphalt);
+    for (const d of [-0.35, 0.35]) floor(x + d - 0.09, C - deep, x + d + 0.09, C, 0.12, 0xf0c245);
+    for (const d of [-1, 1]) {
+      floor(
+        x + Math.min(d * 10, d * 14),
+        C - deep + 16,
+        x + Math.max(d * 10, d * 14),
+        C - 17,
+        0.06,
+        pave,
+      );
+      for (let z = C - 24; z > C - deep + 24; z -= 11)
+        if (rows.some((v) => Math.abs(z - v) < D / 2 - 2)) {
+          tree("round", x + d * 12, z, 7.5);
+          if (rand() < 0.5 && z < C - 74) park(x + d * 8.7, z - 5, 0);
+        }
+    }
   }
+  // What is left between the other avenues and the next street or block is planted.
+  for (const u of others)
+    for (const d of [-1, 1]) {
+      const ends = cols.flatMap((c) => {
+          const at = c.x + c.d * (pitch / 2);
+          return [d * (c.x - u) - W / 2, byOther(at, 19) ? 0 : d * (at - u) - 7];
+        }),
+        end = Math.min(d > 0 ? hi - u : u - lo, ...ends.filter((v) => v > 0)),
+        lines = Math.floor((end - 14) / 8);
+      if (!lines) continue;
+      for (const z of rows) {
+        const [p, q] = [u + d * 14, u + d * end].sort((a, b) => a - b);
+        floor(p, z - D / 2, q, z + D / 2, 0.14, 0x8ba05e);
+        for (let v = z - D / 2 + 5; v < z + D / 2 - 3; v += 9)
+          for (let i = 0; i < lines; i++)
+            tree("round", u + d * (14 + ((i + 0.5) * (end - 14)) / lines), v, span(6, 9), 0.14);
+      }
+    }
   // A car at rest, with its way: 0 along Z
   function park(x, z, turn, y = 0) {
     life.put("car", x, y, z, 1, pick(paints), { turn: turn + (rand() < 0.5 ? Math.PI : 0) });
   }
   for (const { x, d } of cols) {
     const at = x + d * (pitch / 2);
+    if (byOther(at, 19)) continue;
     floor(at - 5, C - 396, at + 5, C - 12, 0.05, asphalt);
     for (let z = C - 26; z > C - 392; z -= 9)
       if (rows.some((v) => Math.abs(z - v) < D / 2 - 3)) {
@@ -109,14 +136,14 @@ export function city({ gx, C, cx, wide, deep, cruise, marina }) {
     floor(lo, at - 5, hi, at + 5, 0.04, asphalt);
     for (let x = lo + 5; x < hi - 4; x += 10) {
       const crossing =
-        Math.abs(x - gx) < 16 ||
+        byAvenue(x, 16) ||
         cols.some((c) => Math.abs(x - c.x) > W / 2 - 4 && Math.abs(x - c.x) < pitch / 2 + 2);
       if (crossing) continue;
       floor(x - 2, at - 0.1, x + 2, at + 0.1, 0.11, 0xe2e6e4);
       if (rand() < 0.3) park(x, at + (rand() < 0.5 ? 3.9 : -3.9), Math.PI / 2);
     }
     for (let x = lo + 20; x < hi - 10; x += 44) {
-      if (Math.abs(x - gx) < 12) continue;
+      if (byAvenue(x, 12)) continue;
       box(x, 3.6, z + D / 2 + 1.6, 0.16, 7.2, 0.16, steel);
       box(x, 7.2, z + D / 2 + 2.4, 0.5, 0.22, 1.7, lamps);
       addLight(x, z + D / 2 + 7, 32, true, 0.8, [x, 7.2, z + D / 2 + 3]);
@@ -124,10 +151,8 @@ export function city({ gx, C, cx, wide, deep, cruise, marina }) {
   }
 
   // Seafront: a paved walk with palms, benches and a railing over a sea wall
-  for (const [p, q] of [
-    [lo, gx - 14],
-    [gx + 14, hi],
-  ]) {
+  const sorted = avenues.toSorted((a, b) => a - b);
+  for (const [p, q] of [...sorted, hi + 14].map((x, i) => [i ? sorted[i - 1] + 14 : lo, x - 14])) {
     floor(p, C - 6.9, q, C - 0.2, 0.09, sand);
     floor(p, C - 4.1, q, C - 3.7, 0.12, 0xa98f72);
     m.block((p + q) / 2, 0, C - 0.4, q - p, 0.5, 0.8, 0xd9d8d1);
@@ -316,7 +341,7 @@ export function city({ gx, C, cx, wide, deep, cruise, marina }) {
   }
   floor(x0, C - deep, x0 + wide, C - 402, 0.05, 0x8ba05e);
   for (let x = x0 + 8; x < x0 + wide - 8; x += 5 + rand() * 7)
-    if (Math.abs(x - gx) > 14)
+    if (!byAvenue(x, 14))
       tree(pick(["round", "pine", "round", "cypress"]), x, C - 406 - rand() * 20, span(6, 12));
 
   // The water in front

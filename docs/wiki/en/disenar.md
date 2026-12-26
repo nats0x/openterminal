@@ -61,10 +61,10 @@ With the plan tilted you see how tall the stacks, the cranes and the buildings a
 
 ### Stretches
 
-The quay is a row of straight stretches that turn at right angles. Click one at the water's edge, or in the list on the right, and you can:
+The quay is a row of straight stretches, each one with its own angle. Click one at the water's edge, or in the list on the right, and you can:
 
-- Make it longer or shorter, with its white squares or by typing the metres.
-- Turn it: along the front, inland or out to sea.
+- Change its length and its angle. Drag its white squares, which snap to right angles, or type the metres and the degrees: 0 goes along the front, 90 inland and −90 out to sea.
+- Set it along the front, inland, out to sea or backwards, in **Direction**.
 - Add another stretch before or after it, or remove it.
 - Open a dock in the middle, if it is 330 m or longer.
 - Name it. If you leave it empty it is Quay 1, Quay 2 and so on, from left to right.
@@ -84,11 +84,15 @@ That is why a dock has to be wide. With two ships of 240 m, one at each wall, it
 
 ## Depth, streets and gate
 
-With nothing chosen, the panel has the depth of the terminal, the width of new streets and the machines that go between the quay and the yard. **Fill the yard** lays out equal streets and blocks.
+With nothing chosen, the panel has the depth of the terminal, the width of new streets and the machines that go between the quay and the yard. **Fill the yard** lays out equal streets and blocks. In terminals with several quays you choose the rows of blocks behind them, and with 0 the quays at the sides go on to the fence.
 
 There you also choose the colour of the quay cranes and that of the yard cranes, from the usual ones in ports or any other. With **Manufacturer colours** ticked in Settings, each branded crane has that of its maker.
 
 You drag the gate like any other piece. It has one to six lanes each way.
+
+**Add another gate**, in the panel of the gate, opens one more on the fence, up to four. Each one has its own lanes, type and access road, and road trucks come in through the one nearest to their block. The exchange and the offices only go at the first one.
+
+**Pre-gate**, in the panel of each gate, puts a first control on its avenue, before the port road. An arch reads the plate and the container, the driver checks in at a kiosk and the truck goes on to the gate. Next to it there is a truck park for those that arrive ahead of their time.
 
 **Type** sets what it is like: booths, an automatic portal without booths, a great canopy or an exchange with shuttles. The last one needs 85 × 117 m of ground on one side of the gate for the bays where trucks are loaded and unloaded, and the plan says so when there is no room. The shuttles take the containers to two blocks of the yard, which no longer get road trucks, along a road of their own that also needs free ground up to the last street.
 
@@ -131,11 +135,13 @@ Click the warning to go to the piece. If there are more, each click goes on to t
 
 | Measurement | From | To |
 | --- | --- | --- |
-| Width of the terminal | 200 m | 1,600 m |
-| Length of a stretch of quay | 40 m | 1,600 m |
-| Stretches of quay | 1 | 15 |
+| Width of the terminal | 200 m | 7,000 m |
+| Depth | 150 m | 5,000 m |
+| Length of a stretch of quay | 40 m | 4,000 m |
+| Stretches of quay | 1 | 30 |
 | Width of a pier | 80 m | |
-| Depth | 150 m | 1,200 m |
+| Gates | 1 | 4 |
+| Streets, blocks and areas | | 150 of each |
 | Street width | 12 m | 20 m |
 | Block length | 52 m | 420 m |
 | Rows in a block | 5 | 10 |
@@ -145,12 +151,12 @@ Click the warning to go to the piece. If there are more, each click goes on to t
 | Rail tracks | 0 | 10 |
 | Rail cranes, from 4 tracks up | 1 | 4 |
 
-- Streets are straight, along the quay or perpendicular to it.
-- The gate is on the land side, 85 m or more from the last street.
-- Quays always turn at right angles. There are no diagonal or curved stretches.
-- The quay goes from one side of the terminal to the other without turning back, so there cannot be a dock inside another one.
+- Streets and blocks go along the terminal or perpendicular to it. Only the quay and its road can be at an angle.
+- The gates are on the land side, all on the same fence, 85 m or more from the street that they come to.
+- A curved quay is drawn with several straight stretches.
+- The quay goes from one side of the terminal to the other and cannot cross itself.
 - On a quay with many cranes one of them may stand idle, if its trucks find no slot among the others.
-- Tracks do not cross streets.
+- Tracks do not cross streets and stay on one side of all the gates.
 - Trains and their cranes depend on the length between the gate and the curve. With enough room trains reach 700 m, and if it is short there are fewer cranes.
 
 ## Saving the plan

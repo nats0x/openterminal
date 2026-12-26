@@ -2,6 +2,7 @@
 export default {
   "el vial del muelle": "the quay road",
   "la puerta": "the gate",
+  "la puerta {n}": "gate {n}",
   "la calle": "the street",
   "las vías": "the tracks",
   "Fuera de la terminal: {a}": "Outside the terminal: {a}",
@@ -19,6 +20,8 @@ export default {
     "Narrow dock: {a} needs {n} m more to manoeuvre",
   "{a} y {b} se tocan en la esquina": "{a} and {b} touch at the corner",
   "Un muelle saliente necesita {n} m de ancho": "A pier must be {n} m wide",
+  "Entre el muelle y el lado de la terminal hacen falta {n} m":
+    "There must be {n} m between the quay and the side of the terminal",
   "Cada tramo de muelle debe medir entre {a} y {b} m.":
     "Each stretch of quay must be between {a} and {b} m long.",
   "El muelle no puede salirse por los lados de la terminal.":
@@ -28,7 +31,9 @@ export default {
   "Hay dos muelles con el mismo nombre.": "Two quays have the same name.",
   "Hay un buque sin muelle.": "There is a vessel without a quay.",
   "La puerta no llega a ninguna calle": "The gate does not reach any street",
+  "La puerta {n} no llega a ninguna calle": "Gate {n} does not reach any street",
   "La puerta necesita 85 m hasta la calle": "The gate needs 85 m to the street",
+  "La puerta {n} necesita 85 m hasta la calle": "Gate {n} needs 85 m to the street",
   "Las vías no caben en ese lado de la puerta": "The tracks do not fit on that side of the gate",
   "A la curva de las vías le faltan {n} m hasta la valla":
     "The curve of the tracks is {n} m short of the fence",
@@ -105,9 +110,15 @@ export default {
   "A lo largo": "Along the front",
   "Hacia tierra": "Inland",
   "Hacia el agua": "Out to sea",
+  "Hacia atrás": "Backwards",
+  "En ángulo": "At an angle",
+  "Ángulo (°)": "Angle (°)",
   "Atracan buques": "Vessels berth here",
   "Añadir antes": "Add before",
   "Añadir después": "Add after",
+  "Añadir otra puerta": "Add another gate",
+  "Pre-gate": "Pre-gate",
+  "No queda sitio en la valla para otra puerta.": "There is no room on the fence for another gate.",
   "Abrir una dársena": "Open a dock",
   "Calles nuevas (m)": "New streets (m)",
   "Cola por grúa": "Queue per crane",
@@ -187,6 +198,7 @@ export default {
   "STS {n} trabaja": "STS {n} works",
   "Rellenar el patio": "Fill the yard",
   "Filas de bloques": "Rows of blocks",
+  "Filas detrás de los muelles": "Rows behind the quays",
   Columnas: "Columns",
   "Sustituir calles y bloques": "Replace streets and blocks",
   Calles: "Streets",

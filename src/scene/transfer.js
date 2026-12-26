@@ -63,7 +63,8 @@ export function transferGround(b, bayColor) {
     // The other end of the block, or its middle with a crane at each end
     inner = d < 0 ? b.x1 + (b.twin ? 0 : 4) : b.x0 - (b.twin ? 0 : 4),
     at = b.lo ?? b.hi,
-    street = at && b.open ? at.u - (d * at.road.width) / 2 : out + d * 8.5,
+    // It goes under the road of a quay at an angle.
+    street = at && b.open ? at.u - (at.road.way ? 0 : (d * at.road.width) / 2) : out + d * 8.5,
     fenced = b.x - d * gate,
     trucks = b.transfer === "trucks",
     [top, bottom] = [near - b.dir * 1.2, far + b.dir * 1.2],

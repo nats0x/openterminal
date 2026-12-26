@@ -17,7 +17,7 @@ En **Diseñar** se dibuja la terminal sobre un plano a escala: calles, bloques, 
 
 Dos remolques necesitan calles de 16 m o más y bloques de al menos 104 m. Donde no caben, el camión va en sencillo y **Diseñar** dice el motivo.
 
-Hace falta un bloque de contenedores por cada STS y otro para la puerta. El muelle puede tener hasta 15 tramos en ángulo recto, y cada uno recibe sus propios buques.
+Hace falta un bloque de contenedores por cada STS y otro para la puerta. El muelle puede tener hasta 30 tramos en cualquier ángulo, y cada uno recibe sus propios buques. La terminal admite hasta cuatro puertas.
 
 El plano se guarda en el navegador. **Guardar archivo** crea un JSON para llevarlo a otro equipo. Los planos de versiones anteriores se convierten al abrirlos. **Planos** tiene diez para empezar.
 

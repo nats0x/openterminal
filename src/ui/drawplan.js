@@ -2,12 +2,13 @@ import { locale, t } from "../i18n/index.js";
 import { phrase } from "../i18n/phrase.js";
 import { coastOf } from "../model/coast.js";
 import { inkOn } from "../model/colours.js";
-import { roadBox } from "../model/drawing.js";
+import { elbowOf, pointOn, roadBox, wayOf } from "../model/drawing.js";
 import { codeOf } from "../model/fleet.js";
-import { fences, spots } from "../model/gates.js";
+import { aside, fences, spots } from "../model/gates.js";
 import { draw, preset, terminal } from "../model/layout.js";
 import { noise } from "../model/noise.js";
 import { cityOf } from "../model/outskirts.js";
+import { frameOf } from "../model/polygon.js";
 import { crossovers, roundPoint } from "../model/rail.ts";
 import { lanes, yardPoint } from "../model/railyard.ts";
 import { brush, farFirst } from "./planbrush.js";
@@ -67,6 +68,7 @@ function surroundings(p, G) {
   const { g, px } = p,
     { half, shore, city } = G,
     { x: gx, fence, portal } = G.gate,
+    avenues = G.gates.map((o) => o.x),
     [left, right] = [-half - 14, half + (G.side ? 59 : 14)],
     // The crest of each wave, as [x, z, half of its length]
     waves = keep(["olas", half, shore].join("|"), () =>
@@ -77,12 +79,12 @@ function surroundings(p, G) {
       ]),
     ),
     // Where the ground goes over the water, the waves are under it.
-    rocks = keep(["rocas", left, right, gx].join("|"), () =>
+    rocks = keep(["rocas", left, right, avenues].join("|"), () =>
       Array.from({ length: Math.round((right - left) / 3.2) }, (_, i) => [
         left + 3.2 * i,
         1.2 * noise(i, "roca") - 1,
         1.3 + noise("roca", i),
-      ]).filter(([x]) => Math.abs(x - gx) > 11),
+      ]).filter(([x]) => avenues.every((u) => Math.abs(x - u) > 11)),
     );
   g.strokeStyle = "#ffffff70";
   g.lineWidth = Math.max(0.5, 1.1 * px);
@@ -113,7 +115,7 @@ function surroundings(p, G) {
   g.fillStyle = "#dcddd3";
   g.beginPath();
   for (let x = 45; x < wide; x += 76)
-    for (const at of [gx - x, gx + x])
+    for (const at of [gx - x, gx + x].filter((v) => avenues.every((u) => Math.abs(v - u) > 44)))
       for (let r = 0; r < 6 && at > from + 35 && at < to - 35; r++)
         g.rect(at - 31, city - 69 - 64 * r, 62, 50);
   g.fill();
@@ -133,7 +135,7 @@ function surroundings(p, G) {
       color,
     );
   p.flat([left, shore, right, fence], ink.land);
-  // The road behind the terminal, and the avenue of the gate, which goes on over a bridge
+  // The road behind the terminal, and the avenue of each gate, which goes on over a bridge
   const front = fence - 86;
   g.setLineDash([6, 6]);
   for (const [box, line] of [
@@ -142,10 +144,10 @@ function surroundings(p, G) {
       [left - 49, front - 7, right, front + 7],
       [left - 49, front, right, front],
     ],
-    [
-      [gx - 10, city, gx + 10, portal],
-      [gx, city, gx, portal],
-    ],
+    ...avenues.map((x) => [
+      [x - 10, city, x + 10, portal],
+      [x, city, x, portal],
+    ]),
   ]) {
     p.flat(box, ink.road);
     g.strokeStyle = white;
@@ -170,11 +172,9 @@ function surroundings(p, G) {
 function ground(p, G) {
   const { g, px } = p,
     { half } = G,
-    { fence } = G.gate,
-    boxes = G.land ?? [[-half, fence, half, 0]];
-  for (const box of boxes) p.flat(box, ink.yard);
+    [a, b, c, d] = frameOf(G.land);
+  p.shape(G.land, ink.yard);
   if (G.side) {
-    p.flat([half, -G.side.length, half + 45, 0], ink.yard);
     // Its road, from the apron to 24 m before the end of this quay, and its links with the yard
     p.flat([half + 10.5, 24 - G.side.length, half + 23.5, G.apronZ + G.R / 2], ink.road);
     for (const x of G.side.links)
@@ -184,18 +184,21 @@ function ground(p, G) {
   const slab = px < 0.4 ? 10 : 50;
   g.strokeStyle = "#dbd8cd";
   g.lineWidth = Math.max(0.12, 0.8 * px);
+  g.save();
   g.beginPath();
-  for (const [a, b, c, d] of boxes) {
-    for (let x = Math.ceil(a / slab) * slab; x < c; x += slab) {
-      g.moveTo(x, b);
-      g.lineTo(x, d);
-    }
-    for (let z = Math.ceil(b / slab) * slab; z < d; z += slab) {
-      g.moveTo(a, z);
-      g.lineTo(c, z);
-    }
+  for (const q of G.land) g.lineTo(...q);
+  g.clip();
+  g.beginPath();
+  for (let x = Math.ceil(a / slab) * slab; x < c; x += slab) {
+    g.moveTo(x, b);
+    g.lineTo(x, d);
+  }
+  for (let z = Math.ceil(b / slab) * slab; z < d; z += slab) {
+    g.moveTo(a, z);
+    g.lineTo(c, z);
   }
   g.stroke();
+  g.restore();
   for (const { frame, length, berth } of quaysOf(G))
     p.within(frame, () => {
       if (p.lean) p.prism([0, -1.4, length, 0], -2.6, 0, "#8a8b84", "#a9aaa2");
@@ -214,13 +217,41 @@ function ground(p, G) {
 // The streets with their lines, which stop at the crossings
 function streets(p, G) {
   const { g, px } = p,
-    all = [...G.roads.h, ...G.roads.v];
-  for (const r of all) {
-    const [a, b, c, d] = roadBox(r);
-    p.flat([a - 0.8, b - 0.8, c + 0.8, d + 0.8], "#d6d8d3");
-  }
-  for (const r of all) p.flat(roadBox(r), ink.road);
+    { h, v, o } = G.roads,
+    all = [...h, ...v, ...o];
+  // Paving of all of them, `more` metres past their edges
+  const pave = (color, more) => {
+    const wider = (r) => ({ ...r, width: r.width + 2 * more });
+    for (const [a, b, c, d] of [...h, ...v].map(roadBox))
+      p.flat([a - more, b - more, c + more, d + more], color);
+    for (const r of o) {
+      const [dx, dz] = r.way,
+        out = r.width / 2 + more,
+        [[a, b], [c, d]] = [r.lo, r.hi].map((u) => pointOn(r, u));
+      p.shape(
+        [
+          [a - out * dz, b + out * dx],
+          [c - out * dz, d + out * dx],
+          [c + out * dz, d - out * dx],
+          [a + out * dz, b - out * dx],
+        ],
+        color,
+      );
+      for (const c of r.cross)
+        if (c.elbow) p.shape(elbowOf(wider(r), { ...c, road: wider(c.road) }), color);
+    }
+  };
+  pave("#d6d8d3", 0.8);
+  pave(ink.road, 0);
   const line = (r, side, from, to) => {
+    if (r.way) {
+      const [dx, dz] = wayOf(r);
+      for (const [i, u] of [from, to].entries()) {
+        const [x, z] = pointOn(r, u);
+        g[i ? "lineTo" : "moveTo"](x - side * dz, z + side * dx);
+      }
+      return;
+    }
     const v = r.at + side;
     if (r.axis === "h") {
       g.moveTo(from, v);
@@ -250,30 +281,32 @@ function streets(p, G) {
   }
   g.setLineDash([]);
 }
-// Middle of each lane of the gate
-const lanesOf = ({ gate: { x, lanes: many } }) =>
+// Middle of each lane of a gate
+const lanesOf = ({ x, lanes: many }) =>
   [-1, 1].flatMap((d) => Array.from({ length: many }, (_, k) => x + d * (10 + 10 * k)));
-// The ground of the gate, with its lanes and, if there is one, the exchange with the shuttles
+// The ground of the gates, with their lanes and, if there is one, the exchange with the shuttles
 function gateGround(p, G) {
-  const { x: gx, portal, width } = G.gate,
-    { g } = p;
-  p.flat([gx - G.R / 2, portal, gx + G.R / 2, G.rear], ink.road);
-  p.flat([gx - width / 2, portal - 60, gx + width / 2, portal + 24], ink.road);
-  // Lanes with their arrows: in on the left of the plan and out on the right
-  for (const x of lanesOf(G)) {
-    const s = x < gx ? 1 : -1;
-    for (const e of [-3.6, 3.6])
-      p.flat([x + e - 0.14, portal - 46, x + e + 0.14, portal + 18], "#ffffffb0");
-    for (const z of [portal - 47, portal + 14]) {
-      p.flat([x - 0.35, z - 3, x + 0.35, z + 3], white);
-      p.shape(
-        [
-          [x, z + 4.4 * s],
-          [x - 1.5, z + 1.6 * s],
-          [x + 1.5, z + 1.6 * s],
-        ],
-        white,
-      );
+  const { g } = p;
+  for (const gate of G.gates) {
+    const { x: gx, portal, width, rear } = gate;
+    p.flat([gx - G.R / 2, portal, gx + G.R / 2, rear], ink.road);
+    p.flat([gx - width / 2, portal - 60, gx + width / 2, portal + 24], ink.road);
+    // Lanes with their arrows: in on the left of the plan and out on the right
+    for (const x of lanesOf(gate)) {
+      const s = x < gx ? 1 : -1;
+      for (const e of [-3.6, 3.6])
+        p.flat([x + e - 0.14, portal - 46, x + e + 0.14, portal + 18], "#ffffffb0");
+      for (const z of [portal - 47, portal + 14]) {
+        p.flat([x - 0.35, z - 3, x + 0.35, z + 3], white);
+        p.shape(
+          [
+            [x, z + 4.4 * s],
+            [x - 1.5, z + 1.6 * s],
+            [x + 1.5, z + 1.6 * s],
+          ],
+          white,
+        );
+      }
     }
   }
   if (!G.exchange) return;
@@ -377,8 +410,8 @@ function piecesOf(G) {
     ],
     all = [
       ...(G.rail ? trains(G.rail, yard) : []),
-      ...gateway(G, lanesOf(G), ink.gate),
-      // The offices at both sides of the gate
+      ...G.gates.flatMap((o) => gateway(o, lanesOf(o), ink.gate)),
+      // The offices at both sides of the first gate
       ...(G.offices ?? []).map((d) =>
         building({
           ...{ x: x + d * (width / 2 + 38), z: portal + 3, w: 60, d: 47, h: 15 },
@@ -496,7 +529,6 @@ export function drawPlan(
 function names(p, G) {
   const { plan } = G,
     { px } = p,
-    { x: gx, portal, width } = G.gate,
     stsInk = plan.colours?.sts ?? ink.crane,
     plain = { size: 11.5, color: "#fff", back: "rgba(16, 32, 44, 0.8)", alone: true };
   for (const o of plan.zones)
@@ -550,7 +582,15 @@ function names(p, G) {
         color: c.on ? inkOn(stsInk) : "#fff",
       }),
     );
-  p.write(t("Puerta"), gx, portal, { ...plain, y: 9, size: 12, space: width, back: ink.gate });
+  // The ones besides the first have free ground on both sides, where a name may go on.
+  for (const [i, { x, portal, width }] of G.gates.entries())
+    p.write(G.gates.length > 1 ? t("Puerta {n}", { n: i + 1 }) : t("Puerta"), x, portal, {
+      ...{ ...plain, y: 9, size: 12, space: width + (i && 2 * aside), back: ink.gate },
+    });
+  // By the shore, clear of the road of the port
+  for (const { x, pregate } of G.gates)
+    if (pregate)
+      p.write(t("Pre-gate"), x, pregate - 27, { ...plain, size: 12, space: 160, back: ink.gate });
   if (G.exchange)
     p.write(t("Intercambio"), G.exchange.at(spots.tip / 2, 0).x, G.exchange.at(0, -30).z, {
       ...{ size: 11, color: ink.text, space: 60 },
@@ -561,7 +601,10 @@ function names(p, G) {
 function measures(p, G) {
   const { g, px } = p,
     { fence } = G.gate,
-    west = G.stretches?.some((q) => q.berth && q.frame.angle && q.frame.x === -G.half),
+    // Whether there are ships on the left side of the terminal
+    west = G.stretches?.some(
+      (q) => q.berth && Math.sin(q.frame.angle) < -0.3 && q.frame.x === -G.half,
+    ),
     // Metres from a quay to its line, clear of the ships and of their names
     gap = px < 2 ? Math.max(66, 37 + 20 * px) : 66,
     tick = 5 * px,

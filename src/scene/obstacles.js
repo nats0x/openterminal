@@ -27,8 +27,16 @@ for (const { position: p, angle } of tops.values()) {
 }
 const made = G.plan.sts?.maker && quayCrane(G.plan.sts);
 for (const c of G.cranes) {
-  // From the frame of its quay to the scene. The boom always counts as down.
-  const add = (b) => solids.push(boxIn(c.ship.frame, b));
+  const { frame } = c.ship;
+  // From the frame of its quay to the scene. The boom always counts as down. At an angle it goes in
+  // pieces of 6 m or less, as the box around a whole one would take a lot of air.
+  const add = ([x0, y0, z0, x1, y1, z1]) => {
+    const n = Math.abs(Math.sin(2 * frame.angle)) < 1e-6 ? 1 : Math.ceil((z1 - z0) / 6);
+    for (let i = 0; i < n; i++) {
+      const [a, b] = [i, i + 1].map((k) => z0 + ((z1 - z0) * k) / n);
+      solids.push(boxIn(frame, [x0, y0, a, x1, y1, b]));
+    }
+  };
   add([c.x - 7.5, 31, -30, c.x + 7.5, 38, -18]);
   for (const z of [-17, -2]) add([c.x - 8.7, 33.1, z - 0.7, c.x + 8.7, 34.9, z + 0.7]);
   for (const d of [-1, 1]) {
@@ -56,16 +64,18 @@ for (const [b, u, top] of rackTops) {
   const [z0, z1] = [b.lane + b.dir * 3, b.rowZ(b.rows - 0.4)].sort((a, c) => a - c);
   solids.push(boxIn(b.frame, [u - 1.4, 0, z0, u + 1.4, top, z1]));
 }
-{
-  const { x, portal, width } = G.gate,
-    // What is over the lanes: metres that it stands out at both sides, its height and where it goes
-    // along them, from the middle of the gate
-    [out, low, high, from, to] = {
-      canopy: [5, 7, 14, -20, 20],
-      portal: [-1, 6, 8.5, -52, -36],
-      exchange: [-1, 6, 8.5, -52, -36],
-    }[G.plan.gate.type] ?? [1, 6.5, 13.5, -15, 15];
+for (const { x, portal, width, type } of G.gates) {
+  // What is over the lanes: metres that it stands out at both sides, its height and where it goes
+  // along them, from the middle of the gate
+  const [out, low, high, from, to] = {
+    canopy: [5, 7, 14, -20, 20],
+    portal: [-1, 6, 8.5, -52, -36],
+    exchange: [-1, 6, 8.5, -52, -36],
+  }[type] ?? [1, 6.5, 13.5, -15, 15];
   solids.push([x - width / 2 - out, low, portal + from, x + width / 2 + out, high, portal + to]);
+}
+{
+  const { x, portal, width } = G.gate;
   for (const d of G.offices) {
     const u = x + d * (width / 2 + 38);
     solids.push(

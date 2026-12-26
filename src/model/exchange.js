@@ -4,7 +4,7 @@
 // back with it. The crane of each block stacks what they leave and has the next one ready for them. All
 // of it is a function of the hour.
 import { fleet, trail } from "./carriers.js";
-import { spots } from "./gates.js";
+import { checks, spots } from "./gates.js";
 import { smooth } from "./motion.js";
 import { chassis, idleRtg, stacked, tripSeconds } from "./sim.js";
 import { exchangeFeet, grip, rest } from "./sizes.js";
@@ -56,6 +56,8 @@ function visit(G, v, k) {
     p = (u, z) => Object.values(at(u, z)),
     // Across the aisle, so many metres from the line of the bay
     across = (m) => p(turn - m * Math.SQRT1_2, v - m * Math.SQRT1_2),
+    entry = checks(g, k),
+    stood = booth * entry.length,
     go = trip(
       [
         [g.avenue(1, k)[0], far],
@@ -66,7 +68,7 @@ function visit(G, v, k) {
         p(spots.down, v + spots.down - turn),
         across(past + 30),
       ],
-      [[a, P - 6], across(past)],
+      [...entry, across(past)],
       false,
       fast,
       axles.road,
@@ -96,16 +98,17 @@ function visit(G, v, k) {
     );
   const backs = back.schedule(0, [0, 0]),
     // Seconds to a stop of a way
-    to = (w, k) => w.travel(0, w.stopAt[k]),
+    to = (w, k) => w.travel(0, w.stopAt.at(k)),
     [s0, s1] = [to(back, 0), to(back, 1)],
-    first = go.schedule(0, [booth, 0]),
-    shunt = to(go, 1) + booth,
+    first = go.schedule(0, [...entry.map(() => booth), 0]),
+    shunt = to(go, -1) + stood,
     parked = shunt + gear + (s1 - s0) * slower,
     last = leave.schedule(0, [0, booth]),
     l0 = to(leave, 0);
   return {
     parked,
-    passIn: to(go, 0) + booth,
+    passIn: to(go, -2) + stood,
+    checked: g.pregate ? to(go, 0) + booth : null, // when it leaves the pre-gate
     passOut: to(leave, 1) - l0 + booth,
     exit: last.total - l0,
     comes: (s) =>

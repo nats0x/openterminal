@@ -7,9 +7,9 @@ const navy = 0x123752,
   steel = 0x597282,
   amber = 0xf5ab33,
   teal = 0x119689;
-// The gate without a type: booths under a flat canopy. It returns the barrier of each lane.
-export function booths({ G, box, beam, group, sign, arrow, strip, lamps, stop }) {
-  const { x: gx, portal: P, lanes, width: W } = G.gate,
+// A gate without a type: booths under a flat canopy. It returns the barrier of each lane.
+export function booths({ gate, box, beam, group, sign, arrow, strip, lamps, stop }) {
+  const { x: gx, portal: P, lanes, width: W } = gate,
     w = W / 2,
     gates = [];
   // Portal that reads plates and containers before the booths.
@@ -19,7 +19,7 @@ export function booths({ G, box, beam, group, sign, arrow, strip, lamps, stop })
   for (const x of [a0, a1]) box(x, 3.4, reader, 0.6, 6.8, 0.6, steel);
   box((a0 + a1) / 2, 6.9, reader, a0 - a1 + 0.6, 0.7, 0.9, steel);
   for (let k = 0; k < lanes; k++) {
-    const x = G.gate.lane(1, k);
+    const x = gate.lane(1, k);
     box(x, 6.35, reader - 0.2, 1.4, 0.4, 0.8, navy);
     box(x, 6.12, reader - 0.2, 1, 0.08, 0.5, lamps);
   }
@@ -41,7 +41,7 @@ export function booths({ G, box, beam, group, sign, arrow, strip, lamps, stop })
       }
       if (k < lanes && k > 0) for (const z of [-40, 22]) strip(x, P + z, 0.2, z < 0 ? 38 : 14);
       if (k === lanes) continue;
-      const lx = G.gate.lane(d, k);
+      const lx = gate.lane(d, k);
       for (const z of [-44, -26, 20]) arrow(lx, P + z, d > 0 ? 0 : Math.PI);
       strip(lx, P - 16 * d, 7, 0.6);
       for (const z of [-9, 9]) {

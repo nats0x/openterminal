@@ -933,6 +933,39 @@ export const shorePlots = {
       for (const x of [-28, -20, -12, -4]) tree(x, 15, 7);
     },
   },
+  // Where the trucks that come too early wait: two rows of lorries face to face, a lane between them
+  // and a house for the drivers
+  waiting: {
+    draw() {
+      floor(0, -3.7, 58, 50.4, 0.1, asphalt);
+      for (const [x, z, d, n] of [
+        [0, -18.5, 1, 11],
+        [-4.8, 9.5, -1, 5],
+      ]) {
+        const at = (k) => x + (k - (n - 1) / 2) * 4.8;
+        for (let k = 0; k <= n; k++) line(at(k - 0.5), z + d * 1.6, 0.18, 17.6);
+        for (let k = 0; k < n; k++)
+          if (rand() < 0.72)
+            lorry(at(k), z, d, rand() < 0.6 ? null : pick([0xe9eceb, 0x2f5d8a, 0xb23c2e]));
+      }
+      for (const [x, d] of [
+        [-22, -1],
+        [22, 1],
+      ])
+        for (const z of [2, 13]) line(x + d * 3.6, z, 0.18, 8);
+      m.prism(rect(8, 9, 12.6, 9.5), 0, 3.6, {
+        style: "shops",
+        bay: 3,
+        floor: 3.6,
+        share: 1,
+        cap: 0xb9bdba,
+        color: pale,
+      });
+      board(t("ESPERA DE CAMIONES"), "truck", 0, 5.4, 20.6, 15, 1.7, 0x2b6ca3);
+      for (const u of [-6.4, 6.4]) m.block(u, 0, 20.4, 0.3, 4.8, 0.3, steel);
+      for (const x of [-27.6, 27.6]) mast(x, -8);
+    },
+  },
   // Lookout by the water: lawns, a winding path, a pergola and an old crane kept as a monument
   garden: {
     draw() {

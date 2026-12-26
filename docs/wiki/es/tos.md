@@ -140,6 +140,7 @@ Una misma grúa puede venir como `STS03`, `QC-3`, `CRANE 03`, `GT3` o `PORTAINER
 | `YC A03` | `RTG-A03` |
 | `A3`, `a-03` | `A03` |
 | `GATE 1`, `GARITA` | `Puerta` |
+| `GATE 2` | `Puerta 2`, si hay varias |
 | `BERTH 1` | `Muelle 1` |
 | `12` | `B12` |
 | `DSCH` | `Descarga` |

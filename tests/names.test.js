@@ -16,6 +16,7 @@ import {
   rule,
   translator,
 } from "../src/model/names.js";
+import { gated } from "./outlines.js";
 
 const plan = known(terminal(preset())),
   auto = translator({}, plan),
@@ -84,6 +85,25 @@ test("Bloques, puerta y buque de la orden", () => {
   assert.equal(auto.place("MSC Uno 0120382", "MSC Uno").kind, "ship");
   assert.deepEqual([auto.place("Z9-01").ok, auto.place("Z9-01").key], [false, "Z9"]);
   assert.equal(auto.place("Sin indicar").kind, "none");
+});
+
+test("Con varias puertas, su número dice cuál es", () => {
+  const twin = known(terminal(gated["la de ejemplo"]())),
+    own = translator({}, twin);
+  for (const [text, to] of [
+    ["GATE 2", "Puerta 2"],
+    ["gate-02", "Puerta 2"],
+    ["PUERTA2", "Puerta 2"],
+    ["Puerta 2", "Puerta 2"],
+    // The first one, one that the plan does not have and none in particular
+    ["GATE 1", gate],
+    ["GATE 7", gate],
+    ["GATE IN", gate],
+  ])
+    assert.deepEqual([own.place(text).to, own.place(text).ok], [to, true], text);
+  // With only one it says nothing.
+  assert.equal(auto.place("GATE 2").to, gate);
+  assert.equal(findPlace("Puerta 2", placesOf(twin)).name, "Puerta 2");
 });
 
 test("Un texto seguido se parte en bloque, bahía, fila y altura", () => {

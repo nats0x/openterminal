@@ -26,8 +26,8 @@ const side = 3.5, // from the middle of a lane to its booth, on the side of the 
   wood = 0xc79a69;
 
 // Draws it and returns its barriers. `stop` is the material of a red signal.
-export function canopy({ G, sign, arrow, stop }) {
-  const { x: gx, portal: P, width, lanes } = G.gate,
+export function canopy({ gate, sign, arrow, stop }) {
+  const { x: gx, portal: P, width, lanes } = gate,
     w = width / 2,
     gates = [];
   // Height of the roof over a point, from the middle of the gate. Its waves rise over the lanes.
@@ -44,7 +44,7 @@ export function canopy({ G, sign, arrow, stop }) {
   shell(gx, P, w + 5, roof);
   for (const d of [-1, 1])
     for (let k = 0; k < lanes; k++) {
-      const x = G.gate.lane(d, k),
+      const x = gate.lane(d, k),
         at = x + d * side,
         mid = x + d * 4.1;
       for (const e of [-2, 2]) strip(x + e, P - 11, 0.16, 48);

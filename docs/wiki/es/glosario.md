@@ -124,6 +124,12 @@ Control por el que entran y salen los camiones de calle. En inglés, *gate*.
 
 ![La puerta con sus carriles de entrada y salida](../../../web/img/wiki/puerta.jpg)
 
+### Pre-gate
+
+Primer control de los camiones de calle, antes de llegar a la puerta. El conductor se identifica allí y, si llega antes de su hora, espera en un aparcamiento.
+
+![Un pre-gate con su arco, sus kioscos y el aparcamiento](../../../web/img/wiki/pregate.jpg)
+
 ### Intercambio
 
 Zona junto a la puerta donde los shuttles cargan y descargan los camiones de calle, que así no entran en el patio.

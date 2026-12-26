@@ -80,10 +80,11 @@ if (charging.length) {
 const animateExchange = yard && interchange(yard, trucks, traffic.stations.length);
 const animateGates = entrance({
   G,
-  // Each truck of the exchange opens two barriers.
+  // Each truck of the exchange opens two barriers of the first gate, and that of its pre-gate.
   stations: [
     ...traffic.stations,
     ...visits.map((v) => ({
+      gate: 0,
       lane: v.lane,
       phase: -v.start,
       period,
@@ -92,6 +93,7 @@ const animateGates = entrance({
         [1, v.passIn],
         [-1, v.leaves + v.passOut],
       ],
+      checked: v.checked,
     })),
   ],
   box,

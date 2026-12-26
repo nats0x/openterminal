@@ -6,9 +6,10 @@ import test from "node:test";
 import * as T from "three";
 import { laneCargo } from "../src/model/calls.js";
 import { laneUnit } from "../src/model/history.ts";
+import { terminal } from "../src/model/layout.js";
 import { chassis } from "../src/model/sim.js";
-import { craneTrucks, trailerOf } from "../src/model/traffic.js";
-import { aboard } from "./outlines.js";
+import { craneTrucks, dispatch, trailerOf } from "../src/model/traffic.js";
+import { aboard, gated } from "./outlines.js";
 
 const stands = {
   "ui/live.js": "export const real = false, plan = undefined, fleet = null;",
@@ -141,6 +142,67 @@ test("La barra de cada carril de la puerta se dibuja de una vez, y sube para sus
   assert.equal(arm.rotation.z, 1.52);
 });
 
+test("Con dos puertas, cada barra sube para los camiones de la suya", () => {
+  const skip = () => {},
+    twin = terminal(gated["la de ejemplo"]()),
+    { stations } = dispatch(twin),
+    lamps = new T.MeshBasicMaterial(),
+    before = scene.children.length,
+    painted = { sign: skip, arrow: skip, surface: skip, strip: skip },
+    move = entrance({ ...kit, ...painted, G: twin, stations, lamps, corner: 9 }),
+    arms = scene.children.slice(before).filter((o) => o.position.y === 1.8);
+  assert.equal(arms.length, 2 * (3 + 2));
+  for (const s of stations)
+    for (const [dir, at] of s.passes) {
+      move(at - s.phase);
+      const x = twin.gates[s.gate].lane(dir, s.lane) - 3.7,
+        [arm] = arms.filter((o) => Math.abs(o.position.x - x) < 0.01);
+      assert.equal(arm.rotation.z, 1.52, s.block.name);
+    }
+  // A gate without trucks does not open.
+  const own = stations.filter((s) => s.gate === 0),
+    still = entrance({ ...kit, ...painted, G: twin, stations: own, lamps, corner: 9 }),
+    others = scene.children.filter((o) => o.position.y === 1.8 && o.position.x > 180).slice(-4);
+  assert.equal(others.length, 4);
+  for (let t = 0; t < 600; t++) {
+    still(t);
+    assert.ok(others.every((o) => !o.rotation.z));
+  }
+});
+
+test("La barrera de un pre-gate sube cuando el conductor ya se ha identificado", () => {
+  const ink = new Proxy({}, { get: () => () => ({ width: 99 }), set: () => true });
+  globalThis.document = { createElement: () => ({ getContext: () => ink }) };
+  const skip = () => {},
+    plan = gated["la de ejemplo"]();
+  plan.gates[0].pregate = true;
+  const twin = terminal(plan),
+    { stations } = dispatch(twin),
+    before = scene.children.length,
+    painted = { sign: skip, arrow: skip, surface: skip, strip: skip },
+    lamps = new T.MeshBasicMaterial(),
+    move = entrance({ ...kit, ...painted, G: twin, stations, lamps, corner: 9 }),
+    [, { pregate, avenue, x }] = twin.gates,
+    arms = scene.children
+      .slice(before)
+      .filter((o) => o.position.y === 1.18 && Math.abs(o.position.z - pregate - 15) < 0.01);
+  assert.equal(arms.length, 2, "una por carril de la avenida");
+  assert.ok(arms.every((o) => Math.abs(o.position.x - x) < 8));
+  // Its bar covers the lane from the island of the driver, and stays down until the truck goes.
+  for (const s of stations) {
+    if (!s.gate) {
+      assert.equal(s.checked, null);
+      continue;
+    }
+    const [arm] = arms
+      .filter((o) => o.position.x > avenue(1, s.lane)[0])
+      .toSorted((a, b) => a.position.x - b.position.x);
+    move(s.checked - s.phase);
+    assert.equal(arm.rotation.z, 1.52, s.block.name);
+  }
+  delete globalThis.document;
+});
+
 test("Las puertas sin cabinas y con marquesina tienen una barrera por carril, que sube igual", () => {
   // The panels of lights are painted on a canvas.
   const ink = new Proxy({}, { get: () => () => ({ width: 99 }), set: () => true });
@@ -159,7 +221,7 @@ test("Las puertas sin cabinas y con marquesina tienen una barrera por carril, qu
         move = entrance({
           ...kit,
           ...painted,
-          G: { ...G, plan, gate },
+          G: { ...G, plan, gate, gates: [{ ...gate, type }] },
           stations,
           lamps,
           corner: 9,

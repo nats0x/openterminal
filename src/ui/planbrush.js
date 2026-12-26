@@ -1,6 +1,7 @@
 // Brush for a plan with heights. The context is already in metres, X and Z of the terminal. `up` is where
 // a metre of height goes on the ground: nowhere from right above, and away from the eye when the plan
 // leans back. So a roof is its box moved, and a wall is what is left between both.
+import { cornersOf } from "../model/polygon.js";
 
 const tones = new Map();
 // A "#rrggbb" colour times `by`: darker under 1
@@ -210,20 +211,41 @@ export function brush(g, { px = 1, ratio = 1, up = [0, 0], quick = false }) {
   };
 }
 // Orders some solids, each with its `box` on the ground, so that the eye finds the far ones first. Two of
-// them never share ground, so one side or the other keeps them apart.
+// them never share ground, so one side or the other keeps them apart: one of the box or, when it is at
+// an angle, of the `shape` inside it.
 export function farFirst(list, [ux, uz]) {
+  // Unit vectors across the sides of a piece, and how far it goes along one of them
+  const across = ({ shape }) =>
+      (shape ? [0, 1] : []).map((i) => {
+        const [[a, b], [c, d]] = [shape[i], shape[i + 1]],
+          long = Math.hypot(c - a, d - b);
+        return [(d - b) / long, (a - c) / long];
+      }),
+    span = ({ shape, box }, [nx, nz]) => {
+      const all = (shape ?? cornersOf(box)).map(([x, z]) => x * nx + z * nz);
+      return [Math.min(...all), Math.max(...all)];
+    };
   // Whether a is behind b
-  const behind = ([a0, b0, a1, b1], [c0, d0, c1, d1]) =>
-      (a1 <= c0 + 0.1 && ux < -0.02) ||
-      (a0 >= c1 - 0.1 && ux > 0.02) ||
-      (b1 <= d0 + 0.1 && uz < -0.02) ||
-      (b0 >= d1 - 0.1 && uz > 0.02),
+  const behind = (a, b) => {
+      const [[a0, b0, a1, b1], [c0, d0, c1, d1]] = [a.box, b.box];
+      return (
+        (a1 <= c0 + 0.1 && ux < -0.02) ||
+        (a0 >= c1 - 0.1 && ux > 0.02) ||
+        (b1 <= d0 + 0.1 && uz < -0.02) ||
+        (b0 >= d1 - 0.1 && uz > 0.02) ||
+        [...across(a), ...across(b)].some((n) => {
+          const up = ux * n[0] + uz * n[1],
+            [[p0, p1], [q0, q1]] = [span(a, n), span(b, n)];
+          return (p1 <= q0 + 0.1 && up < -0.02) || (p0 >= q1 - 0.1 && up > 0.02);
+        })
+      );
+    },
     out = [],
     seen = new Set();
   function visit(s) {
     if (seen.has(s)) return;
     seen.add(s);
-    for (const o of list) if (o !== s && !behind(s.box, o.box) && behind(o.box, s.box)) visit(o);
+    for (const o of list) if (o !== s && !behind(s, o) && behind(o, s)) visit(o);
     out.push(s);
   }
   for (const s of list) visit(s);

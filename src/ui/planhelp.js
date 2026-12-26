@@ -1,5 +1,6 @@
 // Help to put a piece in its place: what it is level with, how far its neighbours are and how much room
 // there is. Boxes go as [x0, z0, x1, z1] in metres, and nothing here draws.
+import { common, cornersOf, frameOf } from "../model/polygon.js";
 
 // Lines through the edges that `box` shares with others, each one as long as all of them together
 export function levels(box, others) {
@@ -40,6 +41,15 @@ export function gaps(box, others, most) {
     }
   return out;
 }
+// What a box has of a convex shape in front of it, along X and along Z, as the box around each part
+export const facing = (shape, [a, b, c, d]) =>
+  [
+    [-1e5, b, 1e5, d],
+    [a, -1e5, c, 1e5],
+  ]
+    .map((band) => common(shape, cornersOf(band)))
+    .filter((part) => part.length > 2)
+    .map(frameOf);
 // The free ground around a point of `site`, up to the nearest box on each side, or null inside of one
 export function room([x, z], others, site) {
   const free = [...site];

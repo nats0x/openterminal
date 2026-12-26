@@ -6,7 +6,7 @@ import { terminal, validate } from "../src/model/layout.js";
 import { place } from "../src/model/motion.js";
 import { compose, mirror, shapes } from "../src/model/shapes.js";
 import { tugBase } from "../src/model/tugs.js";
-import { hullOf, meet, tugOf } from "./outlines.js";
+import { angled, ashore, fenced, hullOf, meet, tugOf } from "./outlines.js";
 
 const start = 1_790_000_000,
   day = 24 * 3600,
@@ -32,14 +32,20 @@ const plans = {
       tracks: 1,
     }),
   escalones: () => compose([quay(-1, 200), quay(0, 400), quay(-1, 300), quay(0, 400)]),
+  ...Object.fromEntries(
+    Object.entries(angled).map(([k, f]) => [`muelle ${k}`, () => compose(f())]),
+  ),
+  ...Object.fromEntries(Object.entries(fenced).map(([k, f]) => [`${k}, hasta la valla`, f])),
+  "muelle que vuelve, al revés": () => flip(angled["que vuelve hacia atrás"]()),
+  "muelle con un espigón, al revés": () => flip(angled["con un espigón inclinado"]()),
 };
 for (const [name, make] of Object.entries(plans)) {
   const G = terminal(validate(make())),
     P = portCalls(G, { cranes: G.cranes.map(() => null), stations: [] }),
-    { half, land } = G,
+    { half } = G,
     edge = coastOf(G),
     base = tugBase(G),
-    tip = G.sea?.tip ?? 276,
+    { tip, wide } = G.sea || { tip: 276, wide: Math.max(416, half + 106) },
     booms = G.cranes.map((c) => ({
       quay: c.ship.quay,
       box: [
@@ -76,11 +82,11 @@ for (const [name, make] of Object.entries(plans)) {
           for (const [i, box] of all.entries()) {
             for (const [x, z] of box) {
               assert.ok(
-                !land.some(([x0, , x1, d]) => x > x0 - 3.4 && x < x1 + 3.4 && z < d + 3.4),
+                ashore(G, x, z) > 2.9,
                 `toca el muelle, ${i} ${when}: ${Math.round(x)}, ${Math.round(z)}`,
               );
               if (z < 3.5) assert.ok(x > edge(z) + 5, `encalla, ${i} ${when}`);
-              if (Math.abs(x) < Math.max(416, half + 106) + 20)
+              if (Math.abs(x) < wide + 20)
                 assert.ok(z < tip - 18, `toca el rompeolas, ${i} ${when}`);
               else if (x > 0) assert.ok(z < 162 + tip - 276, `pisa las boyas, ${i} ${when}`);
             }

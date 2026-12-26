@@ -140,6 +140,7 @@ The same crane can come as `STS03`, `QC-3`, `CRANE 03`, `GT3` or `PORTAINER 3`. 
 | `YC A03` | `RTG-A03` |
 | `A3`, `a-03` | `A03` |
 | `GATE 1`, `GARITA` | `Puerta`, the gate |
+| `GATE 2` | `Puerta 2`, if there are several |
 | `BERTH 1` | `Muelle 1`, quay 1 |
 | `12` | `B12` |
 | `DSCH` | Discharge |

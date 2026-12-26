@@ -7,7 +7,7 @@ import { noise } from "../model/noise.js";
 import { wagonPitch } from "../model/rail.ts";
 import { reach } from "../model/railyard.ts";
 import { tone } from "./planbrush.js";
-import { area, glass, heaps, keep, paint, spread, truck } from "./planstacks.js";
+import { area, footing, glass, heaps, keep, paint, spread, truck } from "./planstacks.js";
 
 // ---- Ship-to-shore cranes: what stands on the quay, and what flies over the ship
 export function sts({ x, ship }, color) {
@@ -16,7 +16,7 @@ export function sts({ x, ship }, color) {
     high = 33,
     key = [ship.frame.angle, color].join("|");
   return {
-    box: area(ship.frame, x - 9.5, -19, x + 9.5, -0.2),
+    ...footing(ship.frame, x - 9.5, -19, x + 9.5, -0.2),
     high,
     key: `patas|${key}`,
     shade: own((p) => {
@@ -300,10 +300,8 @@ export function zone(o, inks) {
 }
 
 // ---- Gate: what stands on its lanes, each at laneX
-export function gateway(G, laneX, color) {
-  const { x, portal, width } = G.gate,
-    { type } = G.plan.gate,
-    [a, b] = [x - width / 2, x + width / 2],
+export function gateway({ x, portal, width, type, pregate }, laneX, color) {
+  const [a, b] = [x - width / 2, x + width / 2],
     list = [],
     piece = (box, y0, y1, roof, side) =>
       list.push({
@@ -337,6 +335,20 @@ export function gateway(G, laneX, color) {
     for (const u of laneX)
       piece([u + 4, portal - 2.4, u + 6, portal + 2.4], 0.5, 3.4, "#f1f4f3", "#cfdadd");
     piece([a, portal - 11, b, portal + 11], 6, 7.4, color, tone(color, 0.9));
+  }
+  if (pregate) {
+    // On the avenue: the island and the kiosk of each lane that comes, a truck in one, and the arch
+    // that reads them
+    for (const u of [x, x - 4.8]) {
+      piece([u - 0.5, pregate - 19, u + 0.5, pregate + 17.6], 0, 0.4, "#dcdcd4");
+      piece([u - 0.8, pregate + 6.2, u + 0.8, pregate + 9.8], 0.4, 4, "#f1f4f3", "#cfdadd");
+    }
+    list.push({
+      ...{ box: [x - 8.4, pregate - 10.2, x - 5.8, pregate + 10.2], high: 5 },
+      solid: (p) =>
+        p.within({ x: x - 7.1, z: pregate, angle: Math.PI / 2 }, () => truck(p, 0, 0, -1, 0.6)),
+    });
+    piece([x - 10.4, pregate - 17, x + 0.4, pregate - 13], 5.4, 6.6, color);
   }
   return list;
 }
@@ -426,11 +438,12 @@ const greens = ["#7fa368", "#6d9460", "#8fae6f", "#5f8757"];
 // they are seen.
 export function trees(p, G) {
   const { half, shore } = G,
-    { x: gx, fence, width } = G.gate,
+    { fence } = G.gate,
     front = fence - 86,
     right = half + (G.side ? 45 : 0),
     line = G.rail?.lineX ?? [],
-    all = keep(["árboles", half, right, shore, gx, fence, width, line].join("|"), () => {
+    ways = G.gates.map((o) => [o.x, o.width]),
+    all = keep(["árboles", half, right, shore, ways, fence, line].join("|"), () => {
       const list = [],
         plant = (x, z, key) => list.push([x, z, noise("árbol", key)]);
       for (const [j, z] of [fence - 10, front + 40, front + 18, front - 18, shore + 14].entries())
@@ -438,14 +451,15 @@ export function trees(p, G) {
           const i = Math.round(x),
             at = x + 6 * noise("fila", j, i);
           if (
-            Math.abs(at - gx) > (j ? 24 : width / 2 + 10) &&
+            ways.every(([x, width]) => Math.abs(at - x) > (j ? 24 : width / 2 + 10)) &&
             !line.some((l) => Math.abs(at - l) < 9)
           )
             plant(at, z + 5 * noise(j, "fila", i), `${j} ${i}`);
         }
       for (let z = shore + 16; z < fence - 70; z += 11)
         if (Math.abs(z - front) > 12)
-          for (const d of [-16, 16]) plant(gx + d, z, `${d} ${Math.round(z)}`);
+          for (const [x] of ways)
+            for (const d of [-16, 16]) plant(x + d, z, `${d} ${Math.round(z)}`);
       return list;
     }),
     { g, px } = p,

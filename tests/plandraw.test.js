@@ -5,11 +5,12 @@ import { automated } from "../src/model/automated.js";
 import { draw, preset, terminal } from "../src/model/layout.js";
 import { compose, shapes } from "../src/model/shapes.js";
 import { waterside } from "../src/model/waterside.js";
-import { drawPlan, sample } from "../src/ui/drawplan.js";
+import { drawPlan, ink, sample } from "../src/ui/drawplan.js";
 import { farFirst } from "../src/ui/planbrush.js";
-import { gaps, levels, room } from "../src/ui/planhelp.js";
+import { facing, gaps, levels, room } from "../src/ui/planhelp.js";
 import { album } from "../src/ui/planpictures.js";
 import { fitted, sight } from "../src/ui/planview.js";
+import { angled, gated } from "./outlines.js";
 
 const size = [900, 600],
   // Ways to look at a plan: from above, turned, and leaning towards each side
@@ -27,11 +28,16 @@ const close = (a, b, by = 1e-6) =>
     `${a} y ${b}`,
   );
 // A context of a canvas that keeps its matrix, and fails with a measure that is not a number. In `calls`
-// go the names of what it is told to draw.
+// go the names of what it is told to draw, in `paths` the points and the colour of each shape, and in
+// `texts` what it writes.
 function pen([width, height] = size) {
-  let m = [1, 0, 0, 1, 0, 0];
+  let m = [1, 0, 0, 1, 0, 0],
+    points = [];
   const kept = [],
     calls = [],
+    paths = [],
+    texts = [],
+    styles = {},
     times = ([a, b, c, d, e, f]) => {
       const [p, q, r, s, x, y] = m;
       m = [
@@ -71,13 +77,26 @@ function pen([width, height] = size) {
       ((...values) => {
         sound(name, values);
         calls.push(name);
+        if (name === "fillText") texts.push(values[0]);
+        if (name === "fillRect") {
+          const [x, z, w, d] = values;
+          paths.push({ name, box: [x, z, x + w, z + d], color: styles.fillStyle });
+        }
+        if (name === "beginPath") points = [];
+        if (name === "moveTo" || name === "lineTo") {
+          const [x, z] = values;
+          points.push([m[0] * x + m[2] * z + m[4], m[1] * x + m[3] * z + m[5]]);
+        }
+        if (name === "fill" || name === "stroke")
+          paths.push({ name, points, color: styles[`${name}Style`], wide: styles.lineWidth });
       }),
     set(_, name, value) {
       sound(name, [value]);
+      styles[name] = value;
       return true;
     },
   });
-  return { g, calls };
+  return { g, calls, paths, texts };
 }
 // Draws a terminal as it is seen with a view, and gives the pen
 function drawn(G, view, more) {
@@ -129,6 +148,10 @@ test("Todos los planos se dibujan enteros desde cualquier lado", () => {
     automática: automated(),
     muelles: waterside(),
     ...Object.fromEntries(Object.entries(shapes).map(([k, make]) => [k, compose(make(), {})])),
+    ...Object.fromEntries(
+      ["en bisel", "que vuelve hacia atrás"].map((k) => [k, compose(angled[k]())]),
+    ),
+    "dos puertas": gated["la de ejemplo"](),
   };
   for (const [name, plan] of Object.entries(plans)) {
     const G = terminal(draw(plan));
@@ -138,6 +161,89 @@ test("Todos los planos se dibujan enteros desde cualquier lado", () => {
         assert.ok(calls.length > 1000, `${name} con ${turn} y ${tilt}: ${calls.length}`);
       }
   }
+});
+test("El suelo y los viales de la planta siguen a un muelle en ángulo", () => {
+  const G = terminal(compose(angled["en bisel"]())),
+    { g, paths } = pen(),
+    [road] = G.roads.o,
+    has = (list, p) => list.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 0.01);
+  drawPlan(g, G);
+  const yard = paths.find((o) => o.name === "fill" && o.color === ink.yard);
+  assert.equal(yard.points.length, G.land.length);
+  for (const p of G.land) assert.ok(has(yard.points, p), `${p}`);
+  // Its paving, as a shape that has both edges of the road, 8 m from the middle
+  const [dx, dz] = road.way,
+    edges = [-8, 8].map((v) => [road.x + 40 * dx - v * dz, road.z + 40 * dz + v * dx]);
+  const paved = paths.filter((o) => o.name === "fill" && o.color === ink.road),
+    inside = (list, [x, z]) => {
+      let odd = false;
+      for (const [i, [a, b]] of list.entries()) {
+        const [c, d] = list[(i + 1) % list.length];
+        if (b > z !== d > z && x < a + ((z - b) * (c - a)) / (d - b)) odd = !odd;
+      }
+      return odd;
+    };
+  for (const [k, by] of [0.98, 1.02].entries())
+    for (const [x, z] of edges) {
+      const p = [road.x + 40 * dx, road.z + 40 * dz],
+        q = [p[0] + (x - p[0]) * by, p[1] + (z - p[1]) * by];
+      assert.equal(
+        paved.some((o) => inside(o.points, q)),
+        !k,
+        `a ${8 * by} m del centro`,
+      );
+    }
+});
+for (const [name, make] of Object.entries(gated))
+  test(`La planta de varias puertas, ${name}, tiene la avenida, los carriles y el nombre de cada una`, () => {
+    const G = terminal(make()),
+      { g, paths, texts } = pen();
+    drawPlan(g, G, { px: 0.5 });
+    const flats = paths.filter((o) => o.name === "fillRect"),
+      // Asphalt from one Z to another, up to 6 m from the middle of a gate on both sides
+      paved = (x, z0, z1) =>
+        flats.some(
+          ({ color, box: [a, b, c, d] }) =>
+            color === ink.road && a <= x - 6 && c >= x + 6 && b <= z0 && d >= z1,
+        );
+    for (const { x, portal, rear, lanes, lane } of G.gates) {
+      assert.ok(paved(x, G.city, portal), `sin avenida en ${x}`);
+      assert.ok(paved(x, portal, rear), `sin calle en ${x}`);
+      for (const d of [-1, 1])
+        for (let k = 0; k < lanes; k++) {
+          const u = lane(d, k);
+          assert.ok(
+            flats.some(
+              ({ box: [a, b, c] }) =>
+                Math.abs((a + c) / 2 - u) < 0.01 && c - a < 1 && Math.abs(b - portal) < 60,
+            ),
+            `sin flecha en ${u}`,
+          );
+        }
+    }
+    for (const n of G.gates.keys()) assert.ok(texts.includes(`Puerta ${n + 1}`), texts.join(", "));
+  });
+test("La planta enseña el pre-gate en la avenida de su puerta, con sus kioscos y su nombre", () => {
+  const plan = gated["la de ejemplo"](),
+    // From above, up to the shore
+    flat = { turn: 0, tilt: 0, high: 20, room: 40 },
+    seen = (G) => drawn(G, fitted([-G.half, G.shore, G.half, 60], size, flat));
+  assert.ok(!seen(terminal(plan)).texts.includes("Pre-gate"));
+  plan.gates[0].pregate = true;
+  const G = terminal(plan),
+    { texts, paths } = seen(G),
+    flats = paths.filter((o) => o.name === "fillRect").map((o) => o.box),
+    { x, pregate } = G.gates[1];
+  assert.equal(texts.filter((s) => s === "Pre-gate").length, 1);
+  // A kiosk for each lane that comes, 8 m past the middle of a truck that waits
+  for (const u of [x, x - 4.8])
+    assert.ok(
+      flats.some(
+        ([a, b, c, d]) =>
+          Math.abs((a + c) / 2 - u) < 0.01 && c - a < 2 && b > pregate + 5 && d < pregate + 11,
+      ),
+      `sin kiosco en ${u}`,
+    );
 });
 test("En relieve, lo que tapa a otro se pinta después", () => {
   const boxes = waterside()
@@ -160,6 +266,37 @@ test("En relieve, lo que tapa a otro se pinta después", () => {
       for (const { box: b } of list.slice(i + 1))
         if (over(a, b, 1 - axis))
           assert.ok(side * (a[axis] + a[axis + 2] - b[axis] - b[axis + 2]) <= 0, `${a} y ${b}`);
+  }
+});
+test("En relieve, un barco y una grúa en ángulo se pintan en orden aunque sus cajas se pisen", () => {
+  // The ship is on the water side of a quay at 45 degrees and the crane on it.
+  const turned = (points) => {
+      const [xs, zs] = [0, 1].map((k) => points.map((p) => p[k]));
+      return {
+        box: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)],
+        shape: points,
+      };
+    },
+    crane = turned([
+      [0, 0],
+      [14, -14],
+      [0, -28],
+      [-14, -14],
+    ]),
+    ship = turned([
+      [-100, 104],
+      [104, -100],
+      [130, -74],
+      [-74, 130],
+    ]);
+  for (const list of [
+    [crane, ship],
+    [ship, crane],
+  ]) {
+    // `up` is the side away from the eye: seen from the water the ship is the near one.
+    assert.deepEqual(farFirst(list, [0, -1]), [crane, ship]);
+    assert.deepEqual(farFirst(list, [0, 1]), [ship, crane]);
+    assert.deepEqual(farFirst(list, [-1, 0]), [crane, ship]);
   }
 });
 test("La imagen de cada pieza se aprovecha hasta que el plano gira o se queda a otra escala", () => {
@@ -224,6 +361,22 @@ test("Al colocar una pieza se ve con cuáles queda a ras y a cuánto están sus 
   ]);
   assert.deepEqual(gaps(box, [below], 15), []);
   assert.deepEqual(gaps(box, [[100, 0, 130, 30]], 160), []);
+});
+test("De un muelle en ángulo solo se mide lo que un bloque tiene enfrente a cada lado", () => {
+  // The land under a line that goes from (0, 0) to (200, -200): a triangle
+  const water = [
+    [0, 0],
+    [200, -200],
+    [200, 0],
+  ];
+  // To its right it meets the line between X 80 and 200; below, between Z -100 and 0
+  assert.deepEqual(facing(water, [20, -120, 60, -80]), [
+    [80, -120, 200, -80],
+    [20, -60, 60, 0],
+  ]);
+  // Nothing in front of one that is past its end, and only one side of one that is beside it
+  assert.deepEqual(facing(water, [-100, -300, -50, -250]), []);
+  assert.deepEqual(facing(water, [-100, -120, -50, -80]), [[80, -120, 200, -80]]);
 });
 test("El hueco libre alrededor de un punto llega hasta la pieza más cercana de cada lado", () => {
   const site = [-200, -200, 200, 0],

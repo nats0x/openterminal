@@ -1,6 +1,7 @@
 import * as T from "three";
-import { slack } from "../model/drawing.js";
-import { quayEnds } from "../model/front.js";
+import { elbowOf, placeOn, pointOn, slack, wayOf } from "../model/drawing.js";
+import { bend, quayEnds } from "../model/front.js";
+import { place } from "../model/motion.js";
 import { wayBoxes } from "../model/ways.js";
 import { around } from "./around.js";
 import { box, cylinder, dark, flush, group, mat, steel, strip, yellow } from "./kit.js";
@@ -16,33 +17,33 @@ const { R, half } = G,
   asphalt = 0x354858,
   concrete = 0x8b979c,
   end = G.side ? G.side.x : half;
+// Shape of three.js from a list of points of the ground
+const sheet = (points) => new T.Shape(points.map(([x, z]) => new T.Vector2(x, -z)));
 // A single solid: two slabs side by side would cast a shadow line along their joint.
-const outline = [...G.line, [half, fenceZ], [-half, fenceZ]];
 const slab = new T.Mesh(
-  new T.ExtrudeGeometry(new T.Shape(outline.map(([x, z]) => new T.Vector2(x, -z))), {
-    depth: 4,
-    bevelEnabled: false,
-  }),
+  new T.ExtrudeGeometry(sheet(G.land), { depth: 4, bevelEnabled: false }),
   mat(concrete),
 );
 slab.rotation.x = -Math.PI / 2;
 slab.position.y = -4;
 slab.castShadow = slab.receiveShadow = true;
 scene.add(slab);
-// Corner between two quays at (x, z), with the terminal towards -d
-function turning(x, z, d, lane) {
+// Corner that comes out between a quay, which ends u metres along its frame, and the next one, that
+// turns so many radians inland
+function turning(frame, u, turn, lane) {
   // The lane of the trucks, or of the shuttles, goes on along the other one.
+  const off = 25 * Math.tan(turn / 2),
+    n = Math.round(turn / 0.525);
   if (lane)
     for (const r of laneSides(shuttle).map((v) => 25 + v))
-      for (const a of [0.26, 0.785, 1.31])
-        strip(
-          x + d * (r * Math.sin(a) - 25),
-          z - 25 + r * Math.cos(a),
-          3.6,
-          0.14,
-          yellow,
-        ).rotation.y = d * a;
+      for (let i = 0; i < n; i++) {
+        const a = ((i + 0.5) * turn) / n,
+          { x, z } = place(frame, u - off + r * Math.sin(a), r * Math.cos(a) - 25);
+        strip(x, z, 3.6, 0.14, yellow).rotation.y = frame.angle + a;
+      }
   // Roller fender that shields the corner
+  if (turn < 0.2) return;
+  const { x, z } = place(frame, u, 0);
   for (const y of [-0.85, -2.05]) box(x, y, z, 2.6, 1, 2.6, dark, null, cylinder);
   for (const y of [-0.3, -1.45]) box(x, y, z, 1.9, 0.2, 1.9, steel, null, cylinder);
 }
@@ -53,7 +54,7 @@ else {
     bollards: (end + half) % 20 || 20,
   });
   craneLane(10 - half, G.side ? end - 27 : half - 10, shuttle);
-  if (G.side) turning(end, 0, 1, true);
+  if (G.side) turning({ x: end, z: 0, angle: 0 }, 0, Math.PI / 2, true);
 }
 // A chain of quays: every one in its own frame, together with the next ones of its kind.
 function chain(list) {
@@ -67,22 +68,42 @@ function chain(list) {
       last.length += q.length;
     } else runs.push({ ...q, bollards: q.bollards.map((b) => b.x) });
   }
+  // A wall at one side of the terminal goes on to the edge of the road behind it. That of a quay at
+  // an angle goes down the side.
+  for (const [k, dir] of [-1, 1].entries()) {
+    if (!over[k] || Number.isInteger(runs.at(-k).dir)) continue;
+    const [x, z] = G.line.at(-k),
+      wall = { dir, berth: false, length: over[k], bollards: [] };
+    if (k) runs.push({ ...wall, frame: { x, z, angle: Math.PI / 2 } });
+    else runs.unshift({ ...wall, frame: { x, z: ends[0], angle: -Math.PI / 2 } });
+    over[k] = 0;
+  }
+  // Quarter turns from a run to the next one, or 0 at the ends
+  const turn = (i) => (runs[i] && runs[i + 1] ? bend(runs[i].dir, runs[i + 1].dir) : 0);
   for (const [i, { dir, berth, length, frame, bollards }] of runs.entries()) {
     // How the quay begins and ends: at a corner of the land that goes into the water, along
     // the same line as a stretch without berths, or against the land.
-    const [from, to] = [dir - (runs[i - 1]?.dir ?? dir), (runs[i + 1]?.dir ?? dir) - dir].map(
-      (turn, k) =>
-        turn > 0
-          ? { deck: dir ? 18 : 2, rails: 30, coping: dir ? 0.8 : 0.1, lane: 28 }
-          : {
-              // Two that meet at a corner of the land fill it between them.
-              deck: !runs[k ? i + 1 : i - 1] ? 2 : !turn ? 0 : dir ? -18 : -2,
-              rails: 3,
-              coping: 0.1,
-              lane: 10,
-            },
-    );
-    // A wall at one side of the terminal goes on to the edge of the road behind it.
+    const [from, to] = [i - 1, i + 1].map((j, k) => {
+      const by = turn(k ? i : j),
+        // The strips of both take more of the corner the sharper it is.
+        sharp = Math.tan((Math.abs(by) * Math.PI) / 4),
+        // Only one of the two gets to the corner.
+        second = Math.abs(dir) - Math.abs(runs[j]?.dir ?? 0) || (k ? 1 : -1);
+      return by > 0
+        ? {
+            deck: (second > 0 ? 18 : 2) * sharp,
+            rails: Math.max(3, 30 * sharp),
+            coping: (second > 0 ? 0.8 : 0.1) * sharp,
+            lane: 25 * sharp + 3,
+          }
+        : {
+            // Two that meet at a corner of the land fill it between them.
+            deck: runs[j] ? -18 * Math.min(1, sharp) : 2,
+            rails: 3,
+            coping: 0.1,
+            lane: 10,
+          };
+    });
     const [before, after] = [i ? 0 : over[0], runs[i + 1] ? 0 : over[1]],
       whole = before + length + after,
       posts = bollards.map((b) => b + before);
@@ -95,8 +116,8 @@ function chain(list) {
     if (berth) craneLane(from.lane - before, length + after - to.lane, shuttle);
     flush(g);
   }
-  for (const [i, { dir, berth, frame }] of runs.entries())
-    if (dir > runs[i - 1]?.dir) turning(frame.x, frame.z, dir ? 1 : -1, berth && runs[i - 1].berth);
+  for (const [i, { berth, length, frame }] of runs.entries())
+    if (turn(i) > 0) turning(frame, length, (turn(i) * Math.PI) / 2, berth && runs[i + 1].berth);
 }
 
 // Road grid. Dashes and arrows are cut at every crossing, and the edge lines where a street or a
@@ -121,9 +142,9 @@ function pieces(a, b, gaps) {
 }
 const corner = 7; // kerb radius where two roads meet
 // Asphalt between two edges at right angles and the kerb that joins them
-const bend = new T.Shape().moveTo(0, 0).lineTo(corner, 0);
-bend.absarc(corner, corner, corner, -Math.PI / 2, -Math.PI, true).lineTo(0, 0);
-const kerb = new T.ShapeGeometry(bend, 10).rotateX(-Math.PI / 2);
+const round = new T.Shape().moveTo(0, 0).lineTo(corner, 0);
+round.absarc(corner, corner, corner, -Math.PI / 2, -Math.PI, true).lineTo(0, 0);
+const kerb = new T.ShapeGeometry(round, 10).rotateX(-Math.PI / 2);
 // Quarter turns anticlockwise from the corner that opens towards +X and -Z
 function rounded(x, z, turn, radius = corner) {
   const k = radius / corner;
@@ -144,42 +165,116 @@ const openings = (flat, edge, way) =>
     const h = w.wide / 2 + flare(w);
     return [[u - h, u + h]];
   });
-// Each street is drawn in its own frame: u along it and v across, towards +Z or +X.
-const { h: along, v: across } = G.roads;
-// Mouths of the blocks on one side of a street
-const mouths = (r, side) =>
-  G.blocks.flatMap((b) =>
-    [b.lo, b.hi].flatMap((end, k) => {
+// Each street is drawn in its own frame: u along it and v across, towards +Z or +X. That of a quay at
+// an angle goes on turned with it.
+const { h: along, v: across, o: oblique } = G.roads,
+  angleOf = ({ way: [dx, dz] }) => Math.atan2(-dz, dx);
+// Unit vector across a street, towards +v
+const beside = (r) => (r.axis === "v" ? [1, 0] : [0 - wayOf(r)[1], wayOf(r)[0]]);
+// Point of a street in the scene
+const spot = (r, u, v) => pointOn(r, u).map((p, k) => p + v * beside(r)[k]);
+// Draws a piece on a street with draw(x, z, w, d), `long` metres along it and `wide` across.
+function lay(r, u, v, long, wide, draw) {
+  const [x, z] = spot(r, u, v);
+  if (r.axis === "v") return draw(x, z, wide, long);
+  const piece = draw(x, z, long, wide);
+  if (r.way) piece.rotation.y = angleOf(r);
+  return piece;
+}
+const asphalted = (x, z, w, d) => box(x, 0.04, z, w, 0.08, d, asphalt);
+// Mouths of the blocks on one side of a street, as [from, to] along that edge
+function mouths(r, side) {
+  const [way, out] = [wayOf(r), beside(r)],
+    edge = spot(r, 0, (side * r.width) / 2);
+  return G.blocks.flatMap((b) =>
+    [b.lo, b.hi].flatMap((end) => {
       if (end?.road !== r || !b.open) return [];
-      const s = (k ? -1 : 1) * (b.turn ? -1 : 1);
-      if (s !== side) return [];
-      return [b.end ? [b.top, b.bottom] : [b.lane - 9, b.lane + 9]];
+      const k = b.turn ? 0 : 1,
+        ends = (b.end ? [b.top, b.bottom] : [b.lane - 9, b.lane + 9])
+          .map((v) => (v - (r.way ? edge[k] : 0)) / way[k])
+          .sort((p, q) => p - q),
+        { x, z } = b.at((b.x0 + b.x1) / 2, b.lane);
+      return ((x - edge[0]) * out[0] + (z - edge[1]) * out[1]) * side > 0 ? [ends] : [];
     }),
   );
-for (const r of [...along, ...across]) {
+}
+// Whether a street goes on more than a hair past a place along it, towards the side of d
+const goes = (r, u, d) => (d < 0 ? r.from < u - slack : r.to > u + slack);
+// Corners of a crossing that is not square, one for each way of both streets that leaves it: `i` is
+// that of the first one. The kerb goes round `tip`, where the edges meet, `from` one edge `to` the
+// other.
+const cornersOf = (r, { point: [x, z], road }) =>
+  [-1, 1].flatMap((i) =>
+    [-1, 1].flatMap((j) => {
+      if (!goes(r, placeOn(r, [x, z]), i) || !goes(road, placeOn(road, [x, z]), j)) return [];
+      const [a, b] = [wayOf(r).map((v) => i * v), wayOf(road).map((v) => j * v)],
+        turn = Math.acos(a[0] * b[0] + a[1] * b[1]),
+        [p, q] = [road, r].map((o) => o.width / 2 / Math.sin(turn)),
+        long = Math.min(12, corner / Math.tan(turn / 2)),
+        at = (u, w) => [x + u * a[0] + w * b[0], z + u * a[1] + w * b[1]];
+      return [{ i, tip: at(p, q), from: at(p + long, q), to: at(p, q + long) }];
+    }),
+  );
+// Asphalt of the crossings that are not square, in one piece
+const skewed = [];
+for (const r of oblique)
+  for (const c of r.cross) {
+    if (c.road.way && c.road.index > r.index) continue;
+    if (c.elbow) skewed.push(sheet(elbowOf(r, c)));
+    for (const { tip, from, to } of cornersOf(r, c)) {
+      const [a, b, d] = [from, tip, to].map(([x, z]) => new T.Vector2(x, -z));
+      skewed.push(
+        new T.Shape().moveTo(b.x, b.y).lineTo(a.x, a.y).quadraticCurveTo(b.x, b.y, d.x, d.y),
+      );
+    }
+  }
+if (skewed.length) {
+  const mesh = new T.Mesh(new T.ShapeGeometry(skewed, 6), mat(asphalt));
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.position.y = 0.08;
+  mesh.receiveShadow = true;
+  scene.add(mesh);
+}
+for (const r of [...along, ...across, ...oblique]) {
   const flat = r.axis === "h",
     { at, width: W, lo, hi } = r,
     // Heading +X keeps to +Z, heading +Z to -X
-    right = (s) => (flat ? s : -s) * (W / 4),
+    right = (s) => (r.axis === "v" ? -s : s) * (W / 4),
     // Paint in those axes, `long` metres along the street and `wide` across it
-    put = (u, v, long, wide) =>
-      flat ? strip(u, at + v, long, wide) : strip(at + v, u, wide, long),
-    entrance = flat && at === G.rear && Math.abs(G.gate.x - (lo + hi) / 2) < (hi - lo) / 2;
+    put = (u, v, long, wide) => lay(r, u, v, long, wide, strip),
+    // The gates whose road comes to it
+    doors = flat
+      ? G.gates.filter((g) => at === g.rear && Math.abs(g.x - (lo + hi) / 2) < (hi - lo) / 2)
+      : [],
+    square = r.cross.filter((c) => !c.point),
+    skew = r.cross.filter((c) => c.point).map((c) => ({ ...c, corners: cornersOf(r, c) }));
   // The crossings of the streets along the quay are paved by them.
-  const paving = flat ? [] : r.cross.map((c) => [c.at - c.width / 2, c.at + c.width / 2]);
-  for (const [a, b] of pieces(lo, hi, paving))
-    if (flat) box((a + b) / 2, 0.04, at, b - a, 0.08, W, asphalt);
-    else box(at, 0.04, (a + b) / 2, W, 0.08, b - a, asphalt);
+  const paving = r.axis === "v" ? square.map((c) => [c.at - c.width / 2, c.at + c.width / 2]) : [];
+  for (const [a, b] of pieces(lo, hi, paving)) lay(r, (a + b) / 2, 0, b - a, W, asphalted);
   // Streets that leave from each side
   const leaves = (side) =>
-    r.cross.filter((c) => (side < 0 ? c.from < at - slack : c.to > at + slack));
+    square.filter((c) => (side < 0 ? c.from < at - slack : c.to > at + slack));
   for (const side of [-1, 1]) {
     const gaps = leaves(side).map((c) => {
       const w = c.width / 2 + corner;
       return [c.at - w, c.at + w];
     });
-    gaps.push(...mouths(r, side), ...openings(flat, at + (side * W) / 2, -side));
-    if (entrance && side < 0) gaps.push([G.gate.x - R - corner, G.gate.x + R + corner]);
+    // The outer edge of two roads that end at the same corner goes on up to where both meet.
+    let [first, last] = [lo, hi];
+    for (const c of skew) {
+      const [dx, dz] = beside(r),
+        here = c.corners.filter(
+          ({ tip }) => ((tip[0] - c.point[0]) * dx + (tip[1] - c.point[1]) * dz) * side > 0,
+        ),
+        // Where the kerb of the way i of this street begins
+        end = (i) => here.filter((o) => o.i === i).map((o) => placeOn(r, o.from))[0];
+      if (here.length) gaps.push([end(-1) ?? lo - 1, end(1) ?? hi + 1]);
+      else if (c.elbow && c.at < (lo + hi) / 2) first -= c.width / 2;
+      else if (c.elbow) last += c.width / 2;
+    }
+    gaps.push(...mouths(r, side));
+    if (!r.way) gaps.push(...openings(flat, at + (side * W) / 2, -side));
+    if (side < 0) for (const { x } of doors) gaps.push([x - R - corner, x + R + corner]);
     // Where the road of the shuttles of an exchange comes, and what it adds to the last street
     for (const [k, [x0, z0, x1, z1]] of (G.exchange?.road?.boxes ?? []).entries())
       if (
@@ -188,21 +283,27 @@ for (const r of [...along, ...across]) {
           : k && (side < 0 ? x1 : x0) === at + (side * W) / 2
       )
         gaps.push(flat ? [x0 - corner, x1 + corner] : [z0, z1 + corner]);
-    for (const [a, b] of pieces(lo, hi, gaps))
+    for (const [a, b] of pieces(first, last, gaps))
       if (b - a > 1) put((a + b) / 2, side * (W / 2 - 0.4), b - a, 0.16);
   }
   const cuts = r.cross.map((c) => [c.at - c.width / 2 - 1, c.at + c.width / 2 + 1]);
-  if (entrance && !across.some((c) => c.at === G.gate.x && r.cross.includes(c)))
-    cuts.push([G.gate.x - R / 2 - 1, G.gate.x + R / 2 + 1]);
+  for (const { x } of doors)
+    if (!across.some((c) => c.at === x && r.cross.includes(c)))
+      cuts.push([x - R / 2 - 1, x + R / 2 + 1]);
+  // Nobody stops where the road only turns.
+  const bends = skew.filter((c) => c.elbow).map((c) => [c.at - c.width, c.at + c.width]);
   for (const [a, b] of pieces(lo, hi, cuts)) {
     if (b - a < 12) continue;
     for (const s of [-1, 1]) {
       // Stop line before the crossing
-      if (s > 0 ? b < hi : a > lo) put(s > 0 ? b - 1.2 : a + 1.2, right(s), 0.5, W / 2 - 1.4);
-      const every = flat ? 62 : 40;
-      for (let u = a + (flat ? 24 : 20); u < b - 12; u += every) {
+      const end = s > 0 ? b : a;
+      if ((s > 0 ? b < hi : a > lo) && !bends.some(([u, v]) => end > u - 1 && end < v + 1))
+        put(end - s * 1.2, right(s), 0.5, W / 2 - 1.4);
+      const every = r.axis === "v" ? 40 : 62;
+      for (let u = a + (r.axis === "v" ? 20 : 24); u < b - 12; u += every) {
         const at2 = s > 0 ? u : a + b - u;
         if (flat) arrow(at2, at + right(s), (s * Math.PI) / 2);
+        else if (r.way) arrow(...spot(r, at2, right(s)), (s * Math.PI) / 2 + angleOf(r));
         else arrow(at + right(s), at2, s > 0 ? 0 : Math.PI);
       }
     }
@@ -210,18 +311,15 @@ for (const r of [...along, ...across]) {
   }
   // Round corners, once for each crossing
   if (flat)
-    for (const c of r.cross)
+    for (const c of square)
       for (const [turn, sx, sz] of [
         [0, 1, -1],
         [1, -1, -1],
         [2, -1, 1],
         [3, 1, 1],
-      ]) {
-        // Whether the street o goes on past u, towards the side of d
-        const goes = (o, u, d) => (d < 0 ? o.from < u - slack : o.to > u + slack);
+      ])
         if (goes(r, c.at, sx) && goes(c, at, sz))
           rounded(c.at + (sx * c.width) / 2, at + (sz * W) / 2, turn);
-      }
 }
 // Ways to the zones, the offices and the belt, with a kerb on both sides. Those of a building or a car
 // park have pavements instead, where they come out straight, and a crossing between them.
@@ -276,9 +374,10 @@ for (const { z, from, to, wide, made } of around.lanes) {
       if (v - u > 1) strip((u + v) / 2, z + side * (wide / 2 - 0.3), v - u, 0.14);
   dashes(a + 4, b - 4, (u) => strip(u, z, 4, 0.16));
 }
-const rearEdge = G.rear - G.rearWidth / 2;
-rounded(G.gate.x + R, rearEdge, 0);
-rounded(G.gate.x - R, rearEdge, 1);
+for (const { x, rear, rearWidth } of G.gates) {
+  rounded(x + R, rear - rearWidth / 2, 0);
+  rounded(x - R, rear - rearWidth / 2, 1);
+}
 flush();
 
 export { asphalt, concrete, corner, dashes, fenceZ, half, pieces, R, rounded };

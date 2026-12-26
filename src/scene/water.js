@@ -1,5 +1,6 @@
 import * as T from "three";
 import { place } from "../model/motion.js";
+import { shoreMap } from "../model/shore.js";
 import { G, port, scale } from "./plan.js";
 import { ctrl, scene, skyLight } from "./stage.js";
 
@@ -9,16 +10,13 @@ const count = port.berths.length * 2 || 8,
   hulls = Array.from({ length: count }, () => new T.Vector4(1e5, 1e5, 1, 1)),
   headings = Array.from({ length: count }, () => new T.Vector2(1, 0));
 
-// Distance to the terminal, whose walls darken the water by day and light it at night.
-const depth = -G.gate.fence,
-  walls = G.land
-    ? G.land.map(([a, b, c, d]) => [(a + c) / 2, -(b + d) / 2, (c - a) / 2, (d - b) / 2])
-    : [[0, depth / 2, G.half, depth / 2]];
-if (G.side) walls.push([G.half + 22.5, G.side.length / 2, 22.5, G.side.length / 2]);
-const toWall = walls
-  .map((w) => w.map((v) => v.toFixed(1)))
-  .map(([x, y, w, h]) => `length(max(abs(p-vec2(${x},${y}))-vec2(${w},${h}),0.))`)
-  .reduce((a, b) => `min(${a},${b})`);
+// Distance to the terminal, whose walls darken the water by day and light it at night
+const map = shoreMap(G),
+  shore = new T.DataTexture(map.data, map.cols, map.rows, T.RedFormat);
+shore.minFilter = shore.magFilter = T.LinearFilter;
+shore.unpackAlignment = 1;
+shore.needsUpdate = true;
+const toWall = `max(0.,${map.from.toFixed(1)}+${(map.to - map.from).toFixed(1)}*texture2D(shore,(vec2(p.x,-p.y)-vec2(${map.x.toFixed(2)},${map.z.toFixed(2)}))/vec2(${(map.cols * map.step).toFixed(1)},${(map.rows * map.step).toFixed(1)})).r)`;
 
 const reach = 1.15 * G.span; // metres of sea on each side of the quay
 const hidden = 1540 * scale; // metres from the camera at which the haze hides the water
@@ -36,10 +34,12 @@ export const ripples = `float hash(vec2 p){p=mod(p,1024.);vec3 q=fract(vec3(p.xy
 // how much sky the water mirrors and where the sun glitters. A train smaller than a pixel
 // flattens out, or the water far away would be full of dots. `wall` is the distance to the
 // land, `alpha` how much the water hides what is below it and `haze` its colour far away, as GLSL.
+// `shore` is the texture that `wall` reads, if it needs one.
 export function sea({
   hulls,
   headings,
   wall,
+  shore = null,
   alpha = "1.",
   haze = ".77,.886,.955",
   light = skyLight,
@@ -51,11 +51,12 @@ export function sea({
       wide: { value: 0 },
       hulls: { value: hulls },
       headings: { value: headings },
+      shore: { value: shore },
       ...light,
     },
     vertexShader:
       "varying vec2 v;void main(){v=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-    fragmentShader: `varying vec2 v;uniform vec4 flow;uniform float wide,day,warmth;uniform vec3 sunlight;uniform vec4 hulls[${count}];uniform vec2 headings[${count}];
+    fragmentShader: `varying vec2 v;uniform vec4 flow;uniform float wide,day,warmth;uniform sampler2D shore;uniform vec3 sunlight;uniform vec4 hulls[${count}];uniform vec2 headings[${count}];
 ${ripples} float wall(vec2 p){return ${wall};}
  void main(){vec3 w=train(v,17.,.5,flow.x,.17)+train(v,7.3,-.25,flow.y,.15)+train(v,3.1,1.05,flow.z,.13)+train(v,1.25,.1,flow.w,.11);
  vec3 at=vec3(v.x,-2.6,-v.y),e=cameraPosition-at;float dist=length(e);e/=dist;
@@ -90,7 +91,7 @@ ${ripples} float wall(vec2 p){return ${wall};}
   water.position.y = -2.6;
   return water;
 }
-const water = sea({ hulls, headings, wall: toWall });
+const water = sea({ hulls, headings, wall: toWall, shore });
 scene.add(water);
 
 // On every frame: the hulls around which the water darkens and foams, from ships as { pose, ship }.

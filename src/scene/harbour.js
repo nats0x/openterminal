@@ -73,16 +73,16 @@ export function harbour({
   sky.name = "sky";
   scene.add(sky);
   ranges(sky);
-  const gx = G.gate.x,
-    F = G.gate.fence,
+  const F = G.gate.fence,
     S = G.shore,
     C = G.city,
     side = G.side ? 45 : 0,
     left = -G.half - 14,
-    right = G.half + 14 + side,
-    corridor = G.gate.width / 2 + 12;
-  // Whether x is on the strip of the gate and its avenue, or less than m metres from it
-  const near = (x, m = 0) => Math.abs(x - gx) < corridor + m;
+    right = G.half + 14 + side;
+  // Whether x is on the strip of a gate and its avenue, or less than m metres from it
+  const near = (x, m = 0) => G.gates.some((g) => Math.abs(x - g.x) < g.width / 2 + 12 + m);
+  // Whether x is up to m metres from the middle of an avenue
+  const onAvenue = (x, m) => G.gates.some((g) => Math.abs(x - g.x) <= m);
   const { rail } = G,
     trackX = rail ? [Math.min(...rail.lineX) - 5, Math.max(...rail.lineX) + 5] : null;
   // The same for the strip of the tracks. Without a railway it is null.
@@ -126,7 +126,7 @@ export function harbour({
   const walled = (x) =>
     around.shore.some((p) => Math.abs(x - p.x) < (shorePlots[p.kind].wall ?? 0) / 2 + 1);
   for (let x = left; x < right; x += 3.4) {
-    if (Math.abs(x - gx) <= 16 || walled(x)) continue;
+    if (onAvenue(x, 16) || walled(x)) continue;
     // The tunnel goes under this edge.
     if (onTrack(x)) rock(x, -0.3, S, 4.6);
     else rubble(x, S);
@@ -141,7 +141,7 @@ export function harbour({
   // Another row of rocks at the foot of the first one, so that the edge of the ground is not seen, and
   // those of the corner that the belt leaves past the terminal, on the right
   for (let x = left; x < right; x += 3.7)
-    if (Math.abs(x - gx) > 18 && !walled(x)) rock(x, x < left + 45 ? -1.2 : -2, S - 1.7, 4.6);
+    if (!onAvenue(x, 18) && !walled(x)) rock(x, x < left + 45 ? -1.2 : -2, S - 1.7, 4.6);
   for (let z = S; z < F; z += 3.7) rock(right + 1.7, -2, z, 4.6);
   for (let x = right - 11 - side; x < right + 2; x += 3)
     for (const v of [0, 1.8]) rock(x, -0.8 - 0.7 * v, F + v, 4.4);
@@ -152,12 +152,11 @@ export function harbour({
         if (Math.abs(u) < 21 - k)
           rock(under.x + u + k, under.at(u, -v) - 0.2 + 0.4 * k, under.z - v, 4.2 - 0.5 * k);
 
-  // Avenue from the bridge to the gate, crossed by the frontage road.
+  // Avenue from the bridge to each gate, crossed by the frontage road.
   const top = G.gate.portal - 124,
     front = F - 86;
-  box(gx, -0.01, (top + S) / 2, 20, 0.14, top - S, asphalt);
-  // Paint of the avenue between two Z: its edges and the double line. Under 6 m there is none.
-  const lines = (z0, z1) => {
+  // Paint of an avenue between two Z: its edges and the double line. Under 6 m there is none.
+  const lines = (gx, z0, z1) => {
     if (z1 - z0 < 6) return;
     for (const d of [-1, 1]) strip(gx + d * 9.2, (z0 + z1) / 2, 0.2, z1 - z0);
     for (const d of [-0.35, 0.35]) strip(gx + d, (z0 + z1) / 2, 0.18, z1 - z0, 0xf0c245);
@@ -165,8 +164,11 @@ export function harbour({
     for (let z = z0 + 5; z < z1 - 3; z += 9) for (const d of [-4.8, 4.8]) strip(gx + d, z, 0.16, 4);
   };
   const cross = front;
-  lines(S, cross - 8);
-  lines(cross + 8, top);
+  for (const { x } of G.gates) {
+    box(x, -0.01, (top + S) / 2, 20, 0.14, top - S, asphalt);
+    lines(x, S, cross - 8);
+    lines(x, cross + 8, top);
+  }
   frontage({ lamp, strip, box, left, onTrack });
   for (const p of around.road) {
     const [, z0, , z1] = p.box;
@@ -175,21 +177,23 @@ export function harbour({
     addLight(p.x, p.z - 25, 30, false, 0.7);
   }
   for (const p of around.shore) build(() => shorePlots[p.kind].draw(!real), p);
-  for (let z = S + 12; z < top - 4; z += 30) {
-    if (Math.abs(z - cross) < 12) continue;
-    for (const d of [-1, 1]) lamp(gx + d * 11.5, z, d);
-  }
-  for (let z = S + 16; z < F - 8; z += 10.5)
-    for (const d of [-1, 1]) {
-      if (Math.abs(z - cross) < 13) continue;
-      if (z > top - 10) continue;
-      tree(gx + d * 17, z);
+  for (const { x: gx } of G.gates) {
+    for (let z = S + 12; z < top - 4; z += 30) {
+      if (Math.abs(z - cross) < 12) continue;
+      for (const d of [-1, 1]) lamp(gx + d * 11.5, z, d);
     }
+    for (let z = S + 16; z < F - 8; z += 10.5)
+      for (const d of [-1, 1]) {
+        if (Math.abs(z - cross) < 13) continue;
+        if (z > top - 10) continue;
+        tree(gx + d * 17, z);
+      }
+  }
   // A row of trees behind the plots and, where there are none, another two by the water and by the road
   for (let x = left + 12; x < right - 8; x += 11)
     if (!onTrack(x, 8)) {
       if (!near(x, 6)) tree(x, F - 10);
-      if (Math.abs(x - gx) > 24 && !around.shore.some((p) => Math.abs(x - p.x) < 34)) {
+      if (!onAvenue(x, 24) && !around.shore.some((p) => Math.abs(x - p.x) < 34)) {
         tree(x, S + 12);
         if (Math.abs(x - around.turn) > 22) tree(x, front - 16);
       }
@@ -201,7 +205,7 @@ export function harbour({
     }
   // Overhead signs on a portal whose legs stand clear of the road. Each one is for a way: the
   // trucks that arrive (1) or the ones that leave (-1).
-  function overhead(z, signs) {
+  function overhead(gx, z, signs) {
     for (const u of [-12.6, 12.6]) box(gx + u, 3.9, z, 0.4, 7.8, 0.4, grey);
     box(gx, 7.7, z, 25.6, 0.4, 0.4, grey);
     for (const [d, text, sub] of signs) {
@@ -218,19 +222,6 @@ export function harbour({
       box(x, 10.15, z - d * 0.9, 8, 0.14, 0.3, lamps);
     }
   }
-  overhead(S + 24, [
-    [1, t("TERMINAL DE CONTENEDORES"), `${Math.round((G.gate.portal - S - 24) / 10) * 10} m`],
-  ]);
-  overhead(top - 10, [
-    [
-      1,
-      G.gate.lanes > 1
-        ? t("ENTRADA {n} CARRILES", { n: G.gate.lanes })
-        : t("ENTRADA {n} CARRIL", { n: G.gate.lanes }),
-      t("Prepare la documentación"),
-    ],
-    [-1, t("CIUDAD Y AUTOVÍA"), t("Gracias por su visita")],
-  ]);
   // Speed limit on a post. It faces +Z, or -Z when `turn` is Math.PI.
   const disc = (x, z, turn, text) => {
     box(x, 1.4, z, 0.12, 2.8, 0.12, grey, null, cylinder);
@@ -238,23 +229,40 @@ export function harbour({
     s.rotation.x = Math.PI / 2;
     sign(text, x, 3, z + (turn ? -0.09 : 0.09), 0.95, 0.7, 0xffffff, 0x111111, turn);
   };
-  disc(gx - 10.4, S + 48, Math.PI, "50");
-  disc(gx - 10.4, top - 40, Math.PI, "20");
-  disc(gx + 10.4, top - 56, 0, "50");
-  for (const [d, z] of [
-    [1, S + 60],
-    [1, top - 22],
-    [-1, top - 30],
-    [-1, S + 40],
-  ])
-    if (Math.abs(z - cross) > 12)
-      for (const u of [2.5, 7.1]) arrow(gx - d * u, z, d > 0 ? 0 : Math.PI);
+  const far = `${Math.round((G.gate.portal - S - 24) / 10) * 10} m`;
+  for (const [i, { x: gx, lanes, pregate }] of G.gates.entries()) {
+    const own = G.gates.length > 1 ? t("PUERTA {n}", { n: i + 1 }) : null;
+    overhead(gx, S + 24, [
+      pregate
+        ? [1, t("PRE-GATE"), own ?? t("Prepare la documentación")]
+        : [1, t("TERMINAL DE CONTENEDORES"), own ? `${own}, ${far}` : far],
+    ]);
+    overhead(gx, top - 10, [
+      [
+        1,
+        lanes > 1 ? t("ENTRADA {n} CARRILES", { n: lanes }) : t("ENTRADA {n} CARRIL", { n: lanes }),
+        t("Prepare la documentación"),
+      ],
+      [-1, t("CIUDAD Y AUTOVÍA"), t("Gracias por su visita")],
+    ]);
+    disc(gx - 10.4, S + 48, Math.PI, "50");
+    disc(gx - 10.4, top - 40, Math.PI, "20");
+    disc(gx + 10.4, top - 56, 0, "50");
+    for (const [d, z] of [
+      [1, S + 60],
+      [1, top - 22],
+      [-1, top - 30],
+      [-1, S + 40],
+    ])
+      if (Math.abs(z - cross) > 12)
+        for (const u of [2.5, 7.1]) arrow(gx - d * u, z, d > 0 ? 0 : Math.PI);
+  }
 
-  groves(gx, G.gate.width / 2, G.gate.portal, F, front);
+  groves(G.gates, F, front);
 
   // Offices, service belt between the yard and the fence, and the ground left over
   for (const d of G.offices) {
-    const x = gx + d * (G.gate.width / 2 + 38),
+    const x = G.gate.x + d * (G.gate.width / 2 + 38),
       // Its way ends at the street, or at the road of the belt.
       way = around.ways.find((w) => w.of === "office" && w.d === d);
     gardens(x, G.gate.portal + 29, way.points.at(-1)[1] - 6, d);
@@ -270,14 +278,14 @@ export function harbour({
   }
   for (const l of around.lots) lot(l);
 
-  bridge({ gx, S, C, box, lamp, asphalt });
+  for (const { x } of G.gates) bridge({ gx: x, S, C, box, lamp, asphalt });
   flush();
-  // The city lines up with the avenue. Its ground is wider with a longer quay.
+  // The city lines up with the first avenue. Its ground is wider with a longer quay.
   const { cx, wide } = cityOf(G),
     deep = 430,
     x0 = cx - wide / 2,
     { cruise, marina } = real ? {} : around;
-  city({ gx, C, cx, wide, deep, cruise, marina });
+  city({ avenues: G.gates.map((g) => g.x), C, cx, wide, deep, cruise, marina });
   relief({
     F,
     S,
@@ -305,9 +313,9 @@ export function harbour({
   // Real ships need the water free: this breakwater is not on their map.
   if (real) return (_, camera) => sky.position.copy(camera.position);
   // Straight offshore breakwater, with open water at both ends.
-  const entrance = Math.max(416, G.half + 106) + 66,
-    tip = G.sea?.tip ?? 276,
-    extent = Math.max(416, G.half + 106);
+  const tip = G.sea?.tip ?? 276,
+    extent = G.sea?.wide ?? Math.max(416, G.half + 106),
+    entrance = extent + 66;
   const lanterns = [];
   box(0, -1, tip, extent * 2, 5, 15, grey);
   box(0, 1.65, tip, extent * 2, 0.45, 10, 0xbcbeb6);

@@ -61,10 +61,10 @@ Con el plano inclinado se ve la altura de las pilas, las grúas y los edificios,
 
 ### Tramos
 
-El muelle es una fila de tramos rectos que giran en ángulo recto. Pulsa uno en el borde del agua, o en la lista de la derecha, y podrás:
+El muelle es una fila de tramos rectos, cada uno con su ángulo. Pulsa uno en el borde del agua, o en la lista de la derecha, y podrás:
 
-- Alargarlo o acortarlo, con sus cuadros blancos o escribiendo los metros.
-- Girarlo: a lo largo, hacia tierra o hacia el agua.
+- Cambiarle el largo y el ángulo. Arrastra sus cuadros blancos, que se pegan a los ángulos rectos, o escribe los metros y los grados: 0 va a lo largo, 90 hacia tierra y −90 hacia el agua.
+- Ponerlo a lo largo, hacia tierra, hacia el agua o hacia atrás, en **Dirección**.
 - Añadir otro tramo antes o después, o quitarlo.
 - Abrir una dársena en medio, si mide 330 m o más.
 - Ponerle nombre. Si lo dejas vacío es Muelle 1, Muelle 2 y así, de izquierda a derecha.
@@ -84,11 +84,15 @@ Por eso una dársena necesita ancho. Con dos buques de 240 m, uno en cada pared,
 
 ## Fondo, calles y puerta
 
-Sin nada elegido, en el panel están el fondo de la terminal, el ancho de las calles nuevas y las máquinas que van del muelle al patio. **Rellenar el patio** pone calles y bloques iguales.
+Sin nada elegido, en el panel están el fondo de la terminal, el ancho de las calles nuevas y las máquinas que van del muelle al patio. **Rellenar el patio** pone calles y bloques iguales. En las terminales con varios muelles se eligen las filas de bloques que hay detrás de ellos, y con 0 los muelles de los lados llegan hasta la valla.
 
 Ahí también se elige el color de las grúas de muelle y el de las de patio, entre los más vistos en los puertos o cualquier otro. Con **Color de cada fabricante** puesto en Ajustes, cada grúa con marca lleva el de la suya.
 
 La puerta se arrastra como una pieza más. Tiene de uno a seis carriles por sentido.
+
+**Añadir otra puerta**, en el panel de la puerta, abre una más en la valla, hasta cuatro. Cada una tiene sus carriles, su tipo y su acceso por carretera, y los camiones de calle entran por la que les queda más cerca de su bloque. El intercambio y las oficinas van solo en la primera.
+
+**Pre-gate**, en el panel de cada puerta, pone un primer control en su avenida, antes de la carretera del puerto. Un arco lee la matrícula y el contenedor, el conductor se identifica en un kiosco y el camión sigue hasta la puerta. Al lado hay un aparcamiento para los que llegan antes de su hora.
 
 En **Tipo** se elige cómo es: cabinas, pórtico automático sin cabinas, gran marquesina o intercambio con shuttles. Este último necesita a un lado de la puerta un terreno de 85 × 117 m para los muelles donde los camiones se cargan y descargan, y el plano avisa si no cabe. Los shuttles llevan los contenedores a dos bloques del patio, que dejan de recibir camiones, por una calle propia que también necesita sitio libre hasta la última calle.
 
@@ -131,11 +135,13 @@ Pulsa el aviso para ir a la pieza. Si hay más, cada pulsación pasa al siguient
 
 | Medida | De | A |
 | --- | --- | --- |
-| Ancho de la terminal | 200 m | 1.600 m |
-| Largo de un tramo de muelle | 40 m | 1.600 m |
-| Tramos de muelle | 1 | 15 |
+| Ancho de la terminal | 200 m | 7.000 m |
+| Fondo | 150 m | 5.000 m |
+| Largo de un tramo de muelle | 40 m | 4.000 m |
+| Tramos de muelle | 1 | 30 |
 | Ancho de un espigón | 80 m | |
-| Fondo | 150 m | 1.200 m |
+| Puertas | 1 | 4 |
+| Calles, bloques y zonas | | 150 de cada |
 | Ancho de calle | 12 m | 20 m |
 | Largo de un bloque | 52 m | 420 m |
 | Filas de un bloque | 5 | 10 |
@@ -145,12 +151,12 @@ Pulsa el aviso para ir a la pieza. Si hay más, cada pulsación pasa al siguient
 | Vías de tren | 0 | 10 |
 | Grúas de tren, desde 4 vías | 1 | 4 |
 
-- Las calles son rectas, a lo largo del muelle o perpendiculares.
-- La puerta va en el lado de tierra, a 85 m o más de la última calle.
-- Los muelles giran siempre en ángulo recto. No hay tramos en diagonal ni curvos.
-- El muelle va de un lado al otro de la terminal sin volver hacia atrás, así que no puede haber una dársena dentro de otra.
+- Las calles y los bloques van a lo largo de la terminal o perpendiculares. Solo el muelle y su vial pueden ir en ángulo.
+- Las puertas van en el lado de tierra, en la misma valla, a 85 m o más de la calle a la que llegan.
+- Un muelle curvo se dibuja con varios tramos rectos.
+- El muelle va de un lado al otro de la terminal y no puede cruzarse consigo mismo.
 - En un muelle muy cargado de grúas puede quedar alguna parada, si sus camiones no encuentran hueco entre los demás.
-- Las vías no cruzan calles.
+- Las vías no cruzan calles y van a un lado de todas las puertas.
 - Los trenes y sus grúas salen del largo que queda entre la puerta y la curva. Con sitio de sobra los trenes llegan a 700 m, y si falta hay menos grúas.
 
 ## Guardar el plano

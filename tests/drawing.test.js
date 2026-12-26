@@ -6,10 +6,13 @@ import {
   checkFront,
   drawLimits,
   problems,
+  roadBox,
   surfaces,
 } from "../src/model/drawing.js";
 import { draw, openDrawing, preset, repair, terminal, validate } from "../src/model/layout.js";
+import { compose } from "../src/model/shapes.js";
 import { bodies, craneTrucks, dispatch, stationTrucks, touching } from "../src/model/traffic.js";
+import { angled } from "./outlines.js";
 
 // A terminal drawn by hand: a manual block, two turned automatic ones and a remote one.
 const mixed = () => ({
@@ -141,8 +144,8 @@ test("El tope de piezas y de tramos se dice con su número", () => {
   plan.zones = Array.from({ length: 151 }, (_, i) => ({ ...zone, name: `Z${i}` }));
   assert.ok(problems(terminal(plan)).some((o) => o.stop && /Caben 150 piezas/.test(o.text)));
   assert.throws(() => openDrawing(plan), /Caben 150 piezas/);
-  const front = Array.from({ length: 16 }, () => ({ length: 100, dir: 0, berth: true }));
-  assert.throws(() => checkFront({ quay: 1600, side: 0, front }), /Caben 15 tramos/);
+  const front = Array.from({ length: 31 }, () => ({ length: 100, dir: 0, berth: true }));
+  assert.throws(() => checkFront({ quay: 3100, side: 0, front }), /Caben 30 tramos/);
 });
 test("Las superficies suman lo que mide cada pieza", () => {
   const s = surfaces(terminal(mixed()));
@@ -151,6 +154,29 @@ test("Las superficies suman lo que mide cada pieza", () => {
   assert.ok(Math.abs(s.blocks.manual.area - 280 * 33.3) < 1);
   assert.equal(s.blocks.manual.teu, 2 * 21 * 5 * 4);
   assert.equal(s.total, 640 * 482);
+});
+test("Las calles y los viales de los muelles en ángulo suman el suelo que tapan", () => {
+  for (const name of ["en bisel", "que se abre"]) {
+    const G = terminal(compose(angled[name]())),
+      { h, v, o } = G.roads;
+    let paved = 0;
+    // A point for every square metre, away from the edges, which are in whole ones
+    for (let x = -G.half + 0.37; x < G.half; x++)
+      for (let z = G.rear - 20.41; z < 0; z++) {
+        const on =
+          [...h, ...v].some((r) => {
+            const [a, b, c, d] = roadBox(r);
+            return x > a && x < c && z > b && z < d;
+          }) ||
+          o.some(({ x: x0, z: z0, way: [dx, dz], lo, hi, width }) => {
+            const u = (x - x0) * dx + (z - z0) * dz;
+            return u > lo && u < hi && Math.abs((z - z0) * dx - (x - x0) * dz) < width / 2;
+          });
+        if (on) paved++;
+      }
+    const { roads } = surfaces(G);
+    assert.ok(Math.abs(roads / paved - 1) < 0.01, `${name}: ${roads} por ${paved} m²`);
+  }
 });
 test("El relleno del patio con muchas columnas se puede guardar", () => {
   for (const [quay, cols] of [

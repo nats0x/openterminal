@@ -71,6 +71,12 @@ type Terminal = ReturnType<typeof terminal>;
 type Traffic = ReturnType<typeof dispatch>;
 type Port = ReturnType<typeof portCalls>;
 
+// Name of a lane of a gate, which says the gate when there are several
+const laneName = ({ gates }: Terminal, gate: number, lane: number) =>
+  gates.length > 1
+    ? t("Puerta {n}, carril {k}", { n: gate + 1, k: lane + 1 })
+    : t("Carril {n}", { n: lane + 1 });
+
 // Movements from `from` up to `to`, in UTC seconds, by time. A day has tens of thousands. With
 // `port`, `traffic` has to be its own. Without it the cranes never stop and no ship comes or goes.
 export function movements(
@@ -180,7 +186,7 @@ export function movements(
       const n = gateUnit(turn, i),
         { feet, twin } = s.places[mod(brought(turn), 10)],
         size: [number, number?] = twin ? [feet, gateMate(turn, i)] : [feet],
-        lane = t("Carril {n}", { n: s.lane + 1 }),
+        lane = laneName(G, s.gate, s.lane),
         city = t("Ciudad"),
         take = takes(turn),
         // Both containers of a double go through the gate at once, and so do two of 20 ft.
@@ -224,7 +230,7 @@ export function movements(
       rtg = `RTG-${block}`,
       city = t("Ciudad"),
       place = t("Intercambio"),
-      [comes, goes] = [load.from, load.to].map((v) => t("Carril {n}", { n: v.lane + 1 })),
+      [comes, goes] = [load.from, load.to].map((v) => laneName(G, 0, v.lane)),
       name = t("camión");
     each(exchangePeriod, load.start, (turn, start) => {
       const lap = turn * (exchangePeriod / (yard?.lap as number)) + load.n,

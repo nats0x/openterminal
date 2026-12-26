@@ -2,7 +2,9 @@
 // can jump to any instant. Start times are chosen so that no two trucks meet.
 import { t } from "../i18n/index.js";
 import { fleet, ride, shuttleLoops } from "./carriers.js";
-import { reaches } from "./drawing.js";
+import { placeOn, pointOn, reaches } from "./drawing.js";
+import { heading } from "./front.js";
+import { checks } from "./gates.js";
 import { apronZ, quayLane } from "./layout.js";
 import { place as inFrame, within } from "./motion.js";
 import { jobAt, turnsOf } from "./sim.js";
@@ -18,10 +20,14 @@ const step = 1;
 // Unit vector to the right of a heading [x, z], the side on which the trucks drive
 const right = ([x, z]) => [-z, x];
 
+// Share of a heading that goes on in another one: 1 for the same and -1 for the opposite
+const same = (a, b) => a[0] * b[0] + a[1] * b[1];
+const sharpest = -0.94; // cosine of the closest turn between two streets, of 160 degrees
+
 // Shortest route between two points of the streets, or null without one. Each turn counts as 30 m
 // more. Trucks keep right and never turn back. Points that are not a crossing, such as the mouth of
 // a block, go in `extra`.
-function route({ h: along, v: across }, extra, from, hIn, to, hOut) {
+function route({ h: along, v: across, o: slanted = [] }, extra, from, hIn, to, hOut) {
   // Key of a place reached with a heading. The same place with another heading is another one.
   const id = (x, z, h) => `${x},${z},${h}`;
   const dirs = [
@@ -29,11 +35,13 @@ function route({ h: along, v: across }, extra, from, hIn, to, hOut) {
     [-1, 0],
     [0, 1],
     [0, -1],
+    ...slanted.flatMap(({ way }) => [way, way.map((v) => -v)]),
   ];
-  // Whether one heading is the opposite of the other
-  const back = (a, b) => a[0] === -b[0] && a[1] === -b[1];
+  // Whether one heading is the opposite of the other, or almost
+  const back = (a, b) => same(a, b) < sharpest;
   // Next place to stop from a point in a direction, or undefined at the end of the street
   const next = (x, z, h) => {
+    if (h[0] && h[1]) return nextOn(x, z, h);
     const [at, u, k, d] = h[0] ? [z, x, 0, h[0]] : [x, z, 1, h[1]],
       places = [];
     // Two of them, where one goes on from the end of another
@@ -43,7 +51,25 @@ function route({ h: along, v: across }, extra, from, hIn, to, hOut) {
       for (const p of extra) if (p[1 - k] === at && reaches(road, p[k])) places.push(p[k]);
     }
     const ahead = places.filter((v) => (v - u) * d > 0).map((v) => v * d);
-    return ahead.length ? Math.min(...ahead) * d : undefined;
+    if (!ahead.length) return;
+    const to = Math.min(...ahead) * d;
+    return h[0] ? [to, z] : [x, to];
+  };
+  // The same along the road of a quay at an angle
+  const nextOn = (x, z, h) => {
+    let best;
+    for (const road of slanted) {
+      if (Math.abs(same(road.way, h)) < 1 - 1e-9) continue;
+      const d = Math.sign(same(road.way, h)),
+        stops = [...road.cross.map((c) => c.point), ...extra.filter((p) => isOn(road, p))],
+        here = stops.find((p) => p[0] === x && p[1] === z);
+      if (!here) continue;
+      for (const p of stops) {
+        const far = (placeOn(road, p) - placeOn(road, here)) * d;
+        if (far > 1e-6 && !(far >= best?.far)) best = { far, p };
+      }
+    }
+    return best?.p;
   };
   const open = [{ x: from[0], z: from[1], h: hIn, cost: 0, path: [] }],
     done = new Set();
@@ -58,26 +84,32 @@ function route({ h: along, v: across }, extra, from, hIn, to, hOut) {
     if (n.x === to[0] && n.z === to[1] && !back(n.h, hOut)) return n.path;
     for (const h of dirs) {
       if (back(n.h, h)) continue;
-      const u = next(n.x, n.z, h);
-      if (u === undefined) continue;
-      const x = h[0] ? u : n.x,
-        z = h[0] ? n.z : u;
-      const turn = h[0] === n.h[0] && h[1] === n.h[1] ? 0 : 30;
-      open.push({
-        x,
-        z,
-        h,
-        cost: n.cost + Math.abs(x - n.x) + Math.abs(z - n.z) + turn,
-        path: [...n.path, { x: n.x, z: n.z, h }],
-      });
+      const p = next(n.x, n.z, h);
+      if (!p) continue;
+      const [x, z] = p,
+        turn = same(n.h, h),
+        // A right angle counts whole, and the others by how much of it they are.
+        extra = turn > 1 - 1e-9 ? 0 : turn ? (Math.acos(turn) / Math.PI) * 60 : 30,
+        long = h[0] && h[1] ? Math.hypot(x - n.x, z - n.z) : Math.abs(x - n.x) + Math.abs(z - n.z);
+      open.push({ x, z, h, cost: n.cost + long + extra, path: [...n.path, { x: n.x, z: n.z, h }] });
     }
   }
   return null;
 }
+// Whether a point is on the middle of the road of a quay at an angle
+const isOn = (road, p) => {
+  const u = placeOn(road, p),
+    [x, z] = pointOn(road, u);
+  return reaches(road, u) && Math.hypot(x - p[0], z - p[1]) < 0.01;
+};
 // From the middle of a street to the middle of its lane, `most` metres at the most
 const lanesOf =
-  ({ h, v }, most = Infinity) =>
+  ({ h, v, o = [] }, most = Infinity) =>
   (l) => {
+    if (l.h[0] && l.h[1]) {
+      const { width } = o.find((r) => Math.abs(same(r.way, l.h)) > 1 - 1e-9 && isOn(r, [l.x, l.z]));
+      return { ...l, off: Math.min(most, width / 4) };
+    }
     const [list, at, u] = l.h[0] ? [h, l.z, l.x] : [v, l.x, l.z],
       { width } = list.find((r) => r.at === at && reaches(r, u));
     return { ...l, off: Math.min(most, width / 4) };
@@ -94,6 +126,13 @@ function corners(legs) {
     const a = legs[i - 1],
       b = legs[i];
     if (a.h[0] === b.h[0] && a.h[1] === b.h[1]) continue;
+    if ([...a.h, ...b.h].some((v) => v % 1)) {
+      // Not square: the point whose distances to both middles are those of their lanes
+      const [[u, w], [p, q]] = [right(a.h), right(b.h)],
+        k = u * q - w * p;
+      pts.push([b.x + (a.off * q - b.off * w) / k, b.z + (b.off * u - a.off * p) / k]);
+      continue;
+    }
     const H = a.h[0] ? a : b,
       V = a.h[0] ? b : a;
     pts.push([V.x + right(V.h)[0] * V.off, H.z + right(H.h)[1] * H.off]);
@@ -379,7 +418,7 @@ export function* craneLoops(G, c, double, loose) {
   }
   const b = c.block,
     { frame } = c.ship,
-    { joints } = G.quays.find((q) => q.name === c.ship.quay),
+    { joints, dir = 1 } = G.quays.find((q) => q.name === c.ship.quay),
     // A side quay has a narrower road of its own, joined to the streets that reach it.
     side = narrow(G, c) ? G.side : null,
     streets = side ? sideStreets(G) : G.roads,
@@ -388,12 +427,11 @@ export function* craneLoops(G, c, double, loose) {
     // they would reach the legs of a crane.
     most = kind?.off ?? Infinity,
     keep = lanesOf(streets, most),
-    inland = Math.sign(frame.angle),
-    E = inland ? [0, -inland] : [1, 0];
-  const same = kind ? [c.x] : G.cranes.filter((o) => o.ship === c.ship).map((o) => o.x),
+    E = frame.angle ? heading(dir) : [1, 0];
+  const mates = kind ? [c.x] : G.cranes.filter((o) => o.ship === c.ship).map((o) => o.x),
     back = double ? coupled : 0, // the last trailer comes out of a turn later
-    enter = Math.min(...same) - (kind?.near ?? 22) - back,
-    leave = Math.max(...same) + (kind?.near ?? 19),
+    enter = Math.min(...mates) - (kind?.near ?? 22) - back,
+    leave = Math.max(...mates) + (kind?.near ?? 19),
     craneZ = kind?.laneZ ?? quayLane,
     far = kind ? 26 : 36; // from there to the turn into a street
   const own = side ? 3 : Math.min(most, G.off),
@@ -518,7 +556,7 @@ function transferWays(G, { ship, x }, b) {
   const { frame } = ship,
     quay = G.quays.find((q) => q.name === ship.quay),
     index = -1 - (quay.road ?? 0),
-    road = [...G.roads.h, ...G.roads.v].find((r) => r.index === index);
+    road = [...G.roads.h, ...G.roads.v, ...G.roads.o].find((r) => r.index === index);
   if (!road || (G.side && frame.angle)) return [];
   const kind = fleet.shuttle,
     { off: most, near, laneZ } = kind,
@@ -530,16 +568,14 @@ function transferWays(G, { ship, x }, b) {
     ways = [];
   for (const side of [1, -1]) {
     // Along the quay, away from the crane. Those who go towards its end keep to the water.
-    const e = inFrame({ ...frame, x: 0, z: 0 }, side, 0),
-      out = [Math.round(e.x) + 0, Math.round(e.z) + 0],
-      back = out.map((v) => -v + 0),
+    const [out, back] = [side, -side].map((s) => heading(quay.dir ?? 0).map((v) => s * v + 0)),
       far = (lane) => near + Math.abs(lane - laneZ) / Math.sqrt(3), // it crosses at 60 degrees
       // Its lane on the road of the quay when it goes and when it comes back
       [go, come] = [apronZ + side * own, apronZ - side * own],
       // Middle of the road where it joins it, or leaves it
       joint = (u) => {
         const p = inFrame(frame, x + side * u, apronZ);
-        return road.axis === "h" ? [p.x, road.at] : [road.at, p.z];
+        return road.way ? [p.x, p.z] : road.axis === "h" ? [p.x, road.at] : [road.at, p.z];
       },
       [from, to] = [joint(far(go)), joint(far(come))],
       extra = [from, to, door],
@@ -591,11 +627,11 @@ function sideStreets(G) {
   own.cross = h.filter((r) => links.includes(-r.at));
   return { h, v: [...G.roads.v, own] };
 }
-// Road trucks: from the city to the block and back through the gate. With `loose` each one has two of
-// 20 ft on its only trailer, and stays under the RTG for two turns.
-function gateTrip(G, b, lane, period, double, loose) {
-  if (b.transfer) return dockTrip(G, b, lane, period, loose);
-  const g = G.gate,
+// Road trucks: from the city to the block and back through `gate`, an index of G.gates. With `loose` each
+// one has two of 20 ft on its only trailer, and stays under the RTG for two turns.
+function gateTrip(G, b, gate, lane, period, double, loose) {
+  if (b.transfer) return dockTrip(G, b, gate, lane, period, loose);
+  const g = G.gates[gate],
     back = double ? coupled : 0,
     off = G.off,
     keep = lanesOf(G.roads),
@@ -603,7 +639,7 @@ function gateTrip(G, b, lane, period, double, loose) {
     [from, to] = [mouth(b, b.entry), mouth(b, b.exit)],
     // Point of the truck lane, u metres past the place under the RTG
     under = (u) => mouth(b, { u: b.x + b.heading * u });
-  const node = [g.x, G.rear],
+  const node = [g.x, g.rear],
     IN = [0, 1],
     OUT = [0, -1];
   const inbound = route(G.roads, [node, from, to], node, IN, from, h),
@@ -618,7 +654,7 @@ function gateTrip(G, b, lane, period, double, loose) {
     ...inbound.map(keep),
     { x: from[0], z: from[1], h, off: 0 },
     ...outbound.map(keep),
-    { x: g.x, z: G.rear, h: OUT, off: offOut },
+    { x: g.x, z: g.rear, h: OUT, off: offOut },
   ];
   const a = g.lane(1, lane),
     d = g.lane(-1, lane),
@@ -639,20 +675,23 @@ function gateTrip(G, b, lane, period, double, loose) {
     [g.avenue(-1, lane)[0], far],
   ];
   const places = double
-    ? Math.max(0, Math.min(b.queue, Math.floor((upstream(b) - bend) / (spacing + coupled))))
-    : b.queue;
+      ? Math.max(0, Math.min(b.queue, Math.floor((upstream(b) - bend) / (spacing + coupled))))
+      : b.queue,
+    entry = checks(g, lane),
+    first = entry.length - 1; // the stop at the booth
   const queue = Array.from({ length: places }, (_, k) => under(-(spacing + back) * (places - k)));
   // The cab stops short of the arm, which stands 9 m past the middle of the booth.
   const stops = [
-    [a, g.portal - 6],
+    ...entry,
     ...queue,
     under(0),
     ...(double ? [under(coupled)] : []),
     [d, g.portal + 6],
   ];
   const t = trip(points, stops, false, (z) => z < g.portal - 130, axles.road, double),
-    n = stops.length,
-    S = t.stopAt;
+    S = t.stopAt.slice(first), // from the booth on
+    n = S.length,
+    stood = booth * entry.length; // seconds, up to when it leaves the booth
   const dwell = Array(n).fill(booth);
   // Service starts at 0 and the truck leaves at 35 s, or pulls forward for its second
   // container, one period later. The places of the queue empty 25 s after it leaves.
@@ -666,9 +705,9 @@ function gateTrip(G, b, lane, period, double, loose) {
     dwell[k] = go - ready;
     ready = go + t.travel(S[k], S[k + 1]);
   }
-  const start = arrival - t.travel(0, S[0]) - booth - t.travel(S[0], S[1]);
-  const plan = t.schedule(0, dwell);
-  const passIn = start + t.travel(0, S[0]) + booth,
+  const start = arrival - t.travel(0, S[0]) - stood - t.travel(S[0], S[1]);
+  const plan = t.schedule(0, [...Array(first).fill(booth), ...dwell]);
+  const passIn = start + t.travel(0, S[0]) + stood,
     passOut = ready + booth;
   return {
     start,
@@ -677,11 +716,14 @@ function gateTrip(G, b, lane, period, double, loose) {
     boxes,
     loose,
     period, // of each container
+    gate,
     lane,
     passes: [
       [1, passIn],
       [-1, passOut],
     ],
+    // When it leaves the pre-gate, or null without one
+    checked: first ? start + t.travel(0, t.stopAt[0]) + booth : null,
     at: plan.at,
   };
 }
@@ -690,14 +732,14 @@ function gateTrip(G, b, lane, period, double, loose) {
 // for the crane and leaves the way it came in, now forwards.
 const dock = { early: 12, past: 30, rate: 0.55 }; // metres before the corner at which the trailer
 // turns, metres past it where the truck stops to back in and how slow it does, against its way out
-function dockTrip(G, b, lane, period, loose) {
-  const g = G.gate,
+function dockTrip(G, b, gate, lane, period, loose) {
+  const g = G.gates[gate],
     door = mouth(b, b.exit),
     spot = mouth(b, { u: b.x }),
     h = b.way,
     H = right(h), // out of the block to the lane that is next to it
     keep = lanesOf(G.roads),
-    node = [g.x, G.rear],
+    node = [g.x, g.rear],
     inbound = route(G.roads, [node, door], node, [0, 1], door, H),
     outbound = inbound && route(G.roads, [node, door], door, H, node, [0, -1]);
   if (!outbound) return null;
@@ -722,7 +764,7 @@ function dockTrip(G, b, lane, period, loose) {
     leave = [
       spot,
       [...corner, dock.early],
-      ...corners([street, ...outbound.map(keep), { x: g.x, z: G.rear, h: [0, -1], off: offOut }]),
+      ...corners([street, ...outbound.map(keep), { x: g.x, z: g.rear, h: [0, -1], off: offOut }]),
       [g.x + offOut, g.portal + 58, 20],
       [d, g.portal + 26, 20],
       [d, g.portal - 62, 30],
@@ -731,17 +773,19 @@ function dockTrip(G, b, lane, period, loose) {
     ];
   const fast = (z) => z < g.portal - 130,
     way = (points, stops) => trip(points, stops, false, fast, axles.road),
-    arrival = way(come, [[a, g.portal - 6], turn]),
+    entry = checks(g, lane),
+    stood = booth * entry.length,
+    arrival = way(come, [...entry, turn]),
     // Its way back, which it goes the other way round
     back = way([spot, [...corner, dock.early], beyond], [spot, turn]),
     exit = way(leave, [spot, [d, g.portal + 6]]);
-  const [A, B] = [arrival.stopAt, back.stopAt],
+  const [A, B] = [arrival.stopAt.slice(-2), back.stopAt],
     reverse = back.travel(B[0], B[1]) / dock.rate,
     pause = 2, // before it goes back
-    first = arrival.travel(0, A[0]) + booth + arrival.travel(A[0], A[1]),
+    first = arrival.travel(0, A[0]) + stood + arrival.travel(A[0], A[1]),
     docked = first + pause + reverse;
   const plans = [
-    arrival.schedule(0, [booth, 0]).at,
+    arrival.schedule(0, [...entry.map(() => booth), 0]).at,
     back.schedule(B[0], [0, 0]).at,
     exit.schedule(exit.stopAt[0], [0, booth]),
   ];
@@ -758,11 +802,13 @@ function dockTrip(G, b, lane, period, loose) {
     boxes,
     loose,
     period,
+    gate,
     lane,
     passes: [
-      [1, start + arrival.travel(0, A[0]) + booth],
+      [1, start + arrival.travel(0, A[0]) + stood],
       [-1, late + 35 + exit.travel(exit.stopAt[0], exit.stopAt[1]) + booth],
     ],
+    checked: g.pregate ? start + arrival.travel(0, arrival.stopAt[0]) + booth : null,
     at(t, short) {
       if (t < first) return plans[0](t, short);
       const s = t - first - pause;
@@ -878,8 +924,8 @@ const nearest = (G, c, blocks) =>
 export function dispatch(G) {
   // Trucks already on the road, by map square: a list of each of their numbers, side by side in memory
   // because they are read millions of times. A stopped truck is a single entry.
-  const busy = new Map();
-  let latest; // the bodies of the last plan that found a start time
+  let busy = new Map(),
+    latest; // the bodies of the last plan that found a start time
   // Key of the square of `cell` metres a side where a point is
   const square = (x, z) => Math.floor(x / cell) * 4096 + Math.floor(z / cell);
   // First start time without conflicts, from `hint` on and a second apart, or null. The poses
@@ -1001,35 +1047,54 @@ export function dispatch(G) {
       return lane;
     }
   };
-  // A lane for each crane, or null if it is off or finds no free start time. `busy` has to be empty
-  // at the start.
-  const lanes = () =>
-    G.cranes.map((c) => {
-      if (!c.on) return null;
-      const own = c.block;
-      // Around a dock the ways are longer and cross more: with no free slot to its block, the
-      // crane takes another one from the gate. With a transfer area it takes one that nobody has.
-      const others = own.transfer ? G.spare : G.stretches ? G.service : [];
-      for (const b of own.transfer ? nearest(G, c, [own, ...others]) : [own, ...others]) {
-        c.block = b;
-        for (const double of pairs.includes(c) ? [true, false] : [false]) {
-          const lane = start(c, double);
-          if (!lane) continue;
-          if (b !== own) others.splice(others.indexOf(b), 1, own);
-          return lane;
-        }
+  // The lane of a crane, or null if it is off or finds no free start time
+  const laneOf = (c) => {
+    if (!c.on) return null;
+    const own = c.block;
+    // Around a dock the ways are longer and cross more: with no free slot to its block, the
+    // crane takes another one from the gate. With a transfer area it takes one that nobody has.
+    const others = own.transfer ? G.spare : G.stretches ? G.service : [];
+    for (const b of own.transfer ? nearest(G, c, [own, ...others]) : [own, ...others]) {
+      c.block = b;
+      for (const double of pairs.includes(c) ? [true, false] : [false]) {
+        const lane = start(c, double);
+        if (!lane) continue;
+        if (b !== own) others.splice(others.indexOf(b), 1, own);
+        return lane;
       }
-      c.block = own;
-      return null;
-    });
+    }
+    c.block = own;
+    return null;
+  };
+  // Those of all the cranes, with the ones in `first` before the others. The roads have to be empty.
+  const lanes = (first = []) => {
+    const made = new Map([...first, ...G.cranes].map((c) => [c, null]));
+    for (const c of made.keys()) made.set(c, laneOf(c));
+    return G.cranes.map((c) => made.get(c));
+  };
+  const lost = (cranes) => active.filter((c) => !cranes[G.cranes.indexOf(c)]);
   let cranes = lanes();
   // Doubles never stop a crane: the ships of the ones without a free slot go back to singles.
-  while (pairs.length && active.some((c) => !cranes[G.cranes.indexOf(c)])) {
-    const lost = active.filter((c) => !cranes[G.cranes.indexOf(c)]).map((c) => c.ship),
-      left = pairs.filter((c) => !lost.includes(c.ship));
+  while (pairs.length && lost(cranes).length) {
+    const ships = lost(cranes).map((c) => c.ship),
+      left = pairs.filter((c) => !ships.includes(c.ship));
     pairs = left.length < pairs.length ? left : [];
     busy.clear();
     cranes = lanes();
+  }
+  // Around a chain of quays, the cranes without a free slot choose first in another try. The one that
+  // leaves fewer of them stays.
+  for (let k = 0, first = []; k < 3 && G.stretches && lost(cranes).length; k++) {
+    const before = [cranes, busy, G.cranes.map((c) => c.block), [...G.service], [...G.spare]];
+    first = [...new Set([...lost(cranes), ...first])];
+    busy = new Map();
+    cranes = lanes(first);
+    if (lost(cranes).length < lost(before[0]).length) continue;
+    [cranes, busy] = before;
+    for (const [i, c] of G.cranes.entries()) c.block = before[2][i];
+    for (const [i, list] of [G.service, G.spare].entries())
+      list.splice(0, Infinity, ...before[3 + i]);
+    break;
   }
   const stations = [],
     expected = Math.min(maxStations, G.service.length);
@@ -1039,23 +1104,37 @@ export function dispatch(G) {
     if (stations.length === maxStations || full === 8) break;
     full++;
     const n = stations.length,
-      // Stations that already go through a booth
-      used = (lane) => stations.filter((s) => s.lane === lane).length;
-    // Take the booth with the least work, or any other one that has a free slot.
-    const options = Array.from({ length: G.gate.lanes }, (_, k) => [150, k]).sort(
-      (p, q) => used(p[1]) - used(q[1]),
-    );
-    options.push([300, options[0][1]]);
+      // Stations that already go through a gate, or through one of its booths
+      used = (gate, lane) =>
+        stations.filter((s) => s.gate === gate && (lane === undefined || s.lane === lane)).length,
+      // Metres to a gate along X, and 60 more for each truck that its lanes have already
+      cost = (i) => Math.abs(b.wx - G.gates[i].x) + (60 * used(i)) / G.gates[i].lanes,
+      ways = [...G.gates.keys()].sort((i, k) => cost(i) - cost(k)),
+      [near] = ways;
+    // Take the booth with the least work, or any other one that has a free slot, at the gate that is
+    // nearer or, when it has none, at another one.
+    const options = ways.flatMap((gate) => {
+      const own = Array.from({ length: G.gates[gate].lanes }, (_, k) => [
+        150,
+        k,
+        false,
+        false,
+        gate,
+      ]);
+      own.sort((p, q) => used(gate, p[1]) - used(gate, q[1]));
+      return [...own, [300, own[0][1], false, false, gate]];
+    });
     // One block in three takes doubles, which use the booth in line with the road. Next to the
     // rear road there is no room for their way out.
-    if (G.plan.duo && !(n % 3) && fits(G, b) && b.wz - G.rear > 30) options.unshift([150, 0, true]);
+    if (G.plan.duo && !(n % 3) && fits(G, b) && b.wz - G.gates[near].rear > 30)
+      options.unshift([150, 0, true, false, near]);
     // And another one in three, trucks with two of 20 ft that go one by one. With few lanes at the
     // gate they make room for more blocks, and the trucks of the exchange would have none left.
     if (n % 3 === 1 && splits(b) && !(G.exchange && G.gate.lanes < 4))
-      options.unshift([150, options[0][1], false, true]);
-    for (const [period, lane, double, loose = false] of options) {
-      const trip = gateTrip(G, b, lane, period, double, loose);
-      if (!trip) break;
+      options.unshift([150, options[0][1], false, true, near]);
+    for (const [period, lane, double, loose, gate] of options) {
+      const trip = gateTrip(G, b, gate, lane, period, double, loose);
+      if (!trip) continue;
       const st = { ...trip, phase: 0, block: b, places: gatePlaces(b, loose, double) };
       // Try first to space the arrivals evenly.
       const hint = st.passes[0][1] + (n * cycle) / expected;

@@ -2,6 +2,76 @@
 
 Qué ha cambiado en OpenTerminal, con lo más reciente primero.
 
+## 26 de diciembre de 2026
+
+### Muelles en cualquier ángulo
+
+![Una terminal con los muelles en uve y buques atracados en los dos lados](../../../web/img/wiki/muelles-angulo.jpg)
+
+En [Diseñar](disenar.md#tramos) cada tramo de muelle lleva su ángulo en grados y puede volver hacia atrás, con buques a los dos lados. La terminal llega a 7.000 m de ancho y 5.000 m de fondo, y los muelles de los lados pueden seguir hasta la valla.
+
+### Varias puertas
+
+![Una terminal con dos puertas, cada una con su avenida y su puente](../../../web/img/wiki/dos-puertas.jpg)
+
+La terminal puede tener hasta cuatro puertas, cada una con sus carriles, su tipo y su acceso por carretera. Los camiones de calle entran por la que les queda más cerca de su bloque.
+
+### Pre-gate
+
+![Un pre-gate con su arco, sus kioscos y el aparcamiento de camiones](../../../web/img/wiki/pregate.jpg)
+
+Cada puerta puede tener un [primer control](disenar.md#fondo-calles-y-puerta) en su avenida, con un arco que lee la matrícula y el contenedor, kioscos para los conductores y un aparcamiento para los que llegan antes de su hora.
+
+### Terminales reales que puedes dibujar
+
+![Una terminal grande en Diseñar, con varios muelles en ángulo](../../../web/img/wiki/plano-grande.jpg)
+
+En [Diseñar](disenar.md) puedes dibujar estas 89 terminales de 39 países con la forma y las medidas reales de sus muelles. La galería de planos trae solo terminales inventadas.
+
+| País | Terminales |
+| --- | --- |
+| Alemania | Altenwerder, Burchardkai y Eurogate (Hamburgo), Bremerhaven, Eurogate (Wilhelmshaven) |
+| Australia | DP World, Hutchison y Patrick (Sídney), East Swanson y West Swanson (Melbourne) |
+| Bélgica | ACT, Antwerp Gateway, Europa, MPET y Noordzee (Amberes), CSP (Zeebrugge) |
+| Brasil | BTP (Santos), Navegantes, Suape |
+| Canadá | Cast (Montreal), Deltaport (Vancouver), Fairview (Prince Rupert) |
+| China | Beilun (Ningbo), Nansha (Cantón), Shekou y Yantian (Shenzhen), Xiamen, Yangshan (Shanghái), Zhoukou |
+| Colombia | Contecar (Cartagena de Indias) |
+| Corea del Sur | Busan |
+| Cuba | Mariel |
+| Egipto | SCCT (Puerto Saíd) |
+| Emiratos Árabes Unidos | Jebel Ali T1 (Dubái) |
+| España | APM Terminals y BEST (Barcelona), APM Terminals y TTI (Algeciras) |
+| Estados Unidos | APM Terminals (Mobile), Leatherman y Wando Welch (Charleston), Sand Island (Honolulu), Tampa, Terminal 5 y Terminal 18 (Seattle) |
+| Estonia | Muuga (Tallin) |
+| Filipinas | MICT (Manila) |
+| Francia | Le Verdon (Burdeos), Terminal de l'Europe (Le Havre) |
+| Grecia | El Pireo |
+| India | Visakhapatnam |
+| Indonesia | JICT (Yakarta) |
+| Italia | Cagliari, Darsena Toscana (Livorno), PSA Pra' (Génova) |
+| Japón | Oi (Tokio), Port Island (Kobe) |
+| Kenia | Mombasa |
+| Malta | Malta Freeport |
+| Marruecos | Tánger Med TC1, TC2, TC3 y TC4 |
+| Nueva Zelanda | Tauranga |
+| Países Bajos | APM Maasvlakte II, Delta II, ECT Delta, ECT Delta norte, Euromax y RWG (Rotterdam), Holland Cargo (Ámsterdam) |
+| Pakistán | SAPT (Karachi) |
+| Panamá | CCT (Colón) |
+| Perú | Muelle Sur (Callao) |
+| Polonia | Baltic Hub (Gdansk) |
+| Portugal | Terminal XXI (Sines) |
+| Reino Unido | Felixstowe, Southampton |
+| Rumanía | Constanza |
+| Singapur | Brani, Keppel, Pasir Panjang |
+| Sri Lanka | Jaya (Colombo) |
+| Sudáfrica | Ngqura |
+| Taiwán | CCT (Taichung), Terminal 5 y Terminal 7 (Kaohsiung) |
+| Togo | LCT (Lomé) |
+| Yibuti | Doraleh |
+
+Comprobadas con los contornos de © [colaboradores de OpenStreetMap](https://www.openstreetmap.org/copyright).
+
 ## 25 de diciembre de 2026
 
 ### Plan de estiba en alta mar

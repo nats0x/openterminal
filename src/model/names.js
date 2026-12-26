@@ -75,6 +75,8 @@ export function known(G) {
     blocks: names(G.plan.blocks),
     zones: names(G.zones),
     ships: G.berths.map((b) => b.vessel),
+    // The first one goes without its number.
+    gates: G.gates.map((_, i) => (i ? `${gate} ${i + 1}` : gate)),
     quays: quaysOf(G).map(({ name, bollards }) => ({ name, bollards: bollards.map((b) => b.id) })),
   };
 }
@@ -94,8 +96,8 @@ export const findPlace = (value, places) =>
     );
   });
 // The list for findPlace(), the longest names first: «Reefer 2» is not to be taken for «Reefer».
-export const placesOf = ({ blocks, zones, ships }) =>
-  [...blocks, ...zones, ...ships, gate, "GATE"]
+export const placesOf = ({ blocks, zones, ships, gates = [gate] }) =>
+  [...blocks, ...zones, ...ships, ...gates, "GATE"]
     .map((name) => ({ name }))
     .sort((a, b) => b.name.length - a.name.length);
 
@@ -310,7 +312,11 @@ export function translator({ tables = {}, rules = {}, position } = {}, plan) {
       return answer([to ?? block, ...rest].join("-"), block, to ? real(to, block) : false);
     }
     const [first = s, second] = cut(text);
-    if (gates.includes(first.replace(/\d+$/, ""))) return answer(gate, first);
+    const [, word, n] = /^(.*?)(\d*)$/.exec(first);
+    if (gates.includes(word)) {
+      const other = plan.gates[Number(n || second) - 1] ?? gate;
+      return other === gate ? answer(gate, first) : answer(other);
+    }
     if (aboard.includes(first)) return answer(itsShip, first);
     const there = findPlace(text, places);
     if (there) return answer(text, label(there.name));

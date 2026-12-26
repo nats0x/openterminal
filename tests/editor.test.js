@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { problems } from "../src/model/drawing.js";
-import { draw, key, preset, terminal } from "../src/model/layout.js";
+import { checkFront, problems } from "../src/model/drawing.js";
+import { outline } from "../src/model/front.js";
+import { draw, key, preset, terminal, validate } from "../src/model/layout.js";
+import { compose, shapes } from "../src/model/shapes.js";
 import { editor } from "../src/ui/editor.js";
+import { angled, fenced, gated } from "./outlines.js";
 
 // An element of the page, with just what the editor uses of one
 class Node extends EventTarget {
@@ -182,8 +185,13 @@ function open({ plan = preset(), common, own } = {}) {
     kept: () => JSON.parse(page.sessionStorage.kept["ot3d.draft"] ?? "null"),
     // The controls of a colour, by the name of the row
     colours: (row) => find("div", row).childNodes.slice(1),
+    // The names of a drop-down
+    options: (text) => find("label", text).childNodes[1].childNodes.map((o) => o.textContent),
     // Writes a value in the control with that name.
     write: (text, value) => find("label", text).childNodes[1].onchange({ target: { value } }),
+    // Ticks a box, or takes its mark away.
+    tick: (text, checked) =>
+      find("label", ` ${text}`).childNodes[0].onchange({ target: { checked } }),
     tool: (name) => tools.find((b) => b.dataset.tool === name).onclick(),
     // A key goes down on the canvas.
     press(k, more) {
@@ -619,4 +627,293 @@ test("La galería de planos enseña uno por tarjeta, y Escape la cierra sin toca
   part("#plans").onclick();
   part("#dismiss").onclick();
   assert.deepEqual([gallery.hidden, kept().zones], [true, []]);
+});
+
+// Quays at any angle, very large terminals and several gates
+
+// Pixel of a point of the ground, with the values of sight()
+const pixel = ([a, b, c, d, left, top], [x, z]) => [x * a + z * c + left, x * b + z * d + top];
+// Point of a stretch at u metres from its beginning and v out to the water
+const onQuay = ({ frame: { x, z, angle } }, u, v = 0) => {
+  const [c, s] = [Math.cos(angle), Math.sin(angle)];
+  return [x + u * c + v * s, z - u * s + v * c];
+};
+// Where to press a stretch of a terminal, between its cranes
+const spotOn = (G, index) => {
+  const q = G.stretches[index],
+    cranes = G.cranes.filter((c) => c.ship.quay === q.name).map((c) => c.x);
+  for (let u = 20; ; u += 10)
+    if (cranes.every((v) => Math.abs(v - u) > 12)) return onQuay(q, u, -8);
+};
+// What keeps a drawing from being applied
+const stops = (plan) =>
+  problems(terminal(plan))
+    .filter((o) => o.stop)
+    .map((o) => o.text);
+// A point some metres away from another one, by an angle in degrees from the front towards the land
+const beyond = ([x, z], degrees, metres) => {
+  const angle = (degrees * Math.PI) / 180;
+  return [x + metres * Math.cos(angle), z - metres * Math.sin(angle)];
+};
+
+test("El extremo de un tramo va adonde lo lleva el puntero, y el otro no se mueve de la pantalla", () => {
+  const plan = compose(angled["en bisel"]()),
+    G = terminal(plan),
+    [, two] = G.stretches,
+    [start, end] = [onQuay(two, 0), onQuay(two, two.length)];
+  for (const [grip, from, to, fixed] of [
+    ["el final", end, beyond(start, 50, 340), 1],
+    ["el principio", start, beyond(end, 180 + 50, 340), 2],
+  ]) {
+    const { drag, kept, sight, said } = open({ plan });
+    drag(spotOn(G, 1));
+    const before = pixel(sight(), outline(plan.front)[fixed]);
+    drag(from, to);
+    const { front } = kept();
+    assert.deepEqual(
+      front.map((s) => [Math.round(s.dir * 90 * 1e6) / 1e6, s.length]),
+      [
+        [0, 480],
+        [50, 340],
+        [0, 220],
+      ],
+      grip,
+    );
+    const after = pixel(sight(), outline(front)[fixed]);
+    for (const k of [0, 1]) assert.ok(Math.abs(after[k] - before[k]) < 1e-6, grip);
+    assert.deepEqual(said, ["Las calles y los bloques se han rehecho para este muelle."]);
+    assert.deepEqual(stops(kept()), []);
+  }
+});
+test("El ángulo de un tramo se engancha al que tenía y a los rectos", () => {
+  const plan = compose(angled["en bisel"]()),
+    G = terminal(plan),
+    [, two] = G.stretches,
+    start = onQuay(two, 0);
+  for (const [degrees, metres, dir, length] of [
+    [36.8, 400, 38 / 90, 400],
+    [1.5, 300, 0, 300],
+    [88, 260, 1, 260],
+    [30, 300, 30 / 90, 300],
+  ]) {
+    const { drag, kept } = open({ plan });
+    drag(spotOn(G, 1));
+    drag(onQuay(two, two.length), beyond(start, degrees, metres));
+    const [, now] = kept().front;
+    assert.deepEqual([now.dir, now.length], [dir, length], `${degrees} grados`);
+  }
+});
+test("Donde el muelle se cruzaría o se saldría, el extremo se queda en el último sitio posible", () => {
+  for (const [name, index, degrees] of [
+    ["en bisel", 0, 176],
+    ["en bisel", 2, -130],
+    ["que vuelve hacia atrás", 4, 95],
+  ]) {
+    const plan = compose(angled[name]()),
+      G = terminal(plan),
+      own = G.stretches[index],
+      { drag, kept, said } = open({ plan });
+    drag(spotOn(G, index));
+    drag(onQuay(own, own.length), beyond(onQuay(own, 0), degrees, 300));
+    const { front, quay } = kept();
+    checkFront({ front, quay });
+    assert.notDeepEqual(front[index], plan.front[index], name);
+    assert.ok(
+      said.every((text) => text.startsWith("Las calles")),
+      said.join(),
+    );
+  }
+});
+test("El ángulo de un tramo se escribe en grados, con decimales, y la lista tiene los rectos", () => {
+  const plan = compose(angled["en bisel"]()),
+    { drag, kept, write, options } = open({ plan });
+  drag(spotOn(terminal(plan), 1));
+  assert.deepEqual(options("Dirección"), [
+    "A lo largo",
+    "Hacia tierra",
+    "Hacia el agua",
+    "En ángulo",
+  ]);
+  write("Ángulo", 41.5);
+  assert.equal(kept().front[1].dir, 41.5 / 90);
+  assert.deepEqual(stops(kept()), []);
+  write("Dirección", 1);
+  assert.equal(kept().front[1].dir, 1);
+  assert.equal(options("Dirección").includes("En ángulo"), false);
+});
+test("En un muelle en ángulo también se abre una dársena, y después de uno que vuelve va uno que cabe", () => {
+  const plan = compose([
+      { dir: 12 / 90, length: 900, berth: true },
+      { dir: 0, length: 400, berth: true },
+    ]),
+    { drag, kept, button } = open({ plan });
+  drag(spotOn(terminal(plan), 0));
+  button("Abrir una dársena").onclick();
+  assert.deepEqual(
+    kept().front.map((s) => Math.round(s.dir * 90)),
+    [12, 102, 12, -78, 12, 0],
+  );
+  assert.deepEqual(stops(kept()), []);
+  const back = compose(angled["que vuelve hacia atrás"]()),
+    page = open({ plan: back });
+  page.drag(spotOn(terminal(back), 4));
+  page.button("Añadir después").onclick();
+  assert.deepEqual(
+    page.said.filter((text) => !text.startsWith("Las calles")),
+    [],
+  );
+  assert.equal(page.kept().front.length, back.front.length + 1);
+});
+test("Otra puerta se añade desde el panel de la primera, se mueve por la valla y se quita", () => {
+  const plan = compose(shapes.straight()),
+    { drag, kept, write, press, button, title, options, said } = open({ plan }),
+    at = (k) => {
+      const { x, portal } = terminal(kept() ?? plan).gates[k];
+      return [x, portal];
+    };
+  drag(at(0));
+  assert.equal(title(), "Puerta");
+  assert.equal(button("Quitar"), undefined); // the only one
+  assert.equal(options("Tipo").length, 4);
+  button("Añadir otra puerta").onclick();
+  assert.deepEqual(kept().gates, [{ x: 99, lanes: 2 }]);
+  assert.equal(title(), "Puerta 2");
+  assert.equal(options("Tipo").length, 3); // only the first one has an exchange
+  write("Carriles", 3);
+  write("Tipo", "canopy");
+  write("Desde el centro", 60);
+  assert.deepEqual(kept().gates, [{ x: 60, lanes: 3, type: "canopy" }]);
+  // By hand, inland as well: the fence is the same for both
+  drag([0, -100]);
+  const [x, z] = at(1);
+  drag([x, z], [x + 20, z - 12]);
+  assert.equal(title(), "Puerta 2");
+  const fence = Math.round(plan.gate.z - 12);
+  assert.deepEqual([kept().gates[0].x, kept().gate.z], [80, fence]);
+  press("ArrowLeft");
+  assert.equal(kept().gates[0].x, 79);
+  // Without the first one, the other takes its place.
+  drag(at(0));
+  assert.equal(title(), "Puerta 1");
+  button("Quitar").onclick();
+  assert.deepEqual(kept().gate, { x: 79, z: fence, lanes: 3, type: "canopy" });
+  assert.equal("gates" in kept(), false);
+  assert.deepEqual(said, []);
+  // And one that goes leaves the plan as it was.
+  button("Añadir otra puerta").onclick();
+  press("Delete");
+  assert.equal("gates" in kept(), false);
+});
+test("Al marcar el pre-gate con el plano entero a la vista, también él se ve", () => {
+  const plan = gated["la de ejemplo"](),
+    { drag, tick, sight, kept } = open({ plan }),
+    [{ x, portal }] = terminal(plan).gates;
+  drag([x, portal]);
+  tick("Pre-gate", true);
+  const [{ pregate }] = terminal(kept()).gates,
+    [a, b, c, d, left, top] = sight(),
+    [u, v] = [x * a + pregate * c + left, x * b + pregate * d + top];
+  // The canvas has 720 by 480 pixels.
+  assert.ok(u > 10 && u < 710 && v > 10 && v < 470, `en ${Math.round(u)}, ${Math.round(v)}`);
+});
+test("El pre-gate se marca en el panel de cada puerta y sigue al rellenar el patio", () => {
+  const plan = gated["una recta"](),
+    { drag, kept, tick, button, press } = open({ plan }),
+    pick = (k) => {
+      const { x, portal } = terminal(kept() ?? plan).gates[k];
+      drag([x, portal]);
+    };
+  pick(1);
+  tick("Pre-gate", true);
+  assert.equal(kept().gates[0].pregate, true);
+  assert.equal("pregate" in kept().gate, false);
+  pick(0);
+  tick("Pre-gate", true);
+  press("Escape");
+  button("Sustituir calles y bloques").onclick({
+    target: { closest: () => ({ querySelectorAll: () => [{ value: "6" }] }) },
+  });
+  assert.deepEqual([kept().gate.pregate, kept().gates[0].pregate], [true, true]);
+  assert.deepEqual(stops(kept()), []);
+  pick(0);
+  tick("Pre-gate", false); // what every gate had before is not written
+  assert.equal("pregate" in kept().gate, false);
+});
+test("Las puertas siguen al elegir otro muelle y al rellenar el patio", () => {
+  const { kept, plans, part, button, press } = open({ plan: gated["una recta"]() });
+  part("#plans").onclick();
+  plans()
+    .find((b) => b.textContent === "Dos U")
+    .onclick();
+  assert.equal(kept().gates.length, 1);
+  assert.deepEqual([kept().gates[0].lanes, kept().gates[0].type], [3, "canopy"]);
+  assert.deepEqual(stops(kept()), []);
+  press("Escape");
+  button("Sustituir calles y bloques").onclick({
+    target: { closest: () => ({ querySelectorAll: () => [{ value: "8" }] }) },
+  });
+  assert.deepEqual([kept().gates[0].lanes, kept().gates[0].type], [3, "canopy"]);
+  assert.deepEqual(stops(kept()), []);
+});
+test("Rellenar el patio vale también detrás de un muelle en ángulo", () => {
+  for (const name of ["en bisel", "que vuelve hacia atrás"]) {
+    const plan = compose(angled[name]());
+    plan.gate.type = "portal";
+    plan.blocks = plan.blocks.slice(0, 5);
+    const { kept, button } = open({ plan });
+    button("Sustituir calles y bloques").onclick({
+      target: { closest: () => ({ querySelectorAll: () => [{ value: "6" }] }) },
+    });
+    assert.ok(kept().blocks.length > 15, name);
+    assert.equal(kept().gate.type, "portal");
+    assert.deepEqual(stops(kept()), []);
+  }
+});
+test("Sin filas detrás de los muelles, los de los lados llegan hasta la valla, y caben muchas", () => {
+  const fill = (plan, value) => {
+    const { kept, button } = open({ plan });
+    button("Sustituir calles y bloques").onclick({
+      target: { closest: () => ({ querySelectorAll: () => [{ value }] }) },
+    });
+    assert.deepEqual(stops(kept()), []);
+    return kept();
+  };
+  for (const [name, make] of Object.entries(fenced)) {
+    const plan = make();
+    assert.equal(fill(compose(plan.front), "0").gate.z, plan.gate.z, name);
+  }
+  // A terminal of a kilometre and a half from the quay to the fence
+  const deep = fill(compose(shapes.straight()), "30");
+  assert.ok(62 - deep.gate.z > 1400, `${62 - deep.gate.z} m`);
+});
+test("Junto a un muelle en ángulo se pone un bloque donde hay tierra libre", () => {
+  const plan = { ...compose(angled["en bisel"]()), blocks: [], zones: [], roads: [] },
+    [, two] = terminal(plan).stretches,
+    { drag, kept, tool, said } = open({ plan });
+  tool("blocks");
+  // On land, but in the box that goes around the quay
+  drag(onQuay(two, 150, -110));
+  assert.deepEqual(said, []);
+  assert.equal(kept().blocks.length, 1);
+  assert.deepEqual(stops(kept()), []);
+});
+test("Una terminal de siete kilómetros se ve entera, se aleja y sus calles se miden enteras", () => {
+  const plan = compose([
+      { dir: 0, length: 3500, berth: true },
+      { dir: 0, length: 3400, berth: true },
+    ]),
+    { part, sight, drag, kept, write, said } = open({ plan }),
+    long = plan.roads.findIndex((r) => r.x === undefined && r.to - r.from > 6000),
+    { z, from, to } = plan.roads[long];
+  assert.ok(from < -3000 && to > 3000);
+  drag([0, 60]);
+  const [whole] = sight();
+  part("#planOut").onclick();
+  assert.ok(sight()[0] < whole, `${sight()[0]} y era ${whole}`);
+  part("#planFit").onclick();
+  drag([from + 60, z]);
+  write("Largo", to - from - 200);
+  assert.equal(kept().roads[long].to, to - 200);
+  assert.deepEqual(said, []);
+  validate(kept());
 });

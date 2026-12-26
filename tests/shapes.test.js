@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { blockBox, boxOf, problems, roadBox } from "../src/model/drawing.js";
-import { widthOf } from "../src/model/front.js";
+import { quayRoads, strip, widthOf } from "../src/model/front.js";
 import { draw, planLink, preset, sharedPlan, terminal, validate } from "../src/model/layout.js";
 import { place } from "../src/model/motion.js";
 import { chained, compose, crew, mirror, reshape, settle, shapes } from "../src/model/shapes.js";
 import { bodies, craneTrucks, dispatch, stationTrucks } from "../src/model/traffic.js";
+import { angled, ashore, fenced } from "./outlines.js";
 
 // Distance between the centre lines of two trucks, which are 2.5 m wide
 function gap(a, b) {
@@ -24,19 +25,26 @@ const flip = (p) => {
     "corner a la izquierda": () => flip(compose(shapes.corner())),
     "mixed al revés": () => flip(compose(shapes.mixed())),
     "plantilla convertida": () => chained(draw(preset())),
+    ...Object.fromEntries(Object.entries(angled).map(([k, f]) => [k, () => compose(f())])),
+    "que vuelve, al revés": () => flip(compose(angled["que vuelve hacia atrás"]())),
+    "con un espigón, al revés": () => flip(compose(angled["con un espigón inclinado"]())),
+    ...Object.fromEntries(Object.entries(fenced).map(([k, f]) => [`${k}, hasta la valla`, f])),
   };
 for (const [name, make] of Object.entries(plans)) {
   const plan = make(),
     G = terminal(plan),
-    { half, line, land } = G,
-    dry = ([a, , c, d]) => land.every(([x0, , x1, z]) => c <= x0 || a >= x1 || d <= z + 1e-6);
-  const onLand = ({ x, z }) => land.some(([a, , b, d]) => x >= a && x <= b && z < d);
+    { half, line } = G,
+    onLand = ({ x, z }) => ashore(G, x, z) < 0,
+    // Whether a box is all on land, with no corner of the quay in it either
+    dry = ([a, b, c, d]) =>
+      [a, c].every((x) => [b, d].every((z) => ashore(G, x, z) < 0.01)) &&
+      !line.some(([x, z]) => x > a && x < c && z > b && z < d);
   test(`Muelle ${name}: el plano es válido y la tierra acaba en el muelle`, () => {
     assert.deepEqual(problems(G), []);
     assert.deepEqual(sharedPlan(planLink(plan)), validate(structuredClone(plan)));
     assert.equal(Math.max(...line.map((p) => p[1])), 0);
     assert.deepEqual([line[0][0], line.at(-1)[0]], [-half, half]);
-    assert.equal(widthOf(plan.front), 2 * half);
+    assert.ok(Math.abs(widthOf(plan.front) - 2 * half) < 1e-6);
     // Water before the wall and land behind it, all along every stretch
     for (const q of G.stretches)
       for (let u = 1; u < q.length; u += 7) {
@@ -110,6 +118,23 @@ test("Los horarios de camión que no caben se descartan sin calcularlos enteros"
   assert.ok(count < 2.6e6, `${count} cosenos`);
 });
 
+test("Los muelles donde no entra ningún barco se dejan sin probarlos todos", () => {
+  const { cos } = Math;
+  let count = 0;
+  Math.cos = (a) => {
+    count++;
+    return cos(a);
+  };
+  try {
+    // A dock of 60 m, less than what a ship takes with its tugs
+    const plan = compose([E(420), N(800), E(60, false), S(800), E(420)]);
+    assert.deepEqual([...new Set(plan.ships.map((s) => s.quay))], [0, 4]);
+  } finally {
+    Math.cos = cos;
+  }
+  assert.ok(count < 4e4, `${count} cosenos`); // 117,000 when every length is tried everywhere
+});
+
 test("El patio se reparte también en escaleras y en tramos seguidos", () => {
   const front = (list) => list.map(([dir, length]) => ({ dir, length, berth: true }));
   for (const list of [
@@ -147,6 +172,47 @@ test("El patio se reparte también en escaleras y en tramos seguidos", () => {
       JSON.stringify(list),
     );
 });
+test("Sin filas detrás de los muelles, la valla queda donde acaban los de los lados", () => {
+  for (const [name, make] of Object.entries(fenced)) {
+    const plan = make(),
+      { line, gate, roads } = terminal(plan),
+      end = Math.min(...line.map((p) => p[1])),
+      free = end - strip(plan.road) - gate.fence;
+    assert.ok(free >= 0 && free < 1, `${name}: ${free} m`);
+    // The yard goes on beside them, almost to the gate.
+    const last = Math.min(...plan.blocks.map((b) => b.z));
+    assert.ok(last - gate.fence < 260, `${name}: el último bloque a ${last - gate.fence} m`);
+    assert.ok(
+      roads.h.some((r) => gate.portal - r.at > -140),
+      name,
+    );
+  }
+  // Without quays that go inland there are rows as always.
+  const one = compose(shapes.straight(), { bands: 0 });
+  assert.ok(one.blocks.length);
+  assert.deepEqual(problems(terminal(one)), []);
+});
+test("Detrás de una dársena siguen las calles de sus muelles, también con otro en ángulo", () => {
+  const front = (degrees) => [
+      { dir: 0, length: 420, berth: true },
+      { dir: 1, length: 300, berth: true },
+      { dir: 0, length: 170, berth: false },
+      { dir: -1, length: 300, berth: true },
+      { dir: 0, length: 460, berth: true },
+      { dir: degrees / 90, length: 200, berth: true },
+    ],
+    laid = [90, 60].map((degrees) => {
+      const p = compose(front(degrees), { bands: 4 }),
+        walls = quayRoads(p.front, p.road).filter((r) => r.x !== undefined && !r.way);
+      for (const { x, from } of walls.slice(0, 2))
+        assert.ok(
+          p.roads.some((r) => r.x === x && Math.abs(r.to - from) < 0.01),
+          `sin calle a ${x} m`,
+        );
+      return p.blocks.length;
+    });
+  assert.ok(laid[1] >= laid[0] - 2, `${laid[1]} bloques, y a escuadra ${laid[0]}`);
+});
 test("Cambiar la forma mueve el patio con el muelle y no pisa el agua", () => {
   const p = chained(draw(preset())),
     gate = p.gate.z;
@@ -179,10 +245,50 @@ test("Cambiar la forma mueve el patio con el muelle y no pisa el agua", () => {
   assert.ok(p.gate.z === gate);
 });
 
+test("Al mover un muelle en ángulo, las calles que llegaban a su vial siguen llegando", () => {
+  // Ends of streets that are on the middle of the road of a quay, or in line with it
+  const onRoads = (p) =>
+    p.roads.flatMap((r, i) =>
+      ["from", "to"]
+        .filter((e) => {
+          const [x, z] = r.x === undefined ? [r[e], r.z] : [r.x, r[e]];
+          return quayRoads(p.front, p.road).some(({ ends: [a, b] }) => {
+            const long = Math.hypot(b[0] - a[0], b[1] - a[1]),
+              [dx, dz] = [(b[0] - a[0]) / long, (b[1] - a[1]) / long],
+              u = (x - a[0]) * dx + (z - a[1]) * dz;
+            return u > -0.1 && u < long + 0.1 && Math.abs((z - a[1]) * dx - (x - a[0]) * dz) < 0.1;
+          });
+        })
+        .map((e) => `${i} ${e}`),
+    );
+  for (const [name, index, more] of [
+    ["en bisel", 0, 60],
+    ["en bisel", 2, 80],
+    ["que se abre", 0, 120],
+    ["en uve", 1, 40],
+  ]) {
+    const p = compose(angled[name]()),
+      before = onRoads(p);
+    assert.ok(before.length > 4, `${name}: ${before}`);
+    reshape(p, (front) => {
+      front[index].length += more;
+    });
+    assert.deepEqual(onRoads(p), before, name);
+  }
+});
+test("Con más barcos de los que admite un plano, dar barcos a un muelle termina", () => {
+  const p = compose([{ dir: 0, length: 4000, berth: true }]),
+    [one] = p.ships;
+  p.ships = Array.from({ length: 9 }, (_, i) => ({ ...one, name: `Buque ${i}`, x: 420 * i + 220 }));
+  crew(p, []);
+  assert.equal(p.ships.length, 9);
+});
+
 const small = (front) => ({ ...compose(shapes.dock()), front, quay: widthOf(front), ships: [] }),
   E = (length, berth = true) => ({ length, dir: 0, berth }),
   N = (length, berth = true) => ({ length, dir: 1, berth }),
   S = (length, berth = true) => ({ length, dir: -1, berth }),
+  W = (length, berth = true) => ({ length, dir: 2, berth }),
   ship = (name, quay, x, length = 220, cranes = 2) => ({
     name,
     quay,
@@ -194,10 +300,12 @@ const small = (front) => ({ ...compose(shapes.dock()), front, quay: widthOf(fron
 for (const [what, front, text] of [
   ["un muelle que vuelve sobre sí mismo", [E(300), N(200), S(200), E(300)], /sobre sí mismo/],
   ["un muelle que se sale por un lado", [N(200), E(300)], /por los lados/],
-  ["un tramo de 10 m", [E(300), N(10)], /entre 40 y 1600 m/],
+  ["un tramo de 10 m", [E(300), N(10)], /entre 40 y 4000 m/],
   ["un plano sin sitio donde atracar", [E(300, false)], /al menos un tramo/],
   ["dos muelles con el mismo nombre", [{ ...E(300), name: "Muelle 2" }, N(300)], /mismo nombre/],
-  ["un tramo que no es un tramo", [E(300), { ...E(300), dir: 2 }], /Formato/],
+  ["un tramo que no es un tramo", [E(300), { ...E(300), dir: 3 }], /Formato/],
+  ["un muelle que se cruza", [E(300), N(200), E(200), S(100), W(300), S(300), E(400)], /sobre sí/],
+  ["un muelle que se sale por la izquierda", [W(300), S(200), E(700)], /por los lados/],
 ])
   test(`Rechaza ${what}`, () => assert.throws(() => validate(small(front)), text));
 
@@ -245,6 +353,68 @@ test("Avisa de lo que no cabe en el agua", () => {
   assert.throws(() => validate(dry), /buque sin muelle/);
 });
 
+test("Al alargar un muelle que llega a la valla, se aparta la valla y el patio se queda", () => {
+  for (const [name, index] of [
+    ["en ele", 1],
+    ["en ele a la izquierda", 0],
+    ["con un lado en ángulo", 2],
+  ]) {
+    const p = fenced[name](),
+      { blocks, gate } = structuredClone(p),
+      rise = Math.abs(Math.sin((p.front[index].dir * Math.PI) / 2));
+    reshape(p, (front) => {
+      front[index].length += 60;
+    });
+    assert.equal(settle(p), false, name);
+    assert.equal(p.blocks.length, blocks.length);
+    assert.ok(Math.abs(gate.z - 60 * rise - p.gate.z) <= 1, `${name}: ${gate.z} y ${p.gate.z}`);
+    assert.deepEqual(
+      problems(terminal(p)).filter((o) => o.stop && o.kind !== "ships"),
+      [],
+      name,
+    );
+  }
+});
+test("Al alargar el muelle de un lado no se mueve lo que tiene detrás", () => {
+  const p = compose(shapes.corner()),
+    { blocks, gate, roads } = structuredClone(p),
+    end = (plan) => Math.min(...terminal(plan).line.map((q) => q[1])),
+    street = (plan) => plan.roads.find((r) => r.x > 0 && Math.abs(r.to - end(plan)) < 40);
+  assert.ok(street(p));
+  for (const more of [80, 110]) {
+    reshape(p, (front) => {
+      front.at(-1).length += more;
+    });
+    assert.deepEqual([p.blocks, p.gate], [blocks, gate]);
+    assert.deepEqual(
+      problems(terminal(p)).filter((o) => o.stop && o.kind !== "ships"),
+      [],
+    );
+  }
+  // Its street goes, and its road gets to the last one by itself.
+  assert.equal(p.roads.length, roads.length - 1);
+});
+test("Al rehacerse el patio la terminal sigue igual de honda", () => {
+  // Nine rows behind a quay where a dock comes in
+  const p = compose(shapes.straight(), { bands: 9 }),
+    { z } = p.gate;
+  reshape(p, ([one]) => [
+    { ...one, length: 250 },
+    N(300),
+    E(one.length - 500, false),
+    S(300),
+    { ...one, length: 250 },
+  ]);
+  p.roads[0].width = 30; // in the way of the blocks
+  assert.equal(settle(p), true);
+  assert.ok(Math.abs(p.gate.z - z + 300) < 50, `${p.gate.z} y ${z - 300}`);
+  // The quay that gets to the fence still does.
+  const q = fenced["en ele"]();
+  q.blocks[0].z += 60; // over the road of the quay
+  assert.equal(settle(q), true);
+  const { line, gate } = terminal(q);
+  assert.ok(Math.abs(Math.min(...line.map((o) => o[1])) - strip(q.road) - gate.fence) < 1);
+});
 test("Al abrir una dársena el patio se rehace si estorba y los muelles nuevos tienen barco", () => {
   for (const start of [chained(draw(preset())), compose(shapes.straight())]) {
     const p = structuredClone(start);
@@ -286,6 +456,6 @@ test("Al abrir una dársena el patio se rehace si estorba y los muelles nuevos t
   const near = compose([E(640)]);
   near.roads.push({ z: -20, from: -90, to: 250, width: 16 });
   const old = structuredClone(near);
-  reshape(near, (front) => [S(300), ...front]);
+  reshape(near, ([one]) => [E(250), N(300), E(140, false), S(300), { ...one, length: 250 }]);
   assert.equal(settle(near, old), true);
 });

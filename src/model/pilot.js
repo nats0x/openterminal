@@ -76,12 +76,15 @@ export function pilotTrip({ base, end }, boat, { design: d, ship, leaving }) {
     };
   // The moment when the middle of the ship passes by an x. It only goes east.
   const passes = (x) => {
+    // Out of sight it has not come yet, or it has gone.
+    const at = (t) => centre(t)?.x ?? (leaving ? Infinity : -Infinity);
     let [before, after] = leaving ? [0, 1500] : [-1500, 0];
+    // From the far end of a very large terminal it takes longer.
+    while (leaving && at(after) < x) after += 1500;
+    while (!leaving && at(before) > x) before -= 1500;
     while (after - before > 0.01) {
-      const t = (before + after) / 2,
-        // Out of sight it has not come yet, or it has gone.
-        at = centre(t)?.x ?? (leaving ? Infinity : -Infinity);
-      if (at < x) before = t;
+      const t = (before + after) / 2;
+      if (at(t) < x) before = t;
       else after = t;
     }
     return after;

@@ -12,6 +12,7 @@ export const patterns = [
   "Shuttle hacia {block}",
   "Shuttle desde {block}",
   "Vía {n}",
+  "Puerta {n}",
   "Celda {cell}",
   "Buque {cell}",
   "Tren {id}",

@@ -1,19 +1,39 @@
 import { t } from "../i18n/index.js";
-import { blockDepth, checkShape, clear, network, pieces, problems, reaches } from "./drawing.js";
+import {
+  blockDepth,
+  checkShape,
+  clear,
+  network,
+  pieces,
+  pointOn,
+  problems,
+  reaches,
+} from "./drawing.js";
 import { pick } from "./fleet.js";
 import {
-  abeamOf,
   apronZ,
+  beyond,
   bollardId,
   landOf,
   offing,
   outline,
+  partsOf,
   quayRoads,
   stretches,
+  wayOut,
 } from "./front.js";
-import { exchangeBlocks, exchangeSite, soundGate, spots } from "./gates.js";
+import {
+  across,
+  early,
+  exchangeBlocks,
+  exchangeSite,
+  gateWidth,
+  soundGate,
+  spots,
+} from "./gates.js";
 import { soundBlock, soundFleet } from "./makers.js";
 import { place, within } from "./motion.js";
+import { common, cornersOf, sizeOf } from "./polygon.js";
 import { railSite } from "./rail.ts";
 import { yardFrom, yardInset } from "./railyard.ts";
 import { coldBays, coldEnds } from "./reefer.js";
@@ -39,8 +59,8 @@ export const limits = {
 export const uses = ["stack", "apron", "reefer", "imo"]; // of a block. All but the first are zones
 const blockWidth = [70, 420];
 export const setback = 9; // room at both ends of a block for the trucks to turn
-const pitch = 13, // one 40 ft bay with its walkway
-  laneInset = 8.8;
+const pitch = 13; // one 40 ft bay with its walkway
+export const laneInset = 8.8; // from the edge of a block to the middle of its truck lane
 export const rowsPerBlock = 5;
 // Keeps v between two limits, both included
 const clamp = (v, [a, b]) => Math.min(b, Math.max(a, v));
@@ -557,7 +577,13 @@ export function draw(p) {
     quay,
     road: R,
     side: p.side ? Math.min(390, Math.floor(-fence / 10) * 10 - 20) : 0,
-    gate: { x: gx, z: portal, lanes, ...(p.gate.type && { type: p.gate.type }) },
+    gate: {
+      x: gx,
+      z: portal,
+      lanes,
+      ...(p.gate.type && { type: p.gate.type }),
+      ...(p.gate.pregate && { pregate: true }),
+    },
     ...(p.offices && { offices: p.offices }),
     rail: { tracks: rail ? p.rail : 0, z: rear - R / 2 - insetOf(p.rail), dir: rail?.dir ?? -1 },
     queue: p.queue,
@@ -575,10 +601,6 @@ export function draw(p) {
     zones,
   };
 }
-// Square metres of some boxes [x0, z0, x1, z1] that do not overlap
-export const areaOf = (boxes) => boxes.reduce((s, [a, b, c, d]) => s + (c - a) * (d - b), 0);
-// Metres along X of a gate with so many lanes to go in and as many to go out
-export const gateWidth = (lanes) => 20 + 20 * lanes;
 const railInset = 22.5; // from the edge of its ground to the first track
 // The same for so many tracks: the cranes of a yard have their stack and their lanes in between.
 export const insetOf = (tracks) => (tracks >= yardFrom ? yardInset : railInset);
@@ -626,7 +648,7 @@ function sites(b, index, plan, roads) {
 }
 // A block in its own frame: u along the bays and v across the rows, with the truck lane at
 // v = lane. A turned block has u towards the gate.
-function site(b, index, plan, { h, v }) {
+function site(b, index, plan, { h, v, o }) {
   // Side of its transfer area, 0 without one, and who comes to it
   const end = b.transfer?.lo ? -1 : b.transfer?.hi ? 1 : 0,
     transfer = b.transfer?.lo ?? b.transfer?.hi,
@@ -673,17 +695,27 @@ function site(b, index, plan, { h, v }) {
     reach = bays[rtg] - x,
     // Bays between the crane and the end where its trucks come in
     before = b.dir > 0 ? rtg : n - 1 - rtg;
-  // Streets that the truck lane meets at both ends
-  const streets = (b.turn ? h : v)
-      .filter((r) => reaches(r, lane))
-      .map((road) => ({ road, u: b.turn ? -road.at : road.at })),
+  // Streets that the truck lane meets at both ends. The road of a quay at an angle takes more of it.
+  const streets = [
+      ...(b.turn ? h : v)
+        .filter((r) => reaches(r, lane))
+        .map((road) => ({ road, u: b.turn ? -road.at : road.at, wide: road.width })),
+      ...o.flatMap((road) => {
+        const k = b.turn ? 0 : 1,
+          along = (lane - (k ? road.z : road.x)) / road.way[k],
+          other = pointOn(road, along)[1 - k];
+        return Math.abs(road.way[k]) > 0.3 && reaches(road, along)
+          ? [{ road, u: b.turn ? -other : other, wide: road.width / Math.abs(road.way[k]) }]
+          : [];
+      }),
+    ],
     lo = streets
       .filter((s) => end < 1 && s.u < x0)
-      .map((s) => ({ ...s, gap: x0 - s.u - s.road.width / 2 }))
+      .map(({ wide, ...s }) => ({ ...s, gap: x0 - s.u - wide / 2 }))
       .sort((p, q) => p.gap - q.gap)[0],
     hi = streets
       .filter((s) => end > -1 && s.u > x1)
-      .map((s) => ({ ...s, gap: s.u - s.road.width / 2 - x1 }))
+      .map(({ wide, ...s }) => ({ ...s, gap: s.u - wide / 2 - x1 }))
       .sort((p, q) => p.gap - q.gap)[0],
     // At both ends, or at the one of its transfer area
     open = (end ? [lo ?? hi] : [lo, hi]).every((s) => s?.gap <= farthest),
@@ -750,8 +782,8 @@ function bringNear(b, way) {
     stops = [2, 1].flatMap((k) => bays[rtgBay + d * k] ?? []).map((u) => u - x);
   Object.assign(b, { rtgBay, x, wx, wz, stops });
 }
-// Ships at their berths, from one end of the quay to the other
-export function moor(plan, quays) {
+// Ships at their berths, from one end of the quay to the other. `parts` is the land of a chain.
+export function moor(plan, quays, parts) {
   // In a berth `quay` is a name, and in the plan it is the index of a stretch.
   const berths = [...plan.ships]
     .sort((a, b) => (plan.front ? a.quay - b.quay : 0) || a.x - b.x)
@@ -777,7 +809,7 @@ export function moor(plan, quays) {
         frame,
       };
     });
-  if (plan.front) for (const b of berths) b.abeam = abeamOf(b, berths);
+  if (plan.front) for (const b of berths) Object.assign(b, wayOut(b, berths, parts));
   return berths;
 }
 // Everything that follows from a plan, in metres: the G of the model, the scene and the editor,
@@ -794,36 +826,42 @@ export function terminal(measured) {
       plan,
       lines ? quayRoads(plan.front, R) : [{ z: apronZ, from: -limit, to: limit, width: R }],
     ),
-    { lanes } = plan.gate,
     gx = plan.gate.x,
     portal = plan.gate.z,
     fence = portal - 62;
-  // The gate road joins the last street in front of it.
+  // The road of a gate joins the last street in front of it.
   const inland = [...roads.h].sort((a, b) => a.at - b.at),
-    last = inland.find((r) => r.at > portal && reaches(r, gx)) ?? inland[0],
+    lastAt = (x) => inland.find((r) => r.at > portal && reaches(r, x)) ?? inland[0],
+    last = lastAt(gx),
     rear = last.at;
-  const gate = {
-    x: gx,
+  // All of them on the same fence, with the one of plan.gate first
+  const gates = [plan.gate, ...(plan.gates ?? [])].map(({ x, lanes, type, pregate }) => ({
+    x,
     lanes,
+    type,
+    pregate: pregate ? portal - early : null, // its Z, where the trucks stop
     portal,
     fence,
+    rear: lastAt(x).at,
+    rearWidth: lastAt(x).width,
     width: gateWidth(lanes),
     // Right-hand traffic: trucks enter on the left of the plan and leave on the right.
-    lane: (dir, k) => gx - dir * (10 + 10 * k),
+    lane: (dir, k) => x - dir * (10 + 10 * k),
     // Where a truck of that lane leaves the avenue, or joins it, with the radius of the turn. Of its two
     // lanes each way the inner half of the gate has the inner one, so nobody crosses over.
     avenue: (dir, k) =>
-      2 * k < lanes ? [gx - dir * 2.5, portal - 120, 30] : [gx - dir * 7.1, portal - 112, 30],
-  };
+      2 * k < lanes ? [x - dir * 2.5, portal - 120, 30] : [x - dir * 7.1, portal - 112, 30],
+  }));
+  const [gate] = gates;
   const shore = fence - 150,
     city = shore - 270;
   const blocks = plan.blocks.flatMap((b, index) => sites(b, index, plan, roads));
   // Quays where ships berth. `joints` are the places where other streets reach their road, by
   // their distance along it.
   const joints = (k, frame) => {
-    const { axis, at, cross } = [...roads.h, ...roads.v].find((r) => r.index === -1 - k);
-    return cross
-      .map((c) => (axis === "h" ? [c.at, at] : [at, c.at]))
+    const road = [...roads.h, ...roads.v, ...roads.o].find((r) => r.index === -1 - k);
+    return road.cross
+      .map((c) => c.point ?? pointOn(road, c.at))
       .map(([x, z]) => ({ u: within(frame, { x, z }).x, at: [x, z] }))
       .sort((a, b) => a.u - b.u);
   };
@@ -842,7 +880,22 @@ export function terminal(measured) {
           joints: joints(0, mainQuay),
         },
       ];
-  const berths = moor(plan, quays);
+  // Corners of the quay, from one end to the other
+  const line = lines
+      ? outline(plan.front)
+      : [
+          [-half, 0],
+          ...(plan.side > 0
+            ? [
+                [half + 45, 0],
+                [half + 45, -plan.side],
+              ]
+            : []),
+          [half, plan.side > 0 ? -plan.side : 0],
+        ],
+    land = landOf(line, fence, lines ? undefined : half),
+    parts = partsOf(land),
+    berths = moor(plan, quays, parts);
   // Cranes of a berth. `wanted` is what the plan says, and `on` ends up false without a block.
   const cranesOf = (ship) =>
     ship.cranes.map((c, k) => ({
@@ -908,35 +961,23 @@ export function terminal(measured) {
   const rail = railSite(plan.rail.tracks, {
     half,
     edge: plan.rail.z + railInset,
-    gate,
+    gate: across(gates),
     side: plan.side > 0,
     dir: plan.rail.dir,
     shore,
     cranes: plan.rail.cranes,
   });
-  // Corners of the quay, from one end to the other
-  const line = lines
-      ? outline(plan.front)
-      : [
-          [-half, 0],
-          ...(side
-            ? [
-                [side.x, 0],
-                [side.x, -length],
-              ]
-            : []),
-          [half, side ? -length : 0],
-        ],
-    land = lines && landOf(line, fence);
   const G = {
     plan,
     rail,
     line,
     land,
+    parts,
     stretches: lines,
     quays,
-    sea: lines && offing(berths),
-    west: plan.front?.[0].dir ? 100 : 0, // room for the ships of a quay on the left side
+    sea: lines && offing(berths, half),
+    // Room for the ships of a quay on the left side, which the pontoon of the tugs leaves
+    west: Math.max(plan.front?.[0].dir ? 100 : 0, lines ? Math.ceil(beyond(berths, half) - 67) : 0),
     R,
     off,
     half,
@@ -949,6 +990,7 @@ export function terminal(measured) {
     rear,
     rearWidth: last.width,
     gate,
+    gates,
     shore,
     city,
     blocks,
@@ -962,7 +1004,7 @@ export function terminal(measured) {
       .sort((a, b) => a.wz - b.wz || a.wx - b.wx),
     spare: free.filter((b) => b.transfer === "shuttle"), // transfer areas that no crane has yet
     // Total area behind the quay, in hectares.
-    area: (land ? areaOf(land) : plan.quay * -fence) / 1e4,
+    area: (lines ? sizeOf(land) : plan.quay * -fence) / 1e4,
   };
   // The gate may have an exchange on one side: null when it does not fit on any of them.
   G.exchange =
@@ -993,19 +1035,48 @@ export function terminal(measured) {
       Math.abs(x) + 34 <= half && clear(G, [x - 32, portal - 55, x + 32, portal + 32], ["gate"])
     );
   });
-  // Where the yard ends on each side of the gate. The service belt starts there.
-  G.inland = (d) => {
-    const edge = Math.min(
-      rear - last.width / 2 - 3,
-      ...pieces(G)
-        .filter((p) => !["gate", "rail"].includes(p.kind) && d * (p.box[d < 0 ? 0 : 2] - gx) > 0)
-        .map((p) => p.box[1] - 3),
-      ...(rail?.dir === d ? [rail.bottom] : []),
+  // The quays on a side of X = x that go on past the last street, when they leave no room between them
+  // and the fence for the service belt, which then stays beside them
+  const all = pieces(G),
+    ground = cornersOf([-half, fence, half, rear]),
+    shut = (d, x) => {
+      const own = all.filter(
+        ({ kind, box }) =>
+          kind === "quay" && box[1] < rear - last.width / 2 && d * (box[d < 0 ? 0 : 2] - x) > 0,
+      );
+      return own.some((p) => p.box[1] < fence + 44) ? own : [];
+    };
+  // Metres on each side of X = x until one of them or the edge of the terminal
+  G.reach = (d, x) =>
+    Math.min(
+      half - d * x,
+      ...shut(d, x).flatMap((p) =>
+        common(p.shape ?? cornersOf(p.box), ground).map(([u]) => d * (u - x)),
+      ),
     );
+  // Where the yard ends on each side of a gate. The service belt starts there.
+  G.inland = (d, { x: gx, rear, rearWidth } = gate) => {
+    const beside = shut(d, gx),
+      edge = Math.min(
+        rear - rearWidth / 2 - 3,
+        ...all
+          .filter(
+            (p) =>
+              !["gate", "gates", "rail"].includes(p.kind) &&
+              !beside.includes(p) &&
+              d * (p.box[d < 0 ? 0 : 2] - gx) > 0,
+          )
+          .map((p) => p.box[1] - 3),
+        ...(rail?.dir === d && gates.every((g) => d * (g.x - gx) <= 0) ? [rail.bottom] : []),
+      );
     // The first plot of the belt stands beyond the exchange. Without room for it the belt would begin
     // at the gate, over the bays, so there is none.
     const plot = gate.width / 2 + spots.far + 72;
-    if (G.exchange?.d === d && (edge - 3 - fence - 8 < 62 || Math.abs(gx + d * plot) >= half))
+    if (
+      gx === gate.x &&
+      G.exchange?.d === d &&
+      (edge - 3 - fence - 8 < 62 || Math.abs(gx + d * plot) >= half)
+    )
       return fence;
     return edge;
   };

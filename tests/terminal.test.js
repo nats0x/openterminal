@@ -6,6 +6,7 @@ import test from "node:test";
 import * as T from "three";
 import { automated } from "../src/model/automated.js";
 import { boomAt } from "../src/model/calls.js";
+import { pointOn, wayOf } from "../src/model/drawing.js";
 import { classAt } from "../src/model/imo.js";
 import {
   bestColumns,
@@ -16,13 +17,15 @@ import {
   validate,
 } from "../src/model/layout.js";
 import { makers } from "../src/model/makers.js";
-import { within } from "../src/model/motion.js";
+import { place, within } from "../src/model/motion.js";
 import { beltEntries } from "../src/model/outskirts.js";
+import { cornersOf, frameOf, inside } from "../src/model/polygon.js";
 import { along } from "../src/model/rail.ts";
 import { plug, plugAt, visitAt, workerAt } from "../src/model/reefer.js";
 import { compose, shapes } from "../src/model/shapes.js";
 import { waterside } from "../src/model/waterside.js";
 import { wayBoxes } from "../src/model/ways.js";
+import { angled, ashore, fenced, gated } from "./outlines.js";
 
 const stands = {
   "ui/live.js": "export const real = false, plan = undefined, fleet = null;",
@@ -133,6 +136,94 @@ test("una STS con la pluma levantada se pulsa en la pluma, y no en el aire donde
   }
 });
 
+test("en un muelle en ángulo cada STS se pulsa y estorba donde está, y no en el aire de al lado", async () => {
+  const names = ["plan", "rtg", "sts", "targets", "obstacles"],
+    { G, camera, targetAt, updateBooms } = await terminal(compose(angled["en bisel"]()), ...names),
+    cranes = G.cranes.filter((c) => c.ship.frame.angle);
+  updateBooms(0);
+  assert.equal(cranes.length, 3);
+  for (const c of cranes) {
+    // Under the end of its boom, and beside it, where only the box around the crane gets
+    for (const [u, v, on] of [
+      [8, 30, true],
+      [36, 12, false],
+      [-36, 12, false],
+    ]) {
+      const { x, z } = place(c.ship.frame, c.x + u, v);
+      above(x, z);
+      assert.equal(targetAt(ray)?.kind === "sts", on, `${c.x} ${u}, ${v}`);
+      // Looked at from right above
+      assert.equal(camera.blocked(new T.Vector3(x, 1.4, z), 70, 0, 0.02), on, `${c.x} ${u}, ${v}`);
+    }
+  }
+});
+
+for (const [name, make] of [
+  ...["en bisel", "en uve", "con los lados abiertos", "que vuelve hacia atrás"].map((k) => [
+    k,
+    () => compose(angled[k]()),
+  ]),
+  ["que llega a la valla", fenced["con un lado en ángulo"]],
+  ["que se abre hasta la valla", fenced["que se abre hacia tierra"]],
+])
+  test(`el suelo de un muelle ${name} tiene asfalto en cada vial y acaba en el agua`, async () => {
+    const { G, scene, asphalt } = await terminal(make(), ...["plan", "stage", "ground"]),
+      { h, v, o } = G.roads,
+      paved = [], // shapes of asphalt on the ground
+      [m, c, p] = [new T.Matrix4(), new T.Color(), new T.Vector3()];
+    scene.updateMatrixWorld(true);
+    scene.traverse((o) => {
+      if (!o.isMesh) return;
+      const { index, attributes } = o.geometry;
+      if (!o.isInstancedMesh) {
+        // The crossings that are not square, as triangles
+        if (o.material.color?.getHex() !== asphalt) return;
+        for (let i = 0; i < index.count; i += 3)
+          paved.push(
+            [0, 1, 2].map((k) => {
+              p.fromBufferAttribute(attributes.position, index.getX(i + k));
+              p.applyMatrix4(o.matrixWorld);
+              return [p.x, p.z];
+            }),
+          );
+        return;
+      }
+      o.geometry.computeBoundingBox();
+      const { min, max } = o.geometry.boundingBox;
+      for (let i = 0; i < o.count; i++) {
+        o.getMatrixAt(i, m);
+        m.premultiply(o.matrixWorld);
+        assert.ok(m.elements.every(Number.isFinite), `${o.name} ${i}`);
+        // Its footprint, and how high it gets
+        const list = cornersOf([min.x, min.z, max.x, max.z]).map(([x, z]) =>
+            new T.Vector3(x, max.y, z).applyMatrix4(m),
+          ),
+          middle = p.addVectors(list[0], list[2]).multiplyScalar(0.5);
+        // Fenders and ladders hang from the edge. Around the terminal are the port and its breakwater.
+        const own = middle.z > G.gate.fence && middle.z < 60 && Math.abs(middle.x) < G.half;
+        if (own && middle.y > -0.5)
+          assert.ok(ashore(G, middle.x, middle.z) < 3, `en el agua: ${middle.toArray()}`);
+        if (attributes.position.count !== 24 || !o.instanceColor) continue;
+        o.getColorAt(i, c);
+        if (c.getHex() === asphalt) paved.push(list.map(({ x, z }) => [x, z]));
+      }
+    });
+    const boxed = paved.map((points) => ({ points, box: frameOf(points) }));
+    for (const r of [...h, ...v, ...o])
+      for (let u = r.lo + 1; u < r.hi - 1; u += 2.7)
+        for (const w of [0.55 - r.width / 2, 0, r.width / 2 - 0.55]) {
+          const [x0, z0] = pointOn(r, u),
+            [dx, dz] = wayOf(r),
+            [x, z] = [x0 - w * dz, z0 + w * dx];
+          assert.ok(
+            boxed.some(
+              ({ points, box: [a, b, c, d] }) =>
+                x > a && x < c && z > b && z < d && inside(points, x, z),
+            ),
+            `${r.axis}${r.index} sin asfalto a ${u.toFixed(0)} m, a ${w.toFixed(1)} del centro`,
+          );
+        }
+  });
 test("con más barcos atracados de los que caben, el agua se oscurece junto a los que se miran", async () => {
   const { ctrl, updateWake, water } = await terminal(preset(), "stage", "water"),
     hulls = water.material.uniforms.hulls.value,
@@ -325,6 +416,95 @@ test("en las entradas de las parcelas y en los viales no hay nada en medio", asy
     assert.ok(open.length > 10);
     assert.deepEqual(blocked(scene, open), []);
   }
+});
+
+for (const [name, make] of [
+  ...Object.entries(gated).map(([k, f]) => [`varias puertas, ${k}`, f]),
+  ...["con los dos lados", "con un lado en ángulo", "de un espigón estrecho"].map((k) => [
+    `muelle hasta la valla, ${k}`,
+    fenced[k],
+  ]),
+])
+  test(`${name}: por cada una se llega de la ciudad al patio sin nada en medio`, async () => {
+    const names = ["plan", "stage", "surroundings", "vehicles", "rail", "zones", "rtg", "targets"],
+      { G, scene, around, machines, railway, targetAt } = await terminal(
+        make(),
+        ...names,
+        "around",
+      ),
+      front = G.gate.fence - 86,
+      paved = [...boxes(scene)].filter(({ min, max }) => max.y > 0 && max.y < 0.1 && min.y > -0.2),
+      // Whether one piece of asphalt takes all that ground
+      road = (x0, z0, x1, z1) =>
+        paved.some(
+          ({ min, max }) => min.x < x0 && max.x > x1 && min.z < z0 + 0.1 && max.z > z1 - 0.1,
+        );
+    // Each crane at its place
+    railway?.update(0);
+    for (const set of machines.values())
+      set({ dx: 0, trolley: 9, height: 20, locked: false, moved: [] });
+    for (const [i, g] of G.gates.entries()) {
+      const { x, portal: P, lanes, rear, rearWidth } = g,
+        kind = `puerta ${i + 1}`,
+        open = [
+          { kind: `${kind}, ciudad`, box: [x - 7, G.city - 60, x + 7, G.city] },
+          { kind: `${kind}, avenida`, box: [x - 9, G.city, x + 9, P - 126] },
+          { kind: `${kind}, patio`, box: [x - G.R + 1, P + 64, x + G.R - 1, rear - rearWidth / 2] },
+          ...[-1, 1].flatMap((d) =>
+            Array.from({ length: lanes }, (_, k) => g.lane(d, k)).flatMap((u) => [
+              { kind: `${kind}, carril`, box: [u - 1.7, P - 66, u + 1.7, P - 46] },
+              { kind: `${kind}, carril`, box: [u - 1.7, P + 16, u + 1.7, P + 28] },
+            ]),
+          ),
+          // The road in front of the port, from this avenue to the next one or to its end
+          {
+            kind: `${kind}, carretera`,
+            box: [
+              x + 16,
+              front - 5,
+              Math.min(around.turn - 14, ...G.gates.map((o) => o.x - 16).filter((u) => u > x)),
+              front + 5,
+            ],
+          },
+        ];
+      assert.deepEqual(blocked(scene, open), []);
+      assert.ok(road(x - 9.8, G.shore, x + 9.8, P - 124), `${kind} sin avenida`);
+      assert.ok(road(x - 9.8, G.city, x + 9.8, G.shore), `${kind} sin puente`);
+      above(x, P);
+      assert.deepEqual([targetAt(ray)?.kind, targetAt(ray)?.index], ["gate", i], kind);
+    }
+  });
+
+test("en el pre-gate quedan libres los carriles, y al aparcamiento de espera se entra", async () => {
+  const plan = gated["la de ejemplo"]();
+  for (const g of [plan.gate, ...plan.gates]) g.pregate = true;
+  const { G, scene, around } = await terminal(
+      validate(plan),
+      "plan",
+      "stage",
+      "surroundings",
+      "vehicles",
+      "around",
+    ),
+    waiting = around.shore.filter((p) => p.kind === "waiting"),
+    open = waiting.flatMap((p) => mouths(p, p.box[3], 1));
+  assert.ok(open.length);
+  for (const [i, { x, portal: P, pregate: at }] of G.gates.entries()) {
+    const kind = `pre-gate ${i + 1}`,
+      // A lane on both sides of its bar, which is 15 m past the middle of a truck that waits
+      lane = (u) => [
+        { kind: `${kind}, a ${u}`, box: [x + u - 1.5, G.city, x + u + 1.5, at + 14] },
+        { kind: `${kind}, a ${u}`, box: [x + u - 1.5, at + 17, x + u + 1.5, P - 126] },
+      ];
+    open.push(...lane(-2.5), ...lane(-7.1));
+    open.push({ kind: `${kind}, salida`, box: [x + 1, G.city, x + 9, P - 126] });
+    // On the side of each driver, a kiosk
+    for (const u of [0, -4.8]) {
+      const box = [x + u - 0.6, at + 6, x + u + 0.6, at + 10];
+      assert.equal(blocked(scene, [{ kind: "kiosco", box }]).length, 1, `${kind}, kiosco en ${u}`);
+    }
+  }
+  assert.deepEqual(blocked(scene, open), []);
 });
 
 test("las parcelas del cinturón dejan libre su entrada con poco y con mucho fondo", async () => {

@@ -19,9 +19,34 @@ export const styles = [
 export const officeStyles = ["headquarters", "terraces", "tower", "customs"];
 // Whether v is in a list, or missing
 const within = (list, v) => v === undefined || list.includes(v);
+// Whether a gate says well if it has a pre-gate
+export const soundPregate = ({ pregate }) => within([true, false], pregate);
 // Whether a plan says well what its gate and the offices beside it are like
 export const soundGate = ({ gate, offices }) =>
-  within(gateTypes, gate.type) && within(officeStyles, offices);
+  within(gateTypes, gate.type) && soundPregate(gate) && within(officeStyles, offices);
+// What the gates besides the first one may be: only that one has an exchange
+export const otherTypes = gateTypes.filter((type) => type !== "exchange");
+// Metres along X of a gate with so many lanes to go in and as many to go out
+export const gateWidth = (lanes) => 20 + 20 * lanes;
+export const aside = 10; // metres that a gate leaves free on each side, for the roofs of two in a row
+// Metres from a gate out to its pre-gate, the control on its avenue between the shore and the road of
+// the port where the trucks that come stop first
+export const early = 180;
+// Points [x, z] where a truck stops on its way in through a lane: at the pre-gate, if there is one, and
+// at the booth
+export const checks = (gate, k) => [
+  ...(gate.pregate ? [[gate.avenue(1, k)[0], gate.pregate]] : []),
+  [gate.lane(1, k), gate.portal - 6],
+];
+// The ground of some gates along X as if they were only one. The tracks stay outside of all of them.
+export function across(gates) {
+  if (gates.length === 1) return gates[0];
+  const [a, b] = [
+    Math.min(...gates.map((g) => g.x - g.width / 2)),
+    Math.max(...gates.map((g) => g.x + g.width / 2)),
+  ];
+  return { x: (a + b) / 2, width: b - a };
+}
 
 // Metres of the exchange from the edge of the lanes of the gate outwards: where trucks go up the aisle
 // and come down it, the ends of the islands between its bays, the centre of a container on a truck in
@@ -121,7 +146,8 @@ export function exchangeBlocks({ road }, blocks) {
   const doors = blocks
       .flatMap((b) =>
         [b.lo, b.hi].flatMap((end) => {
-          if (!end) return [];
+          // They do not go by the road of a quay at an angle.
+          if (!end || end.road.way) return [];
           const { x, z } = b.at(end.u, b.lane),
             s = Math.sign(b.x - end.u);
           return {
