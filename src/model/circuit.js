@@ -227,6 +227,11 @@ export const soundVia = (via, n) =>
     via.every((i) => Number.isInteger(i) && i >= 0 && i < n) &&
     new Set(via).size === via.length);
 
+// Whether the gate where the trucks of gate i leave is another one of a plan with `more` gates besides the
+// first one
+export const soundExit = (exit, i, more) =>
+  exit === undefined || (Number.isInteger(exit) && exit >= 0 && exit <= more && exit !== i);
+
 // ---- Changes of a plan
 
 // The gates of a plan, the first one included
@@ -260,6 +265,22 @@ export function dropPregate(plan, index) {
     if (!own.via.length) delete own.via;
   }
 }
+// Takes a gate away, by its place in entriesOf(). Without the first one, the next takes its place on the same
+// fence. The trucks that left by it leave by their own gate.
+export function dropGate(plan, k) {
+  const all = entriesOf(plan),
+    { z } = plan.gate;
+  for (const own of all) {
+    if (own.exit === k) delete own.exit;
+    if (own.exit > k) own.exit--;
+  }
+  const [first, ...rest] = all.filter((_, i) => i !== k);
+  plan.gate = { ...first, z };
+  if (rest.length) plan.gates = rest;
+  else delete plan.gates;
+  // Nobody leaves by the gate where they came in.
+  for (const [i, own] of entriesOf(plan).entries()) if (own.exit === i) delete own.exit;
+}
 // Puts a pre-gate at a place outside the fence, as near to it as it can go. `ground` is G.outside.
 export function movePregate(piece, { from, to, fence }, x, z) {
   const [least, most] = circuitLimits.out;
@@ -290,14 +311,15 @@ export function seatPregate(plan, ground, { x, z }, gate) {
   }
   return best;
 }
-// What a truck of the outer lanes of a gate goes through outside, as points [x, z]: `come` up to its booth,
-// `leave` from there on, and `stops`, where it stands
-export function tourOf(gate, city) {
-  const k = gate.lanes - 1,
-    lane = (dir, z) => [gate.lane(dir, k), gate.portal + z];
+// What a truck of the outer lanes of gate i goes through outside, as points [x, z]: `come` up to its booth,
+// `leave` from the gate where it goes out, and `stops`, where it stands
+export function tourOf({ gates, city }, i) {
+  const gate = gates[i],
+    out = gates[gate.exit],
+    lane = (g, dir, z) => [g.lane(dir, g.lanes - 1), g.portal + z];
   return {
-    come: [...comes(gate, k, city), lane(1, -70), lane(1, 20)],
-    leave: [lane(-1, 20), lane(-1, -70), ...goes(gate, k, city)],
-    stops: checks(gate, k),
+    come: [...comes(gate, gate.lanes - 1, city), lane(gate, 1, -70), lane(gate, 1, 20)],
+    leave: [lane(out, -1, 20), lane(out, -1, -70), ...goes(out, out.lanes - 1, city)],
+    stops: checks(gate, gate.lanes - 1),
   };
 }

@@ -25,7 +25,7 @@ const same = (a, b) => a[0] * b[0] + a[1] * b[1];
 const sharpest = -0.94; // cosine of the closest turn between two streets, of 160 degrees
 
 // Shortest route between two points of the streets, or null without one. Each turn counts as 30 m
-// more. Trucks keep right and never turn back. Points that are not a crossing, such as the mouth of
+// more. Trucks keep right, never turn back and go along a street of one way only that way. Points that are not a crossing, such as the mouth of
 // a block, go in `extra`.
 function route({ h: along, v: across, o: slanted = [] }, extra, from, hIn, to, hOut) {
   // Key of a place reached with a heading. The same place with another heading is another one.
@@ -52,7 +52,7 @@ function route({ h: along, v: across, o: slanted = [] }, extra, from, hIn, to, h
       places = [];
     // Two of them, where one goes on from the end of another
     for (const road of h[0] ? along : across) {
-      if (road.at !== at || !reaches(road, u)) continue;
+      if (road.at !== at || !reaches(road, u) || road.flow === -d) continue;
       places.push(...road.cross.map((c) => c.at));
       for (const p of extra) if (p[1 - k] === at && reaches(road, p[k])) places.push(p[k]);
     }
@@ -635,49 +635,68 @@ function sideStreets(G) {
   own.cross = h.filter((r) => links.includes(-r.at));
   return { h, v: [...G.roads.v, own] };
 }
+// The gate where the trucks of a lane of `gate`, an index of G.gates, go out, and the lane there
+const exitOf = (G, gate, lane) => {
+  const out = G.gates[G.gates[gate].exit];
+  return { out, k: Math.min(lane, out.lanes - 1) };
+};
+// Ways along the streets from a gate to a block and from there to the gate where its trucks go out, or
+// null without one of them. At a transfer area both begin and end beside its door.
+function yardWays(G, b, gate) {
+  const [node, last] = [G.gates[gate], exitOf(G, gate, 0).out].map((g) => [g.x, g.rear]),
+    [from, to] = [b.transfer ? b.exit : b.entry, b.exit].map((end) => mouth(b, end)),
+    h = b.transfer ? right(b.way) : b.way,
+    extra = [node, last, from, to],
+    inbound = route(G.roads, extra, node, [0, 1], from, h),
+    outbound = inbound && route(G.roads, extra, to, h, last, [0, -1]);
+  return outbound && { inbound, outbound, from, to };
+}
+// Between gate and yard there are two lanes each way. Right turns use the outer one: metres from the
+// middle for a leg of the way.
+const outer = (G, l) => (l.h[0] < 0 ? 3 * G.off : G.off);
+// Points of the way of a road truck to a block and back, from the city to the city. With two trailers it
+// goes `back` metres further on after the yard. Null without a way
+function errand(G, b, gate, lane, back = 0) {
+  const ways = yardWays(G, b, gate);
+  if (!ways) return null;
+  const { inbound, outbound, from } = ways,
+    g = G.gates[gate],
+    { out, k } = exitOf(G, gate, lane),
+    keep = lanesOf(G.roads),
+    offIn = outer(G, inbound[0]),
+    offOut = outer(G, outbound.at(-1)),
+    a = g.lane(1, lane),
+    d = out.lane(-1, k),
+    far = G.city - 60;
+  return [
+    ...comes(g, lane, far),
+    [a, g.portal - 62, 30],
+    [a, g.portal + 26, 20],
+    [g.x - offIn, g.portal + 58, 20],
+    ...corners([
+      { x: g.x, z: g.portal, h: [0, 1], off: offIn },
+      ...inbound.map(keep),
+      { x: from[0], z: from[1], h: b.way, off: 0 },
+      ...outbound.map(keep),
+      { x: out.x, z: out.rear, h: [0, -1], off: offOut },
+    ]),
+    [out.x + offOut, out.portal + 58 + back, 20],
+    [d, out.portal + 26 + back, 20],
+    [d, out.portal - 62, 30],
+    ...goes(out, k, far),
+  ];
+}
 // Road trucks: from the city to the block and back through `gate`, an index of G.gates. With `loose` each
 // one has two of 20 ft on its only trailer, and stays under the RTG for two turns.
 function gateTrip(G, b, gate, lane, period, double, loose) {
   if (b.transfer) return dockTrip(G, b, gate, lane, period, loose);
   const g = G.gates[gate],
+    { out, k: leaving } = exitOf(G, gate, lane),
     back = double ? coupled : 0,
-    off = G.off,
-    keep = lanesOf(G.roads),
-    h = b.way,
-    [from, to] = [mouth(b, b.entry), mouth(b, b.exit)],
     // Point of the truck lane, u metres past the place under the RTG
-    under = (u) => mouth(b, { u: b.x + b.heading * u });
-  const node = [g.x, g.rear],
-    IN = [0, 1],
-    OUT = [0, -1];
-  const inbound = route(G.roads, [node, from, to], node, IN, from, h),
-    outbound = inbound && route(G.roads, [node, from, to], to, h, node, OUT);
-  if (!outbound) return null;
-  // Between gate and yard there are two lanes each way. Right turns use the outer one.
-  const west = (l) => (l.h[0] < 0 ? 3 * off : off),
-    offIn = west(inbound[0]),
-    offOut = west(outbound.at(-1));
-  const legs = [
-    { x: g.x, z: g.portal, h: IN, off: offIn },
-    ...inbound.map(keep),
-    { x: from[0], z: from[1], h, off: 0 },
-    ...outbound.map(keep),
-    { x: g.x, z: g.rear, h: OUT, off: offOut },
-  ];
-  const a = g.lane(1, lane),
-    d = g.lane(-1, lane),
-    far = G.city - 60;
-  const points = [
-    ...comes(g, lane, far),
-    [a, g.portal - 62, 30],
-    [a, g.portal + 26, 20],
-    [g.x - offIn, g.portal + 58, 20],
-    ...corners(legs),
-    [g.x + offOut, g.portal + 58 + back, 20],
-    [d, g.portal + 26 + back, 20],
-    [d, g.portal - 62, 30],
-    ...goes(g, lane, far),
-  ];
+    under = (u) => mouth(b, { u: b.x + b.heading * u }),
+    points = errand(G, b, gate, lane, back);
+  if (!points) return null;
   const places = double
       ? Math.max(0, Math.min(b.queue, Math.floor((upstream(b) - bend) / (spacing + coupled))))
       : b.queue,
@@ -690,7 +709,7 @@ function gateTrip(G, b, gate, lane, period, double, loose) {
     ...queue,
     under(0),
     ...(double ? [under(coupled)] : []),
-    [d, g.portal + 6],
+    [out.lane(-1, leaving), out.portal + 6],
   ];
   const t = trip(points, stops, false, (z) => z < g.portal - 130, axles.road, double),
     S = t.stopAt.slice(first), // from the booth on
@@ -722,6 +741,7 @@ function gateTrip(G, b, gate, lane, period, double, loose) {
     period, // of each container
     gate,
     lane,
+    ...{ exit: g.exit, out: leaving },
     passes: [
       [1, passIn],
       [-1, passOut],
@@ -732,26 +752,24 @@ function gateTrip(G, b, gate, lane, period, double, loose) {
   };
 }
 
-// The same to a transfer area. The truck goes past its place along the street, backs into it, waits
-// for the crane and leaves the way it came in, now forwards.
 const dock = { early: 12, past: 30, rate: 0.55 }; // metres before the corner at which the trailer
 // turns, metres past it where the truck stops to back in and how slow it does, against its way out
-function dockTrip(G, b, gate, lane, period, loose) {
-  const g = G.gates[gate],
-    door = mouth(b, b.exit),
+// Points of the way of a road truck to a transfer area and of its way back, with the ones where it turns.
+// Null without a way
+function dockWay(G, b, gate, lane) {
+  const ways = yardWays(G, b, gate);
+  if (!ways) return null;
+  const { inbound, outbound, to: door } = ways,
+    g = G.gates[gate],
+    { out, k } = exitOf(G, gate, lane),
     spot = mouth(b, { u: b.x }),
     h = b.way,
     H = right(h), // out of the block to the lane that is next to it
     keep = lanesOf(G.roads),
-    node = [g.x, g.rear],
-    inbound = route(G.roads, [node, door], node, [0, 1], door, H),
-    outbound = inbound && route(G.roads, [node, door], door, H, node, [0, -1]);
-  if (!outbound) return null;
-  const west = (l) => (l.h[0] < 0 ? 3 * G.off : G.off),
-    [offIn, offOut] = [west(inbound[0]), west(outbound.at(-1))],
+    [offIn, offOut] = [outer(G, inbound[0]), outer(G, outbound.at(-1))],
     street = keep({ x: door[0], z: door[1], h: H }),
     a = g.lane(1, lane),
-    d = g.lane(-1, lane),
+    d = out.lane(-1, k),
     far = G.city - 60;
   const [corner] = corners([{ x: door[0], z: door[1], h, off: 0 }, street]),
     // Where it stops before it backs in, and a bit further on
@@ -767,20 +785,34 @@ function dockTrip(G, b, gate, lane, period, loose) {
     leave = [
       spot,
       [...corner, dock.early],
-      ...corners([street, ...outbound.map(keep), { x: g.x, z: g.rear, h: [0, -1], off: offOut }]),
-      [g.x + offOut, g.portal + 58, 20],
-      [d, g.portal + 26, 20],
-      [d, g.portal - 62, 30],
-      ...goes(g, lane, far),
+      ...corners([
+        street,
+        ...outbound.map(keep),
+        { x: out.x, z: out.rear, h: [0, -1], off: offOut },
+      ]),
+      [out.x + offOut, out.portal + 58, 20],
+      [d, out.portal + 26, 20],
+      [d, out.portal - 62, 30],
+      ...goes(out, k, far),
     ];
+  return { come, leave, spot, corner, turn, beyond };
+}
+// The same to a transfer area. The truck goes past its place along the street, backs into it, waits
+// for the crane and leaves the way it came in, now forwards.
+function dockTrip(G, b, gate, lane, period, loose) {
+  const way = dockWay(G, b, gate, lane);
+  if (!way) return null;
+  const { come, leave, spot, corner, turn, beyond } = way,
+    g = G.gates[gate],
+    { out, k: leaving } = exitOf(G, gate, lane);
   const fast = (z) => z < g.portal - 130,
-    way = (points, stops) => trip(points, stops, false, fast, axles.road),
+    drive = (points, stops) => trip(points, stops, false, fast, axles.road),
     entry = checks(g, lane),
     stood = booth * entry.length,
-    arrival = way(come, [...entry, turn]),
+    arrival = drive(come, [...entry, turn]),
     // Its way back, which it goes the other way round
-    back = way([spot, [...corner, dock.early], beyond], [spot, turn]),
-    exit = way(leave, [spot, [d, g.portal + 6]]);
+    back = drive([spot, [...corner, dock.early], beyond], [spot, turn]),
+    exit = drive(leave, [spot, [out.lane(-1, leaving), out.portal + 6]]);
   const [A, B] = [arrival.stopAt.slice(-2), back.stopAt],
     reverse = back.travel(B[0], B[1]) / dock.rate,
     pause = 2, // before it goes back
@@ -806,6 +838,7 @@ function dockTrip(G, b, gate, lane, period, loose) {
     period,
     gate,
     lane,
+    ...{ exit: g.exit, out: leaving },
     passes: [
       [1, start + arrival.travel(0, A[0]) + stood],
       [-1, late + 35 + exit.travel(exit.stopAt[0], exit.stopAt[1]) + booth],
@@ -1166,6 +1199,43 @@ export function dispatch(G) {
   for (const [i, lane] of cranes.entries())
     if (lane) lane.sizes = laneSizes(G.cranes[i], i, lane.carrier);
   return { cranes, stations };
+}
+// Blocks and ships whose trucks have no way to come and go because of the streets of one way, as the
+// warnings of problems(). A plan without any is not looked at.
+export function stranded(G) {
+  if (!G.plan.roads.some((r) => r.flow)) return [];
+  const found = [],
+    say = (kind, index, text) =>
+      found.some((o) => o.kind === kind && o.index === index) ||
+      found.push({ kind, index, text, stop: false });
+  for (const b of G.service)
+    if (![...G.gates.keys()].some((gate) => yardWays(G, b, gate)))
+      say(
+        "blocks",
+        b.index,
+        t("Por el sentido de las calles nadie va y vuelve a {a}", { a: b.name }),
+      );
+  for (const c of G.cranes)
+    if (c.on && c.block && craneLoops(G, c, false).next().done)
+      say(
+        "ships",
+        G.plan.ships.findIndex((s) => s.name === c.ship.name),
+        t("Por el sentido de las calles, las STS de {a} no tienen camiones", { a: c.ship.name }),
+      );
+  return found;
+}
+// The way of a road truck to a block and back through the nearest gate that it can use, as tourOf(). Null
+// without a way
+export function yardTour(G, b) {
+  const far = (i) => Math.abs(b.wx - G.gates[i].x);
+  for (const gate of [...G.gates.keys()].sort((i, k) => far(i) - far(k))) {
+    const g = G.gates[gate],
+      lane = g.lanes - 1,
+      stops = [...checks(g, lane), mouth(b, { u: b.x })],
+      way = b.transfer ? dockWay(G, b, gate, lane) : { come: errand(G, b, gate, lane), leave: [] };
+    if (way?.come) return { come: way.come, leave: way.leave, stops };
+  }
+  return null;
 }
 // What became of the doubles that the plan asks for, and why
 export function doubleNotes(G, { cranes, stations }) {

@@ -681,7 +681,7 @@ export function draw(p) {
 const railInset = 22.5; // from the edge of its ground to the first track
 // The same for so many tracks: the cranes of a yard have their stack and their lanes in between.
 export const insetOf = (tracks) => (tracks >= yardFrom ? yardInset : railInset);
-const farthest = 90; // from the end of a block to the street that serves it
+export const farthest = 90; // from the end of a block to the street that serves it
 // Transfer area at an end of an automatic block. Nobody goes along the block, and its truck lane has
 // `inner` rows more.
 // From the end of the block to the middle of the places where they give and take. A shuttle backs away
@@ -940,6 +940,8 @@ export function terminal(measured) {
     x,
     lanes,
     type,
+    // The gate where its trucks leave, by its place in this list
+    exit: entries[i].exit ?? i,
     ...ways[i],
     // The Z of the control by its bridge, or null. The pre-gates of its way are its `stops`.
     pregate: guarded.has(ways[i].bridge) ? shore + early : null,

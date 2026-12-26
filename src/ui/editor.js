@@ -671,9 +671,9 @@ export function editor(layout, notice, close, common) {
     // The way of the trucks of the gate that is picked, or of those that go through the pre-gate
     const { kind, index = -1 } = picked,
       passed = kind === "pregates" ? G.pregates[index] : null;
-    for (const [i, own] of G.gates.entries())
+    for (const i of G.gates.keys())
       if (passed?.gates.includes(i) || (/^gates?$/.test(kind) && i === index + 1))
-        tour(tourOf(own, G.city));
+        tour(tourOf(G, i));
     for (const one of picked.list ?? [picked]) around(one, ink.mark, picked.list ? "26" : "38");
     // By the corner that is nearest to the top left of the canvas, clear of its grip, and red over amber
     for (const f of faults.toReversed()) {

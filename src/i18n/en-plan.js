@@ -147,6 +147,10 @@ export default {
   "No queda sitio para otro pre-gate en ese recorrido.":
     "There is no room for another pre-gate on that way.",
   "Pre-gate {n}": "Pre-gate {n}",
+  "Por el sentido de las calles nadie va y vuelve a {a}":
+    "Because of the one-way streets nobody can go to {a} and back",
+  "Por el sentido de las calles, las STS de {a} no tienen camiones":
+    "Because of the one-way streets, the STS of {a} have no trucks",
   "No queda sitio en la valla para otra puerta.": "There is no room on the fence for another gate.",
   "Abrir una dársena": "Open a dock",
   "Calles nuevas (m)": "New streets (m)",

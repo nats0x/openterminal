@@ -106,12 +106,15 @@ export function entrance({
     strip(gx - 2 * off, rearEdge - 1.2, R - 1.4, 0.5);
     strip(gx + R + 2.6, gate.rear - gate.rearWidth / 4, 0.5, gate.rearWidth / 2 - 1.4);
     const draw = { portal, canopy, exchange: portal }[type] ?? booths,
-      mine = stations.filter((s) => s.gate === G.gates.indexOf(gate));
+      here = G.gates.indexOf(gate);
     for (const bar of draw({ gate, box, beam, group, sign, arrow, strip, lamps, stop }))
       bars.push({
         ...bar,
+        // Some come in by one gate and go out by another.
         own: under(
-          mine.filter((s) => s.lane === bar.k),
+          stations.filter((s) =>
+            bar.d > 0 ? s.gate === here && s.lane === bar.k : s.exit === here && s.out === bar.k,
+          ),
           (s) => s.passes.find(([dir]) => dir === bar.d)[1],
         ),
       });

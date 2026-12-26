@@ -1099,7 +1099,7 @@ function animate(now) {
         size: s.size,
         operator: s.number && lines[s.line],
         origin: o.take ? s.id : gateName(s.gate),
-        destination: o.take ? gateName(s.gate) : s.id,
+        destination: o.take ? gateName(s.exit) : s.id,
         equipment: `RTG-${s.id}`,
         status: o.part === 1 ? "Completada" : "En curso",
         stage: o.stage,

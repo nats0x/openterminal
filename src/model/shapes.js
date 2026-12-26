@@ -868,7 +868,11 @@ export function mirror(p) {
     (x) => -x,
     (z) => z,
   );
-  for (const r of p.roads) if (r.x === undefined) [r.from, r.to] = [r.to, r.from];
+  for (const r of p.roads) {
+    if (r.x !== undefined) continue;
+    [r.from, r.to] = [r.to, r.from];
+    if (r.flow) r.flow *= -1;
+  }
   for (const b of p.blocks) {
     if (b.turn) b.dir *= -1;
     else for (const k of ["cold", "transfer"]) if (b[k]) b[k] = { lo: b[k].hi, hi: b[k].lo };

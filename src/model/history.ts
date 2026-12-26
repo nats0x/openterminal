@@ -186,7 +186,7 @@ export function movements(
       const n = gateUnit(turn, i),
         { feet, twin } = s.places[mod(brought(turn), 10)],
         size: [number, number?] = twin ? [feet, gateMate(turn, i)] : [feet],
-        lane = laneName(G, s.gate, s.lane),
+        [lane, out] = [laneName(G, s.gate, s.lane), laneName(G, s.exit, s.out)],
         city = t("Ciudad"),
         take = takes(turn),
         // Both containers of a double go through the gate at once, and so do two of 20 ft.
@@ -197,7 +197,7 @@ export function movements(
       for (const [dir, at] of s.passes) {
         const pass = start - second * s.period + at;
         const comes = dir > 0,
-          way: [string, string, string] = comes ? [lane, city, block] : [lane, block, city];
+          way: [string, string, string] = comes ? [lane, city, block] : [out, block, city];
         if (comes !== take)
           add(
             pass,
