@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-A 25 de diciembre de 2026. La web pública está en https://openterminal.eu.
+A 27 de diciembre de 2026. La web pública está en https://openterminal.eu.
 
 OpenTerminal está en **beta**.
 
@@ -10,6 +10,9 @@ Lo que se ha añadido cada día está en [Novedades](wiki/es/novedades.md). La �
 
 - Editor de planos en relieve, con catálogo, distancias y diez planos para empezar.
 - Terminales de hasta 7 km, con muelles en cualquier ángulo, hasta cuatro puertas y bloques manuales, semiautomáticos y automáticos.
+- Hasta doce pre-gates, con el recorrido de los camiones de cada puerta, y calles que llegan de cruce a cruce.
+- Treinta y un formatos de edificio, con su calle desde la carretera del puerto.
+- Simulación de siete incidentes en la demo, con su línea de tiempo.
 - Treinta y seis modelos reales de portacontenedores, y los cascos y chimeneas de ocho navieras.
 - Camiones, shuttles o AGV entre el muelle y el patio, y puerta con intercambio.
 - Contenedores de 20, 40 y 45 pies mezclados en bloques, barcos, camiones y trenes.
@@ -18,6 +21,7 @@ Lo que se ha añadido cada día está en [Novedades](wiki/es/novedades.md). La �
 - Berthing con un plan semanal, la carga del barco en 3D y pruebas de retrasos y averías.
 - Señal GPS de cada máquina y posiciones de fuera con el tipo, el rumbo y la carga.
 - Lectura de COPRAR, COARRI, CODECO y BAPLIE, de CSV y JSON, y de la base de datos del TOS con un usuario sin permiso de escritura.
+- Avisos de las órdenes del TOS que no cuadran con el plano o entre sí.
 - Histórico de órdenes en PostgreSQL. El `history.db` de la 1.1.0 no se importa.
 - Aplicación, web y wiki en español e inglés.
 
@@ -37,7 +41,6 @@ Lo que se ha añadido cada día está en [Novedades](wiki/es/novedades.md). La �
 
 ## Pendiente de revisar
 
-- Rendimiento con buques de 400 m en una tarjeta gráfica real.
 - Las STS no alcanzan todas las filas de los buques más anchos.
 - Los colores de cascos y locomotoras son aproximados.
 - Las amarras aparecen y desaparecen de golpe al atracar y al zarpar.
