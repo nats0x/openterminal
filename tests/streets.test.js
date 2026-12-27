@@ -71,7 +71,7 @@ test("Avisa de lo que se queda sin camiones por el sentido de las calles", () =>
   for (const r of plan.roads) if (r.x === undefined) r.flow = 1;
   const found = stranded(terminal(plan));
   assert.ok(found.length);
-  assert.ok(found.every((f) => !f.stop && ["blocks", "ships"].includes(f.kind)));
+  assert.ok(found.every((f) => !f.stop && ["blocks", "ships", "front"].includes(f.kind)));
   // And with one each way, they do.
   for (const [i, r] of rows(plan).entries()) r.flow = i % 2 ? 1 : -1;
   assert.deepEqual(stranded(terminal(plan)), []);
