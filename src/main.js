@@ -693,6 +693,7 @@ function updateButtons(t) {
 const afloat = () => vessels.filter((v) => v.pose);
 const ray = new T.Raycaster(),
   pointer = new T.Vector2();
+ray.layers.enableAll(); // the containers that move are in one that the camera does not see
 // What is under the pointer: a `target` of targetAt(), a `vehicle` of ownerOf(), a `unit` from
 // outside or a container of boxOf(). Nothing on the ground, a parked truck or a real ship. It tests every container, so while
 // the pointer moves animate() calls it once a frame at most.

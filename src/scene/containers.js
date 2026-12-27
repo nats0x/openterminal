@@ -4,6 +4,7 @@ import { code, colors, firsts, lines } from "../model/sim.js";
 import { half, long, longOf } from "../model/sizes.js";
 import { mark } from "./brands.js";
 import { box, group, hex, paint, random } from "./kit.js";
+import { scene } from "./stage.js";
 
 const white = 0xffffff;
 
@@ -233,6 +234,53 @@ const palettes = lines.map((_, i) => skins(i)),
     return cold[i];
   },
   storage = group();
+// The containers that move have a mesh of their own, but the ones that share a skin are drawn in one
+// call for each skin and shape. Their meshes only say where they are, in a layer that the camera does
+// not see and a click does.
+const moving = new Set(),
+  together = new Map();
+// The instances of the skin and the shape of a mesh, with room for one more
+function crowd({ material, geometry }) {
+  const shapes = together.get(material) ?? new Map(),
+    full = shapes.get(geometry);
+  if (full && full.count < full.instanceMatrix.count) return full;
+  const next = new T.InstancedMesh(
+    full?.geometry ?? geometry.clone(),
+    material,
+    full ? 2 * full.count : 16,
+  );
+  next.count = 0;
+  if (full) {
+    next.count = full.count;
+    next.instanceMatrix.array.set(full.instanceMatrix.array);
+    full.removeFromParent();
+    full.dispose();
+  }
+  next.castShadow = next.receiveShadow = true;
+  next.frustumCulled = false;
+  next.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  together.set(material, shapes.set(geometry, next));
+  scene.add(next);
+  return next;
+}
+// Before each frame, when every mesh already has its place
+scene.onBeforeRender = () => {
+  const crowds = [...together.values()].flatMap((shapes) => [...shapes.values()]);
+  for (const c of crowds) c.count = 0;
+  for (const m of moving) {
+    if (!m.parent) {
+      moving.delete(m);
+      continue;
+    }
+    // One with a skin of its own, as with its number, draws itself.
+    const shares = palettes.includes(m.material) || cold.includes(m.material);
+    m.layers.set(shares ? 1 : 0);
+    if (!shares || !m.visible) continue;
+    const c = crowd(m);
+    c.setMatrixAt(c.count++, m.matrixWorld);
+    c.instanceMatrix.needsUpdate = true;
+  }
+};
 let serial = 0;
 // Container centred at x, y, z, with the skin that all those of its carrier share. With a parent it
 // is a mesh of its own, that can move. Without one it waits for flush() and becomes an instance.
@@ -240,7 +288,8 @@ let serial = 0;
 function container(x, y, z, i = Math.floor(random() * 8), parent, area, n, reefer, feet = 40) {
   const skin = reefer ? reefers(i) : palettes[i],
     mesh = box(x, y, z, longOf(feet), 2.62, 2.44, skin, parent, crate);
-  if (!parent) {
+  if (parent) moving.add(mesh);
+  else {
     const vessel = z > 0;
     const tier = 1 + Math.round((y - (vessel ? 7.65 : 1.38)) / 2.64);
     mesh.userData.cargo = {
