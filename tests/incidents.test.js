@@ -8,8 +8,18 @@ import { exchange } from "../src/model/exchange.js";
 import { discs } from "../src/model/incidents/crew.js";
 import { scenarios } from "../src/model/incidents/index.js";
 import { roadAt } from "../src/model/incidents/jam.js";
-import { axesOf, contacts } from "../src/model/incidents/tumble.js";
+import { runaway } from "../src/model/incidents/train.js";
+import { axesOf, contacts, upright } from "../src/model/incidents/tumble.js";
 import { readLayout, terminal } from "../src/model/layout.js";
+import { inSight, railCrane, trains, wagonPose } from "../src/model/rail.ts";
+import {
+  bodyPose,
+  consist,
+  wagonKinds,
+  yardCrane,
+  yardEngines,
+  yardTrains,
+} from "../src/model/railyard.ts";
 import { compose, shapes } from "../src/model/shapes.js";
 import { stsAt } from "../src/model/sim.js";
 import { longOf } from "../src/model/sizes.js";
@@ -138,7 +148,10 @@ each("Nada salta de un instante al siguiente", ({ world, incident }) => {
           far(v, q[k]) < 14 * step + 0.05,
           `carril ${k}: ${far(v, q[k])} m a los ${t - at} s`,
         );
-      for (const o of [...incident.vehicles, ...incident.people]) {
+      for (const o of [
+        ...[...incident.vehicles, ...incident.people, ...incident.props.filter((p) => p.at)],
+        ...(incident.engines ?? []).map((at) => ({ at })),
+      ]) {
         const [u, w] = [o.at(t), o.at(t + step)];
         if (u && w) assert.ok(Math.hypot(u.x - w.x, u.z - w.z) < 17 * step);
       }
@@ -295,6 +308,107 @@ each("Lo que cae no se atraviesa, no se hunde y se queda quieto donde está", ({
         assert.ok(far(a.p, last[i].p) < 2.3, `la caja ${i} salta a los ${t - at} s`);
     }
     last = all;
+  }
+});
+// The incidents of the trains, and the trains of a terminal at t
+const railed = (title, run) => {
+    for (const name of Object.keys(plans))
+      if (runaway.places(worldOf(name)).list.length)
+        test(`${title}, ${name}`, () => run(sample(name, runaway)));
+  },
+  trainsAt = (r, t) => (r.yard ? yardTrains(r, t) : trains(r, t));
+railed("Lo que se sale de la vía no toca a los demás trenes ni a las máquinas", ({ incident }) => {
+  const { rail: r, at, window, props, engines, boxes } = incident,
+    // A box of so many metres that stands on the ground
+    solid = ({ x, z, angle }, long, high, wide) => ({
+      p: [x, high / 2, z],
+      half: [long / 2, high / 2, wide / 2],
+      axes: axesOf(upright(angle)),
+    }),
+    // The wagons and engines of a train
+    outline = (n) =>
+      r.yard
+        ? [
+            ...consist(r, n.turn).bodies.map((b) => {
+              const { long, bodies } = wagonKinds[b.kind],
+                p = bodyPose(r, n, b);
+              return p && solid(p, bodies.length > 1 ? long - 3 : long, 3.8, 2.9);
+            }),
+            ...yardEngines(r, n).map((p) => p && solid(p, 22, 4.2, 2.9)),
+          ]
+        : Array.from({ length: r.wagons }, (_, i) => wagonPose(r, n, i)).map(
+            (p) => inSight(r, p.z) && solid(p, 14, 3.8, 2.6),
+          );
+  for (let t = window[0]; t < window[1]; t += 3) {
+    const others = trainsAt(r, t)
+        .filter((n) => !n.off)
+        .flatMap(outline)
+        .filter(Boolean),
+      own = [
+        ...props
+          .filter(({ kind }) => /^(wagon|flat)/.test(kind))
+          .map((p) => p.at(t))
+          .map((p) => p && solid(p, 12, 1.1, 2.6)),
+        ...engines.map((pose) => pose(t)).map((p) => p && solid(p, 22, 4.2, 2.9)),
+        ...boxes.map(({ at: pose, feet }) => {
+          const p = pose(t);
+          return (
+            p && { p: [p.x, p.y, p.z], half: [longOf(feet) / 2, 1.31, 1.22], axes: axesOf(p.q) }
+          );
+        }),
+      ].filter(Boolean);
+    for (const a of own)
+      for (const b of others)
+        if (far(a.p, b.p) < 40)
+          assert.ok(
+            contacts(a, b).every(([, , deep]) => deep < 0.05),
+            `se tocan en ${a.p.map(Math.round)} a los ${t - at} s`,
+          );
+  }
+});
+railed("Los trenes arrancan y paran como un tren", ({ incident }) => {
+  const { rail: r, at, window } = incident;
+  for (let t = window[0]; t < window[1]; t += 0.5) {
+    const [a, b, c] = [t - 0.5, t, t + 0.5].map((u) => trainsAt(r, u));
+    for (const n of b) {
+      const [p, q] = [a, c].map((list) => list.find((m) => m.turn === n.turn));
+      // But for that of the accident against the buffers
+      if (!p || !q || (n.off && Math.abs(t - at) < 8)) continue;
+      const harder = Math.abs(p.shift - 2 * n.shift + q.shift) / 0.25;
+      assert.ok(harder < 0.8, `${harder} m/s² en la vía ${n.track + 1} a los ${t - at} s`);
+    }
+  }
+});
+railed("Las cifras del tren son las que salen al contar a mano", ({ world, incident }) => {
+  const { rail, at, window, effect } = incident,
+    site = world.G.rail,
+    cranes = site.yard?.cranes ?? 1,
+    crane = (r, j, t) => (r.yard ? yardCrane(r, j, t) : railCrane(r, t)),
+    // Containers that the cranes let go of until t, as they go and as always
+    lifts = (r, t) => {
+      let n = 0;
+      for (let j = 0; j < cranes; j++) {
+        let was = false;
+        for (let u = window[0]; u <= t; u += 0.5) {
+          const { locked } = crane(r, j, u);
+          if (was && !locked) n++;
+          was = locked;
+        }
+      }
+      return n;
+    },
+    // Those that do not move for five seconds
+    halted = (t) => {
+      const still = Array.from({ length: cranes }, (_, j) =>
+        [0, 2.5, 5].map((s) => JSON.stringify(crane(rail, j, t + s))),
+      );
+      return still.filter(([a, b, c]) => a === b && b === c).length;
+    };
+  for (const s of [100, 200, window[1] - at - 10]) {
+    const [[stopped], [off], [moves]] = effect(at + s);
+    assert.equal(off, 2);
+    assert.ok(Math.abs(moves - lifts(site, at + s) + lifts(rail, at + s)) <= 1);
+    assert.ok(stopped <= halted(at + s), `${stopped} grúas paradas a los ${s} s`);
   }
 });
 each("Las cifras son las que salen al contar a mano", ({ world, incident, scenario }) => {

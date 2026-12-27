@@ -808,7 +808,7 @@ export function railYard(r) {
     rolling = [];
     for (const train of list)
       for (const b of consist(r, train.turn).bodies) {
-        if (!bodyPose(r, train, b)) continue;
+        if (b.wagon < (train.off ?? 0) || !bodyPose(r, train, b)) continue;
         const refs = [
           kinds[b.kind].count++,
           b.kind ? bogies.count++ : 0,
@@ -826,7 +826,7 @@ export function railYard(r) {
     const wire = Math.abs(r.curve.x - r.end);
     for (const n of list) {
       const [e, s] = yardEngines(r, n);
-      if (e) {
+      if (e && !n.off) {
         const own = fleet[haulerOf(n.turn)],
           out = (e.x - r.end) * r.dir > wire || e.z < r.curve.z,
           top = out ? raised : folded;
@@ -842,8 +842,10 @@ export function railYard(r) {
     if (shunter.instanceColor) shunter.instanceColor.needsUpdate = true;
   }
   const parked = yardManual(r);
+  let last = r;
   const system = {
     site: r,
+    held: null, // the copy of the site of a simulated incident, while it is open
     crane: null,
     cranes: [],
     cargo: [],
@@ -852,7 +854,10 @@ export function railYard(r) {
     // On every frame, with t in UTC seconds, or with the state of the crane that goes by hand: then
     // there is a train at rest on every track and the other cranes wait at the ends.
     update(t, manual) {
-      const key = manual ? "manual" : yardKey(r, t);
+      const now = system.held ?? r,
+        key = manual ? "manual" : yardKey(now, t);
+      if (now !== last) known = "";
+      last = now;
       if (manual) {
         if (known !== key) {
           const list = r.trackZ.map((_, turn) => ({
@@ -870,12 +875,12 @@ export function railYard(r) {
           x === null ? system.crane : { x, z: r.trackZ[0], y: 12.6, locked: false },
         );
       } else {
-        system.cranes = yardWork(r, t);
+        system.cranes = yardWork(now, t);
         system.crane = system.cranes[parked.own];
-        const list = key === known && !rolling.length ? null : yardTrains(r, t);
+        const list = key === known && !rolling.length ? null : yardTrains(now, t);
         if (key !== known) {
           const moving = list.filter((n) => n.moving);
-          system.cargo = yardCargo(r, t);
+          system.cargo = yardCargo(now, t);
           load(system.cargo, new Set(moving.map((n) => n.turn)));
           couple(list);
           haul(list);

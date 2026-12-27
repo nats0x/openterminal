@@ -174,6 +174,7 @@ function build(r) {
   const lift = hoist(15.6);
   const system = {
     site: r,
+    held: null, // the copy of the site of a simulated incident, while it is open
     crane: railCrane(r, 0),
     cargo: [],
     meshes: boxes,
@@ -181,7 +182,8 @@ function build(r) {
     // On every frame, with t in UTC seconds. Pass the state of the manual crane to draw it instead
     // of the schedule, with a train at rest on every track.
     update(t, manual) {
-      const list = manual ? [] : trains(r, t);
+      const now = system.held ?? r,
+        list = manual ? [] : trains(now, t);
       const rows = manual
         ? r.trackZ.map((_, k) => ({ turn: k, track: k, shift: 0, loading: false, s: Infinity }))
         : list;
@@ -189,18 +191,19 @@ function build(r) {
       rows.forEach((train, k) => {
         const pose = locoPose(r, train),
           { mesh, colours } = fleet[Math.abs(train.turn) % fleet.length];
-        if (inSight(r, pose.z)) place(mesh, mesh.count++, pose);
+        if (inSight(r, pose.z) && !train.off) place(mesh, mesh.count++, pose);
         for (let i = 0; i < r.wagons; i++) {
-          const at = wagonPose(r, train, i);
-          // The ones in the tunnel go under the ground.
-          place(wagons, k * r.wagons + i, at, inSight(r, at.z) ? 0 : -90);
+          const at = wagonPose(r, train, i),
+            seen = inSight(r, at.z) && i >= (train.off ?? 0);
+          // The ones that are not seen go under the ground.
+          place(wagons, k * r.wagons + i, at, seen ? 0 : -90);
           wagons.setColorAt(k * r.wagons + i, tone.setHex(colours[Math.floor(i / 3) % 2]));
         }
       });
       wagons.count = rows.length * r.wagons;
       // With one track there is a minute without any train, and no colours before the first one.
       if (rows.length) wagons.instanceColor.needsUpdate = true;
-      system.cargo = manual ? driveCargo(manual) : railCargo(r, t);
+      system.cargo = manual ? driveCargo(manual) : railCargo(now, t);
       const counts = boxes.map(() => 0);
       for (const u of system.cargo) {
         const m = boxes[u.n % 8];
@@ -215,7 +218,7 @@ function build(r) {
         m.instanceMatrix.needsUpdate = true;
         m.boundingSphere = null; // three.js works it out again for the next click
       }
-      const c = manual ? { ...manual, locked: manual.load !== null } : railCrane(r, t);
+      const c = manual ? { ...manual, locked: manual.load !== null } : railCrane(now, t);
       system.crane = c;
       place(crane, 0, { x: c.x, z: 0, angle: 0 });
       crane.instanceMatrix.needsUpdate = true;

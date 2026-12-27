@@ -322,7 +322,7 @@ export function simulation({ leave }) {
       percent = (h) => `${(100 * scale.share(h)).toFixed(3)}%`;
     phases.replaceChildren(
       ...list.map(([key, begins], i) => {
-        const e = make("span", key, phaseNames[key]);
+        const e = make("span", key, (key === "normal" && incident.ends) || phaseNames[key]);
         e.style.flex = `${scale.share(list[i + 1]?.[1] ?? window[1]) - scale.share(begins)} 1 0`;
         return e;
       }),
@@ -369,14 +369,18 @@ export function simulation({ leave }) {
     line.setAttribute("aria-valuemax", Math.round(window[1] - zero));
     settle();
   }
-  // Leaves out the names that do not fit, of the milestones and of the phases.
+  // Leaves out the names that do not fit, of the milestones and of the phases. That of the incident
+  // itself goes before the earlier ones.
   function settle() {
+    const { at, marks: moments } = open.incident,
+      own = moments.findIndex(([h]) => h === at),
+      items = [...marks.children];
+    for (const item of items) item.classList.remove("short");
+    const sides = items.map((item) => item.firstChild.getBoundingClientRect());
     let end = -Infinity;
-    for (const item of marks.children) {
-      item.classList.remove("short");
-      const { left, right } = item.firstChild.getBoundingClientRect(),
-        fits = left >= end && right <= innerWidth - 8;
-      item.classList.toggle("short", !fits);
+    for (const [i, { left, right }] of sides.entries()) {
+      const fits = left >= end && right <= innerWidth - 8 && (i >= own || right <= sides[own].left);
+      items[i].classList.toggle("short", !fits);
       if (fits) end = right;
     }
     for (const e of phases.children) {

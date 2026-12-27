@@ -60,6 +60,20 @@ export default {
   "Corriente cortada": "Power cut off",
   "Contenedor enganchado": "Container hooked on",
   "Contenedor apartado": "Container set aside",
+  // A train that does not brake in time
+  "Tren que no para": "Runaway train",
+  "Hace falta una terminal de tren con una calle al lado":
+    "It needs a rail terminal next to a street",
+  "El tren no frena a tiempo": "The train does not brake in time",
+  "El tren se lleva la topera": "The train goes through the buffers",
+  "Grúa parada": "Crane stopped",
+  "Grúas paradas": "Cranes stopped",
+  "Siguen las demás vías": "The other tracks go on",
+  "Salen los vagones sanos": "The sound wagons leave",
+  "Una vía cerrada": "One track closed",
+  "Vías cerradas": "Tracks closed",
+  "vagones descarrilados": "wagons derailed",
+  "Movimientos por hora del tren": "Rail moves per hour",
   // Containers that fall overboard
   "Contenedores al mar": "Containers overboard",
   "Hace falta un muelle con barcos de hasta 33 m de manga":

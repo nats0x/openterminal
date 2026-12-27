@@ -32,6 +32,13 @@ export interface RailSite {
   bottom: number;
   spur: { z: number; radius: number } | null; // run-around track of a single-track terminal
   yard?: RailYard; // from four tracks on, and then the operation is that of railyard.ts
+  held?: Held; // only in the copy that a simulated incident makes of it
+}
+// What an incident changes: the hour at which the trains go or, with its number, a crane, and how a
+// train goes at t
+export interface Held {
+  hour(t: number, crane?: number): number;
+  train<N extends Train>(n: N, t: number): N;
 }
 export interface Pose {
   x: number;
@@ -170,14 +177,17 @@ export interface Train {
   shift: number;
   loading: boolean;
   s: number; // seconds since it stopped
+  off?: number; // first wagons that it has lost with its engine, which an incident draws
 }
 // Even trains are unloaded into the stack and odd ones take those containers away.
 export const isLoading = (turn: number) => mod(turn, 2) === 1;
 
 // Trains at time t: on their way in, at work or on their way out. `shift` is how many metres they
 // are from their place, towards the tunnel.
-export function trains(r: RailSite, t: number): Train[] {
-  const period = trainPeriod(r),
+export function trains(r: RailSite, time: number): Train[] {
+  const { held } = r,
+    t = held?.hour(time) ?? time,
+    period = trainPeriod(r),
     approach = approachOf(r),
     now = Math.floor(t / period),
     list: Train[] = [];
@@ -189,7 +199,7 @@ export function trains(r: RailSite, t: number): Train[] {
       s < 0 ? far * (1 - smooth(1 + s / approach)) : far * smooth((s - workSeconds(r)) / approach);
     list.push({ turn, track: mod(turn, r.tracks), shift, loading: isLoading(turn), s });
   }
-  return list;
+  return held ? list.map((n) => held.train(n, time)) : list;
 }
 // Stages of the run-around while the crane works: into the headshunt, round the wagons
 // and back onto the other end. The pauses are for the couplings and the turnouts.
@@ -278,8 +288,9 @@ export interface RailCrane {
 }
 // Crane of the trains at time t. `y` is the height of the centre of the container, and `move` the
 // wagons that it has finished: all of them while it waits for the next train.
-export function railCrane(r: RailSite, t: number): RailCrane {
-  const period = trainPeriod(r),
+export function railCrane(r: RailSite, time: number): RailCrane {
+  const t = r.held?.hour(time, 0) ?? time,
+    period = trainPeriod(r),
     turn = Math.floor(t / period),
     s = t - turn * period;
   const m = Math.min(r.wagons, Math.floor(s / moveSeconds));
@@ -345,7 +356,7 @@ export function railCargo(r: RailSite, t: number): Unit[] {
           place: "Pila del tren",
         });
   for (const train of trains(r, t))
-    for (let i = 0; i < r.wagons; i++) {
+    for (let i = train.off ?? 0; i < r.wagons; i++) {
       const m = train.loading ? r.wagons - 1 - i : i;
       const done = train.turn < crane.turn || (train.turn === crane.turn && m < crane.move);
       const busy = train.turn === crane.turn && m === crane.move;
@@ -362,7 +373,7 @@ export function railCargo(r: RailSite, t: number): Unit[] {
   for (let m = 0; m < r.wagons; m++) {
     const i = wagonOf(r, m, loading);
     if (m === crane.move) {
-      const u = mod(t, trainPeriod(r)) - m * moveSeconds,
+      const u = mod(r.held?.hour(t, 0) ?? t, trainPeriod(r)) - m * moveSeconds,
         at =
           u < 30 === loading || (u >= 73.5 && !loading)
             ? slotOf(r, i)

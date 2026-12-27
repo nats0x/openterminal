@@ -11,6 +11,7 @@
 //   at, window  the hour at which it happens and those at which its line of time begins and ends
 //   stops, delay  what jam() gives, who waits and since when, and the seconds that all of them wait
 //   phases    [key, hour] of each one, from the beginning of the window
+//   ends      name of the last phase, when it is not that all goes on as always
 //   marks     [hour, words] of its milestones
 //   lane(i, t, own)  the lane of a crane at its own hours, or undefined when it goes on as always. With
 //             `yard`, the state of its yard crane, when that one does something else
@@ -27,6 +28,8 @@
 //             { lane, cycle, color, until } that hangs from a crane, until it falls if it does, the
 //             numbers of `tugs` and `boats`, and `rest`, the places { x, z, angle, long, wide } of the
 //             yard whose containers are among the `boxes`
+//   rail      the terminal of trains as the incident leaves it: a copy of its site with `held`, of rail.ts
+//   engines   [at(t)], the poses of the railway engines that it draws
 //   lamps     [{ color, size, floor, at(t) }], with the point of a lamp that flashes or null, and the
 //             metres of the pool of light that it leaves at the height `floor`
 //   beacons   [{ crane, from, to }], the cranes of the quay whose own lamps flash between two hours.
@@ -38,5 +41,6 @@ import { dropped } from "./drop.js";
 import { toppled } from "./pile.js";
 import { breakdown } from "./quay.js";
 import { overboard } from "./sea.js";
+import { runaway } from "./train.js";
 
-export const scenarios = [breakdown, dropped, toppled, overboard];
+export const scenarios = [breakdown, dropped, toppled, runaway, overboard];

@@ -10,6 +10,7 @@ import {
   comeIn,
   discs,
   drive,
+  enter,
   goOut,
   poseOn,
   quayRoad,
@@ -148,37 +149,64 @@ export function fromQuay(world, given) {
 // A vehicle that comes from the city to one of the places `near` of a quay, and leaves the city at the
 // hour `leaves`. Null when it cannot get there in some minutes. Its `spot` is as that of fromQuay().
 export function fromCity(world, given) {
-  const { quay, kind, leaves, stops, crew = [], taken = [] } = given,
-    { G, traffic } = world,
+  const { quay, taken = [] } = given,
+    { G } = world,
+    ways = free(world, { ...given, taken }).flatMap((place, k) =>
+      [1, -1].flatMap((d) =>
+        [false, true].map((wrong) => {
+          const spot = { ...place, d };
+          return {
+            spot,
+            more: 15 * k + (wrong ? 150 : 0),
+            path: (gate, lane) => comeIn(G, quay, spot, gate, lane, wrong),
+          };
+        }),
+      ),
+    );
+  return arrive(world, given, ways);
+}
+// The same to one of some `doors`, as those of toYard(), the best ones first, with the `streets` that go
+// there
+export const toDoors = (world, given) =>
+  arrive(
+    world,
+    given,
+    given.doors.map(({ on, h, off, rest }, k) => ({
+      ...{ spot: rest.at(-1), more: 25 * k },
+      path(gate, lane) {
+        const to = { streets: given.streets, to: on, h, off },
+          points = enter(world.G, to, gate, lane);
+        return points && [...points, ...rest];
+      },
+    })),
+  );
+// The first trip from the city by some ways, { spot, more, path(gate, lane) }, from the shortest one on
+// with `more` metres that count for each one
+function arrive(world, { kind, leaves, stops, crew = [], taken = [] }, list) {
+  const { G, traffic } = world,
     crowd = crowdWith(world, stops, crew),
     solid = inWay(G, taken),
     // How many go through a lane of a gate
     busy = (gate, lane) =>
       traffic.stations.filter((s) => s.gate === gate && s.lane === lane).length +
       (gate ? 0 : (traffic.exchange?.trucks ?? []).filter((v) => v.lane === lane).length),
-    ways = free(world, { ...given, taken })
-      .flatMap((spot, k) =>
-        [1, -1].flatMap((d) =>
-          G.gates.flatMap((_, gate) =>
-            [false, true].flatMap((wrong) => {
-              const points = comeIn(G, quay, { ...spot, d }, gate, 0, wrong);
-              if (!points) return [];
-              const long = way(points).long + 15 * k + (wrong ? 150 : 0);
-              return [{ spot: { ...spot, d }, gate, wrong, points, long }];
-            }),
-          ),
-        ),
+    ways = list
+      .flatMap(({ spot, more, path }) =>
+        G.gates.flatMap((_, gate) => {
+          const points = path(gate, 0);
+          return points ? [{ spot, gate, path, points, long: way(points).long + more }] : [];
+        }),
       )
       .sort((a, b) => a.long - b.long);
   let tries = 0;
-  for (const { spot, gate, wrong, points } of ways) {
+  for (const { spot, gate, path, points } of ways) {
     if (blocked(way(points), kind, solid)) continue;
     if (++tries > 4) break;
     const lanes = Array.from({ length: G.gates[gate].lanes }, (_, lane) => lane).sort(
       (a, b) => busy(gate, a) - busy(gate, b),
     );
     for (const lane of lanes.slice(0, 3)) {
-      const trip = go(G, comeIn(G, quay, spot, gate, lane, wrong), kind, leaves, crowd, solid);
+      const trip = go(G, path(gate, lane), kind, leaves, crowd, solid);
       if (trip) return { ...trip, spot };
     }
   }

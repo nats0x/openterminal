@@ -62,26 +62,21 @@ export function along({ angle }, d) {
   const neat = (v) => (Math.abs(v - Math.round(v)) < 1e-9 ? Math.round(v) + 0 : v);
   return [neat(d * Math.cos(angle)), neat(-d * Math.sin(angle))];
 }
-// Points from the city to a place beside a quay, u metres along it and v from its edge, or null when
-// no street gets there. d is the way that the vehicle looks, 1 towards +u. With `wrong` it goes along
-// the quay by the lane of those who come the other way, past a queue.
-export function comeIn(G, quay, { u, v, d }, gate = 0, lane = 0, wrong = false) {
+// Points from the city to the point `to` of the middle of a street, where the way goes on with the
+// heading h, `off` metres to the right, or null when no street gets there
+export function enter(G, { streets, to, h, off }, gate = 0, lane = 0) {
   const g = G.gates[gate],
-    road = quayRoad(G, quay),
-    own = wrong ? { ...road, off: -road.off } : road,
     from = [g.x, g.rear],
-    to = own.point(u - 34 * d),
-    h = along(own.frame, d),
-    inbound = route(own.streets, [from, to], from, [0, 1], to, h);
+    inbound = route(streets, [from, to], from, [0, 1], to, h);
   if (!inbound?.length) return null;
-  const keep = lanesOf(own.streets),
+  const keep = lanesOf(streets),
     offIn = inbound[0].h[0] < 0 ? 3 * G.off : G.off,
     a = g.lane(1, lane),
     before = g.avenue(1, lane),
     legs = [
       { x: g.x, z: g.portal, h: [0, 1], off: offIn },
       ...inbound.map(keep),
-      { x: to[0], z: to[1], h, off: own.off },
+      { x: to[0], z: to[1], h, off },
     ];
   return [
     [before[0], G.city - 60],
@@ -90,8 +85,17 @@ export function comeIn(G, quay, { u, v, d }, gate = 0, lane = 0, wrong = false) 
     [a, g.portal + 26, 20],
     [g.x - offIn, g.portal + 58, 20],
     ...corners(legs),
-    ...beside(own, { u, v, d }, -1),
   ];
+}
+// The same to a place beside a quay, u metres along it and v from its edge. d is the way that the
+// vehicle looks, 1 towards +u. With `wrong` it goes along the quay by the lane of those who come the
+// other way, past a queue.
+export function comeIn(G, quay, { u, v, d }, gate = 0, lane = 0, wrong = false) {
+  const road = quayRoad(G, quay),
+    own = wrong ? { ...road, off: -road.off } : road,
+    { streets, frame, off } = own,
+    points = enter(G, { streets, to: own.point(u - 34 * d), h: along(frame, d), off }, gate, lane);
+  return points && [...points, ...beside(own, { u, v, d }, -1)];
 }
 // The way back to the city from there
 export function goOut(G, quay, { u, v, d }, gate = 0, lane = 0, wrong = false) {

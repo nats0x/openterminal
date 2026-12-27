@@ -8,11 +8,13 @@ import { lit } from "../light.js";
 import { quayCrane } from "../makers/quay.js";
 import { land, sea } from "../makers/sts-parts.js";
 import { G, traffic } from "../plan.js";
+import { railway } from "../rail.js";
 import { scene } from "../stage.js";
 import { boats, tugs } from "../tugs.js";
 import { bars } from "../vehicles.js";
 import { boxes } from "./boxes.js";
 import { dust } from "./dust.js";
+import { haulers } from "./engine.js";
 import { glare } from "./lights.js";
 import { model, strides } from "./models.js";
 import { spray } from "./spray.js";
@@ -177,6 +179,7 @@ export function stage(incident) {
     wakes = vehicles.filter((v) => hulls[v.kind]).map((v) => ({ ...v, ...hulls[v.kind] })),
     wet = incident.splashes || wakes.length ? spray(incident.splashes ?? [], wakes) : null,
     powder = incident.dust ? dust(incident.dust) : null,
+    pull = incident.engines ? haulers(incident.engines) : null,
     shut = gates(
       vehicles.filter((v) => !v.afloat),
       incident,
@@ -193,6 +196,7 @@ export function stage(incident) {
       })),
     ]);
   const floor = 0.1; // height of the ground of the quay
+  if (incident.rail) railway.held = incident.rail;
   return {
     // Runs on every frame, with t in UTC seconds, how fast the hours go by, 1 or more, and the lanes
     // of the scene
@@ -206,6 +210,7 @@ export function stage(incident) {
       cargo?.frame(t, lanes);
       wet?.frame(t);
       powder?.frame(t);
+      pull?.frame(t);
       for (const c of cars) show(c.id, c.at(t), floor);
       for (const { p, id } of folk) {
         const at = p.at(t);
@@ -237,6 +242,8 @@ export function stage(incident) {
       cargo?.close();
       wet?.close();
       powder?.close();
+      pull?.close();
+      if (incident.rail) railway.held = null;
       shut();
     },
   };

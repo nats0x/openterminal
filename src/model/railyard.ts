@@ -395,8 +395,10 @@ export interface YardTrain extends Train {
 }
 // Trains at time t: `s` counts from the start of their stay and `shift` is how far they are from
 // their place. Of all the trains and engines only one moves at a time.
-export function yardTrains(r: RailSite, t: number): YardTrain[] {
-  const { period, stay, way, light, paths, part, cranes } = yardOf(r),
+export function yardTrains(r: RailSite, time: number): YardTrain[] {
+  const { held } = r,
+    t = held?.hour(time) ?? time,
+    { period, stay, way, light, paths, part, cranes } = yardOf(r),
     now = Math.floor(t / period),
     list: YardTrain[] = [],
     // Seconds at which the diesel comes back and at which the train leaves
@@ -415,7 +417,7 @@ export function yardTrains(r: RailSite, t: number): YardTrain[] {
     const moving = shift > 0 || (own !== null && own > 0);
     list.push({ turn, track, shift, s, loading: false, diesel: own, moving });
   }
-  return list;
+  return held ? list.map((n) => held.train(n, time)) : list;
 }
 // Place in haulers of the engine that brings a train
 export const haulerOf = (turn: number) => mod(turn, haulers.length);
@@ -546,7 +548,7 @@ const go = 16,
 // What crane j does at second t. `back` is whether the container goes to the train
 function jobAt(r: RailSite, j: number, t: number) {
   const { period, start, move, count } = yardOf(r),
-    at = t - lag * j,
+    at = (r.held?.hour(t, j) ?? t) - lag * j,
     p = Math.floor(at / period),
     s = at - p * period - reset,
     turn = p - start[j],
@@ -711,6 +713,7 @@ export function yardCargo(r: RailSite, t: number): Unit[] {
         own = step === 0 && load.full,
         other = step === 4 && before[id].full;
       if ((!own && !other) || !inSight(r, track, load.u + train.shift)) continue;
+      if (load.wagon < (train.off ?? 0)) continue;
       list.push({
         ...ridePose(r, train, id),
         ...unit(own ? turn : turn - 1, id),

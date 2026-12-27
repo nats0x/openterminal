@@ -104,12 +104,12 @@ export function quayEffect(world, stops, delay, from, lost = []) {
     };
   };
 }
-// Moves per hour at t, given the hours of all of them: those of the last five minutes, in which a crane
-// that works always does the same
-export function rate(hours, t) {
+// Moves per hour at t, given the hours of all of them: those of the last `span` seconds, five minutes for
+// a crane of the quay, in which one that works always does the same
+export function rate(hours, t, span = beat) {
   let n = 0;
-  for (const at of hours) if (at <= t && at > t - beat) n++;
-  return (n * 3600) / beat;
+  for (const at of hours) if (at <= t && at > t - span) n++;
+  return (n * 3600) / span;
 }
 // Moves per hour of the ship at a berth, as a function of t that gives [without, within]: as its cranes
 // always go and with the stops of an incident and without the lifts that are `lost`
