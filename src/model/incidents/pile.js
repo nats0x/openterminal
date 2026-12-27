@@ -433,7 +433,7 @@ export const toppled = {
         return [[head.x, height(time) + under, head.z], top[0][1]];
       },
     }));
-    const usual = quayEffect(world, stops, delay, T - 1800),
+    const usual = quayEffect(world, stops, delay, T),
       hit = fall.hits[0],
       machine = (d, w) => (time) => {
         const { x, z } = work.at(yard(time).dx * b.heading + d, w);

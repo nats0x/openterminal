@@ -4,7 +4,9 @@
 import { barge as pontoon } from "../../model/incidents/sea.js";
 import { bake, beam, box, cylinder } from "../kit.js";
 import { black, glass, iron, prismZ } from "../makers/parts.js";
+import { G } from "../plan.js";
 import { bogie, flatWagon, wagonBodies } from "../railstock.js";
+import { buffers } from "../railtrack.js";
 import { launch, tug } from "../tugs.js";
 import { amber, lamp, navy, orange, red, sides, vehicles, white } from "./vehicles.js";
 
@@ -232,17 +234,6 @@ function tape() {
     box(0, (k + 0.5) / 12, 0, 0.055, 1 / 12, 0.055, k % 2 ? 0xf6f7f4 : red);
   return bake();
 }
-// Front beam of the buffers of a track, torn off with the ends of its struts. It looks to +X.
-function buffer() {
-  const paint = 0xc8372d;
-  box(0, 1.12, 0, 0.28, 0.56, 2.5, paint);
-  for (const z of [-0.8, 0, 0.8]) box(0.15, 1.12, z, 0.02, 0.54, 0.36, white);
-  for (const z of [-0.72, 0.72]) {
-    beam([0, 0.9, z], [-0.2, 0.12, z], 0.24, paint);
-    beam([-0.1, 1.1, z], [-1.1, 0.5, z], 0.2, paint);
-  }
-  return bake();
-}
 // Mast of a windsock
 function mast() {
   box(0, 0.14, 0, 1.1, 0.28, 1.1, 0xb9bfbd);
@@ -283,7 +274,7 @@ const makers = {
     rod,
     tug,
     launch,
-    buffer,
+    buffer: () => buffers(G.rail.yard),
     bogie,
     mast,
     sock,

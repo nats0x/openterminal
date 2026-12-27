@@ -32,12 +32,13 @@ const fast = 5.2, // m/s at which it should begin to brake
     [0.2 * sunk, 0],
   ];
 // What a yard and a terminal of a few tracks have different: metres from the buffers to the middle of an
-// engine, to what it touches first and to where its nose ends up, the hour at which a train should stop,
-// the pose of its engine and of each part of its wagons, or null in the tunnel, and those parts
+// engine, to what it touches first and to where its nose ends up, those that the buffers come down when
+// they leave the rails, the hour at which a train should stop, the pose of its engine and of each part of
+// its wagons, or null in the tunnel, and those parts
 export const lineOf = (r) =>
   r.yard
     ? {
-        ...{ engine: r.yard.first - half - 0.1, face: 1.47, nose: -8 },
+        ...{ engine: r.yard.first - half - 0.1, face: 1.47, nose: -8, falls: 0.36 },
         trackOf: (turn) => trackOf(r, turn),
         stops: (turn) => turn * r.yard.period - 40,
         train: (turn, t) => yardTrains(r, t).find((n) => n.turn === turn),
@@ -63,7 +64,7 @@ export const lineOf = (r) =>
         },
       }
     : {
-        ...{ engine: 44 - half, face: -0.25, nose: -4.5 },
+        ...{ engine: 44 - half, face: -0.25, nose: -4.5, falls: 0.1 },
         trackOf: (turn) => ((turn % r.tracks) + r.tracks) % r.tracks,
         stops: (turn) => turn * trainPeriod(r),
         train: (turn, t) => trains(r, t).find((n) => n.turn === turn),
@@ -197,9 +198,11 @@ export function crash(r, turn, side, beside) {
       push: (t, i) => [0, 0, t < loose + 0.55 ? -side * jolt * falling[i].mass : 0],
       ...{ floor: ground, from: loose, most: 12 },
     }),
+    // The engine and what there is between it and the first wagon
+    ahead = parts[0].from - line.engine + half,
     nose = (t) => {
       const [u, w] = chain(t)[0];
-      return [u - 2 * half, w - 1.15 * share(t)];
+      return [u - ahead, w - 1.15 * share(t)];
     };
   return {
     ...{ T, brakes, still, off, at, nose, lies: [nose(still), ...chain(still)] },
@@ -212,11 +215,14 @@ export function crash(r, turn, side, beside) {
         ...{ y: -0.62 * sunk * f, pitch: 0.021 * f, roll: 0.03 * f * side * r.dir },
       };
     },
-    // Its front beam, that the engine takes with it
+    // The buffers of its track, that it pushes off the end of the rails, a bit askew
     buffer(t) {
       if (t < T) return null;
-      const [x, z] = at(nose(t)[0] - 0.47, 0.3 * share(t));
-      return { x, y: 0, z, angle: back + 0.2 * share(t), pitch: 0.5 * share(t) };
+      const f = share(t),
+        [u] = nose(t),
+        [x, z] = at(u - 0.47, 0.3 * f),
+        y = -line.falls * smooth((-1 - u) / 2);
+      return { x, y, z, angle: back + 0.2 * f, pitch: 0.05 * f, roll: 0 };
     },
     pieces: parts.flatMap((b, i) => {
       const own = bodyAt(i),

@@ -9,6 +9,7 @@ import { discs } from "../src/model/incidents/crew.js";
 import { gale } from "../src/model/incidents/gale.js";
 import { scenarios } from "../src/model/incidents/index.js";
 import { roadAt } from "../src/model/incidents/jam.js";
+import { toppled } from "../src/model/incidents/pile.js";
 import { runaway } from "../src/model/incidents/train.js";
 import { axesOf, contacts, upright } from "../src/model/incidents/tumble.js";
 import { readLayout, terminal } from "../src/model/layout.js";
@@ -133,6 +134,15 @@ each(
     assert.deepEqual(forth, back.reverse());
   },
 );
+each("Ninguna cámara salta de un instante al siguiente", ({ incident }) => {
+  const { views, window, at } = incident,
+    step = 0.25;
+  for (const { key, at: pose } of views)
+    for (let t = window[0]; t < window[1]; t += step) {
+      const gone = far(pose(t).eye, pose(t + step).eye);
+      assert.ok(gone < 20 * step, `${key} salta ${gone} m a los ${t - at} s`);
+    }
+});
 each("Nada salta de un instante al siguiente", ({ world, incident }) => {
   const { window, stops, delay, at } = incident,
     step = 0.2,
@@ -384,6 +394,16 @@ railed("Los trenes arrancan y paran como un tren", ({ incident }) => {
     }
   }
 });
+railed("La topera que se lleva el tren es la de su vía", ({ world, incident }) => {
+  const { rail: r, at, props } = incident,
+    { torn } = r.held,
+    { x, z } = props.find((p) => p.kind === "buffer").at(at),
+    site = world.G.rail;
+  assert.equal(torn.from, at);
+  assert.ok(Math.abs(z - site.trackZ[torn.track]) < 0.01);
+  // Where the scene has it until then
+  assert.ok(Math.abs(x - site.end - site.dir * (site.yard ? 1 : -0.72)) < 0.01);
+});
 railed("Las cifras del tren son las que salen al contar a mano", ({ world, incident }) => {
   const { rail, at, window, effect } = incident,
     site = world.G.rail,
@@ -409,6 +429,8 @@ railed("Las cifras del tren son las que salen al contar a mano", ({ world, incid
       );
       return still.filter(([a, b, c]) => a === b && b === c).length;
     };
+  // Without other tracks that go on, nobody knows when the next train leaves.
+  assert.equal(effect(at).length, rail.yard ? 4 : 3);
   for (const s of [100, 200, window[1] - at - 10]) {
     const [[stopped], [off], [moves]] = effect(at + s);
     assert.equal(off, 2);
@@ -505,3 +527,21 @@ only(
     assert.ok(wind(incident.at + 5) > 108);
   },
 );
+// The incident of a place where somebody has to wait from before it
+test("Hasta que pasa algo no cuenta nadie parado ni en cola", () => {
+  const world = worldOf("ejemplo");
+  let seen = 0;
+  for (const { id } of toppled.places(world).list) {
+    const incident = toppled.make(world, id, now);
+    if (!incident || seen === 2) continue;
+    const { stops, at, effect } = incident,
+      cuts = [...stops.values()].map(({ cut }) => cut);
+    if (Math.min(...cuts) > at - 9) continue;
+    seen++;
+    for (let t = Math.min(...cuts); t < at; t++) {
+      const [[cranes], [vehicles]] = effect(t);
+      assert.deepEqual([cranes, vehicles], [0, 0], `a los ${t - at} s`);
+    }
+  }
+  assert.ok(seen, "nadie espera desde antes");
+});

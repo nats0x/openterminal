@@ -73,9 +73,9 @@ export function railPanel(onChange) {
 
   // On every frame, with the hour of the scene and the seconds since the last one, 0.2 at most. It
   // also draws the trains, so it runs with the panel hidden. By hand the crane does not speed up
-  // with the clock.
+  // with the clock, and it waits while an incident of the simulation moves the trains.
   function frame(time, dt) {
-    const s = panel.state;
+    const s = railway.held ? null : panel.state;
     if (s) {
       const input = { x: 0, y: 0, z: 0 };
       for (const [axis, d] of held.values()) input[axis] = d;

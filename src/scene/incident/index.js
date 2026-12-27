@@ -232,7 +232,7 @@ export function stage(incident) {
       for (const c of things)
         show(
           c.id,
-          t < (c.from ?? -Infinity) || t >= (c.to ?? Infinity) ? null : (c.at?.(t) ?? c),
+          t < (c.from ?? -Infinity) || t >= (c.to ?? Infinity) ? null : c.at ? c.at(t) : c,
           floor,
         );
       lights.frame(t, speed);

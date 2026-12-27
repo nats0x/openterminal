@@ -19,32 +19,20 @@ import { crate, palettes } from "./containers.js";
 import { portal } from "./gantry.js";
 import { asphalt, concrete } from "./ground.js";
 import { hoist } from "./hoist.js";
-import {
-  beam,
-  box,
-  cylinder,
-  dark,
-  flush,
-  sign,
-  steel,
-  strip,
-  tinted,
-  white,
-  yellow,
-} from "./kit.js";
+import { box, cylinder, dark, flush, sign, steel, strip, tinted, white, yellow } from "./kit.js";
 import { addLight } from "./light.js";
 import { engines } from "./locos.js";
 import { craneColour } from "./makers/colores.js";
 import { G } from "./plan.js";
 import { flatWagon } from "./railstock.js";
-import { lay, mainland } from "./railtrack.js";
+import { bufferStops, lay, mainland } from "./railtrack.js";
 import { railYard } from "./railyard.js";
 import { lamps, scene } from "./stage.js";
 
 const { rail } = G;
 
-// Tracks with crossovers, buffers and level crossing, and the mouth of the tunnel. It
-// all waits for the flush() of build().
+// Tracks with crossovers and level crossing, and the mouth of the tunnel. It all waits for the
+// flush() of build().
 function tracks(r) {
   const straight = Math.abs(r.curve.x - r.end);
   for (let k = 0; k < r.tracks; k++) {
@@ -72,14 +60,6 @@ function tracks(r) {
       const across = u === near[0] ? [0, 2.2] : [2.2, 0];
       box(p.x + across[0], 0.45, p.z + across[1], 0.8, 0.45, 0.8, yellow);
     }
-    // Buffer stop
-    const x = r.end - r.dir * 0.6,
-      z = r.trackZ[k];
-    for (const e of [-0.85, 0.85]) {
-      box(x, 0.95, z + e, 0.35, 1.5, 0.3, 0xc8372d);
-      beam([x, 1.4, z + e], [x - r.dir * 1.8, 0.2, z + e], 0.24, 0xc8372d);
-    }
-    box(x + r.dir * 0.2, 1.3, z, 0.3, 0.5, 2.5, white);
     // Level crossing with the frontage road, which ends before the tracks on the right
     if (r.dir < 0) box(r.lineX[k], 0.3, G.front, 3.4, 0.16, 11, asphalt);
   }
@@ -157,6 +137,7 @@ function build(r) {
   tracks(r);
   apronOf(r);
   flush();
+  const stops = bufferStops(r);
   const fleet = engines(visitors).map(({ body, map, wagons: colours }) => ({
       mesh: instanced(body, map, 3),
       colours,
@@ -184,6 +165,7 @@ function build(r) {
     update(t, manual) {
       const now = system.held ?? r,
         list = manual ? [] : trains(now, t);
+      stops(t, now.held?.torn);
       const rows = manual
         ? r.trackZ.map((_, k) => ({ turn: k, track: k, shift: 0, loading: false, s: Infinity }))
         : list;

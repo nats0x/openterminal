@@ -31,7 +31,7 @@ import { glass, handrail, hazard, iron, panel, pipe, stairs, zinc } from "./make
 import { G } from "./plan.js";
 import { cableWay, gantries } from "./railgantry.js";
 import { bogie, dieselEngine, dieselPaints, pantographs, tank, wagonBodies } from "./railstock.js";
-import { ballast, bar, gauge, mainland, sleeper, slim } from "./railtrack.js";
+import { ballast, bar, bufferStops, gauge, mainland, sleeper, slim } from "./railtrack.js";
 import { lamps, scene, V } from "./stage.js";
 
 const gravel = 0x86837b,
@@ -197,7 +197,10 @@ function tracks(r) {
         return paths.length > 1 && z < crossing[0] && z > crossing[1];
       });
     }
-    buffer(r, k);
+    // Red lamp on a post beside the buffers
+    const { x, z } = yardPoint(r, k, 1);
+    box(x - r.dir * 1.4, 1.3, z + 1.5, 0.08, 1.9, 0.08, zinc);
+    box(x - r.dir * 1.36, 2.2, z + 1.5, 0.2, 0.3, 0.3, dark);
   }
   const [a, b] = r.lineX,
     [from, to] = crossing,
@@ -213,24 +216,6 @@ function tracks(r) {
   if (r.dir < 0) for (const x of r.lineX) box(x, 0.3, G.front, 3.4, 0.2, 11, asphalt);
 }
 const crossing = [G.gate.fence - 16, G.gate.fence - 62]; // Z of the crossover between the main lines
-
-// Friction buffer at the end of a track
-function buffer(r, k) {
-  const { x, z } = yardPoint(r, k, 1),
-    d = r.dir;
-  for (const s of [-1, 1]) {
-    beam([x, 0.4, z + s * gauge], [x - d * 0.1, 1.5, z + s * gauge], 0.26, red);
-    beam([x - d * 0.1, 1.45, z + s * gauge], [x - d * 2.1, 0.42, z + s * gauge], 0.2, red);
-    box(x - d * 1, 0.5, z + s * gauge, 2.6, 0.14, 0.34, iron);
-    box(x + d * 0.42, 1.06, z + s * 0.88, 0.1, 0.5, 0.5, iron);
-    box(x + d * 0.2, 1.06, z + s * 0.88, 0.5, 0.2, 0.2, iron);
-  }
-  box(x, 1.12, z, 0.28, 0.56, 2.5, red);
-  for (const s of [-0.8, 0, 0.8]) box(x + d * 0.15, 1.12, z + s, 0.02, 0.54, 0.36, white);
-  // Red lamp on a post
-  box(x - d * 1.4, 1.3, z + 1.5, 0.08, 1.9, 0.08, zinc);
-  box(x - d * 1.36, 2.2, z + 1.5, 0.2, 0.3, 0.3, dark);
-}
 
 // Two wires over each main line, from X `from` to the tunnel, with their masts
 function catenary(r) {
@@ -728,6 +713,7 @@ export function railYard(r) {
   inspection(r);
   const light = signals(r);
   flush();
+  const stops = bufferStops(r);
   const { count, cranes } = r.yard,
     trains = r.tracks + 1,
     seats = trains * count * cranes,
@@ -858,6 +844,7 @@ export function railYard(r) {
         key = manual ? "manual" : yardKey(now, t);
       if (now !== last) known = "";
       last = now;
+      stops(t, now.held?.torn);
       if (manual) {
         if (known !== key) {
           const list = r.trackZ.map((_, turn) => ({

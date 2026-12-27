@@ -79,20 +79,22 @@ const queues = ({ traffic }, [id, { cut }]) => {
 // Figures of the cranes of a quay and their vehicles at t: how many cranes wait, how many vehicles,
 // the lifts that they would have done by then and have not, and the seconds that the ship will leave
 // later, but for the ones that it had to spare. `lost` are the hours of the lifts that nobody does.
-export function quayEffect(world, stops, delay, from, lost = []) {
+// Whoever has to wait before the hour `at` of the incident does not count until then.
+export function quayEffect(world, stops, delay, at, lost = []) {
   const { traffic } = world,
     cranes = [...stops.keys()].filter((id) => id.startsWith("sts")),
     vehicles = [...stops].filter((stop) => queues(world, stop)).map(([id]) => id),
     queue = cranes.map((id) => {
       const lane = traffic.cranes[Number(id.split(" ")[1])],
         stop = stops.get(id);
-      return { id, stop, list: lifts(lane, from, stop.cut + 2 * delay + 3600) };
+      return { id, stop, list: lifts(lane, at - 1800, stop.cut + 2 * delay + 3600) };
     });
   return (t) => {
-    const late = Math.max(0, ...cranes.map((id) => t - ownHour(stops.get(id), delay, t)));
+    const late = Math.max(0, ...cranes.map((id) => t - ownHour(stops.get(id), delay, t))),
+      waiting = (list) => (t < at ? 0 : list.filter((id) => waits(stops.get(id), delay, t)).length);
     return {
-      cranes: cranes.filter((id) => waits(stops.get(id), delay, t)).length,
-      vehicles: vehicles.filter((id) => waits(stops.get(id), delay, t)).length,
+      cranes: waiting(cranes),
+      vehicles: waiting(vehicles),
       moves: queue.reduce(
         (sum, { stop, list }) =>
           sum +

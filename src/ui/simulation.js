@@ -101,12 +101,14 @@ function steps(values, top) {
 
 // Opens the wall. leave() is called when somebody closes it all. Returns what animate() uses: the lane
 // lane(i, t, own) of a crane, what stationsAt() gives as station(j, t), hour(t) and boom(i, t) of the
-// incident, frame(t) and `tied`, whether the camera goes where the incident says.
+// incident, frame(t) and `tied`, whether the camera goes where the incident says. For the keys that move
+// the camera, `walled` tells whether the wall hides the scene and loose() leaves the chosen camera.
 export function simulation({ leave }) {
   const from = document.activeElement,
     eye = cam.position.clone(),
     look = ctrl.target.clone(),
     light = $("#lighting").value;
+  const seen = new Map(); // place of each incident that has been opened
   let open = null, // { scenario, place, incident, drawn, base, scale, gates }
     speed = 1,
     flight = null,
@@ -286,22 +288,35 @@ export function simulation({ leave }) {
     }
     grown.remove();
   }
-  // Works out an incident at one of its places, or at the first one that can have it, and goes there.
-  // Returns false when it cannot be.
+  // Works out an incident at another one of its places, `id`, or, from the wall, where it was seen before
+  // or at the first place that can have it, and goes there. Returns false when it cannot be.
   function start(scenario, id) {
-    const again = open?.scenario === scenario,
+    const again = id !== undefined,
       base = again ? open.base : serverNow(),
-      { list } = scenario.places(world);
+      failed = new Set();
     let place, incident;
-    for (place of id === undefined ? scenario.first(world, base) : [id]) {
+    for (place of again ? [id] : [...(seen.get(scenario) ?? []), ...scenario.first(world, base)]) {
       incident = scenario.make(world, place, base);
       if (incident) break;
+      failed.add(place);
     }
+    // The places where it cannot be seen are left out of the list as they are found.
+    if (!again)
+      where.replaceChildren(
+        ...scenario
+          .places(world)
+          .list.filter((p) => !failed.has(p.id))
+          .map((p) => new Option(p.name, p.id)),
+      );
     if (!incident) {
       notice(t("Aquí no se puede ver. Prueba en otro sitio."));
-      if (open) where.value = open.place;
+      if (again) {
+        where.selectedOptions[0].remove();
+        where.value = open.place;
+      }
       return false;
     }
+    seen.set(scenario, [place]);
     // At another place of the same incident it goes on from the same moment.
     const moment = again ? clock.time - open.incident.at : -lead,
       scale = again ? clock.scale : still.matches ? 0 : speed;
@@ -314,7 +329,7 @@ export function simulation({ leave }) {
     Object.assign(clock, { live: false, incident: true, scale, window });
     seek(incident.at + moment);
     title.textContent = scenario.title();
-    where.replaceChildren(...list.map((p) => new Option(p.name, p.id, false, p.id === place)));
+    where.value = place;
     write();
     pressed();
     see((again && view) || incident.views[0].key, !again);
@@ -526,6 +541,10 @@ export function simulation({ leave }) {
     station: (j, time) => open?.gates(j, time),
     hour: (time) => open?.incident.hour?.(time),
     boom: (i, time) => open?.incident.boom?.(i, time) ?? 0,
+    loose,
+    get walled() {
+      return box.dataset.show === "wall";
+    },
     get tied() {
       return Boolean(flight || open?.incident.views.find((v) => v.key === view)?.tied);
     },

@@ -99,7 +99,7 @@ export const breakdown = {
       return { up: k > 0 && k < 1 ? 1.3 * Math.sin(Math.PI * k) ** 2 : 0 };
     };
     const window = [T - 120, T + delay + 300],
-      effect = quayEffect(world, stops, delay, T - 1800),
+      effect = quayEffect(world, stops, delay, T),
       lanes = lanesAt(world, stops, delay, { [id]: trial });
     return {
       at: T,
@@ -141,7 +141,8 @@ export const breakdown = {
           key: "near",
           name: t("De cerca"),
           icon: "near",
-          at: () => shot(quay, [u + side * 14, -66, 17], [u + side * 7, -10, 8]),
+          // Along the quay, or the leg of the crane would hide whoever works at its switchgear
+          at: () => shot(quay, [u + side * 44, -25, 11], [u + side * 7, -12, 6.5]),
         },
         {
           key: "cab",

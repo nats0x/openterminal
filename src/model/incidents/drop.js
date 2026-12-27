@@ -46,7 +46,7 @@ const ground = 0.1,
   closed = 6,
   gentle = 3.6, // metres along the road for each one to the side, with a container in front
   lifting = 48, // seconds from when the reach stacker gets to the container until it goes with it
-  far = Array.from({ length: 21 }, (_, k) => 50 + 8 * k), // metres to where it may leave it
+  far = Array.from({ length: 40 }, (_, k) => 50 + 8 * k), // metres to where it may leave it
   homes = [110, 130, 150, 170, 190, 210, 240, 270, 300, 90, 340], // and to where it waits before
   checking = 200, // seconds that it takes to check the crane
   soft = 0.6, // and to stop it
@@ -118,6 +118,7 @@ function removal(world, { quay, stops, crew, taken, fallen, s, leaves }) {
       .map(({ u, v }) => ({ u: u + s * lifter.reach, v, d }))
       .filter((spot) => freeSpot(world, quay, "loaded", [spot], taken)),
     road = quayRoad(world.G, quay);
+  if (!places.length) return null;
   let left = 160; // ways to try, at most
   // First by the lane of the road that is nearer to the cranes
   for (const off of [d * road.off, -d * road.off])
@@ -499,7 +500,7 @@ export const dropped = {
       },
       lanes = lanesAt(world, stops, delay, { [id]: hook }),
       lost = lifts(lane, T, T + 75).slice(0, 1),
-      effect = quayEffect(world, stops, delay, T - 1800, lost);
+      effect = quayEffect(world, stops, delay, T, lost);
     const name = craneName(id),
       hits = thuds(fallen.fall, 0, { from: T, floor: ground, long, high: box.height });
     return {

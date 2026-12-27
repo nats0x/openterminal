@@ -191,6 +191,7 @@ export const runaway = {
       gone = pull + way,
       shift = (time) => wreck.shift(time) + (out - last) * smooth((time - pull) / way),
       held = {
+        torn: { track: id, from: T }, // the buffers that the scene leaves out, and since when
         hour: (time, j) =>
           j === undefined
             ? r.yard
@@ -218,6 +219,9 @@ export const runaway = {
           : null;
       };
 
+    // Hour at which it comes out of the tunnel, where its cab waits for it
+    let seen = begins;
+    while (!wreck.engine(seen)) seen += 0.1;
     // What it costs
     const window = [begins, gone + 200],
       list = liftsOf(r, begins - 1800, window[1] + 900),
@@ -298,7 +302,8 @@ export const runaway = {
             ...{ cranes: 0, vehicles: 0, sails: 0 },
             moves: upTo(usual, time) - upTo(real, time),
           })[2],
-          [Math.round((time - held.hour(time)) / 60), t("min de retraso")],
+          // Where the others do not go on, nobody knows when the next one leaves.
+          ...(r.yard ? [[Math.round((time - held.hour(time)) / 60), t("min de retraso")]] : []),
         ];
       },
       scope: t("Movimientos por hora del tren"),
@@ -315,12 +320,10 @@ export const runaway = {
         {
           ...{ key: "cab", name: t("Cabina"), icon: "cab", tied: true },
           at(time) {
-            const p = wreck.engine(Math.max(time, begins)),
+            const p = wreck.engine(Math.max(time, seen)),
               // The engine looks to the buffers, against its angle.
               ahead = (d, y) => [p.x - d * Math.cos(p.angle), y, p.z + d * Math.sin(p.angle)];
-            return p
-              ? { eye: ahead(10.9, 3.1), look: ahead(40, 1.2) }
-              : view([-15, 9, 13], [14, 0, 1]);
+            return { eye: ahead(10.9, 3.1), look: ahead(40, 1.2) };
           },
         },
       ],

@@ -114,6 +114,18 @@ export function roadOf(traffic) {
       }
       return false;
     },
+    // Names of those that go by some bodies at some second, near enough to touch them or not
+    passing(list) {
+      const found = new Set();
+      for (const b of list) {
+        const [u, v] = [Math.floor(b[2] / cell), Math.floor(b[3] / cell)];
+        for (let i = u - 1; i < u + 2; i++)
+          for (let j = v - 1; j < v + 2; j++)
+            for (const id of squares.get(i * 8192 + j) ?? [])
+              if (near(b, places[id])) found.add(movers[places[id].who].id);
+      }
+      return found;
+    },
     // Who touches some bodies at time t, or undefined
     at(list, t, skip = () => false) {
       for (const id of seconds[mod(Math.round(t), period)]) {

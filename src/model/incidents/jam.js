@@ -208,14 +208,17 @@ export function jam(world, { at, first, walls = [], free = () => false }) {
     }
   };
 
-  for (const { list, from } of walls)
+  for (const { list, from } of walls) {
+    const passing = road.passing(list);
     for (const mover of road.movers) {
+      if (!passing.has(mover.id)) continue;
       // The road repeats, so whoever gets there does it within a period.
       for (const id of new Set([0, 150, 300, 450, 600].flatMap((s) => known(mover, from + s)))) {
         const hour = contact(id, list, from, from + period);
         if (hour !== undefined) hurry(id, hour - 1);
       }
     }
+  }
   const pending = [...stops.keys()];
   for (let tries = 0; sound && tries < 400; tries++) {
     const id = pending.shift();
@@ -252,8 +255,10 @@ export function jam(world, { at, first, walls = [], free = () => false }) {
     // And who would run into it stops behind.
     const list = standing.get(id);
     if (!list) continue;
+    const passing = road.passing(list);
     for (const o of new Set([...mates(groupOf(id)), ...limits.keys(), ...stops.keys()])) {
-      if (o === id || !moves(o)) continue;
+      // The road truck of a turn is the one of its station.
+      if (o === id || !moves(o) || !passing.has(o.replace(/^turn (\d+) .*/, "road $1"))) continue;
       const to = stops.get(o)?.cut ?? limits.get(o) ?? horizon,
         hour = contact(o, list, cut, to);
       if (hour !== undefined) hurry(o, hour - 1);

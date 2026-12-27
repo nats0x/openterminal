@@ -554,7 +554,7 @@ export const overboard = {
       lanes = lanesAt(world, stops, delay, {
         [id]: (time) => ({ over: over(time) * returns(time), up: raised(time) }),
       }),
-      effect = quayEffect(world, stops, delay, T - 1800),
+      effect = quayEffect(world, stops, delay, T),
       floating = (time) => jobs.filter((j, k) => time >= wet[k] && time < j.grab + 8).length,
       wet = boxes.map((_, k) => fall.hits.find((h) => h.wet && h.i === k)?.t ?? Infinity);
     const colors = [0x8c3b2a, 0x2f6a8f, 0x4b7a4a, 0xa9692c],
