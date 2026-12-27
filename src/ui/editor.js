@@ -1003,7 +1003,7 @@ export function editor(layout, notice, close, common) {
           r.from < second.to - 1 &&
           r.to > second.from + 1,
       );
-      return taken ? [first] : [first, second];
+      return taken || plan.roads.length + 2 > drawLimits.items ? [first] : [first, second];
     },
     // A block of the size that has been drawn, within its limits, and turned if it is deeper than
     // wide. place() gives it a name.
@@ -3369,6 +3369,7 @@ export function editor(layout, notice, close, common) {
   }
   // Lays the street that a fault asks for, if there is room
   function mend(fault) {
+    if (full("roads")) return;
     const next = mended(plan, fault);
     if (next) change((p) => Object.assign(p, next));
     else notice(t("Ahí no cabe una calle. Aparta lo que está en medio."));

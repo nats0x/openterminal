@@ -684,6 +684,43 @@ test("Lo elegido se alinea por un lado o se reparte con los mismos huecos", () =
     [200, 200, 200, 200],
   );
 });
+test("Con sitio para una calle más, una ele deja solo su primer tramo, y sin sitio lo dice", () => {
+  // The example on a long quay, with short streets one after another up to `n`
+  const full = (n) => {
+    const plan = draw(preset());
+    Object.assign(plan, { quay: 3000, rail: { ...plan.rail, tracks: 0 } });
+    for (let k = 0; plan.roads.length < n; k++) {
+      const from = -330 + 90 * Math.floor(k / 45);
+      plan.roads.push({ x: 420 + 22 * (k % 45), from, to: from + 60, width: 12 });
+    }
+    return plan;
+  };
+  const elbow = [
+      [-1300, -320],
+      [-1000, -320],
+      [-800, -320],
+      [-800, -200],
+      [-800, -60],
+    ],
+    turned = open({ plan: full(148) });
+  turned.tool("roads");
+  turned.drag(...elbow);
+  assert.equal(turned.kept().roads.length, 150);
+  const last = open({ plan: full(149) });
+  last.tool("roads");
+  last.drag(...elbow);
+  assert.equal(last.kept().roads.length, 150);
+  assert.equal(last.part("#save").disabled, false);
+  // One that a block needs is somewhere else.
+  const plan = full(150),
+    i = plan.roads.findIndex((r) => Math.abs(r.x) < 200 && r.to - r.from > 200);
+  plan.roads[i] = { x: 1480, from: -330, to: -270, width: 12 };
+  const { index } = problems(terminal(plan)).find((f) => f.kind === "blocks" && f.mend),
+    board = open({ plan });
+  board.drag([plan.blocks[index].x, plan.blocks[index].z]);
+  board.button("Poner la calle que falta").onclick();
+  assert.deepEqual(board.said, ["Caben 150 piezas de cada clase."]);
+});
 test("El aviso de las STS del muelle lateral abre ese muelle", async () => {
   const plan = draw(preset());
   for (const r of plan.roads) if (r.x !== undefined) r.flow = -1;
