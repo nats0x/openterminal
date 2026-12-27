@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { automated } from "../src/model/automated.js";
 import { portCalls } from "../src/model/calls.js";
-import { exchange } from "../src/model/exchange.js";
+import { exchange, loadsAt } from "../src/model/exchange.js";
+import { rammed } from "../src/model/incidents/bays.js";
 import { discs } from "../src/model/incidents/crew.js";
 import { gale } from "../src/model/incidents/gale.js";
 import { scenarios } from "../src/model/incidents/index.js";
@@ -503,5 +504,74 @@ only(
     // The limit is 22 m/s, and the gust goes far over it.
     assert.ok(wind(window[0]) < 80 && wind(still) > 80 && wind(calm + 20) < 80);
     assert.ok(wind(incident.at + 5) > 108);
+  },
+);
+// The containers of the exchange at t, by their way and their turn, as an incident leaves them or as always
+const goodsAt = (yard, t, held) =>
+  new Map(
+    yard.loads.flatMap((l, k) => loadsAt(yard, l, t, held).map((p) => [`${k} ${p.turn}`, p])),
+  );
+only(
+  rammed,
+  "El contenedor da en la trasera del remolque y no lo atraviesa",
+  ({ world: { traffic }, id, incident }) => {
+    const { exchange: held, at, window, marks } = incident,
+      { shuttle } = traffic.exchange.trucks[id],
+      leaves = marks.at(-2)[0],
+      // Metres from the container to the trailer, whose rear is 6.4 m behind the middle of the truck
+      gap = (t) => {
+        const [p, q] = [held.truck(id, t), held.shuttle(shuttle, t)];
+        return Math.abs(p.z - q.z) > 2 ? Infinity : Math.abs(p.x - q.x) - longOf(40) / 2 - 6.4;
+      };
+    assert.ok(Math.abs(gap(at)) < 0.2, `están a ${gap(at)} m`);
+    // The bottom of the container is under that of the trailer, or it would go over it.
+    assert.ok(held.shuttle(shuttle, at).y - 1.31 < 1);
+    for (let t = window[0]; t < leaves; t += 0.1)
+      assert.ok(gap(t) > -0.2, `${gap(t)} m a los ${t - at} s`);
+    const [before, after, last] = [at, at + 3, leaves].map((t) => held.truck(id, t).x),
+      pushed = Math.abs(after - before);
+    assert.ok(pushed > 0.5 && pushed < 3, `lo empuja ${pushed} m`);
+    assert.ok(Math.abs(last - after) < 0.01);
+    // Its driver is in the cabin until it is time to go.
+    assert.equal(held.driver(id, at), 1);
+    assert.equal(held.driver(id, leaves - 10), 1);
+    assert.equal(held.driver(id, leaves), 0);
+  },
+);
+only(
+  rammed,
+  "En el intercambio no salta nada, y los contenedores que cambian de máquina son los de las cifras",
+  ({ world: { traffic }, incident }) => {
+    const { exchange: held, window, effect, at } = incident,
+      { trucks, shuttles } = traffic.exchange,
+      step = 0.5,
+      moves = [0, 0], // from a truck to a shuttle or the other way round, as always and with the incident
+      last = [];
+    for (let t = window[0]; t < window[1]; t += step) {
+      for (const [k, how] of [null, held].entries()) {
+        const goods = goodsAt(traffic.exchange, t, how);
+        for (const [key, p] of goods) {
+          const q = last[k]?.get(key);
+          if (!q) continue;
+          const gone = far([p.x, p.y, p.z], [q.x, q.y, q.z]);
+          assert.ok(gone < 14 * step, `${key} salta ${gone} m a los ${t - at} s`);
+          if (p.on !== q.on && [p.on, q.on].every((o) => /truck|shuttle/.test(o))) moves[k]++;
+        }
+        last[k] = goods;
+      }
+      for (const [kind, list] of Object.entries({ truck: trucks, shuttle: shuttles }))
+        for (const i of list.keys()) {
+          const [p, q] = [t, t + step].map((u) => held[kind](i, u)),
+            gone = p && q ? far([p.x, p.y ?? 0, p.z], [q.x, q.y ?? 0, q.z]) : 0;
+          assert.ok(gone < 14 * step, `${kind} ${i} salta ${gone} m a los ${t - at} s`);
+        }
+      if (Math.round(2 * (t - window[0])) % 200 === 0)
+        assert.ok(Math.abs(effect(t)[2][0] - moves[0] + moves[1]) <= 1);
+    }
+    assert.equal(effect(window[1])[2][0], moves[0] - moves[1]);
+    assert.equal(moves[0] - moves[1], 16);
+    // Two shuttles that go round every five minutes, with two moves each time
+    for (const t of [window[0], at, window[1]]) assert.deepEqual(incident.rate(t), [48, 48]);
+    assert.deepEqual(incident.rate(at + 600), [48, 0]);
   },
 );

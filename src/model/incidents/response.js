@@ -182,7 +182,7 @@ export const toDoors = (world, given) =>
   );
 // The first trip from the city by some ways, { spot, more, path(gate, lane) }, from the shortest one on
 // with `more` metres that count for each one
-function arrive(world, { kind, leaves, stops, crew = [], taken = [] }, list) {
+export function arrive(world, { kind, leaves, stops, crew = [], taken = [] }, list) {
   const { G, traffic } = world,
     crowd = crowdWith(world, stops, crew),
     solid = inWay(G, taken),
@@ -249,7 +249,7 @@ export function toCity(world, { quay, kind, spot, leaves, stops, crew, taken = [
   return null;
 }
 // A trip through a gate
-const go = (G, points, kind, leaves, crowd, solid) =>
+export const go = (G, points, kind, leaves, crowd, solid) =>
   drive(way(points), kind, leaves, crowd, { fence: G.gate.fence, most: 480, solid });
 // Whether something that stands still is in a way
 export const blocked = (w, kind, solid) => {

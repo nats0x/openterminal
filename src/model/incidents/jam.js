@@ -297,6 +297,25 @@ export function stationAt(st, j, stops, delay, t) {
   }
   return list;
 }
+// Truck j of an exchange at t with some stops, or null. The one of an accident has a way of its own, `at`.
+export function visitAt(yard, j, stops, delay, t) {
+  const stop = stops.get(`visit ${j}`);
+  return stop?.at ? stop.at(t) : truckAt(yard.trucks[j], ownHour(stop, delay, t));
+}
+// The same of its shuttle j
+export function shuttleThen(yard, j, stops, delay, t) {
+  const stop = stops.get(`shuttle ${j}`);
+  return stop?.at ? stop.at(t) : shuttleAt(yard, j, ownHour(stop, delay, t));
+}
+// All of them that are there, as [name, pose]
+const yardAt = (yard, stops, delay, t) =>
+  [
+    ...(yard?.trucks ?? []).map((_, j) => [`visit ${j}`, visitAt(yard, j, stops, delay, t)]),
+    ...(yard?.shuttles ?? []).map((_, j) => [
+      `shuttle ${j}`,
+      shuttleThen(yard, j, stops, delay, t),
+    ]),
+  ].filter(([, p]) => p);
 // Those of the road at t with the stops of jam(), as crowd() of drive() has to give them. `crew` are
 // the vehicles of the response that go before.
 export function crowdOf({ traffic }, stops, delay, crew = []) {
@@ -305,7 +324,13 @@ export function crowdOf({ traffic }, stops, delay, crew = []) {
       [...stops.keys()]
         .map((id) => read(id))
         .flatMap(({ kind, i }) =>
-          kind === "truck" ? [`lane ${i}`] : kind === "turn" ? [`gate ${i}`] : [],
+          kind === "truck"
+            ? [`lane ${i}`]
+            : kind === "turn"
+              ? [`gate ${i}`]
+              : ["visit", "shuttle"].includes(kind)
+                ? ["exchange"]
+                : [],
         ),
     ),
     skip = (mover) => held.has(mover.group);
@@ -316,7 +341,9 @@ export function crowdOf({ traffic }, stops, delay, crew = []) {
         list =
           kind === "lane"
             ? laneAt(traffic.cranes[i], i, stops, delay, t)
-            : stationAt(traffic.stations[i], i, stops, delay, t).map((v) => [v.turn, v.pose]);
+            : kind === "gate"
+              ? stationAt(traffic.stations[i], i, stops, delay, t).map((v) => [v.turn, v.pose])
+              : yardAt(traffic.exchange, stops, delay, t);
       for (const [, p] of list) if (p) fn(p.x, p.z, () => bodies(p));
     }
     for (const c of crew) {
@@ -327,20 +354,12 @@ export function crowdOf({ traffic }, stops, delay, crew = []) {
 }
 // Where all those of the road are at t with the stops of jam(), as [name, bodies]
 export function roadAt({ traffic }, stops, delay, t) {
-  const yard = traffic.exchange,
-    list = [
-      ...traffic.cranes.flatMap((lane, i) => (lane ? laneAt(lane, i, stops, delay, t) : [])),
-      ...traffic.stations.flatMap((st, j) =>
-        stationAt(st, j, stops, delay, t).map((v) => [`turn ${j} ${v.turn}`, v.pose]),
-      ),
-      ...(yard?.trucks ?? []).map((v, j) => {
-        const id = `visit ${j}`;
-        return [id, truckAt(v, ownHour(stops.get(id), delay, t))];
-      }),
-      ...(yard?.shuttles ?? []).map((_, j) => {
-        const id = `shuttle ${j}`;
-        return [id, shuttleAt(yard, j, ownHour(stops.get(id), delay, t))];
-      }),
-    ];
+  const list = [
+    ...traffic.cranes.flatMap((lane, i) => (lane ? laneAt(lane, i, stops, delay, t) : [])),
+    ...traffic.stations.flatMap((st, j) =>
+      stationAt(st, j, stops, delay, t).map((v) => [`turn ${j} ${v.turn}`, v.pose]),
+    ),
+    ...yardAt(traffic.exchange, stops, delay, t),
+  ];
   return list.filter(([, p]) => p).map(([id, p]) => [id, bodies(p)]);
 }

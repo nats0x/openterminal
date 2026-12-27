@@ -31,6 +31,9 @@
 //             numbers of `tugs` and `boats`, and `rest`, the places { x, z, angle, long, wide } of the
 //             yard whose containers are among the `boxes`
 //   rail      the terminal of trains as the incident leaves it: a copy of its site with `held`, of rail.ts
+//   exchange  what loadsAt() takes as `held`, with driver(i, t), as driverAt(), and closed(t), whether
+//             nobody may go into its bays
+//   passes    [{ at(t) }], the trucks that go through a gate out of their time, when they do
 //   engines   [at(t)], the poses of the railway engines that it draws
 //   lamps     [{ color, size, floor, at(t) }], with the point of a lamp that flashes or null, and the
 //             metres of the pool of light that it leaves at the height `floor`
@@ -39,6 +42,7 @@
 //   effect(t) [number, words] of each figure of what it costs
 //   rate(t)   moves per hour without the incident and with it, of what `scope` says
 //   views     [{ key, name, icon, tied, at(t) }], its cameras as { eye, look }. A tied one moves with t
+import { rammed } from "./bays.js";
 import { dropped } from "./drop.js";
 import { gale } from "./gale.js";
 import { toppled } from "./pile.js";
@@ -46,4 +50,4 @@ import { breakdown } from "./quay.js";
 import { overboard } from "./sea.js";
 import { runaway } from "./train.js";
 
-export const scenarios = [breakdown, dropped, toppled, runaway, gale, overboard];
+export const scenarios = [breakdown, dropped, toppled, rammed, runaway, gale, overboard];

@@ -345,13 +345,16 @@ export function interchange(yard, trucks, stations) {
   }
   const door = 3.2 + 5 - 0.4; // from the centre of the container to the door of the cab
   return (now) => {
-    for (let i = 0; i < shuttles.length; i++) machines.set(i, shuttleAt(yard, i, now));
+    // What an open incident changes
+    const { held } = yard;
+    for (let i = 0; i < shuttles.length; i++)
+      machines.set(i, held ? held.shuttle(i, now) : shuttleAt(yard, i, now));
     machines.commit();
     let changed = false;
     for (const [i, v] of visits.entries()) {
-      trucks.set(v.rig, truckAt(v, now));
+      trucks.set(v.rig, held ? held.truck(i, now) : truckAt(v, now));
       // From the door of the cab to the cabin, and hidden while driving
-      const f = driverAt(v, now),
+      const f = held ? held.driver(i, now) : driverAt(v, now),
         q = at(
           spots.bay - door + (cabin - spots.bay + door) * f,
           bays[v.bay] + d * (1.6 + (aside - 1.7) * f),
@@ -365,8 +368,9 @@ export function interchange(yard, trucks, stations) {
       else m.makeScale(0, 0, 0);
       people.setMatrixAt(i, m);
       // Red for the truck from when it stops until its shuttle has gone, and the other way round
-      const s = (((now - v.start) % period) + period) % period,
-        state = s < v.parked || s > v.free ? 0 : f === 1 ? 2 : 1;
+      const own = held ? held.hour("visit", i, now) : now,
+        s = (((own - v.start) % period) + period) % period,
+        state = held?.closed(now) ? 1 : s < v.parked || s > v.free ? 0 : f === 1 ? 2 : 1;
       if (state === states[i]) continue;
       states[i] = state;
       signals.setColorAt(2 * v.bay, state ? red : green);
