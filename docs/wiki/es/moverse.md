@@ -52,4 +52,4 @@ En **Ajustes** puedes ver la terminal desde arriba o desde el agua, elegir la lu
 
 En **Automática**, la luz sigue la hora de la terminal: si allí es de noche, se ve de noche. También puedes fijar amanecer, día, atardecer o noche.
 
-![La terminal de noche, con las luces del edificio y de la puerta encendidas](../../../web/img/red.jpg)
+![La terminal de noche, con las luces de los edificios y del patio encendidas](../../../web/img/red.jpg)

@@ -52,4 +52,4 @@ In **Settings** you can see the terminal from above or from the water, choose th
 
 On **Automatic**, the light follows the time at the terminal: if it is night there, you see it at night. You can also set dawn, day, dusk or night.
 
-![The terminal at night, with the lights of the building and the gate on](../../../web/img/red.jpg)
+![The terminal at night, with the lights of the buildings and the yard on](../../../web/img/red.jpg)

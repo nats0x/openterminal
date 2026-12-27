@@ -2,7 +2,7 @@
 
 OpenTerminal es un simulador 3D de terminales de contenedores que se abre en el navegador. Enseña muelle, patio, puerta y tren en la misma pantalla.
 
-![La terminal de la demo desde el aire, con dos de sus muelles y la torre de control en la esquina](../../../web/img/wiki/terminal.jpg)
+![La terminal de la demo desde el aire, con dos de sus muelles y la ciudad al fondo](../../../web/img/wiki/terminal.jpg)
 
 ## Abrir la demo
 

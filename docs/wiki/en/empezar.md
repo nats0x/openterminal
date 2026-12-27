@@ -2,7 +2,7 @@
 
 OpenTerminal is a 3D container terminal simulator that opens in the browser. It shows quay, yard, gate and rail on one screen.
 
-![The terminal of the demo from the air, with two of its quays and the control tower at the corner](../../../web/img/wiki/terminal.jpg)
+![The terminal of the demo from the air, with two of its quays and the city behind](../../../web/img/wiki/terminal.jpg)
 
 ## Open the demo
 
