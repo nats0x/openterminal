@@ -839,25 +839,47 @@ const top = 11, // height of the hook at rest
   ];
 // Containers of a way of the exchange in sight at t, as { turn, lap, on, leaves, x, y, z, angle }: how
 // many have gone that way before, the lap of its crane, what holds it, "truck", "shuttle", "ground",
-// "crane" or "stack", and whether it is on its way out
-export function loadsAt(yard, load, t) {
-  const list = [];
-  for (let turn = Math.floor((t - load.start) / period); turn * period + load.end > t; turn--) {
-    const s = t - turn * period,
-      { block } = yard.cranes[load.crane],
+// "crane" or "stack", and whether it is on its way out. An incident gives as `held` the hours at which
+// each one goes, hour(kind, i, t), and its trucks and shuttles, truck(i, t) and shuttle(i, t).
+export function loadsAt(yard, load, t, held = null) {
+  const list = [],
+    { crane, from, to } = load,
+    [give, take] = load.shuttles,
+    [i, k] = held ? [from, to].map((v) => yard.trucks.indexOf(v)) : [],
+    own = (kind, n) => (held ? held.hour(kind, n, t) : t),
+    [first, brings, stacks, takes, last] = [
+      own("visit", i),
+      own("shuttle", give),
+      own("block", crane),
+      own("shuttle", take),
+      own("visit", k),
+    ];
+  for (
+    let turn = Math.floor((first - load.start) / period);
+    turn * period + load.end > last;
+    turn--
+  ) {
+    const past = turn * period,
+      { block } = yard.cranes[crane],
       { up, down, again, back } = holds,
       later = load.fetched - holds.again,
-      leaves = s >= later,
+      s = stacks - past,
+      leaves = takes - past >= load.got || s >= later,
       lap = turn * (period / yard.lap) + load.n,
-      add = (on, { x, y, z, angle }) => list.push({ turn, lap, on, leaves, x, y, z, angle });
-    if (s < load.taken || s >= load.given)
-      add("truck", { ...truckAt(s < load.taken ? load.from : load.to, t), y: heights.truck });
-    else if (s < load.left || s >= load.got) {
-      const p = shuttleAt(yard, load.shuttles[s < load.left ? 0 : 1], t);
-      add("shuttle", { ...p, angle: p.angle + Math.PI });
-    } else {
+      add = (on, { x, y, z, angle }) => list.push({ turn, lap, on, leaves, x, y, z, angle }),
+      truck = (v, n) =>
+        add("truck", { ...(held ? held.truck(n, t) : truckAt(v, t)), y: heights.truck }),
+      shuttle = (n) => {
+        const p = held ? held.shuttle(n, t) : shuttleAt(yard, n, t);
+        add("shuttle", { ...p, angle: p.angle + Math.PI });
+      };
+    if (brings - past < load.taken) truck(from, i);
+    else if (takes - past >= load.given) truck(to, k);
+    else if (brings - past < load.left) shuttle(give);
+    else if (takes - past >= load.got) shuttle(take);
+    else {
       // In the block it looks as the shuttle left it, with its front inwards.
-      const [dx, dz] = yard.doors[load.crane].way,
+      const [dx, dz] = yard.doors[crane].way,
         put = (on, u, v, y) =>
           add(on, {
             ...block.at(block.x + u, block.lane + block.dir * v),
@@ -866,7 +888,7 @@ export function loadsAt(yard, load, t) {
           });
       if (s < load.free + up || s >= later + back) put("ground", 0, 0, heights.ground);
       else if (s < load.free + down || s >= later + again) {
-        const { dx, trolley, height } = craneAt(yard, load.crane, t);
+        const { dx, trolley, height } = craneAt(yard, crane, stacks);
         put("crane", dx, trolley, height);
       } else put("stack", block.reach, rowOf(lap), stacked);
     }

@@ -4,6 +4,7 @@ import * as T from "three";
 import { timeOf } from "../../model/incidents/hours.js";
 import { place } from "../../model/motion.js";
 import { stsAt } from "../../model/sim.js";
+import { skins } from "../containers.js";
 import { lit } from "../light.js";
 import { quayCrane } from "../makers/quay.js";
 import { land, sea } from "../makers/sts-parts.js";
@@ -11,7 +12,7 @@ import { G, traffic } from "../plan.js";
 import { railway } from "../rail.js";
 import { scene } from "../stage.js";
 import { boats, tugs } from "../tugs.js";
-import { bars } from "../vehicles.js";
+import { bars, trucks } from "../vehicles.js";
 import { boxes } from "./boxes.js";
 import { dust } from "./dust.js";
 import { haulers } from "./engine.js";
@@ -74,8 +75,9 @@ function gates(vehicles, { window: [from, to], stops, delay, hour }) {
   const usual = bars.map(({ own }) => [own, [...own]]);
   for (const { arm, own, long = 7.1 } of bars) {
     for (const { station, at, every, stay } of [...own]) {
-      const j = traffic.stations.indexOf(station);
-      if (!stops.has(`gate ${j}`)) continue;
+      const j = traffic.stations.indexOf(station),
+        visit = `visit ${station.visit}`;
+      if (!stops.has(`gate ${j}`) && !stops.has(visit)) continue;
       own.splice(
         own.findIndex((pass) => pass.station === station),
         1,
@@ -85,7 +87,7 @@ function gates(vehicles, { window: [from, to], stops, delay, hour }) {
         m <= Math.ceil((to - at) / every);
         m++
       ) {
-        const stop = stops.get(`turn ${j} ${m * station.boxes}`);
+        const stop = stops.get(visit) ?? stops.get(`turn ${j} ${m * station.boxes}`);
         own.push({ at: timeOf(stop, delay, at + m * every), every: 1e9, stay });
       }
     }
@@ -182,10 +184,7 @@ export function stage(incident) {
     wet = incident.splashes || wakes.length ? spray(incident.splashes ?? [], wakes) : null,
     powder = incident.dust ? dust(incident.dust) : null,
     pull = incident.engines ? haulers(incident.engines) : null,
-    shut = gates(
-      vehicles.filter((v) => !v.afloat),
-      incident,
-    ),
+    shut = gates([...vehicles.filter((v) => !v.afloat), ...(incident.passes ?? [])], incident),
     lights = glare([
       ...(incident.lamps ?? []),
       ...domes.map(({ from, to, at }) => ({
@@ -199,6 +198,16 @@ export function stage(incident) {
     ]);
   const floor = 0.1; // height of the ground of the quay
   if (incident.rail) railway.held = incident.rail;
+  // The containers of an exchange with an accident are those of no carrier. The first ones are reefers.
+  const plain = (incident.exchange ? [0xe3e7e6, 0x8c4a35, 0x3f6a83, 0x6b7f4f] : []).map((color) => {
+    const skin = skins(undefined);
+    skin.color.set(color);
+    return skin;
+  });
+  if (incident.exchange) traffic.exchange.held = { ...incident.exchange, skins: plain };
+  // And its trucks are those of no maker.
+  const rigs = incident.exchange ? traffic.exchange.trucks.map((v) => v.rig) : [];
+  for (const rig of rigs) trucks.unnamed(rig, true);
   return {
     // Runs on every frame, with t in UTC seconds, how fast the hours go by, 1 or more, and the lanes
     // of the scene
@@ -246,6 +255,12 @@ export function stage(incident) {
       powder?.close();
       pull?.close();
       if (incident.rail) railway.held = null;
+      if (incident.exchange) traffic.exchange.held = null;
+      for (const rig of rigs) trucks.unnamed(rig, false);
+      for (const skin of plain) {
+        skin.map.dispose();
+        skin.dispose();
+      }
       shut();
     },
   };

@@ -2,6 +2,7 @@
 // one is one geometry with its colours, and the white parts take the colour of its instance. They look
 // to -X, like the trucks, and stand on the ground at the origin.
 import { barge as pontoon } from "../../model/incidents/sea.js";
+import { noise } from "../../model/noise.js";
 import { bake, beam, box, cylinder } from "../kit.js";
 import { black, glass, iron, prismZ } from "../makers/parts.js";
 import { G } from "../plan.js";
@@ -55,6 +56,19 @@ function cone() {
   const cuts = [0.05, 0.14, 0.22, 0.3, 0.36, 0.42, 0.5, 0.56, 0.61, 0.68, 0.75];
   for (const [i, y] of cuts.slice(0, -1).entries())
     ring(y, cuts[i + 1], [2, 3, 4, 6, 7].includes(i) ? 0xf4f6f6 : 0xf0501a);
+  return bake();
+}
+// What breaks at the rear of a trailer: its bar, a lamp and bits of both, over a couple of metres
+function shards() {
+  box(0.2, 0.07, -0.5, 0.12, 0.12, 1.5, 0xd8dcdc).rotation.y = 0.5;
+  box(-0.3, 0.05, 0.9, 0.1, 0.08, 0.42, 0xc92a1f).rotation.y = -0.7;
+  for (let i = 0; i < 12; i++) {
+    const [x, z, w] = [0, 1, 2].map((k) => noise("shards", i, k));
+    box(
+      ...[2.2 * x - 0.9, 0.02, 2.6 * z - 1.3, 0.06 + 0.14 * w, 0.03, 0.05 + 0.08 * x],
+      [0xc92a1f, 0xf0a030, 0x23282b][i % 3],
+    ).rotation.y = 6 * w;
+  }
   return bake();
 }
 // Lamp that flashes, over its foot, for a crane that has none
@@ -264,6 +278,7 @@ const makers = {
   ...{
     cone,
     tape,
+    shards,
     dome,
     barge,
     slewer,

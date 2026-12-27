@@ -150,6 +150,23 @@ export function fleet({ scene, tinted, terminal, road, steered, dolly, count }) 
         put(part, wheel.premultiply(tractor));
       }
     },
+    // Gives road truck i one of the cabs without the name of a maker, or its own one again. It is hidden
+    // until the next set().
+    unnamed(i, on) {
+      const rig = rigs[i],
+        plain = theirs.cabs.filter((_, k) => !road.cabs[k].name);
+      rig.own ??= rig.cab;
+      if (on && !rig.bare) {
+        const [[body, n]] = rig.own,
+          parts = plain[i % plain.length];
+        body.getColorAt(n, colour);
+        const color = colour.getHex();
+        rig.bare = parts.map((m, k) => take(m, body.userData.owners[n], k ? undefined : color));
+        parts[0].instanceColor.needsUpdate = true;
+      }
+      for (const part of rig.cab) put(part, hidden);
+      rig.cab = on ? rig.bare : rig.own;
+    },
     // Uploads what set() wrote: call it once a frame, after the last truck. The sphere goes too,
     // because a click looks at it first and an old one misses the trucks that have moved since.
     commit() {

@@ -25,7 +25,9 @@ export function reserve(
     for (const { meshes } of mine) pickables.push(...meshes);
     // On every frame, with t in UTC seconds
     station.update = (t) => {
-      const state = craneAt(yard, crane, t);
+      // What an open incident changes
+      const { held } = yard,
+        state = craneAt(yard, crane, held ? held.hour("block", crane, t) : t);
       station.state = state;
       machines.get(block)(state);
       const over = block.at(block.x + state.dx, block.lane);
@@ -34,7 +36,7 @@ export function reserve(
       station.waiting = 0;
       for (const { load, meshes } of mine) {
         for (const m of meshes) m.visible = false;
-        for (const { turn, lap, on, leaves, x, y, z, angle } of loadsAt(yard, load, t)) {
+        for (const { turn, lap, on, leaves, x, y, z, angle } of loadsAt(yard, load, t, held)) {
           const m = meshes[Math.abs(turn % 2)],
             n = exchangeUnit(lap, crane),
             cold = trucks.reefer(load.from.rig),
@@ -42,7 +44,11 @@ export function reserve(
             mate = feet === 20 ? exchangeMate(lap, crane) : undefined;
           resize(m, feet, feet === 20);
           m.visible = storage.visible || !["ground", "stack"].includes(on);
-          m.material = cold ? reefers(n % 8) : palettes[n % 8];
+          m.material = held
+            ? held.skins[cold ? 0 : 1 + (n % 3)]
+            : cold
+              ? reefers(n % 8)
+              : palettes[n % 8];
           m.position.set(x, y, z);
           m.rotation.y = angle;
           if (m.userData.details?.n !== n) m.userData.details = { n, cold, feet, mate };
