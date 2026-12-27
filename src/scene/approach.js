@@ -82,7 +82,7 @@ export function approach({ tree, arrow, asphalt, onTrack }) {
       }
       for (const p of along(line, 10.5)) {
         const [x, z] = besides(p, d * 17);
-        if (!around.onWay(x, z) && !onTrack(x, 6) && !byGate(x, z)) tree(x, z);
+        if (!around.onWay(x, z) && !onTrack(x, 6) && !around.byGate(x, z)) tree(x, z);
       }
     }
   }
@@ -97,9 +97,6 @@ export function approach({ tree, arrow, asphalt, onTrack }) {
   }
   for (const [x, z] of around.woods) tree(x, z);
 }
-// Whether a place is on the ground before the lanes of a gate, or by a straight avenue
-const byGate = (x, z) =>
-  G.gates.some((g) => Math.abs(x - g.x) < (z > g.portal - 128 ? g.width / 2 + 12 : g.way ? 0 : 16));
 // Street lamp on the side d of the road, whose arm looks to it
 function lamp(p, d) {
   const [x, z] = besides(p, d * 11.5),

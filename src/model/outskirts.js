@@ -281,25 +281,29 @@ export function outskirts(G) {
         ) || waits.some((w) => Math.hypot(x - w.x, z - w.z) < 42)
       );
     },
-    woods = lines.length ? woodsOf(G, (x, z) => onWay(x, z, 9) || onTrack(x, 9)) : [];
+    // Whether it is on the ground before the lanes of a gate, or by a straight avenue
+    byGate = (x, z) =>
+      G.gates.some(
+        (g) => Math.abs(x - g.x) < (z > g.portal - 128 ? g.width / 2 + 12 : g.way ? 0 : 16),
+      ),
+    woods = lines.length
+      ? woodsOf(G, (x, z) => onWay(x, z, 9) || onTrack(x, 9) || byGate(x, z))
+      : [];
   return {
-    ...{ road, shore: byShore, waits, onWay, woods, turn, cruise, marina, staff },
+    ...{ road, shore: byShore, waits, onWay, byGate, woods, turn, cruise, marina, staff },
     ...inside(G, belt, staff),
   };
 }
 // Places [x, z] of the trees on the grass that far pre-gates leave between the plots and the fence, in clumps
 // with clearings
-function woodsOf({ half, front, gates }, busy) {
-  const list = [],
-    { fence, portal } = gates[0],
-    byGate = (x, z) =>
-      gates.some((g) => Math.abs(x - g.x) < (z > portal - 128 ? g.width / 2 + 12 : g.way ? 0 : 16));
+function woodsOf({ half, front, gate: { fence } }, busy) {
+  const list = [];
   // From the fence, so that a pre-gate that goes further away leaves the trees where they were
   for (let x = 16 - half; x < half - 16; x += 11)
     for (let z = fence - 23; z > front + 78; z -= 11) {
       if (Math.sin(x / 43 + 1.3) * Math.cos(z / 37) + 0.6 * Math.sin((x + z) / 59) < 0.25) continue;
       const [u, w] = [x, z].map((v, k) => v + 7 * (noise("bosque", k, x, z) - 0.5));
-      if (!busy(u, w) && !byGate(u, w)) list.push([u, w]);
+      if (!busy(u, w)) list.push([u, w]);
     }
   return list;
 }

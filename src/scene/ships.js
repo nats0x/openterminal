@@ -436,10 +436,9 @@ function lettering(d, ship, fleet) {
     middle = (d.bow + d.stern) / 2,
     big = Math.min((fleet.tall ?? 5.2) * ratio, length * 0.36),
     tall = big / ratio,
-    // The name ends before the load line, amidships, but for that of OOCL, which begins right after it.
-    word = fleet.middle
-      ? middle + 3 + big / 2
-      : d.stern + Math.min(0.42, 0.48 - big / length / 2) * length,
+    // The name ends before the load line, which is amidships. That of OOCL is there, right before the line.
+    word = fleet.middle ? middle : d.stern + Math.min(0.42, 0.48 - big / length / 2) * length,
+    line = fleet.middle ? middle - big / 2 - 2.5 : middle,
     // Whether a mark at x has the place to itself
     clear = (x) => Math.abs(x - word) > big / 2 + 1,
     // Metres per pixel of the ship name
@@ -457,7 +456,7 @@ function lettering(d, ship, fleet) {
     }
     const x = f.wall - (f.giant ? 13 : 5) - (nameWide * fine) / 2;
     art.side(s, x, 4.6, 1024 * fine, 92 * fine, areas.name);
-    art.side(s, middle, -0.2, 2, 2, areas.load);
+    art.side(s, line, -0.2, 2, 2, areas.load);
     for (const u of [-0.26, 0.26].map((u) => middle + u * length + 4).filter(clear))
       art.side(s, u, 0.6, 1.5, 3, areas.tug);
     for (const u of [d.stern + length * 0.13, middle + 4, d.bow - length * 0.16].filter(clear))

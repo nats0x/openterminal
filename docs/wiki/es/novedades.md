@@ -32,7 +32,7 @@ La terminal puede tener hasta cuatro puertas, cada una con sus carriles, su tipo
 
 ![Un pre-gate con su arco, sus kioscos y el aparcamiento de camiones](../../../web/img/wiki/pregate.jpg)
 
-Cada puerta puede tener un [primer control](disenar.md#puertas-pre-gates-y-recorrido) en su avenida, con un arco que lee la matrícula y el contenedor, kioscos para los conductores y un aparcamiento para los que llegan antes de su hora.
+Cada puerta puede tener un [primer control](disenar.md#puertas-pre-gates-y-recorrido) fuera de la valla, con un arco que lee la matrícula y el contenedor, kioscos para los conductores y un aparcamiento para los que llegan antes de su hora.
 
 ### Terminales reales que puedes dibujar
 
