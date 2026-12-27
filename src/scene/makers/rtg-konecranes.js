@@ -226,5 +226,6 @@ export const konecranesRtg = {
   // The ropes, from the trolley down to the spreader
   ropes: { top: 3.9, build: () => plumb(1.3) },
   lamps: [leg + 1.15, high - 0.26],
+  dome: [4.7, 3.03],
   sign: [16.9, 0.72],
 };

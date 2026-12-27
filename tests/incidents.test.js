@@ -6,14 +6,19 @@ import { automated } from "../src/model/automated.js";
 import { portCalls } from "../src/model/calls.js";
 import { exchange, loadsAt } from "../src/model/exchange.js";
 import { rammed } from "../src/model/incidents/bays.js";
+import { workOf } from "../src/model/incidents/block.js";
+import { quayOf } from "../src/model/incidents/common.js";
 import { discs } from "../src/model/incidents/crew.js";
+import { dropped } from "../src/model/incidents/drop.js";
 import { gale } from "../src/model/incidents/gale.js";
 import { scenarios } from "../src/model/incidents/index.js";
 import { roadAt } from "../src/model/incidents/jam.js";
 import { toppled } from "../src/model/incidents/pile.js";
+import { overboard } from "../src/model/incidents/sea.js";
 import { runaway } from "../src/model/incidents/train.js";
 import { axesOf, contacts, upright } from "../src/model/incidents/tumble.js";
 import { readLayout, terminal } from "../src/model/layout.js";
+import { within } from "../src/model/motion.js";
 import { inSight, railCrane, trains, wagonPose } from "../src/model/rail.ts";
 import {
   bodyPose,
@@ -528,6 +533,62 @@ only(
     assert.ok(wind(incident.at + 5) > 108);
   },
 );
+test("Nadie atraviesa la guía del cable de la grúa", () => {
+  const world = worldOf("demo"),
+    { G } = world;
+  // Cranes with the technician on each side of them
+  for (const id of [0, 6]) {
+    const { at, window, people } = dropped.make(world, id, now),
+      { frame } = quayOf(G, G.cranes[id].ship),
+      guide = G.cranes[id].x - 11.82; // as reels.js gives it for those of Konecranes
+    for (let t = at; t < window[1]; t += 0.5)
+      for (const [i, o] of people.entries()) {
+        const p = o.at(t);
+        if (!p) continue;
+        const { x, z } = within(frame, p);
+        assert.ok(
+          Math.abs(x - guide) > 1 || Math.abs(z + 4.6) > 0.5,
+          `la persona ${i} la atraviesa a los ${t - at} s`,
+        );
+      }
+  }
+});
+test("Ninguna grúa de patio pasa por la cámara de cerca de la caída", () => {
+  for (const name of ["ejemplo", "esquina"]) {
+    const world = worldOf(name);
+    for (const { id, name: crane } of dropped.places(world).list) {
+      const incident = dropped.make(world, id, now);
+      if (!incident) continue;
+      const { eye } = incident.views.find((v) => v.key === "near").at(incident.at);
+      for (const b of world.G.blocks) {
+        const [u, w] = workOf(b).from({ x: eye[0], z: eye[2] }),
+          ends = b.stops.map((dx) => dx * b.heading);
+        assert.ok(
+          u < Math.min(...ends) - 9 || u > Math.max(...ends) + 9 || w < -7.5 || w > 3 * b.rows + 8,
+          `${crane}, ${name}: la grúa del ${b.name} pasa por la cámara`,
+        );
+      }
+    }
+  }
+});
+only(overboard, "Las eslingas van del gancho a las esquinas del contenedor", ({ incident }) => {
+  const { boxes, rods, window, at } = incident,
+    slings = rods.filter((r) => r.color === 0xd9a21a),
+    step = 0.25;
+  let lifted = 0;
+  for (let t = at + 60; t < window[1]; t += step) {
+    const ends = slings.map((r) => r.at(t)[1]);
+    for (const [i, r] of slings.entries())
+      assert.ok(far(r.at(t + step)[1], ends[i]) < 6 * step, `una eslinga salta a los ${t - at} s`);
+    // In the air it hangs from the four of them.
+    const up = boxes.map((b) => b.at(t)).find((p, i) => p.y > boxes[i].at(t - step).y + 0.02);
+    if (!up || up.y < 1) continue;
+    lifted++;
+    const middle = [0, 1, 2].map((k) => ends.reduce((sum, p) => sum + p[k] / 4, 0));
+    assert.ok(far(middle, [up.x, up.y, up.z]) < 1.6, `cuelga del aire a los ${t - at} s`);
+  }
+  assert.ok(lifted > 20);
+});
 // The incident of a place where somebody has to wait from before it
 test("Hasta que pasa algo no cuenta nadie parado ni en cola", () => {
   const world = worldOf("ejemplo");

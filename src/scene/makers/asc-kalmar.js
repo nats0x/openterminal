@@ -148,5 +148,6 @@ export const kalmarAsc = {
   // The ropes, from the trolley down to the spreader
   ropes: { top: 3.5, build: () => plumb(1.3) },
   lamps: [leg + 0.95, high - 0.26],
+  dome: [5.1, 2.62],
   sign: [16.9, 0.97],
 };

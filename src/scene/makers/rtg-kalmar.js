@@ -239,5 +239,6 @@ export const kalmarRtg = {
   // The ropes, from the trolley down to the spreader
   ropes: { top: 3.5, build: () => plumb(1.3) },
   lamps: [leg + 0.75, high - 0.46],
+  dome: [5.2, 2.72],
   sign: [17, 0.82],
 };

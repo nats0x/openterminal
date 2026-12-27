@@ -23,6 +23,8 @@ export const portalReel = {
   side: 1,
   back: -1,
 };
+// Its lamps that flash, as `dome` in makers/yard.js
+export const portalDome = [5, 3.37];
 // Portal crane that runs along X with its trolley along Z. The same frame serves the rail crane and
 // the yard cranes, on tyres or, if they are automatic, on rails. sides holds the Z of both rows of
 // legs. `reeled` adds what holds the reel and its cable.

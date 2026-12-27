@@ -554,8 +554,6 @@ export function simulation({ leave }) {
       const { incident, drawn } = open,
         [a, b] = clock.window;
       if (time === (clock.scale > 0 ? b : clock.scale < 0 ? a : null)) play(0);
-      drawn.frame(time, Math.max(1, Math.abs(clock.scale)), lanes);
-      fly(time);
       const s = time - incident.at,
         done = `${(100 * open.scale.share(time)).toFixed(3)}%`,
         mark = incident.marks.findLast(([h]) => h <= time + 0.01),
@@ -577,7 +575,8 @@ export function simulation({ leave }) {
       const [without, within] = incident.rate(time);
       text(real, String(Math.round(within)));
       text(usual, String(Math.round(without)));
-      const costs = incident.effect(time);
+      const costs = incident.effect(time),
+        filled = effect.children.length === costs.length;
       for (const [i, [n, what]] of costs.entries()) {
         if (!effect.children[i]) {
           effect.append(make("li", ""));
@@ -589,6 +588,9 @@ export function simulation({ leave }) {
         item.classList.toggle("none", !n);
       }
       while (effect.children.length > costs.length) effect.lastChild.remove();
+      if (!filled) fit(); // the dock has its height now
+      drawn.frame(time, Math.max(1, Math.abs(clock.scale)), lanes);
+      fly(time);
     },
   };
 }

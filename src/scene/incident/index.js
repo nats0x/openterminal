@@ -5,9 +5,11 @@ import { timeOf } from "../../model/incidents/hours.js";
 import { place } from "../../model/motion.js";
 import { stsAt } from "../../model/sim.js";
 import { skins } from "../containers.js";
+import { portalDome } from "../gantry.js";
 import { lit } from "../light.js";
 import { quayCrane } from "../makers/quay.js";
 import { land, sea } from "../makers/sts-parts.js";
+import { craneOf } from "../makers/yard.js";
 import { G, traffic } from "../plan.js";
 import { railway } from "../rail.js";
 import { scene } from "../stage.js";
@@ -66,6 +68,11 @@ function lampsOf(i, lane) {
     }),
   );
 }
+// Those of the crane of a block, on both sides of its lane and of its stacks
+function domesOf({ block, at }) {
+  const [x, y, back = y] = craneOf(block)?.dome ?? portalDome;
+  return [-x, x].flatMap((d) => [at(d, -6, y), at(d, 6.6 + 3 * block.rows, back)]);
+}
 const point = new T.Vector3();
 // Opens the barriers of the gates for those that come from the city or go back there, and for the trucks
 // that have waited at their own hours. Gives the function that leaves them as they were. When all stops
@@ -117,7 +124,7 @@ function gates(vehicles, { window: [from, to], stops, delay, hour }) {
 export function stage(incident) {
   const { vehicles = [], people = [], beacons = [], rods = [], hides = {} } = incident,
     domes = beacons.flatMap((b) =>
-      (b.at ?? lampsOf(b.crane, incident.lane)).map((at) => ({ ...b, at })),
+      (b.block ? domesOf(b) : lampsOf(b.crane, incident.lane)).map((at) => ({ ...b, at })),
     ),
     props = [
       ...(incident.props ?? []),

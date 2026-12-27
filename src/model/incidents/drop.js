@@ -6,6 +6,7 @@ import { place, within } from "../motion.js";
 import { cycleSeconds, laneFeet, stsAt } from "../sim.js";
 import { longOf } from "../sizes.js";
 import { box } from "../stowage.js";
+import { workOf } from "./block.js";
 import {
   busyPair,
   figures,
@@ -53,6 +54,16 @@ const ground = 0.1,
   line = 11.3, // metres from the container to the cones, on both sides
   aisle = -11.9, // V by which the people go, between the lane and the vehicles
   color = 0x2f6f9e;
+
+// Whether the crane of a block goes over a point of the ground
+const underYard = ({ blocks }, [x, z]) =>
+  blocks.some((b) => {
+    const [u, w] = workOf(b).from({ x, z }),
+      ends = b.stops.map((dx) => dx * b.heading);
+    return (
+      u > Math.min(...ends) - 10 && u < Math.max(...ends) + 10 && w > -8 && w < 3 * b.rows + 8.4
+    );
+  });
 
 // Where the container ends up: it comes off at one end first, so it goes down with that end and lies
 // flat, a bit across the lane. It was going up at `rise` m/s. Of some falls that are alike, the first
@@ -231,8 +242,10 @@ function onFoot(quay, team, at, c, fallen, round) {
       ...enter(van),
       { to: at(-8, aisle) },
       ...puts(lines[1]),
-      { to: at(-13.4, -4.2), until: lifted - 12, look: box, arm: true },
-      { to: at(-13.4, -4.2), until: gone + 6, look: box },
+      // Farther than the guide of the cable of the crane
+      { to: at(-15.6, -3.6), until: lifted - 12, look: box, arm: true },
+      { to: at(-15.6, -3.6), until: gone + 6, look: box },
+      { to: at(-15.4, -5.9) },
       { to: at(-1.5, -5.9), until: packed, look: at(1, -8.5) },
       ...takes(lines[1]),
       { to: at(-8, aisle) },
@@ -559,7 +572,12 @@ export const dropped = {
           key: "near",
           name: t("De cerca"),
           icon: "near",
-          at: () => shot(quay, [fallen.u + c * 6, -45, 20], [fallen.u, -9, 4]),
+          at: () =>
+            shot(
+              quay,
+              [fallen.u + c * 6, ...(underYard(G, at(6, -45)) ? [-31, 14] : [-45, 20])],
+              [fallen.u, -9, 4],
+            ),
         },
         {
           key: "cab",

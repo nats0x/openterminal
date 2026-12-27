@@ -435,9 +435,9 @@ export const toppled = {
     }));
     const usual = quayEffect(world, stops, delay, T),
       hit = fall.hits[0],
-      machine = (d, w) => (time) => {
+      machine = (d, w, y) => (time) => {
         const { x, z } = work.at(yard(time).dx * b.heading + d, w);
-        return [x, 3.4, z];
+        return [x, y, z];
       },
       vehicles = [{ kind: "van", at: van.at }],
       wide = 3 * b.rows + 11;
@@ -478,12 +478,7 @@ export const toppled = {
         z: hit.z - d * Math.sin(angle),
       })),
       hides: { rest: [{ ...work.at(bay.u, wide / 2 - 4.5), long: 13, wide }] },
-      beacons: [
-        {
-          at: [-7.4, 7.4].flatMap((d) => [-6, 6.6 + 3 * b.rows].map((w) => machine(d, w))),
-          ...{ from: T, to: ends },
-        },
-      ],
+      beacons: [{ block: b, at: machine, from: T, to: ends }],
       lamps: flashing("van", vehicles[0], van.from),
       effect(time) {
         const all = usual(time);

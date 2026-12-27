@@ -21,6 +21,8 @@ for (const [kind, list] of Object.entries(cranes))
 // spreader: when it has no headblock, where they take it, as [x, z], and whether it carries two boxes
 // lamps: X and height of its floodlights. sign: height of the name of the block and how far it is
 //   from the legs
+// dome: X and height of the lamps that flash when it is stopped, one on each end of the beams over its
+//   wheels, and the height over the second row of legs when it is another one
 // kind and maker: its place in this list, and in that of the colours
 // A new one also goes in src/model/makers.js, with its name, and in `house` of colores.js.
 export const craneOf = ({ mode, maker }) => cranes[mode === "auto" ? "asc" : "rtg"][maker];

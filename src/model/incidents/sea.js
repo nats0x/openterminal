@@ -517,9 +517,15 @@ export const overboard = {
           [-1, 1].map((b) => ({
             ...{ wide: 0.07, color: 0xd9a21a },
             at(time) {
-              const k = jobs.findIndex((j) => time >= j.from + 80 && time < j.down);
-              if (k < 0) return null;
-              const p = boxAt(k)(time),
+              // They hang from the hook, and open to the corners of the container that it lifts.
+              const k = jobs.findIndex((j) => time < j.down + 8),
+                { x, y, z } = hookPoint(time),
+                top = [x, y - 0.5, z],
+                loose = [x + 0.3 * a, y - 3, z + 0.2 * b];
+              if (k < 0 || time < jobs[k].from + 76) return [top, loose];
+              const taut =
+                  smooth((time - jobs[k].from - 76) / 14) * (1 - smooth((time - jobs[k].down) / 8)),
+                p = boxAt(k)(time),
                 long = longOf(boxes[k].feet) / 2 - 0.1,
                 axes = axesOf(p.q),
                 // Its corners on the side that is up
@@ -527,14 +533,10 @@ export const overboard = {
                 [up, side] = flat ? [axes[1], axes[2]] : [axes[2], axes[1]],
                 s = Math.sign(up[1]),
                 [h, w] = flat ? [box.height, box.width] : [box.width, box.height],
-                { x, y, z } = hookPoint(time),
-                from = [p.x, p.y, p.z];
-              return [
-                [x, y - 0.5, z],
-                from.map(
+                corner = [p.x, p.y, p.z].map(
                   (v, i) => v + a * long * axes[0][i] + (s * h * up[i]) / 2 + (b * w * side[i]) / 2,
-                ),
-              ];
+                );
+              return [top, corner.map((v, i) => loose[i] + (v - loose[i]) * taut)];
             },
           })),
         ),
@@ -691,7 +693,7 @@ export const overboard = {
           key: "near",
           name: t("De cerca"),
           icon: "near",
-          at: () => shot(quay, [u - away * 1.7, edge + 42, 21], [u + away * 0.05, edge + 1, 4]),
+          at: () => shot(quay, [u - away * 0.9, edge + 72, 24], [u + away * 0.55, edge + 14, 2]),
         },
         {
           key: "water",

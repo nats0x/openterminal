@@ -21,7 +21,8 @@ const { carrierOf } = await import("../src/scene/makers/carriers.js"),
   { carrierRopes, carrierSpreader, slack } = await import("../src/scene/makers/carrier-parts.js"),
   { craneOf } = await import("../src/scene/makers/yard.js"),
   { quayCrane } = await import("../src/scene/makers/quay.js"),
-  { machinery } = await import("../src/scene/carriers.js");
+  { machinery } = await import("../src/scene/carriers.js"),
+  { portal, portalDome } = await import("../src/scene/gantry.js");
 const paint = { body: 0x112233, second: 0x445566, hook: 0x778899 },
   box = (x0, x1, y0, y1, z0, z1) =>
     new T.Box3(new T.Vector3(x0, y0, z0), new T.Vector3(x1, y1, z1)),
@@ -143,4 +144,28 @@ test("Un shuttle pasa por el carril de cualquier grúa de patio y por debajo de 
     for (const x of [-30, 14.3])
       assert.equal(touches(tower, box(x, x + 15.7, 0.2, high, -40, 0)), undefined, `STS ${maker}`);
   }
+});
+test("Las luces de una grúa de patio parada van encima de sus vigas", () => {
+  for (const [mode, list] of [
+    ["manual", makers.rtg],
+    ["auto", makers.asc],
+  ])
+    for (const maker of [undefined, ...list])
+      for (const back of [-12.6, -21.6, -42.6]) {
+        const crane = craneOf({ mode, maker }),
+          body = crane
+            ? crane.tower([6, back], paint)
+            : portal([6, back], mode === "auto", mode === "auto"),
+          [x, y, far = y] = crane?.dome ?? portalDome;
+        for (const d of [-x, x])
+          for (const [z, high] of [
+            [6, y],
+            [back, far],
+          ]) {
+            const at = (from, to) =>
+              touches(body, box(d - 0.18, d + 0.18, high + from, high + to, z - 0.18, z + 0.18));
+            assert.ok(at(-0.08, 0.04), `${mode} ${maker}: la luz flota`);
+            assert.equal(at(0.05, 0.45), undefined, `${mode} ${maker}: la luz no se ve`);
+          }
+      }
 });

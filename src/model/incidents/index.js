@@ -38,7 +38,7 @@
 //   lamps     [{ color, size, floor, at(t) }], with the point of a lamp that flashes or null, and the
 //             metres of the pool of light that it leaves at the height `floor`
 //   beacons   [{ crane, from, to }], the cranes of the quay whose own lamps flash between two hours.
-//             Those of another one come as `at`, a list of at(t) with their points
+//             That of the yard has its `block` instead, and at(d, w, y) gives where a point of it is at t
 //   effect(t) [number, words] of each figure of what it costs
 //   rate(t)   moves per hour without the incident and with it, of what `scope` says
 //   views     [{ key, name, icon, tied, at(t) }], its cameras as { eye, look }. A tied one moves with t

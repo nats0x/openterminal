@@ -34,7 +34,7 @@ export default {
   "vehículos en cola": "vehicles queuing",
   "movimiento sin hacer": "move not made",
   "movimientos sin hacer": "moves not made",
-  "min de retraso": "min of delay",
+  "min de retraso": "min delay",
   "Movimientos por hora del barco": "Moves per hour of the vessel",
   // A crane of the quay that breaks down
   "Grúa STS parada": "STS crane breakdown",
@@ -91,7 +91,7 @@ export default {
   // Containers that fall overboard
   "Contenedores al mar": "Containers overboard",
   "Hace falta un muelle con barcos de hasta 33 m de manga":
-    "It needs a quay with vessels of up to 33 m of beam",
+    "It needs a quay with vessels up to 33 m wide",
   "Caen {n} contenedores al mar": "{n} containers fall into the sea",
   "Aviso al control del puerto": "Port control notified",
   "Llega la lancha": "The launch arrives",

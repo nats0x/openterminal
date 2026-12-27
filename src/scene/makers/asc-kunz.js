@@ -241,5 +241,6 @@ export const kunzAsc = {
   spreader: { ears: ear, boxes: true },
   ropes: { top: 1.1, build: ropes },
   lamps: [1.62, high - 0.46],
+  dome: [1.9, 5, 2.2],
   sign: [high + 0.75, 1.46],
 };

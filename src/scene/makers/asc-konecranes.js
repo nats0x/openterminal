@@ -151,5 +151,6 @@ export const konecranesAsc = {
   // The ropes, from the trolley down to the spreader
   ropes: { top: 4, build: () => plumb(1.3) },
   lamps: [leg + 1.05, high - 0.12],
+  dome: [4.95, 2.92],
   sign: [16.9, 1.07],
 };

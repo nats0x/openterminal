@@ -788,7 +788,8 @@ function unhover() {
 let start;
 const canvas = r.domElement;
 canvas.addEventListener("pointerdown", (e) => {
-  closePanels(true);
+  // It would take the scene off the middle of what an incident leaves in sight.
+  if (!sim) closePanels(true);
   start = e.isPrimary && e.button === 0 ? [e.clientX, e.clientY] : null;
   unhover();
 });
@@ -874,7 +875,7 @@ function* containers() {
 finder(containers);
 // Follows a container, which the first click has already selected
 canvas.ondblclick = (e) => {
-  if (pick(e)?.position) followBox();
+  if (!sim && pick(e)?.position) followBox();
 };
 // Follows a target of targetAt(), with the card folded
 function go({ kind, index, block, vessel }) {

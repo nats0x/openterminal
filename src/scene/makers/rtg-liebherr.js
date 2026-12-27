@@ -241,5 +241,6 @@ export const liebherrRtg = {
   spreader: { ears: ear },
   ropes: { top: 3.3, build: ropes },
   lamps: [leg + 0.88, high - 0.5],
+  dome: [4.75, 3.58],
   sign: [16.85, 1.12],
 };

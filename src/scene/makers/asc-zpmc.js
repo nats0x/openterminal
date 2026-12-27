@@ -160,5 +160,6 @@ export const zpmcAsc = {
   // The ropes, from the trolley down to the spreader
   ropes: { top: 4.6, build: () => plumb(1.3) },
   lamps: [leg + 1.1, high - 0.12],
+  dome: [5.7, 2.82],
   sign: [17.1, 0.8],
 };
