@@ -2,6 +2,50 @@
 
 Qué ha cambiado en OpenTerminal, con lo más reciente primero.
 
+## 27 de diciembre de 2026
+
+### Simulación de incidentes
+
+![Un tren se ha llevado la topera y los bomberos han cerrado la zona, con la línea de tiempo del incidente debajo](../../../web/img/wiki/simulacion.jpg)
+
+La [demo](https://demo.openterminal.eu/) simula [siete incidentes](simulacion.md) inventados: una grúa STS que se avería, un contenedor que cae bajo una STS, una pila volcada por una grúa de patio, un tren que no para, vacíos que tira el viento, contenedores que caen al mar y el choque de un shuttle con un camión. Con la línea de tiempo vas hacia delante y hacia atrás, desde lo que lo causó hasta que la terminal vuelve a trabajar, y ves cuántos movimientos por hora se pierden.
+
+### Terminal de la demo
+
+![La terminal de la demo desde el aire, con las oficinas junto al mar y el patio detrás](../../../web/img/wiki/terminal-demo.jpg)
+
+La [demo](https://demo.openterminal.eu/) se abre con una terminal nueva: el recinto de oficinas va entre jardines junto al mar, los servicios se reparten por el patio y las grúas de patio son blancas, para distinguirlas de las del muelle.
+
+### Edificios de la terminal
+
+![La torre de control y las oficinas, entre jardines y árboles](../../../web/img/wiki/edificios.jpg)
+
+En [Diseñar](disenar.md#formatos-de-edificio) hay 31 formatos de edificio, entre ellos oficinas, comedor, enfermería, centro de formación, bomberos, nave frigorífica y puesto de inspección. Los de oficinas y personal tienen su propia calle desde la carretera del puerto y no pasan por donde trabajan las grúas.
+
+### Avisos del TOS
+
+![La lista del TOS con sus avisos y la cámara en el bloque de uno de ellos](../../../web/img/wiki/avisos-tos.jpg)
+
+Si una orden trae un bloque que no está en el plano, una posición que no cabe en él o ningún destino, la lista del TOS [lo avisa](tos.md#avisos) y la cámara va a su bloque. También avisa de contenedores que están en dos sitios a la vez, de refrigerados sin enchufe y de grúas, muelles y buques que no están en el plano.
+
+### Recorrido de los camiones
+
+![Una puerta elegida en el plano, con los dos pre-gates por los que pasan sus camiones y el camino dibujado](../../../web/img/wiki/recorrido.jpg)
+
+Los [pre-gates](disenar.md#puertas-pre-gates-y-recorrido) se ponen donde estén en tu puerto, hasta 12. En cada puerta eliges por cuáles pasan los camiones, en qué orden y por qué puerta salen, y el plano dibuja su camino hasta el bloque.
+
+### Calles
+
+![Una calle nueva que va de cruce a cruce, antes de ponerla, sobre el plano en relieve](../../../web/img/wiki/calles.jpg)
+
+En [Diseñar](disenar.md#calles) una calle se pone de un toque y llega de cruce a cruce. Si la arrastras puede doblar una esquina, y también puede ser de un solo sentido. Cuando un bloque o un buque se queda sin acceso, un botón pone la calle que le falta. Al mover una calle, la siguen las que acaban en ella.
+
+### Panel de los bloques
+
+![El panel de un bloque, con su dibujo, su grúa y sus contenedores](../../../web/img/wiki/panel-bloque.jpg)
+
+El [panel de un bloque](disenar.md#medidas-de-un-bloque) lo dibuja con su grúa y sus contenedores, y sus filas y alturas se eligen pulsando en el dibujo. El manejo, el contenido, las zonas de transferencia y el fabricante de la grúa tienen botones que enseñan cada opción.
+
 ## 26 de diciembre de 2026
 
 ### Modelos de portacontenedores

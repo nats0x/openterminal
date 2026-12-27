@@ -2,6 +2,50 @@
 
 What has changed in OpenTerminal, with the latest first.
 
+## 27 December 2026
+
+### Incident simulation
+
+![A train has gone through the buffers and the fire brigade has closed off the area, with the timeline of the incident below](../../../web/img/wiki/simulacion-en.jpg)
+
+The [demo](https://demo.openterminal.eu/) simulates [seven made-up incidents](simulacion.md): an STS crane that breaks down, a container that falls under an STS crane, a stack knocked over by a yard crane, a train that does not stop, empties blown over by the wind, containers that fall overboard and a shuttle carrier that hits a truck. The timeline runs forwards and backwards, from what caused it until the terminal is back at work, and shows how many moves per hour are lost.
+
+### Demo terminal
+
+![The demo terminal from the air, with the offices by the sea and the yard behind them](../../../web/img/wiki/terminal-demo.jpg)
+
+The [demo](https://demo.openterminal.eu/) opens with a new terminal: the offices stand among gardens by the sea, the services are spread around the yard and the yard cranes are white, to tell them from those of the quay.
+
+### Terminal buildings
+
+![The control tower and the offices, among gardens and trees](../../../web/img/wiki/edificios.jpg)
+
+[Design](disenar.md#building-formats) has 31 building formats, among them offices, a canteen, a clinic, a training centre, a fire station, a cold store and an inspection post. Those of offices and staff have their own street from the port road and keep away from where the cranes work.
+
+### TOS warnings
+
+![The TOS list with its warnings and the camera on the block of one of them](../../../web/img/wiki/avisos-tos-en.jpg)
+
+If an order brings a block that is not on the plan, a position that does not fit in it or no destination, the TOS list [says so](tos.md#warnings) and the camera goes to its block. It also warns of containers in two places at once, of reefers without a plug and of cranes, quays and vessels that are not on the plan.
+
+### Truck route
+
+![A gate chosen on the plan, with the two pre-gates that its trucks go through and their route drawn](../../../web/img/wiki/recorrido-en.jpg)
+
+[Pre-gates](disenar.md#gates-pre-gates-and-route) go where they are in your port, up to 12. For each gate you choose which ones the trucks go through, in what order and by which gate they leave, and the plan draws their route to the block.
+
+### Streets
+
+![A new street from crossing to crossing, before it is laid, on the raised plan](../../../web/img/wiki/calles-en.jpg)
+
+In [Design](disenar.md#streets) a street is laid with one click and goes from crossing to crossing. If you drag it, it can turn a corner, and it can also be one-way. When a block or a vessel is left without access, a button lays the street that it lacks. When you move a street, the ones that end on it follow.
+
+### Block panel
+
+![The panel of a block, with its drawing, its crane and its containers](../../../web/img/wiki/panel-bloque-en.jpg)
+
+The [panel of a block](disenar.md#measurements-of-a-block) draws it with its crane and its containers, and you choose its rows and tiers by clicking on the drawing. The handling, the contents, the transfer areas and the maker of the crane have buttons that show each option.
+
 ## 26 December 2026
 
 ### Container ship models

@@ -50,7 +50,7 @@ test("los enlaces de la wiki llevan a páginas y apartados que existen", () => {
         .map(([file, html]) => [`/${file.replace("index.html", "")}`, html]),
     ),
     own = ["/", "/en/", "/sobre-mi/", "/en/about/", "/contacto/", "/en/contact/"];
-  assert.equal(pages.size, 34);
+  assert.equal(pages.size, 36);
   for (const [url, html] of pages)
     for (const [, href] of html.matchAll(/<a [^>]*href="([/#][^"]*)"/g)) {
       const [path, id] = href.split("#"),
