@@ -12,7 +12,9 @@ const stands = {
       domElement = document;
       shadowMap = {};
       debug = {};
-      setOpaqueSort() {}
+      setOpaqueSort(sort) {
+        this.sort = sort;
+      }
       gl = { getExtension: () => ({}), getParameter: () => card, generateMipmap: (k) => copies.push(k) };
       getContext = () => this.gl;
     }`,
@@ -56,4 +58,20 @@ test("pide dos veces las copias pequeñas de cada imagen, que a la primera puede
   const { r } = await import("../src/scene/stage.js?dos");
   r.getContext().generateMipmap(7);
   assert.deepEqual(copies, [7, 7]);
+});
+
+test("lo que comparte material se dibuja seguido si también comparte programa", async () => {
+  globalThis.card = "ANGLE (AMD, AMD Radeon RX 7600 (0x00007480) Direct3D11 vs_5_0 ps_5_0, D3D11)";
+  const { r } = await import("../src/scene/stage.js?orden"),
+    // Meshes and instances with a colour of their own and without it, mixed from near to far
+    list = Array.from({ length: 30 }, (_, i) => ({
+      ...{ groupOrder: 0, renderOrder: 0, material: { id: i % 2 }, z: i, id: i },
+      object: { isInstancedMesh: i % 3 > 0, instanceColor: i % 3 > 1 ? {} : null },
+    }));
+  const kinds = list
+    .sort(r.sort)
+    .map(({ material, object }) =>
+      [material.id, object.isInstancedMesh, Boolean(object.instanceColor)].join(),
+    );
+  assert.equal(kinds.filter((k, i) => k !== kinds[i - 1]).length, new Set(kinds).size);
 });

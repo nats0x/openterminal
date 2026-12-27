@@ -45,13 +45,15 @@ r.shadowMap.autoUpdate = false; // animate() asks for them in one frame out of t
 r.shadowMap.needsUpdate = true;
 r.shadowMap.type = T.PCFSoftShadowMap;
 // The order of three.js for what is not transparent, with the instances of each material before the
-// rest: every time it goes from one kind to the other it has to look for the program again.
+// rest, and those with colours of their own before the others: every time it goes from one kind to
+// another it has to look for the program again.
 r.setOpaqueSort(
   (a, b) =>
     a.groupOrder - b.groupOrder ||
     a.renderOrder - b.renderOrder ||
     a.material.id - b.material.id ||
     !a.object.isInstancedMesh - !b.object.isInstancedMesh ||
+    !a.object.instanceColor - !b.object.instanceColor ||
     a.z - b.z ||
     a.id - b.id,
 );
