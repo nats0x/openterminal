@@ -31,6 +31,13 @@ const gl = r.getContext(),
   dbg = gl.getExtension("WEBGL_debug_renderer_info");
 const software =
   dbg && /swiftshader|llvmpipe|basic render/i.test(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL));
+// Some graphics cards leave the small copies of a picture half made when the browser has just been
+// opened, and the containers of a carrier look black from afar. The second time they come out right.
+const { generateMipmap } = gl;
+gl.generateMipmap = (kind) => {
+  generateMipmap.call(gl, kind);
+  generateMipmap.call(gl, kind);
+};
 // Asking whether each program is right would wait for it, and they could not get ready side by side.
 r.debug.checkShaderErrors = Boolean(import.meta.env?.DEV);
 r.shadowMap.enabled = true;

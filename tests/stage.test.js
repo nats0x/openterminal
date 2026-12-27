@@ -13,7 +13,8 @@ const stands = {
       shadowMap = {};
       debug = {};
       setOpaqueSort() {}
-      getContext = () => ({ getExtension: () => ({}), getParameter: () => card });
+      gl = { getExtension: () => ({}), getParameter: () => card, generateMipmap: (k) => copies.push(k) };
+      getContext = () => this.gl;
     }`,
 };
 registerHooks({
@@ -27,6 +28,9 @@ registerHooks({
   },
 });
 globalThis.__DEMO__ = true;
+// What generateMipmap() has been asked for
+const copies = [];
+globalThis.copies = copies;
 // An element that takes whatever is asked of it
 globalThis.document = new Proxy(() => {}, { get: () => document, apply: () => document });
 
@@ -44,4 +48,12 @@ test("reconoce los equipos sin tarjeta gráfica, que dibujan con el procesador",
     const { software } = await import(`../src/scene/stage.js?${encodeURIComponent(card)}`);
     assert.equal(software, slow, card);
   }
+});
+
+test("pide dos veces las copias pequeñas de cada imagen, que a la primera pueden salir a medias", async () => {
+  globalThis.card =
+    "ANGLE (AMD, AMD Radeon(TM) 8060S Graphics (0x00001586) Direct3D11 vs_5_0 ps_5_0, D3D11)";
+  const { r } = await import("../src/scene/stage.js?dos");
+  r.getContext().generateMipmap(7);
+  assert.deepEqual(copies, [7, 7]);
 });
