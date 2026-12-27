@@ -108,7 +108,8 @@ export function simulation({ leave }) {
     eye = cam.position.clone(),
     look = ctrl.target.clone(),
     light = $("#lighting").value;
-  const seen = new Map(); // place of each incident that has been opened
+  const seen = new Map(), // place of each incident that has been opened
+    failed = new Map(); // and a set with those where it could not be seen
   let open = null, // { scenario, place, incident, drawn, base, scale, gates }
     speed = 1,
     flight = null,
@@ -281,31 +282,38 @@ export function simulation({ leave }) {
       duration: 420,
       easing: "cubic-bezier(.6, 0, .2, 1)",
     });
+    const found = await start(scenario);
     growing = false;
-    if (box.isConnected && start(scenario)) {
+    if (found) {
       show("line");
       await run([{ opacity: 1 }, { opacity: 0 }], { duration: 450, delay: 150 });
     }
     grown.remove();
   }
   // Works out an incident at another one of its places, `id`, or, from the wall, where it was seen before
-  // or at the first place that can have it, and goes there. Returns false when it cannot be.
-  function start(scenario, id) {
+  // or at the first place that can have it, and goes there. Gives false when it cannot be.
+  async function start(scenario, id) {
     const again = id !== undefined,
       base = again ? open.base : serverNow(),
-      failed = new Set();
+      none = failed.get(scenario) ?? new Set();
+    failed.set(scenario, none);
     let place, incident;
+    box.classList.add("loading");
     for (place of again ? [id] : [...(seen.get(scenario) ?? []), ...scenario.first(world, base)]) {
+      // A frame for the ring to be seen, and between one place and the next
+      await new Promise((ready) => requestAnimationFrame(() => setTimeout(ready)));
+      if (!box.isConnected) return false;
       incident = scenario.make(world, place, base);
       if (incident) break;
-      failed.add(place);
+      none.add(place);
     }
+    box.classList.remove("loading");
     // The places where it cannot be seen are left out of the list as they are found.
     if (!again)
       where.replaceChildren(
         ...scenario
           .places(world)
-          .list.filter((p) => !failed.has(p.id))
+          .list.filter((p) => !none.has(p.id))
           .map((p) => new Option(p.name, p.id)),
       );
     if (!incident) {
@@ -438,7 +446,7 @@ export function simulation({ leave }) {
     const next = flight?.next ?? open.incident.views.find((v) => v.key === view);
     if (!flight && !next?.tied) return;
     const to = next.at(time),
-      far = next.tied ? 1 : tall ** 0.35,
+      far = next.tied && !next.afar ? 1 : tall ** 0.35,
       f = flight?.long ? Math.min(1, (performance.now() - flight.start) / flight.long) : 1,
       k = f * f * (3 - 2 * f);
     goal.set(...to.look);

@@ -44,12 +44,13 @@ export const breakdown = {
     // On its way down to a shuttle, which waits for it on the ground. A truck would be under the load,
     // so with trucks it stops on the way up from one, once that has left.
     const at = lane.hands ? 55 : 230;
-    let stops;
+    let stops,
+      tries = 0;
     const T = busyPair(world, id, now, { at, before: 900, after: 3000 }, (hour) => {
       stops = jam(world, { at: hour, first: [[`sts ${id}`, { cut: hour, soft: 0.6 }]] });
-      return stops;
+      return stops || ++tries > 7;
     });
-    if (T === null) return null;
+    if (!stops) return null;
     // The crane is a bit to a side when it works with one of two containers of 20 ft.
     const u = crane.x + stsAt(T + lane.phase, lane.calls, lane).dx,
       // The van of maintenance stands by another crane, comes when it is called and stays until this one

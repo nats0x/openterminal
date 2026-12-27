@@ -348,7 +348,13 @@ function onFoot(world, { pile: { x, z }, stops, van, boxes, fall }) {
     round = walking(world, stops, [["van", van.at]], () => circles),
     door = (out) => [parked.x - 1.1, parked.z + out],
     [one, two] = [
-      [1.55, spots.map((to) => ({ to, wait: 2.5 }))],
+      [
+        1.55,
+        [
+          ...spots.map((to) => ({ to, wait: 2.5 })),
+          { to: [x - half - 1.8, z - 9.5], look: [x - 10, z - 12], until: 1e12 },
+        ],
+      ],
       [-1.55, [{ to: [x + half + 2, z - 15], look: [x + 10, z - 12], until: 1e12, arm: true }]],
     ].map(([out, steps], k) => person(van.to + 4 + 2.5 * k, door(out), steps, round)),
     cones = spots.map(([px, pz], i) => ({ kind: "cone", x: px, z: pz, from: one.hours[i] + 1.5 })),

@@ -21,8 +21,8 @@ export const wider = (list, more) =>
 
 const posts = new WeakMap();
 // Whether some bodies touch what never moves and is not inside a block, which are the street lamps and
-// the wheels of the quay cranes, or go over the edge of a quay. It is a function of the bodies, made the
-// first time for each terminal.
+// the wheels of the quay cranes with the low beam between them, or go over the edge of a quay. It is a
+// function of the bodies, made the first time for each terminal.
 export function solidOf(G) {
   if (posts.has(G)) return posts.get(G);
   const squares = new Map(),
@@ -35,7 +35,7 @@ export function solidOf(G) {
   for (const { x: u, ship } of G.cranes)
     for (const d of [-1, 1])
       for (const v of [-17, -2])
-        for (const far of [7.4, 9.4, 11.4, 13.4]) {
+        for (const far of [0.9, 2.7, 4.5, 6, 7.4, 9.4, 11.4, 13.4]) {
           const { x, z } = place(ship.frame, u + d * far, v);
           add(x, z, 1);
         }

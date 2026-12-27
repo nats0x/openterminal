@@ -14,7 +14,7 @@ In the [demo](https://demo.openterminal.eu/), **Simulation** opens seven made-up
 | **Runaway train** | A train goes through the buffers and derails. Its track is closed and the others keep working |
 | **Containers blown over** | The wind goes over the limit, the cranes stop and raise their booms, and a gust throws down the empties at the top |
 | **Containers overboard** | Several containers fall from a vessel. The water is marked with buoys, an oil boom is closed and a floating crane recovers them |
-| **Shuttle runs into a truck** | A shuttle hits the trailer of a truck in the exchange at the gate, which stops until both have left |
+| **Shuttle runs into a truck** | A shuttle hits the trailer of a truck in the exchange at the gate, which stops until both have left and maintenance has checked the shuttle |
 
 The list next to the title changes the crane, the block or the track where it happens. If you have opened a plan of your own and it lacks something for an incident, its picture says what.
 

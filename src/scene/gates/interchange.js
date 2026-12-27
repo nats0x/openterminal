@@ -352,13 +352,16 @@ export function interchange(yard, trucks, stations) {
     machines.commit();
     let changed = false;
     for (const [i, v] of visits.entries()) {
-      trucks.set(v.rig, held ? held.truck(i, now) : truckAt(v, now));
+      const p = held ? held.truck(i, now) : truckAt(v, now);
+      trucks.set(v.rig, p);
       // From the door of the cab to the cabin, and hidden while driving
       const f = held ? held.driver(i, now) : driverAt(v, now),
         q = at(
           spots.bay - door + (cabin - spots.bay + door) * f,
           bays[v.bay] + d * (1.6 + (aside - 1.7) * f),
         );
+      // A truck that has been pushed has its door somewhere else.
+      if (p) q.x += (p.x - at(spots.bay, 0).x) * (1 - f);
       if (f > 0)
         m.makeRotationY(d > 0 ? 0 : Math.PI).setPosition(
           q.x,

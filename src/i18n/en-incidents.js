@@ -110,6 +110,7 @@ export default {
   "El shuttle golpea el remolque": "The shuttle hits the trailer",
   "Intercambio parado": "Exchange stopped",
   "El shuttle sale de la bahía": "The shuttle leaves the bay",
+  "El shuttle queda revisado": "The shuttle has been checked",
   "El camión se va vacío": "The truck leaves empty",
   "Vuelve el intercambio": "The exchange is working again",
   "shuttle parado": "shuttle stopped",

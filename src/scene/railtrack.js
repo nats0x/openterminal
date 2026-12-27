@@ -1,6 +1,6 @@
 import * as T from "three";
 import { bake, beam, box, cylinder, dark, steel, tinted, white } from "./kit.js";
-import { iron } from "./makers/parts.js";
+import { iron, zinc } from "./makers/parts.js";
 import { G } from "./plan.js";
 import { scene } from "./stage.js";
 
@@ -36,9 +36,11 @@ export function lay(point, from, to, step) {
   }
 }
 // Buffers at the end of a track, that look to +X with their front 0.47 m from the origin: the ones of a
-// yard, which slide on the rails, or those of a terminal of a few tracks
-export function buffers(yard) {
+// yard, which slide on the rails and have a red lamp on a post, or those of a terminal of a few tracks
+export function buffers({ yard, dir }) {
   if (yard) {
+    box(-1.4, 1.3, 1.5 * dir, 0.08, 1.9, 0.08, zinc);
+    box(-1.36, 2.2, 1.5 * dir, 0.2, 0.3, 0.3, dark);
     for (const s of [-1, 1]) {
       const z = s * gauge;
       beam([0, 0.4, z], [-0.1, 1.5, z], 0.26, red);
@@ -61,7 +63,7 @@ export function buffers(yard) {
 // Puts them on all the tracks, once the batch is empty. Gives the function that at t leaves out the ones that
 // the train of a simulated incident has torn off, { track, from }.
 export function bufferStops(r) {
-  const m = new T.InstancedMesh(buffers(r.yard), tinted, r.tracks),
+  const m = new T.InstancedMesh(buffers(r), tinted, r.tracks),
     o = new T.Object3D();
   m.castShadow = !r.yard;
   m.receiveShadow = true;

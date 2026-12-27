@@ -145,6 +145,17 @@
 #incident .feed[aria-disabled] img {
   filter: grayscale(1) brightness(0.45);
 }
+/* The ring of the page, when an incident takes a while to be worked out */
+#incident.loading::after {
+  animation:
+    turn 0.9s linear infinite,
+    late 0.2s 0.3s backwards;
+}
+@keyframes late {
+  from {
+    opacity: 0;
+  }
+}
 /* The chosen picture, on its way to be the scene */
 #incident .grown {
   position: absolute;

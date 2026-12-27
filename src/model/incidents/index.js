@@ -41,7 +41,8 @@
 //             That of the yard has its `block` instead, and at(d, w, y) gives where a point of it is at t
 //   effect(t) [number, words] of each figure of what it costs
 //   rate(t)   moves per hour without the incident and with it, of what `scope` says
-//   views     [{ key, name, icon, tied, at(t) }], its cameras as { eye, look }. A tied one moves with t
+//   views     [{ key, name, icon, tied, afar, at(t) }], its cameras as { eye, look }. A tied one moves
+//             with t, and stays where it is on a tall screen unless it looks from `afar`
 import { rammed } from "./bays.js";
 import { dropped } from "./drop.js";
 import { gale } from "./gale.js";

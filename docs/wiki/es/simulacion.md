@@ -14,7 +14,7 @@ En la [demo](https://demo.openterminal.eu/), **Simulación** abre siete incident
 | **Tren que no para** | Un tren se lleva la topera y descarrila. Se cierra su vía y siguen las demás |
 | **Contenedores caídos por viento** | El viento pasa del límite, las grúas paran y suben las plumas, y una racha tira los vacíos de arriba |
 | **Contenedores al mar** | Varios contenedores caen de un buque. Se baliza el agua, se cierra una barrera anticontaminación y una grúa flotante los recupera |
-| **Choque de un shuttle con un camión** | Un shuttle golpea el remolque de un camión en el intercambio de la puerta, que se para hasta que los dos salen de allí |
+| **Choque de un shuttle con un camión** | Un shuttle golpea el remolque de un camión en el intercambio de la puerta, que se para hasta que los dos salen de allí y mantenimiento revisa el shuttle |
 
 El desplegable junto al título cambia la grúa, el bloque o la vía donde pasa. Si has abierto un plano tuyo y le falta algo para un incidente, su imagen dice qué es.
 

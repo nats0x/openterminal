@@ -221,6 +221,27 @@ function onLand({ G }, { window, at, vehicles }) {
   }
 }
 each("Los vehículos no se salen del muelle", ({ world, incident }) => onLand(world, incident));
+each("Los vehículos no pasan por debajo de la viga baja de una grúa", ({ world, incident }) => {
+  const { window, at, vehicles } = incident;
+  for (const { kind, at: pose, afloat } of vehicles) {
+    if (afloat || !kinds[kind]) continue;
+    const { long, ahead = 0 } = kinds[kind];
+    for (let t = window[0]; t < window[1]; t++) {
+      const p = pose(t);
+      if (!p) continue;
+      for (const k of [-0.5, -0.25, 0, 0.25, 0.5]) {
+        const spot = place(p, -ahead - k * long, 0);
+        for (const { x, ship } of world.G.cranes) {
+          const q = within(ship.frame, spot);
+          assert.ok(
+            Math.abs(q.x - x) > 12 || [-17, -2].every((v) => Math.abs(q.z - v) > 0.7),
+            `${kind} está debajo de la viga a los ${t - at} s`,
+          );
+        }
+      }
+    }
+  }
+});
 test("La reach stacker no se sale del muelle con el contenedor junto a una esquina", () => {
   let seen = 0;
   for (const [name, id] of [
@@ -279,6 +300,19 @@ each(
     }
   },
 );
+each("Nadie se queda de pie encima de un cono", ({ incident: { window, people, props, at } }) => {
+  const cones = props.filter((p) => p.kind === "cone");
+  for (const [i, o] of people.entries())
+    for (let t = window[0], stands = 0; t < window[1]; t++) {
+      const p = o.at(t),
+        on = cones.some(
+          ({ x, z, from, to = Infinity }) =>
+            p && t >= from && t < to && Math.hypot(p.x - x, p.z - z) < 0.4,
+        );
+      stands = on ? stands + 1 : 0;
+      assert.ok(stands < 8, `la persona ${i} está encima de un cono a los ${t - at} s`);
+    }
+});
 each("Las embarcaciones no tocan nada de lo que hay en el agua", ({ incident }) => {
   const sizes = { tug: [24.5, 9.2], launch: [14, 4.4], barge: [40, 17], buoy: [1.4, 1.4] },
     { window, vehicles, boxes = [], props, at } = incident,
@@ -655,7 +689,7 @@ only(
   ({ world: { traffic }, id, incident }) => {
     const { exchange: held, at, window, marks } = incident,
       { shuttle } = traffic.exchange.trucks[id],
-      leaves = marks.at(-2)[0],
+      leaves = marks.at(-3)[0],
       // Metres from the container to the trailer, whose rear is 6.4 m behind the middle of the truck
       gap = (t) => {
         const [p, q] = [held.truck(id, t), held.shuttle(shuttle, t)];
@@ -674,6 +708,26 @@ only(
     assert.equal(held.driver(id, at), 1);
     assert.equal(held.driver(id, leaves - 10), 1);
     assert.equal(held.driver(id, leaves), 0);
+  },
+);
+only(
+  rammed,
+  "Los de mantenimiento revisan el shuttle y se van antes de que llegue el siguiente camión",
+  ({ world: { traffic }, id, incident }) => {
+    const { exchange: held, marks, people, vehicles } = incident,
+      [left, checked, back] = marks.slice(-3).map((m) => m[0]),
+      { x, z } = held.shuttle(traffic.exchange.trucks[id].shuttle, checked);
+    for (const t of [left + 20, checked - 5])
+      for (const o of people) {
+        const p = o.at(t);
+        assert.ok(p && far([p.x, 0, p.z], [x, 0, z]) < 10, "no están junto al shuttle");
+      }
+    // From when they leave until the next one comes there is somebody at work nearly all the time.
+    let next = checked;
+    while (!held.truck(id, next)) next++;
+    const gone = vehicles.findLast((v) => v.kind === "van").at;
+    assert.ok(gone(next - 90) && !gone(next));
+    assert.ok(next - checked < 240 && back - next < 240);
   },
 );
 only(

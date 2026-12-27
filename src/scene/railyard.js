@@ -197,10 +197,6 @@ function tracks(r) {
         return paths.length > 1 && z < crossing[0] && z > crossing[1];
       });
     }
-    // Red lamp on a post beside the buffers
-    const { x, z } = yardPoint(r, k, 1);
-    box(x - r.dir * 1.4, 1.3, z + 1.5, 0.08, 1.9, 0.08, zinc);
-    box(x - r.dir * 1.36, 2.2, z + 1.5, 0.2, 0.3, 0.3, dark);
   }
   const [a, b] = r.lineX,
     [from, to] = crossing,

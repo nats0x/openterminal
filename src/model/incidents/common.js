@@ -7,7 +7,7 @@ import { cycleSeconds, jobAt, splitAt } from "../sim.js";
 import { air, discs } from "./crew.js";
 import { ownHour, timeOf, waits } from "./hours.js";
 import { beat, stationAt } from "./jam.js";
-import { meet, roadOf, wider } from "./road.js";
+import { meet, roadOf, solidOf, wider } from "./road.js";
 
 export const spare = 360; // seconds that a ship has between its last lift and its booms, which go up
 // Hours between two at which a crane of a quay finishes a lift, as movesAt() counts them: 73 s after
@@ -154,8 +154,10 @@ export function stand({ frame }, { u, v, d }) {
 // go before they do. Undefined without one.
 export const freeSpot = (world, quay, kind, list, taken = [], stops = undefined) =>
   list.find((spot) => {
-    const body = wider([discs(kind, stand(quay, spot))], air);
+    const own = [discs(kind, stand(quay, spot))],
+      body = wider(own, air);
     return (
+      !solidOf(world.G)(own) &&
       !roadOf(world.traffic).busy(body, stops && ((mover) => stops.has(mover.id))) &&
       !taken.some((other) => meet(body, other))
     );

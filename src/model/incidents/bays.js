@@ -1,6 +1,6 @@
 // A shuttle of the exchange that goes into a bay with its container too low and runs into the trailer that
 // waits there, with its driver in the safety cabin. The exchange stops: a van comes, the shuttle lifts its
-// load and goes out, the truck leaves empty and the work goes on from where it was.
+// load and goes out, the truck leaves empty, the shuttle is checked and the work goes on from where it was.
 import { t } from "../../i18n/index.js";
 import { craneAt, driverAt, heights, period, shuttleAt, truckAt } from "../exchange.js";
 import { spots } from "../gates.js";
@@ -19,7 +19,8 @@ const delay = 2 * period,
   soft = 0.6, // half of the seconds that both take to stop
   aside = 9, // metres along the aisle from the bay to the van
   looking = 480, // seconds from the crash until the shuttle may move again
-  checking = 110; // and from then until the truck goes
+  checking = 110, // and from then until the truck goes
+  leaving = 170; // that the van needs to be away before the next truck comes
 // Remainder from 0 to k - 1, also when n is negative
 const mod = (n, k) => ((n % k) + k) % k;
 
@@ -208,14 +209,15 @@ export const rammed = {
       ]);
     if (!comes) return null;
     const lifts = Math.ceil(Math.max(T + looking, comes.to + 300)),
-      moves = shuttleOf(lifts);
+      moves = shuttleOf(lifts),
+      checked = begins + delay - leaving;
     stops.set(`shuttle ${i}`, moves);
-    const foot = onFoot(world, { yard, v, stops, van: comes, moves }),
+    const foot = onFoot(world, { yard, v, stops, van: comes, moves, checked }),
       // The others, without the truck, that goes when it finds its way free
       others = crowdWith(world, new Map(stops).set(`visit ${id}`, { cut: T, at: () => null }), [
         ["van", comes.at],
       ]);
-    let leaves = Math.ceil(Math.max(moves.stays + checking, foot.away + 10));
+    let leaves = Math.ceil(Math.max(moves.stays + checking, foot.past + 10));
     const latest = leaves + period;
     while (leaves < latest && !clear(others, truckOf(leaves).at, leaves, leaves + truck.exit))
       leaves++;
@@ -281,7 +283,15 @@ export const rammed = {
         const { x, z } = yard.at(u, v + w);
         return [x, y, z];
       },
-      view = (eye, look) => ({ eye: point(...eye), look: point(...look) });
+      view = (eye, look) => ({ eye: point(...eye), look: point(...look) }),
+      // Once the truck has gone, two cameras leave the bay for the place where the shuttle is checked, from
+      // [eye, look] to the same from the shuttle, and they come back with it.
+      parked = moves.at(moves.stays + 5),
+      by = [yard.d * (parked.x - yard.at(0, v).x), parked.z - yard.at(0, v).z, 0],
+      after = (here, there) => (time) => {
+        const k = smooth((time - leaves - 8) / 9) * (1 - smooth((time - back - 1) / 9));
+        return view(...here.map((p, i) => p.map((x, j) => x + (by[j] + there[i][j] - x) * k)));
+      };
     return {
       at: T,
       ...{ window, stops, delay, exchange, vehicles: [van], people: foot.people },
@@ -299,6 +309,7 @@ export const rammed = {
         [foot.closed, t("Zona cerrada")],
         [moves.goes, t("El shuttle sale de la bahía")],
         [leaves, t("El camión se va vacío")],
+        [checked, t("El shuttle queda revisado")],
         [back, t("Vuelve el intercambio")],
       ],
       lane: () => undefined,
@@ -328,15 +339,33 @@ export const rammed = {
       rate: (time) => [always, rate(even, time, yard.lap)],
       views: [
         {
-          ...{ key: "wide", name: t("General"), icon: "wide" },
-          at: () => view([0, 42, 24], [47, -2, 0]),
+          ...{ key: "wide", name: t("General"), icon: "wide", tied: true, afar: true },
+          at: after(
+            [
+              [0, 42, 24],
+              [47, -2, 0],
+            ],
+            [
+              [-52, 24, 22],
+              [-10, -8, 0],
+            ],
+          ),
         },
         {
-          ...{ key: "near", name: t("De cerca"), icon: "near" },
-          at: () => view([47, 13, 7.5], [50.5, 0, 1.6]),
+          ...{ key: "near", name: t("De cerca"), icon: "near", tied: true, afar: true },
+          at: after(
+            [
+              [47, 13, 7.5],
+              [50.5, 0, 1.6],
+            ],
+            [
+              [-17.4, -6.9, 6],
+              [-2.6, -4.8, 1.8],
+            ],
+          ),
         },
         {
-          ...{ key: "cabin", name: t("Cabina de seguridad"), icon: "cab" },
+          ...{ key: "cabin", name: t("Cabina de seguridad"), icon: "cab", tied: true },
           at: () => view([37.5, 3.35, 2.1], [52, 0, 2]),
         },
       ],
@@ -345,10 +374,11 @@ export const rammed = {
 };
 
 // The two of the van: one closes the front of the bay with cones and opens it later, and the other one
-// looks at the rear of the trailer, tells the shuttle when it may go and picks up what has broken. Gives
-// them, the cones, the tape between those and the hours at which it is all `closed`, the ground is `clean`
-// and both are `away` in the van.
-function onFoot(world, { yard, v, stops, van, moves }) {
+// looks at the rear of the trailer, tells the shuttle when it may go and picks up what has broken. Then
+// both check the shuttle out there, until the hour `checked`. Gives them, the cones, the tape between
+// those and the hours at which it is all `closed`, the ground is `clean`, both are `past` the trailer
+// and `away` in the van.
+function onFoot(world, { yard, v, stops, van, moves, checked }) {
   const at = (u, w) => Object.values(yard.at(u, v + w)),
     { x, z, angle } = van.at(van.to),
     // Beside the van, some metres ahead of its middle, on the side of the bays
@@ -362,10 +392,19 @@ function onFoot(world, { yard, v, stops, van, moves }) {
       [31, 4.7],
     ].map(([u, w]) => at(u, w)),
     rear = at(spots.bay + 4.4, 0),
+    // The shuttle where it waits, and a place by it
+    out = Object.values(moves.at(moves.stays + 5)).slice(1, 3),
+    by = (u, w) => [out[0] + yard.d * u, out[1] + w],
     one = [
       ...spotsOf.map((to) => ({ to, wait: 3 })),
       { to: at(27.6, 5.8), until: moves.stays + 40, look: rear },
       ...spotsOf.map((to) => ({ to, wait: 3 })).reverse(),
+      { to: at(30, -2.3) },
+      { to: at(54.5, -2.4) },
+      { to: by(-4.2, -3.5), until: checked - 100, look: out },
+      { to: by(-3.2, -8), until: checked, look: out, arm: true },
+      { to: at(54.5, -2.4) },
+      { to: at(30, -2.3) },
       { to: door(1.1), in: true },
     ],
     two = [
@@ -373,6 +412,9 @@ function onFoot(world, { yard, v, stops, van, moves }) {
       { to: at(47, -2.4), until: moves.goes - 14, look: rear },
       { to: at(41.5, -2.4), until: moves.stays, look: rear, arm: true },
       { to: at(49.6, -1.4), until: moves.stays + 45, look: rear },
+      { to: by(4.2, -3.5), until: checked - 85, look: out },
+      { to: by(0.5, -8.6), until: checked, look: out },
+      { to: at(54.5, -2.4) },
       { to: at(30, -2.3) },
       { to: door(-0.4), in: true },
     ],
@@ -400,6 +442,7 @@ function onFoot(world, { yard, v, stops, van, moves }) {
     ...{ people: [first, second], cones, tape },
     closed: cones.at(-1).from,
     clean: moves.stays + 30,
+    past: Math.max(first.hours[2 * n + 2], second.hours[4]),
     away: Math.max(first.to, second.to),
   };
 }

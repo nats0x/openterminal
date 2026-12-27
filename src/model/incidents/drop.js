@@ -130,7 +130,7 @@ function removal(world, { quay, stops, crew, taken, fallen, s, leaves }) {
       .filter((spot) => freeSpot(world, quay, "loaded", [spot], taken)),
     road = quayRoad(world.G, quay);
   if (!places.length) return null;
-  let left = 160; // ways to try, at most
+  let left = 40; // ways to try, at most
   // First by the lane of the road that is nearer to the cranes
   for (const off of [d * road.off, -d * road.off])
     for (const [plain, soft] of [

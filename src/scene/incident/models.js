@@ -289,7 +289,7 @@ const makers = {
     rod,
     tug,
     launch,
-    buffer: () => buffers(G.rail.yard),
+    buffer: () => buffers(G.rail),
     bogie,
     mast,
     sock,
