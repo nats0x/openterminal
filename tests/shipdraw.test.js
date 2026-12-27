@@ -134,13 +134,12 @@ test("El nombre de OOCL va en el centro del casco, y el de las demás detrás de
         middle = (d.bow + d.stern) / 2,
         name = ends(body, [0, 0.645, 1, 1]),
         mark = ends(body, [0.733, 0.16, 0.806, 0.31]),
+        // The one of OOCL takes the place of the mark, which goes right behind it.
+        [own, other] = line === 7 ? [name, mark] : [mark, name],
         what = `${lines[line]}, ${length} m`;
-      assert.ok(Math.abs((mark[0] + mark[1]) / 2 - middle) < 0.01, `${what}: ${mark}`);
-      if (line === 7) {
-        // On the OOCL Spain its middle is 2 % of the length ahead of that of the ship.
-        assert.ok(name[0] > mark[1] && name[0] < mark[1] + 4, `${what}: ${name}`);
-        if (length === 400) assert.ok((name[0] + name[1]) / 2 - middle < 0.035 * length, what);
-      } else assert.ok(name[1] < mark[0], `${what}: ${name}`);
+      assert.ok(Math.abs((own[0] + own[1]) / 2 - middle) < 0.01, `${what}: ${own}`);
+      assert.ok(other[1] < own[0], `${what}: ${other}`);
+      if (line === 7) assert.ok(own[0] - other[1] < 3, `${what}: ${other}`);
       dismantle(body);
     }
 });

@@ -9,7 +9,7 @@ import { reach } from "../model/railyard.ts";
 import { onAisle } from "../model/staff.js";
 import { tone } from "./planbrush.js";
 import { building } from "./planbuildings.js";
-import { area, footing, glass, heaps, keep, paint, spread, truck } from "./planstacks.js";
+import { area, footing, glass, heaps, paint, spread, truck } from "./planstacks.js";
 
 // ---- Ship-to-shore cranes: what stands on the quay, and what flies over the ship
 export function sts({ x, ship }, color) {
@@ -277,6 +277,8 @@ export function trains(rail, color) {
 
 // ---- Trees
 const greens = ["#7fa368", "#6d9460", "#8fae6f", "#5f8757"];
+// The last ones that were drawn, which may be thousands, with a text that says all that they depend on
+let planted = { key: "", list: [] };
 // The trees around the terminal, in rows, away from the ways that leave it. They are round from wherever
 // they are seen. `around` is what outskirts() gives.
 export function trees(p, G, around) {
@@ -286,37 +288,37 @@ export function trees(p, G, around) {
     line = G.rail?.lineX ?? [],
     ways = [...G.bridges.map((x) => [x, 20]), ...G.gates.map((o) => [o.x, o.width])],
     { woods, staff } = around,
-    all = keep(
-      ["árboles", half, right, shore, ways, fence, line, woods, staff.boxes].join("|"),
-      () => {
-        const list = [],
-          plant = (x, z, key) => {
-            if (!around.onWay(x, z)) list.push([x, z, noise("árbol", key)]);
-          };
-        for (const [x, z] of woods) plant(x, z, Math.round(x + 7 * z));
-        for (const [j, z] of [fence - 10, front + 40, front + 18, front - 18, shore + 14].entries())
-          for (let x = -half - 4; x < right + 8; x += 11) {
-            const i = Math.round(x),
-              at = x + 6 * noise("fila", j, i);
-            if (
-              ways.every(([x, width]) => Math.abs(at - x) > (j ? 24 : width / 2 + 10)) &&
-              !line.some((l) => Math.abs(at - l) < 9)
-            )
-              plant(at, z + 5 * noise(j, "fila", i), `${j} ${i}`);
-          }
-        for (let z = shore + 16; z < fence - 70; z += 11)
-          if (Math.abs(z - front) > 12)
-            // An avenue goes on to its gate, and a way turns after the road of the port.
-            for (const x of G.bridges)
-              if (z < front || G.gates.some((o) => o.x === x && !o.way))
-                for (const d of [-16, 16]) plant(x + d, z, `${d} ${Math.round(z)}`);
-        return list.filter(
-          ([x, z]) => !staff.boxes.some(([a, b, c, d]) => x > a && x < c && z > b && z < d),
-        );
-      },
-    ),
-    { g, px } = p,
-    seen = all.map(([x, z, v]) => [
+    { gate, gates, pregates } = G.plan,
+    key = JSON.stringify([half, right, line, ways, gate, gates, pregates, fence, staff.boxes]),
+    grow = () => {
+      const list = [],
+        plant = (x, z, key) => {
+          if (!around.onWay(x, z)) list.push([x, z, noise("árbol", key)]);
+        };
+      for (const [x, z] of woods) plant(x, z, Math.round(x + 7 * z));
+      for (const [j, z] of [fence - 10, front + 40, front + 18, front - 18, shore + 14].entries())
+        for (let x = -half - 4; x < right + 8; x += 11) {
+          const i = Math.round(x),
+            at = x + 6 * noise("fila", j, i);
+          if (
+            ways.every(([x, width]) => Math.abs(at - x) > (j ? 24 : width / 2 + 10)) &&
+            !line.some((l) => Math.abs(at - l) < 9)
+          )
+            plant(at, z + 5 * noise(j, "fila", i), `${j} ${i}`);
+        }
+      for (let z = shore + 16; z < fence - 70; z += 11)
+        if (Math.abs(z - front) > 12)
+          // An avenue goes on to its gate, and a way turns after the road of the port.
+          for (const x of G.bridges)
+            if (z < front || G.gates.some((o) => o.x === x && !o.way))
+              for (const d of [-16, 16]) plant(x + d, z, `${d} ${Math.round(z)}`);
+      return list.filter(
+        ([x, z]) => !staff.boxes.some(([a, b, c, d]) => x > a && x < c && z > b && z < d),
+      );
+    };
+  if (planted.key !== key) planted = { key, list: grow() };
+  const { g, px } = p,
+    seen = planted.list.map(([x, z, v]) => [
       p.pixel(x, z, 3 + 1.8 * v),
       (2.3 + 1.7 * v) / px,
       Math.floor(v * 53) % 4,

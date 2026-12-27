@@ -1216,12 +1216,14 @@ export function stranded(G) {
         t("Por el sentido de las calles nadie va y vuelve a {a}", { a: b.name }),
       );
   for (const c of G.cranes)
-    if (c.on && c.block && craneLoops(G, c, false).next().done)
+    if (c.on && c.block && craneLoops(G, c, false).next().done) {
+      const index = G.plan.ships.findIndex((s) => s.name === c.ship.name);
+      // The ship of the side quay is not in the plan, but its quay is, after the main one.
       say(
-        "ships",
-        G.plan.ships.findIndex((s) => s.name === c.ship.name),
+        ...(index < 0 ? ["front", 1] : ["ships", index]),
         t("Por el sentido de las calles, las STS de {a} no tienen camiones", { a: c.ship.name }),
       );
+    }
   return found;
 }
 // The way of a road truck to a block and back through the nearest gate that it can use, as tourOf(). Null

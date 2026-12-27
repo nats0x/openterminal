@@ -238,8 +238,8 @@ Give each block the name your TOS uses. That is how the [TOS orders](tos.md) fin
 | 1 to 8 | Change the tool, in the order of the buttons |
 | Q, E | Turn the plan |
 | R, F | Tilt the plan and straighten it |
-| N, Shift N | Choose the next piece or the one before |
-| Enter | Puts the piece from the catalogue in the middle of the view |
+| N, Shift N | Choose the next piece or the one before, also the gates, the tracks and the quays |
+| Enter | Puts the piece of the tool in the middle of the view |
 | G | Turns the block, the area or the pre-gate a quarter, and changes the direction of the street |
 | Arrows | Move one metre. With Shift, ten |
 | Delete | Removes what is chosen |

@@ -1,6 +1,8 @@
 // The 2D plan: how it is looked at, what it draws and the help to put a piece in its place.
 import assert from "node:assert/strict";
 import test from "node:test";
+import { setFlagsFromString } from "node:v8";
+import { runInNewContext } from "node:vm";
 import { automated } from "../src/model/automated.js";
 import { coverAt, coverFrom, funnelParts, gearParts, houseBox } from "../src/model/hull.js";
 import { draw, preset, terminal } from "../src/model/layout.js";
@@ -302,6 +304,28 @@ test("La planta pinta la carretera por donde pasan los camiones, con sus curvas"
         `sin asfalto en ${Math.round(x)}, ${Math.round(z)}`,
       );
     }
+});
+test("Al arrastrar un pre-gate, el plano no guarda los árboles de cada paso", () => {
+  setFlagsFromString("--expose-gc");
+  const clean = runInNewContext("gc"),
+    plan = draw(preset()),
+    { x } = terminal(plan).gate,
+    g = new Proxy({}, { get: () => () => ({ width: 0 }), set: () => true }),
+    read = (from) => {
+      for (let i = 0; i < 30; i++) {
+        const G = terminal({
+          ...plan,
+          gate: { ...plan.gate, via: [0] },
+          pregates: [{ x, out: from + i, turn: 0 }],
+        });
+        drawPlan(g, G, { px: 2, ratio: 1, up: [0, 0] });
+      }
+      clean();
+      return process.memoryUsage().heapUsed / 1e6;
+    },
+    before = read(400),
+    after = read(440);
+  assert.ok(after - before < 1.5, `${(after - before).toFixed(1)} MB más en 30 pasos`);
 });
 test("En relieve, lo que tapa a otro se pinta después", () => {
   const boxes = waterside()

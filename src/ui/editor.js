@@ -288,7 +288,8 @@ export function editor(layout, notice, close, common) {
     panel = $("#inspector");
   let plan = structuredClone(draw(layout)),
     G = terminal(plan),
-    faults = problems(G),
+    flaws = problems(G), // of the drawing alone
+    faults = flaws, // the same, and then what stays without trucks when it is known
     tool = "select",
     picked = { kind: "site" }, // { kind, index }, or with several pieces { kind: "many", list }
     ghost = null, // the piece that would go under the pointer: { kind, one, looks, key }, or a pre-gate
@@ -335,7 +336,8 @@ export function editor(layout, notice, close, common) {
   // leaves a step to undo. If it throws, everything stays as it was.
   function set(next) {
     const site = terminal(next);
-    faults = problems(site).concat(barred.plan === next ? barred.list : []);
+    flaws = problems(site);
+    faults = flaws.concat(barred.plan === next ? barred.list : []);
     G = site;
     plan = next;
     told = -1;
@@ -532,8 +534,8 @@ export function editor(layout, notice, close, common) {
     let spot;
     for (const place of places) {
       const now = problems(terminal(added(...place)));
-      if (stops(now) > stops(faults)) continue;
-      const clean = now.length <= faults.length;
+      if (stops(now) > stops(flaws)) continue;
+      const clean = now.length <= flaws.length;
       if (clean || !spot) spot = place;
       if (clean) break;
     }
@@ -1003,7 +1005,7 @@ export function editor(layout, notice, close, common) {
           r.from < second.to - 1 &&
           r.to > second.from + 1,
       );
-      return taken ? [first] : [first, second];
+      return taken || plan.roads.length + 2 > drawLimits.items ? [first] : [first, second];
     },
     // A block of the size that has been drawn, within its limits, and turned if it is deeper than
     // wide. place() gives it a name.
@@ -1824,9 +1826,13 @@ export function editor(layout, notice, close, common) {
   });
   // Picks the next piece of the plan, or the one before, and brings it into sight
   function onward(by) {
-    const all = ["ships", "blocks", "zones", "roads", "pregates"].flatMap((kind) =>
-        (plan[kind] ?? []).map((_, index) => ({ kind, index })),
-      ),
+    const some = (kind, list = []) => list.map((_, index) => ({ kind, index })),
+      all = [
+        ...["ships", "blocks", "zones", "roads", "pregates"].flatMap((k) => some(k, plan[k])),
+        ...[{ kind: "gate" }, ...some("gates", plan.gates)],
+        ...(G.rail ? [{ kind: "rail" }] : []),
+        ...some("front", edges()),
+      ],
       at = all.findIndex((o) => isIn([picked], o)),
       next = all.at(at < 0 && by < 0 ? -1 : (at + by) % all.length);
     reveal(next);
@@ -1839,7 +1845,7 @@ export function editor(layout, notice, close, common) {
     // Out of the terminal, in front of what is in the middle
     if (tool === "pregates") return addControl({ x: at.x, z: Math.min(at.z, G.gate.fence - 130) });
     if (tool === "ships" || tool === "rail") return putAt(at);
-    if (!models[tool] || full(tool)) return;
+    if (full(tool)) return;
     place(at);
     if (plan === before) return;
     remember(before);
@@ -2692,7 +2698,10 @@ export function editor(layout, notice, close, common) {
         grid(named(b)),
         drawing(
           "section",
-          section({ ...looks, sizes: [metres(blockDepth(b.rows)), metres(b.tiers * 2.6)] }),
+          section({
+            ...looks,
+            sizes: [metres(blockDepth(b.rows)), `${(b.tiers * 2.6).toLocaleString(locale)} m`],
+          }),
           ({ cell, lane }) =>
             cell
               ? change((p) => {
@@ -3274,7 +3283,7 @@ export function editor(layout, notice, close, common) {
     choose("select"); // the panel of a new zone would stay in the way
     told = next;
     reveal(f);
-    pick(plan[f.kind] || f.kind === "gate" ? f.kind : "site", f.index);
+    pick(plan[f.kind] || ["gate", "front"].includes(f.kind) ? f.kind : "site", f.index);
   };
   let answer = null,
     thinking = 0,
@@ -3365,6 +3374,7 @@ export function editor(layout, notice, close, common) {
   }
   // Lays the street that a fault asks for, if there is room
   function mend(fault) {
+    if (full("roads")) return;
     const next = mended(plan, fault);
     if (next) change((p) => Object.assign(p, next));
     else notice(t("Ahí no cabe una calle. Aparta lo que está en medio."));
@@ -3398,6 +3408,9 @@ export function editor(layout, notice, close, common) {
         ]
       : sheets[picked.kind]();
     const own = ["blocks", "zones", "many"].includes(picked.kind),
+      wrong = faults.filter(
+        (f) => !models[tool] && f.kind === picked.kind && f.index === picked.index,
+      ),
       inside = panel.contains(document.activeElement);
     merge(
       panel,
@@ -3405,16 +3418,6 @@ export function editor(layout, notice, close, common) {
         "div",
         {},
         el("h3", { textContent: title }),
-        ...faults
-          .filter((f) => !models[tool] && f.kind === picked.kind && f.index === picked.index)
-          .map((f) =>
-            el(
-              "div",
-              { className: f.stop ? "wrong stop" : "wrong" },
-              el("p", { textContent: f.text }),
-              f.mend && button(t("Poner la calle que falta"), () => mend(f)),
-            ),
-          ),
         ...rest,
         picked.kind !== "site" &&
           (picked.kind !== "gate" || plan.gates) &&
@@ -3423,6 +3426,21 @@ export function editor(layout, notice, close, common) {
             { className: "tabs" },
             own && button(t("Duplicar"), copy),
             (picked.kind !== "front" || edges().length > 1) && button(t("Quitar"), remove),
+          ),
+        // What is wrong goes last, always in sight: over the fields it would push them away from under
+        // the pointer.
+        wrong.length &&
+          el(
+            "div",
+            { className: "faults" },
+            ...wrong.map((f) =>
+              el(
+                "div",
+                { className: f.stop ? "wrong stop" : "wrong" },
+                el("p", { textContent: f.text }),
+                f.mend && button(t("Poner la calle que falta"), () => mend(f)),
+              ),
+            ),
           ),
       ),
     );

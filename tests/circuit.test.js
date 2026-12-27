@@ -156,6 +156,22 @@ test("Junto a cada pre-gate esperan camiones, sin pisar carreteras, puertas ni p
   }
   assert.ok(many >= 8, `solo ${many} aparcamientos`);
 });
+test("Al alejar un pre-gate unos metros, los árboles que no están junto a su carretera no se mueven", () => {
+  const plan = draw(preset()),
+    { x } = terminal(plan).gate,
+    woods = (out) =>
+      outskirts(
+        terminal({ ...plan, gate: { ...plan.gate, via: [0] }, pregates: [{ x, out, turn: 0 }] }),
+      ).woods,
+    [near, far] = [420, 423].map(woods),
+    still = new Set(far.map(String)),
+    away = near.filter((p) => Math.abs(p[0] - x) > 150);
+  assert.ok(away.length > 200, `solo ${away.length} árboles`);
+  assert.deepEqual(
+    away.filter((p) => !still.has(String(p))),
+    [],
+  );
+});
 test("Dos puertas con el mismo pre-gate comparten puente y carretera hasta él", () => {
   const { bridges, gates } = terminal(plans["uno para dos puertas"]);
   assert.equal(bridges.length, 1);

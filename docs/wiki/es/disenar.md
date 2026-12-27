@@ -238,8 +238,8 @@ Pon a cada bloque el nombre que usa tu TOS. Así las [órdenes del TOS](tos.md) 
 | 1 a 8 | Cambian de herramienta, en el orden de los botones |
 | Q, E | Giran el plano |
 | R, F | Inclinan el plano y lo enderezan |
-| N, Mayús N | Eligen la pieza siguiente o la anterior |
-| Intro | Pone la pieza del catálogo en medio de la vista |
+| N, Mayús N | Eligen la pieza siguiente o la anterior, también las puertas, las vías y los muelles |
+| Intro | Pone la pieza de la herramienta en medio de la vista |
 | G | Da un cuarto de vuelta al bloque, la zona o el pre-gate, y cambia el sentido de la calle |
 | Flechas | Mueven un metro. Con Mayús, diez |
 | Supr | Quita lo elegido |

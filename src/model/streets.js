@@ -141,7 +141,8 @@ export function moveStreet({ roads }, index, dx, dz, { step = 1, held = true } =
 }
 
 // Points where a street is missing for a block, by its ends, or for the cranes of a ship, on both sides of
-// them, as { flat, points, exact }: any of the points will do, or the corridor where it is without `exact`.
+// them, as { ways, points, exact }: any of the points will do, or the corridor where it is without `exact`.
+// `ways` says if it goes along X, first with what suits it best.
 function missing(G, kind, index) {
   const { road: width } = G.plan;
   if (kind === "blocks")
@@ -155,22 +156,32 @@ function missing(G, kind, index) {
           .filter(([way, , , closed]) => !closed && !(way?.gap <= farthest))
           .map(([, u, d]) => {
             const { x, z } = b.at(u + d * (setback + width / 2), b.lane);
-            return { flat: Boolean(b.turn), exact: true, points: [[x, z]] };
+            return { ways: [Boolean(b.turn)], exact: true, points: [[x, z]] };
           }),
       );
   const ship = G.plan.ships[index],
-    { joints, dir = 0 } = G.quays[0].index === undefined ? G.quays[0] : quayOf(G, ship),
-    own = G.cranes.filter((c) => c.on && c.ship.name === ship.name),
-    xs = own.map((c) => c.x);
-  if (dir % 2 || !own.length) return [];
+    { joints, frame, start, length } =
+      G.quays[0].index === undefined ? G.quays[0] : quayOf(G, ship),
+    xs = G.cranes.filter((c) => c.on && c.ship.name === ship.name).map((c) => c.x);
+  if (!xs.length) return [];
+  // It has to go across the quay.
+  const across = [Math.abs(Math.cos(frame.angle)), Math.abs(Math.sin(frame.angle))],
+    ways = [false, true]
+      .filter((flat) => across[+flat] > 0.3)
+      .sort((a, b) => across[+b] - across[+a]);
   return [-1, 1].flatMap((d) => {
-    const edge = (d < 0 ? Math.min : Math.max)(...xs) + d * craneRoom;
+    const edge = (d < 0 ? Math.min : Math.max)(...xs) + d * craneRoom,
+      room = d < 0 ? edge - start : start + length - edge;
     if (joints.some(({ u }) => (u - edge) * d >= 0)) return [];
-    const points = Array.from({ length: 14 }, (_, k) => {
-      const { x, z } = atFrame(own[0].ship.frame, edge + d * (1 + 5 * k), 0);
-      return [Math.round(x), z + G.apronZ - G.R / 2 - 6];
-    });
-    return [{ flat: false, points }];
+    // Behind the road of the quay, or between the first blocks, from the crane to where that road may
+    // end: past the last bollard
+    const count = Math.ceil(Math.max(room, 0) / 5) + 12,
+      points = Array.from({ length: 2 * count }, (_, k) => {
+        const u = edge + d * (1 + 5 * (k >> 1)),
+          { x, z } = atFrame(frame, u, G.apronZ - G.R / 2 - (k % 2 ? 24 : 6));
+        return [x, z];
+      });
+    return [{ ways, points }];
   });
 }
 // A plan with the streets that one of its warnings with `mend` asks for, or null when they do not fit
@@ -181,7 +192,7 @@ export function mended(plan, { kind, index }) {
     asked = missing(G, kind, index);
   const most = stops(G),
     // Whether a street by a point is one of those that are missing and spoils nothing. Then it stays.
-    lay = ({ flat, exact }, point) => {
+    lay = (flat, exact, point) => {
       const made = seat(G, flat, point, plan.road, { exact });
       // One that no other street gets to is of no use.
       if (!made?.joined) return false;
@@ -196,8 +207,8 @@ export function mended(plan, { kind, index }) {
       return true;
     };
   while (asked.length) {
-    const [first] = asked;
-    if (!first.points.some((point) => lay(first, point))) return null;
+    const [{ ways, points, exact }] = asked;
+    if (!ways.some((flat) => points.some((point) => lay(flat, exact, point)))) return null;
   }
   return next.roads.length > plan.roads.length ? next : null;
 }
