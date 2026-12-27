@@ -1818,9 +1818,13 @@ export function editor(layout, notice, close, common) {
   });
   // Picks the next piece of the plan, or the one before, and brings it into sight
   function onward(by) {
-    const all = ["ships", "blocks", "zones", "roads", "pregates"].flatMap((kind) =>
-        (plan[kind] ?? []).map((_, index) => ({ kind, index })),
-      ),
+    const some = (kind, list = []) => list.map((_, index) => ({ kind, index })),
+      all = [
+        ...["ships", "blocks", "zones", "roads", "pregates"].flatMap((k) => some(k, plan[k])),
+        ...[{ kind: "gate" }, ...some("gates", plan.gates)],
+        ...(G.rail ? [{ kind: "rail" }] : []),
+        ...some("front", edges()),
+      ],
       at = all.findIndex((o) => isIn([picked], o)),
       next = all.at(at < 0 && by < 0 ? -1 : (at + by) % all.length);
     reveal(next);
@@ -1833,7 +1837,7 @@ export function editor(layout, notice, close, common) {
     // Out of the terminal, in front of what is in the middle
     if (tool === "pregates") return addControl({ x: at.x, z: Math.min(at.z, G.gate.fence - 130) });
     if (tool === "ships" || tool === "rail") return putAt(at);
-    if (!models[tool] || full(tool)) return;
+    if (full(tool)) return;
     place(at);
     if (plan === before) return;
     remember(before);
@@ -3274,7 +3278,7 @@ export function editor(layout, notice, close, common) {
     choose("select"); // the panel of a new zone would stay in the way
     told = next;
     reveal(f);
-    pick(plan[f.kind] || f.kind === "gate" ? f.kind : "site", f.index);
+    pick(plan[f.kind] || ["gate", "front"].includes(f.kind) ? f.kind : "site", f.index);
   };
   let answer = null,
     thinking = 0,

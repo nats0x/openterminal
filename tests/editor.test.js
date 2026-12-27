@@ -684,6 +684,22 @@ test("Lo elegido se alinea por un lado o se reparte con los mismos huecos", () =
     [200, 200, 200, 200],
   );
 });
+test("El aviso de las STS del muelle lateral abre ese muelle", async () => {
+  const plan = draw(preset());
+  for (const r of plan.roads) if (r.x !== undefined) r.flow = -1;
+  const { part, title } = open({ plan }),
+    chip = part("#planFaults"),
+    names = plan.ships.map((s) => s.name);
+  // The warnings of what stays without trucks take a moment to come.
+  await new Promise((ok) => setTimeout(ok, 400));
+  const text = () => chip.childNodes[0]?.textContent ?? "";
+  for (let i = 0; i < 40; i++) {
+    chip.onclick();
+    if (text().includes("las STS de") && !names.some((n) => text().includes(n))) break;
+  }
+  assert.ok(text().includes("las STS de"), text());
+  assert.equal(title(), "Muelle 2");
+});
 test("Con calles de un solo sentido, la copia de un bloque va al mismo sitio que sin ellas", async () => {
   const places = [];
   for (const flow of [undefined, 1]) {
@@ -740,11 +756,12 @@ test("Sin ratón, N recorre las piezas, G las gira e Intro pone una nueva en med
   const { press, title, kept } = open({ plan: bare([-200, -130]) });
   press("n");
   assert.equal(title(), "Buque");
-  press("n", { shiftKey: true }); // before the first one goes the last one
-  assert.equal(title(), "Calle");
-  press("n", { shiftKey: true });
-  press("n", { shiftKey: true });
-  assert.equal(title(), "Zona");
+  // Before the first one goes the last one.
+  const back = () => {
+    press("n", { shiftKey: true });
+    return title();
+  };
+  assert.deepEqual([1, 2, 3, 4, 5].map(back), ["Muelle 1", "Puerta", "Calle", "Calle", "Zona"]);
   press("g");
   assert.deepEqual([kept().zones[0].w, kept().zones[0].d], [30, 40]);
   press("5"); // the fifth tool
@@ -752,6 +769,23 @@ test("Sin ratón, N recorre las piezas, G las gira e Intro pone una nueva en med
   press("Enter");
   assert.equal(kept().zones.length, 2);
   assert.equal(title(), "Zona");
+});
+test("Sin ratón también se llega a cada puerta, y se pone la calle que cabe en medio de la vista", () => {
+  const plan = draw(gated["la de ejemplo"]()),
+    { press, title, kept } = open({ plan }),
+    many = ["ships", "blocks", "zones", "roads"].reduce((n, k) => n + plan[k].length, 0),
+    seen = new Set();
+  for (let i = 0; i < many + 4; i++) {
+    press("n");
+    seen.add(title());
+  }
+  assert.deepEqual([...seen].slice(-4), ["Puerta 1", "Puerta 2", "Vías de tren", "Muelle 1"]);
+  assert.equal(kept(), null);
+  const board = open({ plan: bare() });
+  board.press("3");
+  board.press("Enter");
+  assert.equal(board.kept()?.roads.length, 3, board.said.join());
+  assert.equal(board.title(), "Calle");
 });
 test("La galería de planos enseña uno por tarjeta, y Escape la cierra sin tocar el dibujo", () => {
   const { part, plans, frames, press, kept, title, tool } = open({ plan: bare([-200, -130]) }),

@@ -133,6 +133,18 @@ test("La puerta de salida tiene que ser otra del plano, y al quitar una puerta s
   dropGate(two, 1);
   assert.deepEqual(two, { gate: { x: 100, z: -400, lanes: 2 } });
 });
+test("El aviso de un buque del muelle lateral lleva a su muelle, que no tiene ficha propia", () => {
+  const plan = sample();
+  for (const r of plan.roads) if (r.x !== undefined) r.flow = -1;
+  const G = terminal(plan),
+    names = plan.ships.map((s) => s.name),
+    found = stranded(G).filter((f) => f.kind !== "blocks");
+  assert.ok(G.berths.some((b) => !names.includes(b.name)));
+  for (const { kind, index, text } of found) {
+    assert.ok(index >= 0, `${kind} ${index}: ${text}`);
+    if (kind === "ships") assert.ok(text.includes(names[index]), text);
+  }
+});
 test("Las calles sin sentido marcado siguen siendo de dos", () => {
   const plan = sample();
   assert.ok(network(plan, []).h.every((r) => !("flow" in r)));
