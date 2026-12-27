@@ -932,8 +932,7 @@ export function loadsAt(yard, load, t, held = null) {
   return list;
 }
 // How far the driver of a truck is from the cab at t, from 0 to 1, in the safety cabin
-export function driverAt({ start, parked, free, leaves }, t) {
+export function driverAt({ start, parked, free }, t) {
   const s = mod(t - start, period);
-  if (s > (free + leaves) / 2) return 1 - smooth((s - free - 2) / 5);
-  return smooth((s - parked - 3) / 5);
+  return Math.min(smooth((s - parked - 3) / 5), 1 - smooth((s - free - 2) / 5));
 }

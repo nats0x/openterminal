@@ -413,6 +413,18 @@ for (const [name, plan, trips] of cases) {
   });
 }
 
+test("Los conductores van andando a la caseta y vuelven al camión antes de que salga", () => {
+  const G = terminal(withGate(preset(), "exchange")),
+    { trucks } = exchange(G, dispatch(G)),
+    step = 0.25;
+  for (const v of trucks) {
+    for (let t = v.start; t < v.start + period; t += step) {
+      const gone = Math.abs(driverAt(v, t + step) - driverAt(v, t));
+      assert.ok(gone < 0.1, `el de la bahía ${v.bay + 1} salta a los ${t - v.start} s`);
+    }
+    assert.equal(driverAt(v, v.start + v.leaves), 0);
+  }
+});
 test("Un intercambio sin salida para los shuttles se abre, quieto y con un aviso", () => {
   const plan = withGate(draw(preset()), "exchange"),
     { road } = terminal(validate(plan)).exchange;
