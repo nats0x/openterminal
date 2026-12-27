@@ -102,7 +102,7 @@ function upright(x, high, out, text) {
     `<text x="${tx}" y="${ty}" transform="rotate(-90 ${place})">${text}</text>`,
   ];
 }
-// A block from its end that is nearest to the left of the plan or to the quay, with the places that it
+// A block from its right end or, if it is turned, from the one of the quay, with the places that it
 // could also take. `extra` are the rows that a transfer area adds, `color` is the one of its crane and
 // `sizes` the texts of its width and of the height of its stacks.
 export function section({ sizes = ["", ""], ...b }) {
@@ -121,7 +121,8 @@ export function section({ sizes = ["", ""], ...b }) {
       const x = at(6.5 + 3 * k) - box / 2,
         used = k < rows && t < tiers;
       if (k < 0 && !used) continue;
-      const choice = `data-cell="${Math.max(1, k + 1)} ${t + 1}"`;
+      // The rows of the transfer area are always there, so a press on them leaves the others alone.
+      const choice = `data-cell="${k < 0 ? rows : k + 1} ${t + 1}"`;
       cells.push(
         used
           ? crate(x, t * tier, colours(k)[t], cargo, choice)
@@ -207,7 +208,7 @@ export function fromAbove({ bays, rows, cargo, cold = {}, transfer = {}, color, 
     const near = i < half,
       n = near ? i + 1 : bays - i,
       end = near ? "lo" : "hi",
-      own = n <= (cold[end] ?? 0),
+      own = i < (cold.lo ?? 0) || i >= bays - (cold.hi ?? 0),
       all = cargo === "reefer" || own;
     return [
       rect(

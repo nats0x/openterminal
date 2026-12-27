@@ -5,7 +5,7 @@ import test from "node:test";
 import { dropGate } from "../src/model/circuit.js";
 import { network, problems } from "../src/model/drawing.js";
 import { draw, preset, terminal, validate } from "../src/model/layout.js";
-import { chained, compose, mirror } from "../src/model/shapes.js";
+import { chained, compose, mirror, shapes } from "../src/model/shapes.js";
 import { mended, moveStreet, seatStreet } from "../src/model/streets.js";
 import { craneTrucks, dispatch, stationTrucks, stranded } from "../src/model/traffic.js";
 import { angled, gated } from "./outlines.js";
@@ -256,6 +256,36 @@ test("Las calles que faltan a los lados de las grúas de un buque se ponen solas
     taken = { name: "Z9", use: "apron", x, z: (from + to) / 2, w: 40, d: to - from - 40, h: 3 },
     full = { ...left, zones: [...left.zones, taken] };
   assert.equal(mended(full, asked[0]), null);
+});
+test("La calle que le quitan a un buque se vuelve a poner sola, mire hacia donde mire su muelle", () => {
+  const plans = {
+    ejemplo: sample(),
+    ...Object.fromEntries(
+      Object.entries({
+        "en ele": shapes.corner,
+        "con una dársena": shapes.dock,
+        "que se abre": angled["que se abre"],
+        "con los lados abiertos": angled["con los lados abiertos"],
+      }).map(([k, outline]) => [k, compose(outline())]),
+    ),
+  };
+  for (const [name, plan] of Object.entries(plans)) {
+    const faults = (q) => problems(terminal(q)).filter((f) => f.kind === "ships" && f.mend),
+      before = faults(plan).map((f) => f.text);
+    let asked = 0;
+    for (const street of plan.roads) {
+      const left = without(plan, street);
+      for (const fault of faults(left).filter((f) => !before.includes(f.text))) {
+        const next = mended(left, fault),
+          where = `${name}, sin ${JSON.stringify(street)}: ${fault.text}`;
+        asked++;
+        assert.ok(next, where);
+        assert.ok(!faults(next).some((f) => f.text === fault.text), where);
+        assert.equal(stops(next).length, stops(left).length, where);
+      }
+    }
+    assert.ok(asked, `en «${name}» ningún buque se queda sin calle`);
+  }
 });
 test("Al mover una calle la siguen las que acaban en ella, y entre dos cruces solo va de lado", () => {
   const plan = sample(),

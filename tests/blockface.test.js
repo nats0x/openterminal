@@ -45,8 +45,10 @@ test("Los camiones están en el lado de su carril, y con zona de transferencia n
   assert.equal(having(section(usual), "data-lane=")[0]["data-lane"], "1");
   const auto = { ...usual, mode: "auto", extra: 3, transfer: { lo: "shuttle", hi: "trucks" } };
   assert.equal(having(section(auto), "data-lane=").length, 0);
-  // There its stacks take the place of the lane.
-  assert.equal(cells(auto).filter((c) => c.class !== "free").length, 9 * auto.tiers);
+  // There its stacks take the place of the lane, and a press on them only chooses the tiers.
+  const used = cells(auto).filter((c) => c.class !== "free");
+  assert.equal(used.length, 9 * auto.tiers);
+  assert.equal(used.filter((c) => c["data-cell"] === `${auto.rows} 2`).length, 1 + auto.extra);
 });
 test("Cada manejo tiene su grúa: con cabina, con mando a distancia o sobre raíles y con valla", () => {
   const parts = (svg) =>
@@ -77,6 +79,13 @@ test("Desde arriba se ven sus bahías, las de reefers de cada extremo y sus zona
     cold = (svg) => having(svg, 'class="cold"').map((o) => o["data-cold"]);
   assert.equal(having(strip(), "data-cold=").length, 12);
   assert.deepEqual(cold(strip({ cold: { lo: 2, hi: 1 } })), ["lo 1", "lo 2", "hi 1"]);
+  // Also when an end has more than half of them
+  for (const [lo, hi] of [
+    [8, 1],
+    [1, 9],
+    [12, 0],
+  ])
+    assert.equal(cold(strip({ cold: { lo, hi } })).length, lo + hi);
   // A block of a single cargo has nothing to choose there.
   assert.equal(having(strip({ cargo: "reefer" }), "data-cold=").length, 0);
   const ends = (svg) => having(svg, 'class="end"').length;

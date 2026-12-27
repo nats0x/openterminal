@@ -286,7 +286,8 @@ export function editor(layout, notice, close, common) {
     panel = $("#inspector");
   let plan = structuredClone(draw(layout)),
     G = terminal(plan),
-    faults = problems(G),
+    flaws = problems(G), // of the drawing alone
+    faults = flaws, // the same, and then what stays without trucks when it is known
     tool = "select",
     picked = { kind: "site" }, // { kind, index }, or with several pieces { kind: "many", list }
     ghost = null, // the piece that would go under the pointer: { kind, one, looks, key }, or a pre-gate
@@ -333,7 +334,8 @@ export function editor(layout, notice, close, common) {
   // leaves a step to undo. If it throws, everything stays as it was.
   function set(next) {
     const site = terminal(next);
-    faults = problems(site).concat(barred.plan === next ? barred.list : []);
+    flaws = problems(site);
+    faults = flaws.concat(barred.plan === next ? barred.list : []);
     G = site;
     plan = next;
     told = -1;
@@ -530,8 +532,8 @@ export function editor(layout, notice, close, common) {
     let spot;
     for (const place of places) {
       const now = problems(terminal(added(...place)));
-      if (stops(now) > stops(faults)) continue;
-      const clean = now.length <= faults.length;
+      if (stops(now) > stops(flaws)) continue;
+      const clean = now.length <= flaws.length;
       if (clean || !spot) spot = place;
       if (clean) break;
     }
@@ -2692,7 +2694,10 @@ export function editor(layout, notice, close, common) {
         grid(named(b)),
         drawing(
           "section",
-          section({ ...looks, sizes: [metres(blockDepth(b.rows)), metres(b.tiers * 2.6)] }),
+          section({
+            ...looks,
+            sizes: [metres(blockDepth(b.rows)), `${(b.tiers * 2.6).toLocaleString(locale)} m`],
+          }),
           ({ cell, lane }) =>
             cell
               ? change((p) => {
@@ -3393,6 +3398,9 @@ export function editor(layout, notice, close, common) {
         ]
       : sheets[picked.kind]();
     const own = ["blocks", "zones", "many"].includes(picked.kind),
+      wrong = faults.filter(
+        (f) => !models[tool] && f.kind === picked.kind && f.index === picked.index,
+      ),
       inside = panel.contains(document.activeElement);
     merge(
       panel,
@@ -3400,16 +3408,6 @@ export function editor(layout, notice, close, common) {
         "div",
         {},
         el("h3", { textContent: title }),
-        ...faults
-          .filter((f) => !models[tool] && f.kind === picked.kind && f.index === picked.index)
-          .map((f) =>
-            el(
-              "div",
-              { className: f.stop ? "wrong stop" : "wrong" },
-              el("p", { textContent: f.text }),
-              f.mend && button(t("Poner la calle que falta"), () => mend(f)),
-            ),
-          ),
         ...rest,
         picked.kind !== "site" &&
           (picked.kind !== "gate" || plan.gates) &&
@@ -3418,6 +3416,21 @@ export function editor(layout, notice, close, common) {
             { className: "tabs" },
             own && button(t("Duplicar"), copy),
             (picked.kind !== "front" || edges().length > 1) && button(t("Quitar"), remove),
+          ),
+        // What is wrong goes last, always in sight: over the fields it would push them away from under
+        // the pointer.
+        wrong.length &&
+          el(
+            "div",
+            { className: "faults" },
+            ...wrong.map((f) =>
+              el(
+                "div",
+                { className: f.stop ? "wrong stop" : "wrong" },
+                el("p", { textContent: f.text }),
+                f.mend && button(t("Poner la calle que falta"), () => mend(f)),
+              ),
+            ),
           ),
       ),
     );

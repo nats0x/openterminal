@@ -683,6 +683,24 @@ test("Lo elegido se alinea por un lado o se reparte con los mismos huecos", () =
     [200, 200, 200, 200],
   );
 });
+test("Con calles de un solo sentido, la copia de un bloque va al mismo sitio que sin ellas", async () => {
+  const places = [];
+  for (const flow of [undefined, 1]) {
+    const plan = draw(preset()),
+      i = plan.blocks.findIndex((b) => b.name === "C04"),
+      { x, z } = plan.blocks[i];
+    plan.blocks.splice(i + 1, 2);
+    if (flow) for (const r of plan.roads) if (r.x !== undefined) r.flow = flow;
+    const { drag, press, kept } = open({ plan });
+    // The warnings of what stays without trucks take a moment to come.
+    await new Promise((ok) => setTimeout(ok, 400));
+    drag([x, z]);
+    press("d", { ctrlKey: true });
+    const made = kept().blocks.at(-1);
+    places.push([made.x, made.z]);
+  }
+  assert.deepEqual(places[1], places[0]);
+});
 test("Duplicar varias piezas las copia juntas donde caben, con nombres nuevos", () => {
   const { press, button, kept, title } = open({ plan: bare([-200, -130], [-140, -110]) });
   press("a", { ctrlKey: true });
@@ -1192,6 +1210,24 @@ test("El panel de un bloque sin calle dice lo que falta y la pone", () => {
   assert.deepEqual(kept().roads.at(-1), street);
   assert.equal(button("Poner la calle que falta"), undefined);
 });
+test("Un aviso que sale al cambiar una pieza no mueve los campos de su panel", () => {
+  const plan = draw(preset()),
+    { x, z } = plan.blocks.find((b) => b.name === "A02"),
+    { drag, icon, part, drawing } = open({ plan }),
+    list = () => [...part("#inspector").childNodes];
+  drag([x, z]);
+  const before = list(),
+    more = icon("Una bahía más");
+  more.focus();
+  assert.ok(!drawing("wrong"));
+  more.onclick();
+  assert.ok(drawing("wrong"));
+  assert.deepEqual(
+    before.map((n) => list().indexOf(n)),
+    before.map((_, k) => k),
+  );
+  assert.equal(document.activeElement, more);
+});
 test("En la sección de un bloque se eligen sus filas y alturas de un toque", () => {
   const plan = draw(preset()),
     { drag, kept, drawing, icon, said } = open({ plan }),
@@ -1209,6 +1245,7 @@ test("En la sección de un bloque se eligen sus filas y alturas de un toque", ()
   icon("Una fila más").onclick();
   icon("Una altura más").onclick();
   assert.deepEqual([own().rows, own().tiers], [6, 4]);
+  assert.match(drawing("section").innerHTML, />10,4 m</);
   assert.ok(tiers > 1);
   icon("Una bahía menos").onclick();
   assert.ok(Math.abs(plan.blocks[0].w - own().w - 13) < 0.01);
