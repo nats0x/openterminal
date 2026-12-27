@@ -100,8 +100,8 @@ function steps(values, top) {
 }
 
 // Opens the wall. leave() is called when somebody closes it all. Returns what animate() uses: the lane
-// lane(i, t, own) of a crane, what stationsAt() gives as station(j, t), frame(t) and `tied`, whether the
-// camera goes where the incident says.
+// lane(i, t, own) of a crane, what stationsAt() gives as station(j, t), hour(t) and boom(i, t) of the
+// incident, frame(t) and `tied`, whether the camera goes where the incident says.
 export function simulation({ leave }) {
   const from = document.activeElement,
     eye = cam.position.clone(),
@@ -111,7 +111,8 @@ export function simulation({ leave }) {
     speed = 1,
     flight = null,
     view = null, // key of the chosen camera, until it is moved by hand
-    held = null; // speed that it had when the line was taken
+    held = null, // speed that it had when the line was taken
+    growing = false; // whether a picture of the wall is growing
   const box = named("div", "", "region", t("Simulación de incidentes"));
   box.id = "incident";
 
@@ -259,8 +260,11 @@ export function simulation({ leave }) {
     } else line.focus({ focusVisible: false });
     fit();
   }
-  // The chosen picture grows until it is the scene, while the incident is worked out.
+  // The chosen picture grows until it is the scene, while the incident is worked out. Another one does
+  // nothing meanwhile, and there is no incident if it is all closed before that.
   async function choose(scenario, feed) {
+    if (growing) return;
+    growing = true;
     const { left, top, width, height } = feed.getBoundingClientRect(),
       grown = feed.querySelector("img").cloneNode(),
       // Without movement, for whoever does not want it
@@ -275,7 +279,8 @@ export function simulation({ leave }) {
       duration: 420,
       easing: "cubic-bezier(.6, 0, .2, 1)",
     });
-    if (start(scenario)) {
+    growing = false;
+    if (box.isConnected && start(scenario)) {
       show("line");
       await run([{ opacity: 1 }, { opacity: 0 }], { duration: 450, delay: 150 });
     }
@@ -519,6 +524,8 @@ export function simulation({ leave }) {
       return open?.incident.lane?.(i, time, own);
     },
     station: (j, time) => open?.gates(j, time),
+    hour: (time) => open?.incident.hour?.(time),
+    boom: (i, time) => open?.incident.boom?.(i, time) ?? 0,
     get tied() {
       return Boolean(flight || open?.incident.views.find((v) => v.key === view)?.tied);
     },

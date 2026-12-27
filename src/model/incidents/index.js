@@ -15,6 +15,8 @@
 //   marks     [hour, words] of its milestones
 //   lane(i, t, own)  the lane of a crane at its own hours, or undefined when it goes on as always. With
 //             `yard`, the state of its yard crane, when that one does something else
+//   hour(t)   when all of the terminal stops, the own hour of what has no name in `stops`
+//   boom(i, t)  how far up it puts the boom of a crane of the quay, from 0 to 1
 //   vehicles, people  [{ kind, at(t) }], with its pose { x, z, angle } or null, and `color` or
 //             `vest`. The boats are `afloat` and give their `y` too
 //   props     [{ kind, x, z, angle, from, to }], what is put on the ground and the hours between which
@@ -38,9 +40,10 @@
 //   rate(t)   moves per hour without the incident and with it, of what `scope` says
 //   views     [{ key, name, icon, tied, at(t) }], its cameras as { eye, look }. A tied one moves with t
 import { dropped } from "./drop.js";
+import { gale } from "./gale.js";
 import { toppled } from "./pile.js";
 import { breakdown } from "./quay.js";
 import { overboard } from "./sea.js";
 import { runaway } from "./train.js";
 
-export const scenarios = [breakdown, dropped, toppled, runaway, overboard];
+export const scenarios = [breakdown, dropped, toppled, runaway, gale, overboard];

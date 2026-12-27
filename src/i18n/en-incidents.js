@@ -74,6 +74,20 @@ export default {
   "Vías cerradas": "Tracks closed",
   "vagones descarrilados": "wagons derailed",
   "Movimientos por hora del tren": "Rail moves per hour",
+  // A pile of empty containers that the wind throws down
+  "Contenedores caídos por viento": "Containers blown over",
+  "Hace falta una zona de vacíos de cuatro alturas":
+    "It needs a depot of empties stacked four high",
+  "El viento pasa de {n} km/h": "The wind goes over {n} km/h",
+  "Todo parado": "Everything stopped",
+  "Plumas arriba": "Booms up",
+  "Caen los vacíos": "The empties fall",
+  "El viento baja de {n} km/h": "The wind drops below {n} km/h",
+  "Bajan las plumas": "The booms come down",
+  "Vuelve el trabajo": "Work resumes",
+  "Una zona cerrada": "One area closed",
+  "km/h de viento": "km/h of wind",
+  "Movimientos por hora de las grúas de muelle": "Quay crane moves per hour",
   // Containers that fall overboard
   "Contenedores al mar": "Containers overboard",
   "Hace falta un muelle con barcos de hasta 33 m de manga":

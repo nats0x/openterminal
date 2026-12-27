@@ -567,10 +567,12 @@ function signal(i, busy) {
   discs.instanceColor.needsUpdate = true;
 }
 // Runs on every frame, with t in seconds since 1970. It writes only the booms that have moved since
-// the last one, and only then asks for new shadows. A boom without a berth stays up.
-export function updateBooms(t) {
+// the last one, and only then asks for new shadows. A boom without a berth stays up. A simulated
+// incident may put some up with held(i, t), from 0 to 1, where i is the place in G.cranes.
+export function updateBooms(t, held) {
   for (const [i, b] of booms.entries()) {
-    const raised = b.berth ? boomAt(b.berth, t) : 1;
+    const own = b.berth ? boomAt(b.berth, t) : 1,
+      raised = held && own < 1 ? Math.max(own, held(Number(b.id) - 1, t)) : own;
     if (raised === b.up) continue;
     b.up = raised;
     swing(i);

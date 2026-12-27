@@ -243,9 +243,51 @@ function buffer() {
   }
   return bake();
 }
+// Mast of a windsock
+function mast() {
+  box(0, 0.14, 0, 1.1, 0.28, 1.1, 0xb9bfbd);
+  box(0, 3.75, 0, 0.14, 7.3, 0.14, white, null, cylinder);
+  box(0, 7.45, 0, 0.2, 0.14, 0.2, iron, null, cylinder);
+  return bake();
+}
+// The sock, from its mouth at the origin to +X
+function sock() {
+  for (let k = 0; k < 5; k++) {
+    const wide = 0.92 - 0.11 * k;
+    box(
+      0.36 + 0.72 * k,
+      0,
+      0,
+      wide,
+      0.72,
+      wide,
+      k % 2 ? white : orange,
+      null,
+      cylinder,
+    ).rotation.z = Math.PI / 2;
+  }
+  return bake();
+}
 const makers = {
   ...vehicles,
-  ...{ cone, tape, dome, barge, slewer, jib, hook, buoy, float, rod, tug, launch, buffer, bogie },
+  ...{
+    cone,
+    tape,
+    dome,
+    barge,
+    slewer,
+    jib,
+    hook,
+    buoy,
+    float,
+    rod,
+    tug,
+    launch,
+    buffer,
+    bogie,
+    mast,
+    sock,
+  },
   // The parts of the wagons of a yard and that of a terminal of a few tracks
   ...Object.fromEntries(wagonBodies.map((make, i) => [`wagon${i}`, make])),
   flat: flatWagon,

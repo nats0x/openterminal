@@ -55,16 +55,31 @@ const read = (id) => {
   const [kind, i, k] = id.split(" ");
   return { kind, i: Number(i), k: Number(k) };
 };
-// What jam() has to know of a terminal: the pose of each vehicle at an hour of its own, and whether a
-// crane may wait at one
-function things({ G, traffic }) {
-  const pose = (id, h) => {
-    const { kind, i, k } = read(id);
-    if (kind === "truck") return craneTrucks(traffic.cranes[i], h)[k];
-    const st = traffic.stations[i],
-      s = h + st.phase - k * st.period - st.start;
-    return s < 0 || s > st.total ? null : st.at(s);
-  };
+// What there is to know of a terminal to stop it: poser(id), the pose of a vehicle as a function of an
+// hour of its own, and calm(id, h), whether a crane may wait at one
+export function things({ G, traffic }) {
+  // Those of a whole second are asked for many times.
+  const known = new Map(),
+    poser = (id) => {
+      if (known.has(id)) return known.get(id);
+      const { kind, i, k } = read(id),
+        st = traffic.stations[i],
+        list = new Map(),
+        find =
+          kind === "truck"
+            ? (h) => craneTrucks(traffic.cranes[i], h)[k]
+            : (h) => {
+                const s = h + st.phase - k * st.period - st.start;
+                return s < 0 || s > st.total ? null : st.at(s);
+              },
+        pose = (h) => {
+          if (h % 1) return find(h);
+          if (!list.has(h)) list.set(h, find(h));
+          return list.get(h);
+        };
+      known.set(id, pose);
+      return pose;
+    };
   // 2 for a crane at rest with its hook up and empty, 1 with something on it and 0 at work
   const calm = (id, h) => {
     const { kind, i } = read(id);
@@ -83,7 +98,7 @@ function things({ G, traffic }) {
       { height, locked, away } = stationRtg(h + phase, own, block.stops, block.reach, places);
     return away || height < 10.5 ? 0 : locked ? 1 : 2;
   };
-  return { pose, calm };
+  return { poser, calm };
 }
 
 // Stops of all those that have to wait, by their names, when the ones of `first`, a list of
@@ -93,7 +108,7 @@ function things({ G, traffic }) {
 export function jam(world, { at, first, walls = [], free = () => false }) {
   const { traffic } = world,
     road = roadOf(traffic),
-    { pose, calm } = things(world),
+    { poser, calm } = things(world),
     stops = new Map(first),
     given = new Set(first.map(([id]) => id)),
     limits = new Map(), // latest hour at which each one may stop
@@ -142,8 +157,9 @@ export function jam(world, { at, first, walls = [], free = () => false }) {
   };
   // First hour from `from` to `to` at which a vehicle on its way touches some bodies, or undefined
   const contact = (id, list, from, to) => {
+    const pose = poser(id);
     for (let h = Math.max(at, from); h <= to; h++) {
-      const p = pose(id, h);
+      const p = pose(h);
       if (!p) continue;
       if (list.every((b) => Math.abs(b[2] - p.x) + Math.abs(b[3] - p.z) > 52)) continue;
       if (meet(bodies(p), list)) return h;
@@ -157,6 +173,7 @@ export function jam(world, { at, first, walls = [], free = () => false }) {
   // The same for a vehicle, in a place where it is in nobody's way
   const park = (id, limit) => {
     const group = groupOf(id),
+      pose = poser(id),
       others = [...standing].filter(([o]) => o !== id).map(([o, l]) => [o, stops.get(o).cut, l]),
       // The one that stopped first also goes first, by the place where the other one still waits.
       shut = (h, list) =>
@@ -168,7 +185,7 @@ export function jam(world, { at, first, walls = [], free = () => false }) {
     let last = at - 1;
     // As far as it can go
     for (let h = at; h <= limit; h++) {
-      const p = pose(id, h);
+      const p = pose(h);
       if (p && others.some(([, cut, list]) => h >= cut && meet(bodies(p), list))) break;
       if (p && walls.some((w) => h >= w.from && meet(bodies(p), w.list))) break;
       last = h;
@@ -176,9 +193,9 @@ export function jam(world, { at, first, walls = [], free = () => false }) {
     const mine = (mover) =>
       mover.group === group || known(mover, at).some((o) => stops.has(o) || limits.has(o));
     for (let h = last; h >= at; h--) {
-      const p = pose(id, h);
+      const p = pose(h);
       if (!p) return { cut: h, soft: quiet };
-      const near = pose(id, h - 0.5) ?? p,
+      const near = pose(h - 0.5) ?? p,
         speed = 2 * Math.hypot(p.x - near.x, p.z - near.z),
         soft = Math.max(quiet, speed / (2 * braking));
       if (h - soft < at) continue;
@@ -247,7 +264,7 @@ export function jam(world, { at, first, walls = [], free = () => false }) {
 
 // Adds to the stops those of the road trucks that come until an hour after the last one that waits for
 // the crane of a station: they set off as much later. Gives the stops.
-function follow(traffic, stops, until) {
+export function follow(traffic, stops, until) {
   for (const [j, { boxes, period: own, phase, start }] of traffic.stations.entries()) {
     const gate = stops.get(`gate ${j}`);
     if (!gate) continue;
@@ -316,8 +333,14 @@ export function roadAt({ traffic }, stops, delay, t) {
       ...traffic.stations.flatMap((st, j) =>
         stationAt(st, j, stops, delay, t).map((v) => [`turn ${j} ${v.turn}`, v.pose]),
       ),
-      ...(yard?.trucks ?? []).map((v, j) => [`visit ${j}`, truckAt(v, t)]),
-      ...(yard?.shuttles ?? []).map((_, j) => [`shuttle ${j}`, shuttleAt(yard, j, t)]),
+      ...(yard?.trucks ?? []).map((v, j) => {
+        const id = `visit ${j}`;
+        return [id, truckAt(v, ownHour(stops.get(id), delay, t))];
+      }),
+      ...(yard?.shuttles ?? []).map((_, j) => {
+        const id = `shuttle ${j}`;
+        return [id, shuttleAt(yard, j, ownHour(stops.get(id), delay, t))];
+      }),
     ];
   return list.filter(([, p]) => p).map(([id, p]) => [id, bodies(p)]);
 }

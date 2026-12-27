@@ -1100,24 +1100,25 @@ function animate(now) {
   if (stow.frame(now)) return;
   prevFrame = true;
   const time = serverTime(now),
-    t = tick(time, dt);
+    t = tick(time, dt),
+    own = sim?.hour(t) ?? t; // of what a simulated incident stops with all the rest
   updateLighting(t);
   updateFeed(time);
   log.frame();
   berths.frame();
   drift(water, t);
-  animateEntrance(t);
+  animateEntrance(own);
   rail.frame(t, dt);
-  updateIdle(t);
+  updateIdle(own);
   updateShips(t);
   updateReal(serverNow(), dt, Boolean(clock.window));
   updateWake(real ? realAfloat : vessels);
   updateTugs(t);
-  updateBooms(t);
+  updateBooms(t, sim?.boom);
   updateButtons(t);
   updateBoard(t);
   for (const [j, s] of stations.entries()) {
-    s.update(t, sim?.station(j, t));
+    s.update(own, sim?.station(j, t));
     const o = s.state;
     if (s.lastStage !== o.stage || s.lastNumber !== s.number) {
       s.lastStage = o.stage;

@@ -6,6 +6,7 @@ import { automated } from "../src/model/automated.js";
 import { portCalls } from "../src/model/calls.js";
 import { exchange } from "../src/model/exchange.js";
 import { discs } from "../src/model/incidents/crew.js";
+import { gale } from "../src/model/incidents/gale.js";
 import { scenarios } from "../src/model/incidents/index.js";
 import { roadAt } from "../src/model/incidents/jam.js";
 import { runaway } from "../src/model/incidents/train.js";
@@ -77,13 +78,14 @@ const stateOf = ({ vehicles, people, props, lamps, boxes = [], effect, rate }, t
   effect(t),
   rate(t),
 ];
-// Where the crane and the vehicles of the lanes of an incident are, as flat lists of metres
+// Where the crane and the vehicles of the lanes of an incident are, as flat lists of metres, or null for
+// those that have nothing to do without a ship
 const lanesOf = ({ world: { traffic }, incident }, t) =>
   traffic.cranes.flatMap((_, i) => {
     const lane = incident.lane(i, t);
     if (!lane) return [];
     const { crane, hook, dx } = stsAt(t + lane.phase, lane.calls, lane);
-    return [[crane, hook, dx], ...craneTrucks(lane, t).map((p) => [p.x, p.z, 0])];
+    return [[crane, hook, dx], ...craneTrucks(lane, t).map((p) => p && [p.x, p.z, 0])];
   });
 const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
@@ -136,18 +138,17 @@ each("Nada salta de un instante al siguiente", ({ world, incident }) => {
     step = 0.2,
     // Around the hours at which something stops or goes on, and all along the window with less detail
     hours = new Set([at]);
-  for (const { cut } of stops.values()) hours.add(cut).add(cut + delay);
+  for (const { cut } of stops.values()) if (cut < window[1]) hours.add(cut).add(cut + delay);
   const spans = [...hours].map((h) => [h - 3, h + 3]);
   for (let t = window[0]; t < window[1]; t += 37) spans.push([t, t + 0.4]);
   for (const [from, to] of spans)
     for (let t = from; t < to; t += step) {
       const [p, q] = [t, t + step].map((u) => lanesOf({ world, incident }, u));
       // A truck that comes back from the yard to the quay is another one only out of sight.
-      for (const [k, v] of p.entries())
-        assert.ok(
-          far(v, q[k]) < 14 * step + 0.05,
-          `carril ${k}: ${far(v, q[k])} m a los ${t - at} s`,
-        );
+      for (const [k, v] of p.entries()) {
+        const gone = v && q[k] ? far(v, q[k]) : 0;
+        assert.ok(gone < 14 * step + 0.05, `carril ${k}: ${gone} m a los ${t - at} s`);
+      }
       for (const o of [
         ...[...incident.vehicles, ...incident.people, ...incident.props.filter((p) => p.at)],
         ...(incident.engines ?? []).map((at) => ({ at })),
@@ -173,6 +174,8 @@ each("Ningún vehículo toca a otro en todo el incidente", ({ world, incident })
     for (const [i, [a, p]] of list.entries())
       for (const [b, q] of road) {
         if (a === b || list.slice(0, i).some(([o]) => o === b)) continue;
+        // A shuttle goes over the truck of the exchange that it serves.
+        if ([a, b].every((o) => /^(visit|shuttle)/.test(o)) && a[0] !== b[0]) continue;
         assert.ok(
           !p.some((u) => q.some((v) => touching(u, v))),
           `${a} toca ${b} a los ${t - at} s`,
@@ -310,12 +313,14 @@ each("Lo que cae no se atraviesa, no se hunde y se queda quieto donde está", ({
     last = all;
   }
 });
-// The incidents of the trains, and the trains of a terminal at t
-const railed = (title, run) => {
+// Runs a test of one incident in each plan that has it. Those of the trains, and the trains of a terminal
+// at t
+const only = (scenario, title, run) => {
     for (const name of Object.keys(plans))
-      if (runaway.places(worldOf(name)).list.length)
-        test(`${title}, ${name}`, () => run(sample(name, runaway)));
+      if (scenario.places(worldOf(name)).list.length)
+        test(`${title}, ${name}`, () => run(sample(name, scenario)));
   },
+  railed = (title, run) => only(runaway, title, run),
   trainsAt = (r, t) => (r.yard ? yardTrains(r, t) : trains(r, t));
 railed("Lo que se sale de la vía no toca a los demás trenes ni a las máquinas", ({ incident }) => {
   const { rail: r, at, window, props, engines, boxes } = incident,
@@ -415,11 +420,7 @@ each("Las cifras son las que salen al contar a mano", ({ world, incident, scenar
   const { traffic } = world,
     { stops, at, delay, effect, window } = incident,
     // The yard crane that has the accident counts too.
-    own = scenario.key === "pile" ? 1 : 0,
-    cranes = [...stops.keys()]
-      .filter((id) => id.startsWith("sts"))
-      .map((id) => Number(id.slice(4)));
-  if (!cranes.length) return;
+    own = scenario.key === "pile" ? 1 : 0;
   // Times that the spreader lets go of a container until t, with the crane as it goes and as always
   const lifts = (i, t, usual) => {
     let n = 0,
@@ -432,10 +433,17 @@ each("Las cifras son las que salen al contar a mano", ({ world, incident, scenar
     }
     return n;
   };
+  // Those that have a ship
+  const cranes = [...stops.keys()]
+    .filter((id) => id.startsWith("sts"))
+    .map((id) => Number(id.slice(4)))
+    .filter((i) => lifts(i, window[1], true));
+  if (!cranes.length) return;
   // The figure whose words have one in them, or null when the incident does not give it
   const figure = (t, word) => effect(t).find(([, words]) => words.includes(word))?.[0] ?? null;
+  const begins = Math.min(at, ...cranes.map((i) => stops.get(`sts ${i}`).cut));
   for (const share of [0.5, 0.95]) {
-    const t = Math.round(at + share * delay),
+    const t = Math.round(begins + share * delay),
       lost = cranes.reduce((sum, i) => sum + lifts(i, t, true) - lifts(i, t, false), 0),
       halted = figure(t, "grúa"),
       moves = figure(t, "movimiento");
@@ -457,3 +465,43 @@ each("Las cifras son las que salen al contar a mano", ({ world, incident, scenar
     );
   assert.equal(figure(middle, "en cola"), waiting.length);
 });
+only(
+  gale,
+  "Con las plumas arriba los carros están en tierra y nada rueda",
+  ({ world, incident }) => {
+    const { traffic } = world,
+      { boom, delay, effect, marks, stops, window } = incident,
+      // Hours at which all has stopped and at which the wind goes down
+      [, [still], , , [calm]] = marks,
+      cranes = traffic.cranes.flatMap((lane, i) => (lane ? [i] : [])),
+      wind = (t) => effect(t)[0][0];
+    for (let t = Math.ceil(window[0]); t <= window[1]; t++)
+      for (const i of cranes) {
+        const lane = incident.lane(i, t),
+          { crane, hook, locked } = stsAt(t + lane.phase, lane.calls, lane);
+        if (!boom(i, t)) continue;
+        assert.ok(!locked && hook > 22, `sts ${i} con el gancho a ${hook} m`);
+        assert.ok(
+          Math.abs(crane - (lane.laneZ ?? -10)) < 0.05,
+          `sts ${i} con el carro a ${crane} m`,
+        );
+      }
+    // Each boom is up when the gust comes, and down when its crane works again.
+    for (const i of cranes) {
+      const back = stops.get(`sts ${i}`).cut + delay;
+      assert.deepEqual(
+        [window[0], incident.at, back].map((t) => boom(i, t)),
+        [0, 1, 0],
+      );
+    }
+    const [first, last] = [still + 8, calm - 1].map((t) => new Map(roadAt(world, stops, delay, t)));
+    for (const [id, list] of first)
+      assert.ok(
+        last.get(id)?.every((b, k) => far(b, list[k]) < 0.01),
+        `${id} se mueve con el viento`,
+      );
+    // The limit is 22 m/s, and the gust goes far over it.
+    assert.ok(wind(window[0]) < 80 && wind(still) > 80 && wind(calm + 20) < 80);
+    assert.ok(wind(incident.at + 5) > 108);
+  },
+);

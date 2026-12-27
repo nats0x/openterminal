@@ -67,8 +67,10 @@ function lampsOf(i, lane) {
 }
 const point = new T.Vector3();
 // Opens the barriers of the gates for those that come from the city or go back there, and for the trucks
-// that have waited at their own hours. Gives the function that leaves them as they were.
-function gates(vehicles, { window: [from, to], stops, delay }) {
+// that have waited at their own hours. Gives the function that leaves them as they were. When all stops
+// at once the barriers already go by the hour of the incident.
+function gates(vehicles, { window: [from, to], stops, delay, hour }) {
+  if (hour) return () => {};
   const usual = bars.map(({ own }) => [own, [...own]]);
   for (const { arm, own, long = 7.1 } of bars) {
     for (const { station, at, every, stay } of [...own]) {

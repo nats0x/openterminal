@@ -75,7 +75,7 @@ function liftsOf(r, from, to) {
   return list.filter(([, at]) => at > from && at <= to).sort((a, b) => a[1] - b[1]);
 }
 // Hour from `after` on at which crane j has nothing on its hook and is up again
-function lands(r, j, after) {
+export function lands(r, j, after) {
   const crane = (time) => (r.yard ? yardCrane(r, j, time) : railCrane(r, time));
   let at = after;
   while (crane(at).locked) at += 0.5;

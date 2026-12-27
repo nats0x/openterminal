@@ -197,7 +197,7 @@
   position: absolute;
   inset: auto 0 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto auto minmax(max-content, 1fr);
   gap: 0 18px;
   align-items: center;
   padding: 12px 20px calc(10px + env(safe-area-inset-bottom));
@@ -222,12 +222,9 @@
   min-width: 0;
 }
 #incident .told {
-  overflow: hidden;
   font-size: 17px;
   font-weight: 640;
-  line-height: 1.25;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.2;
 }
 #incident .hour {
   color: var(--soft);
@@ -273,7 +270,7 @@
 }
 #incident .effect li {
   display: grid;
-  grid-template-columns: auto minmax(0, 11ch);
+  grid-template-columns: auto fit-content(9ch);
   gap: 7px;
   align-items: center;
 }
@@ -562,10 +559,10 @@
     grid-row: 2;
     grid-template-columns: repeat(4, auto);
     justify-content: space-between;
-    gap: 10px;
+    gap: 6px 10px;
   }
   #incident .effect li {
-    grid-template-columns: auto minmax(0, 9ch);
+    grid-template-columns: auto fit-content(9ch);
     gap: 5px;
   }
   #incident .effect b {
@@ -618,8 +615,22 @@
     min-height: 48px;
   }
 }
+/* The four figures do not fit side by side. */
+@media (max-width: 430px) {
+  #incident .effect {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  #incident .effect li {
+    grid-template-columns: auto 1fr;
+  }
+}
 /* A phone on its side: only one row over the line */
 @media (max-height: 480px) {
+  #incident .told {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   #incident .marks,
   #incident .legend {
     display: none;
