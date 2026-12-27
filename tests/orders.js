@@ -102,6 +102,7 @@ export const ways = {
     lane: (b) => letters[b.rows],
   },
   "alturas desde 0": { tier: ({ h }) => h },
+  "alturas de diez en diez": { tier: ({ h }) => 10 * (h + 1) },
   "alturas de dos en dos": { tier: ({ h }) => 2 * h + 2 },
   "alturas de dos en dos desde 0": { tier: ({ h }) => 2 * h },
   "alturas como en cubierta": { tier: ({ h }) => 82 + 2 * h },
@@ -110,6 +111,15 @@ export const ways = {
   },
   "la altura antes que la fila": {
     write: (b, bay, row, tier) => `${b.name}-${pad(bay)}-${tier}-${pad(row)}`,
+  },
+  "la altura antes que la bahía, y la fila al final": {
+    write: (b, bay, row, tier) => `${b.name}-${tier}-${pad(bay)}-${pad(row)}`,
+  },
+  "la altura y la fila antes que la bahía": {
+    write: (b, bay, row, tier) => `${b.name}-${tier}-${pad(row)}-${pad(bay)}`,
+  },
+  "la fila y la altura antes que la bahía": {
+    write: (b, bay, row, tier) => `${b.name}-${pad(row)}-${tier}-${pad(bay)}`,
   },
   "posiciones sin altura": { write: (b, bay, row) => `${b.name}-${pad(bay)}-${pad(row)}` },
   "posiciones solo con la bahía": { write: (b, bay) => `${b.name}-${pad(bay)}` },

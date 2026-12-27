@@ -235,6 +235,22 @@ test("Las órdenes del TOS se leen de CSV y JSON, y los duplicados se rechazan",
   assert.throws(() => normalise(parseInput(JSON.stringify([rows[0], rows[0]]))), /duplicada/);
 });
 
+test("Una temperatura o una clase de peligrosa escritas de otra manera no rechazan la lista", () => {
+  const good = { id: "1", container: "MSCU1234566", origin: "A01", destination: "B01" },
+    one = (more) => normalise(parseInput(JSON.stringify([{ ...good, ...more }])))[0];
+  for (const [more, hazard] of [
+    [{ hazardous: true }, "true"],
+    [{ dangerousGoods: false }, "false"],
+    [{ imdg: ["3", 8] }, "3, 8"],
+    [{ dg: { un: 1993 } }, ""],
+    [{ dg: "x".repeat(300) }, "x".repeat(120)],
+  ])
+    assert.equal(one(more).hazard, hazard);
+  assert.equal(one({ temperature: -18 }).temperature, "-18");
+  assert.equal(one({ temperature: { value: -18, unit: "C" } }).temperature, "");
+  assert.throws(() => one({ equipment: true }), /Dato no válido/);
+});
+
 test("Una lista de órdenes con un fallo se rechaza y se dice cuál es", () => {
   const good = { id: "1", container: "MSCU1234566", origin: "A01", destination: "B01" },
     one = (more) => normalise(parseInput(JSON.stringify([{ ...good, ...more }])))[0],

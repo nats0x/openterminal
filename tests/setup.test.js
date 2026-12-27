@@ -231,6 +231,14 @@ test("Una fila que no vale no deja fuera a las demás", () => {
     ["B", "Sin indicar"],
   );
   assert.equal(half.skipped.incomplete, 1);
+  // A base may say with yes or no, or with a long text, whether a container is dangerous.
+  const told = [true, false, "UN1993, ".repeat(40), null].map((hazardous, i) => ({
+      ...row,
+      id: `${i}`,
+      hazardous,
+    })),
+    all = usable(told, guess(Object.keys(told[0])));
+  assert.deepEqual([all.jobs.length, all.skipped.other], [4, 0]);
 });
 
 // The bridge, which reads the database in memory unless `extra` says another

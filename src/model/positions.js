@@ -19,7 +19,16 @@ const vehicles = new Set([
     " ",
   ),
   ..."VAGON WAGON BARCAZA BARGE GABARRA TRANSPORTE TRANSPORT CIUDAD CITY".split(" "),
+  // Straddle carriers, reach stackers and forklifts
+  ..."SC STC STR SHC STRADDLE SHUTTLE RS REACH REACHSTACKER STACKER ECH EMPTYHANDLER".split(" "),
+  ..."FLT FORK FORKLIFT TOPLIFT TOPLIFTER TOPLOADER LIFT ALV CARRETILLA APILADORA MT".split(" "),
+  ..."MULAFI BOMBCART".split(" "),
+  // The quay, the truck lanes and what is beyond the gate
+  ..."MUELLE QUAY BERTH ATRAQUE WHARF APRON DOCK CARRIL LANE CARRETERA ROAD".split(" "),
+  ..."SALIDA ENTRADA OUT EXTERIOR HINTERLAND CLIENTE CUSTOMER".split(" "),
 ]);
+// What says no place of the yard. The last ones only say that it is in it.
+const open = [...nowhere, "YARD", "PATIO", "TERMINAL"];
 // What kind of characters a name has, in order: A03 is A99
 export const shape = (s) => plain(s).replace(/[A-Z]/g, "A").replace(/\d/g, "9");
 // A function that only works the first time that it gets each text. The same few words come back in
@@ -139,8 +148,10 @@ export function reader(plan, areas, ships, left = []) {
     const parts = cut(text),
       s = parts.join(""),
       [first = "", second = ""] = parts,
-      word = /^[A-Z]*/.exec(first)[0];
-    if (!s || nowhere.includes(s)) return { none: true };
+      // Navis writes a letter before the name, with what the place is: T-TT104 is a truck.
+      named = /^[A-Z]$/.test(first) && /^[A-Z]{2}/.test(second) ? second : first,
+      word = /^[A-Z]*/.exec(named)[0];
+    if (!s || open.includes(s)) return { none: true };
     if (vessels.has(s) || aboard.includes(first)) return { away: "ship" };
     if (gates.includes(word)) return { away: "gate" };
     // a-03, A3-08-02 and A-03-08-02 are in A03.
@@ -149,6 +160,7 @@ export function reader(plan, areas, ships, left = []) {
       if (one) return at(one, parts.slice(n));
     }
     if (vehicles.has(word)) return { away: "other" };
+    if (first === "V" && named === second) return { away: "ship" };
     // A030804 and A0308B.4 are in A03, though nobody has said how to cut the rest.
     const n = lengths.find((k) => like(first.slice(0, k)) && /^\d\d/.test(first.slice(k)));
     if (n) return at(whole.get(first.slice(0, n)), []) ?? { key: first.slice(0, n) };
@@ -196,7 +208,8 @@ export function numbering(seats) {
     total = { 20: [0, 0], 40: [0, 0] },
     tiers = new Set();
   let bays = 0,
-    rows = 0;
+    rows = 0,
+    high = 0;
   for (const { area, bay, row, tier, feet } of seats) {
     if (bay) {
       if (!counts.has(area))
@@ -212,6 +225,7 @@ export function numbering(seats) {
     if (tier !== undefined) tiers.add(tier);
     bays = gcd(bays, bay ?? 0);
     rows = gcd(rows, row ?? 0);
+    high = gcd(high, tier ?? 0);
   }
   const often = (n, rest) => n > 2 && n >= (n + rest) / 5,
     list = [...tiers],
@@ -240,6 +254,6 @@ export function numbering(seats) {
     tiered: tiers.size > 1,
     bay: (v) => v / by(bays),
     row: (v) => v / by(rows),
-    tier: (v) => (deck ? v - 80 : v) / (pairs ? 2 : 1),
+    tier: (v) => (deck ? (v - 80) / (pairs ? 2 : 1) : v / (by(high) > 1 || !pairs ? by(high) : 2)),
   };
 }

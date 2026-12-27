@@ -274,6 +274,20 @@ function range(list, dim) {
   }
   return [lo, hi, n];
 }
+// The number far from all that fits that most of the blocks share. It is the name of something, such as
+// 99 for the truck lane. Undefined if there is none: when a block lacks rows they use several of them.
+function nameOf(groups, dim, last) {
+  const over = new Set(), // numbers that do not fit
+    far = new Map(); // in how many blocks is each one that does not follow the last one
+  for (const [area, list] of groups)
+    for (const v of new Set(list.map((s) => s[dim]))) {
+      if (v > last(area)) over.add(v);
+      if (v > last(area) + 1) far.set(v, (far.get(v) ?? 0) + 1);
+    }
+  const [first, second] = [...far].sort((a, b) => b[1] - a[1]);
+  if (!first || first[1] < 2 || over.has(first[0] - 1)) return undefined;
+  return (second?.[1] ?? 0) * 2 <= first[1] ? first[0] : undefined;
+}
 // The blocks where a number goes over the last one that fits, as [{ dim, area, out }] with the seats
 // that are out. Nothing is out while it may be that the block begins at another number.
 function outside({ list: seats, how }) {
@@ -286,14 +300,17 @@ function outside({ list: seats, how }) {
     },
     groups = [...Map.groupBy(seats, (s) => s.area)];
   return Object.entries(dims).flatMap(([dim, { has }]) => {
-    const blocks = groups.map(([area, list]) => {
-      const [lo, hi, n] = range(list, dim),
+    const name = nameOf(groups, dim, last[dim]);
+    const blocks = groups.map(([area, all]) => {
+      const list = name === undefined ? all : all.filter((s) => s[dim] !== name),
+        [lo, hi, n] = range(list, dim),
         // Rows with containers one over another, which the truck lane never has
         piles = new Set();
       if (dim === "row" && hi > area.rows)
         for (const s of list) if (s.tier > 1 && s.row !== undefined) piles.add(s.row);
-      const more = piles.size > area.rows;
-      return { area, list, lo, hi, n, more, fits: more ? area.rows : last[dim](area) };
+      // One far away may be a mistake.
+      const more = [...piles].filter((r) => r <= last.row(area)).length > area.rows;
+      return { area, list, lo, hi, n, more, piles, fits: more ? area.rows : last[dim](area) };
     });
     if (blocks.every((b) => b.hi <= b.fits)) return [];
     // Blocks that begin at the first numbers, and how many begin after as many as they have
@@ -307,9 +324,10 @@ function outside({ list: seats, how }) {
         const line = a.lines[dim] ?? [];
         return line.length > 1 && (a === line[0] ? early.has(line.at(-1)) : a !== line.at(-1));
       }).length;
-    const bad = blocks.flatMap(({ area, list, lo, hi, n, more, fits }) => {
+    const bad = blocks.flatMap(({ area, list, lo, hi, n, more, piles, fits }) => {
       if (hi <= fits) return [];
-      const out = list.filter((s) => s[dim] > fits);
+      // The lane may still be there, after the last row that fits.
+      const out = list.filter((s) => s[dim] > fits && (!more || piles.has(s.row)));
       // Whether it is known that the numbers of this block begin at 1
       const again =
         more ||
@@ -333,10 +351,13 @@ function sizes(seats, usual, tell) {
     all = outside(usual);
   if (!all.length) return;
   // Some write the row before the bay, above all with straddle carriers, or the tier before the row. It
-  // is so when that explains what the usual order does not.
+  // is so when another order explains what the usual one does not.
   for (const order of [
     ["row", "bay", "tier"],
     ["bay", "tier", "row"],
+    ["row", "tier", "bay"],
+    ["tier", "row", "bay"],
+    ["tier", "bay", "row"],
   ])
     if (count(outside(readAs(seats, ...order))) * 3 < count(all)) return;
 
@@ -402,9 +423,12 @@ function twice(live, tell) {
       // Another number of that kind, which is in many blocks
       if (new Set(own.map((o) => block(o, end))).size >= many) break;
       const [a] = own,
+        // Between a block and its truck lane. In two blocks, they are the two halves of one move.
+        inner = (o) => block(o, 0) === block(o, 1),
         b = own.find(
           (o) =>
             block(o, end) !== block(a, end) &&
+            !(inner(a) && inner(o)) &&
             (!end || !a.j.vessel || !o.j.vessel || a.j.vessel === o.j.vessel),
         );
       if (!b) continue;
@@ -421,10 +445,15 @@ function twice(live, tell) {
 function crowds({ list, how }, tell) {
   if (!how.tiered) return;
   const position = (s) => (s.end ? s.j.destination : s.j.origin),
+    // Whether the TOS counts from 0, as in a long list nobody gets to the last number of a block. If
+    // not, a 0 says that the place is not chosen yet.
+    from0 = (dim, has) => list.length > 100 && list.every((s) => !(s[dim] >= s.area[has])),
+    zero = { row: from0("row", "rows"), tier: from0("tier", "tiers") },
     // The whole positions. In the truck lane, which only has the ground, one comes after another.
     seats = list.flatMap(({ s, row, tier }) => {
-      const lane = s.o.way.ends.length > 1 && !(tier > 1);
-      return s.o.sure && !lane && row !== undefined && tier !== undefined ? [s] : [];
+      const lane = s.o.way.ends.length > 1 && !(tier > 1),
+        open = (row === 0 && !zero.row) || (tier === 0 && !zero.tier);
+      return s.o.sure && !lane && !open && row !== undefined && tier !== undefined ? [s] : [];
     }),
     shared = [];
   for (const [text, group] of repeated(seats, position))
@@ -432,7 +461,8 @@ function crowds({ list, how }, tell) {
       // The ones that come to it, or the ones that leave from it
       const own = group.filter((s) => s.end === end),
         numbers = [...new Set(own.map((s) => s.j.container))];
-      if (numbers.length < 2) continue;
+      // Where there are so many, it is a heap of which the TOS does not keep the positions.
+      if (numbers.length < 2 || numbers.length > many) continue;
       // One that comes and leaves makes room for the next one.
       if (group.some((s) => s.end !== end && numbers.includes(s.j.container))) continue;
       // Two of 20 ft may have the same number, one at each end of a place of 40.
@@ -475,8 +505,10 @@ const harmless = ["", "N", "NO", "0", "F", "FALSE", "NONE", "NULL", "NA", "LQ"];
 function loads(live, areas, tell) {
   const plugs = areas.some((a) => a.plugs || a.use === "reefer"),
     danger = areas.some((a) => a.imo || a.use === "imo"),
-    // A column that is full in most of the orders without a type is not only about reefers.
-    vague = live.filter((o) => o.j.temperature && !o.j.iso).length > live.length / 2,
+    reefer = (iso) => /^(..R.|\d\d3\d)$/.test(iso),
+    // A column that is also full in most of the rest says nothing about the reefers.
+    rest = live.filter((o) => !reefer(o.j.iso)),
+    vague = rest.filter((o) => o.j.temperature).length > rest.length / 2,
     warm = new Map(),
     classes = new Map();
   let placed = 0,
@@ -487,7 +519,7 @@ function loads(live, areas, tell) {
     const { area } = o.spots[o.way.ends.at(-1)];
     if (!area?.rows && !["reefer", "imo", "empties"].includes(area?.use)) continue;
     // Its temperature tells that it is plugged. The type does not: empty reefers stand anywhere.
-    const cold = /\d/.test(temperature) && (iso ? /^(..R.|\d\d3\d)$/.test(iso) : !vague);
+    const cold = !vague && /\d/.test(temperature) && (!iso || reefer(iso));
     if (plugs && cold && !area.plugs && area.use !== "reefer") add(warm, area, o);
     const kind = plain(hazard);
     if (!danger || harmless.includes(kind) || /\bLQ\b/i.test(hazard)) continue;

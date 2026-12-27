@@ -406,6 +406,46 @@ test("La calle de camiones no avisa en los tipos que nadie conoce, que pueden ir
         }
 });
 
+test("Con la calle de camiones en las posiciones, un error solo marca su orden", () => {
+  const codes = { Entrada: "XX1", Salida: "XX2" };
+  for (const [name, way] of Object.entries(ways))
+    if (way.lane)
+      for (const plan of [G, demo])
+        for (let seed = 1; seed <= 4; seed++) {
+          const w = { ...usual, ...way },
+            blocks = blocksOf(plan),
+            list = right(plan, way, [300, 700][seed % 2], 500 + seed),
+            // The lane of the block of a position
+            lane = (s) => {
+              const b = blocks.find((o) => s.startsWith(o.name));
+              return `${s.split("-").slice(0, 2).join("-")}-${w.lane(b)}-1`;
+            },
+            b = blocks[7],
+            at = { k: 3, r: b.rows + 3, h: 1, feet: 40, half: 0 },
+            wrong = job({ destination: w.write(b, w.bay(at, b), w.row(at, b), w.tier(at, b)) });
+          for (const orders of [
+            // In types that nobody knows
+            list.map((j) => ({ ...j, type: codes[j.type] ?? j.type })),
+            // From the block to the truck, and from the truck to another block
+            list.flatMap((j) =>
+              j.type === "Patio"
+                ? [
+                    { ...j, destination: lane(j.origin) },
+                    { ...j, id: `${j.id} b`, origin: lane(j.destination) },
+                  ]
+                : [j],
+            ),
+          ]) {
+            assert.deepEqual(texts(orders, plan), [], `${name}, semilla ${seed}`);
+            assert.deepEqual(
+              mismatches([...orders, wrong], plan).map((o) => [o.cause, o.jobs]),
+              [["size", [wrong.id]]],
+              `${name}, semilla ${seed}`,
+            );
+          }
+        }
+});
+
 test("Una orden terminada o anulada no avisa, la llame como la llame el TOS", () => {
   for (const status of ["Completada", "Anulada", "DONE", "Cancelled"])
     assert.deepEqual(
@@ -425,6 +465,28 @@ test("Una orden que espera y aún no tiene sitio es normal", () => {
   assert.deepEqual(say(job({ destination: "UNKNOWN" }), job({ destination: "Sin indicar" })), []);
   // In a list without states it is not: nothing tells that it waits.
   assert.equal(texts([job({ destination: "UNKNOWN", status: "" })]).length, 1);
+  for (const text of [
+    ..."TBA TBC UNASSIGNED UNPLANNED PENDIENTE PENDING YARD PATIO ? XXX 0 00".split(" "),
+    ...["Not assigned", "Sin asignar", "No asignado", "Por asignar", "Por definir", "Sin posición"],
+  ])
+    assert.deepEqual(say(...[1, 2, 3].map(() => job({ destination: text }))), [], text);
+});
+
+test("Una posición con ceros está por decidir, y no es la misma para todas", () => {
+  for (const place of ["A02-50-05-00", "A02-50-00-00", "A02-00-00-00"])
+    assert.deepEqual(say(...[1, 2, 3].map(() => job({ destination: place }))), [], place);
+  // Where the numbers begin at 0 it is a place like the rest.
+  for (const [way, place] of [
+    ["alturas desde 0", "A02-50-05-00"],
+    ["filas desde 0", "A02-50-00-04"],
+  ]) {
+    const list = [...right(G, ways[way], 600, 3), ...[1, 2].map(() => job({ destination: place }))];
+    assert.deepEqual(
+      mismatches(list, G).map((w) => w.cause),
+      ["clash"],
+      way,
+    );
+  }
 });
 
 test("Si el TOS decide el sitio con la orden ya en marcha, no avisa de que falte", () => {
@@ -458,6 +520,15 @@ test("Lo que hay fuera del patio no avisa: puerta, camión, tren, barcaza ni bar
     "Tren 4",
     "VIA 2",
     "Barcaza 7",
+    // As Navis writes them, with a letter that says what each place is
+    "T-TT104",
+    "V-MSC12",
+    "R-TREN4",
+    "QUAY 1",
+    "Apron",
+    "LANE 4",
+    "OUT-GATE",
+    "Carretera",
   ])
     assert.deepEqual(
       say(
@@ -547,7 +618,9 @@ test("Un refrigerado vacío, o una columna que está llena en todas, no avisa", 
   assert.deepEqual(say(job({ iso: "45R1", hazard: "3", destination: "B01-02-01-01" })), []);
   // Dry cargo with a temperature of the weather, or with zeros
   assert.deepEqual(say(job({ iso: "42G1", temperature: "21" })), []);
-  assert.deepEqual(texts(base.map((j) => ({ ...j, iso: "", temperature: "0" }))), []);
+  for (const temperature of ["0", "-999"])
+    for (const iso of [{ iso: "" }, {}])
+      assert.deepEqual(texts(base.map((j) => ({ ...j, ...iso, temperature }))), []);
   // A block with plugs at its ends, and a plan without plugs
   const cold = { iso: "45R1", temperature: "-20" };
   const ends = demo.plan.blocks.find((b) => b.cold).name;
@@ -583,6 +656,15 @@ test("Un contenedor que cambia de sitio varias veces no está en dos a la vez", 
       job({ container, type: "Patio", origin: a, destination: b }),
       job({ container, type: "Patio", origin: b, destination: c }),
       job({ container, type: "Carga", origin: c, destination: ship }),
+    ),
+    [],
+  );
+  // From its block to the truck lane, and from the one of the other block to its place
+  const patio = { container, type: "Patio", vessel: "" };
+  assert.deepEqual(
+    say(
+      job({ ...patio, origin: a, destination: "A02-02-T-1", status: "En curso" }),
+      job({ ...patio, origin: "B02-02-T-1", destination: b, status: "Asignada" }),
     ),
     [],
   );
@@ -632,6 +714,9 @@ test("Si muchas posiciones se repiten es que la última cifra dice otra cosa", (
     job({ destination: `A02-${pad(2 + 4 * (n % 10))}-0${1 + (n % 4)}-01` }),
   );
   assert.deepEqual(texts([...same.slice(0, 20), job({ destination: "A02-02-01-01" })]), []);
+  // A heap of empties whose TOS keeps no positions
+  const heap = Array.from({ length: 30 }, () => job({ destination: "A02-50-05-04" }));
+  assert.deepEqual(say(...heap), []);
 });
 
 test("Los atraques con otro nombre, y los bolardos en metros, no avisan", () => {
@@ -659,6 +744,16 @@ test("Las máquinas de patio y los camiones no avisan, se llamen como se llamen"
     ),
     [],
   );
+  // They may also be where a container is taken from.
+  for (const origin of [
+    ...["SC-04", "SHC-2", "STRADDLE 12", "RS03", "REACH STACKER 3", "ECH-2", "FLT-1", "TOPLIFT 3"],
+    ...["ALV-3", "Carretilla 2", "Apiladora 3", "MULAFI 2", "BOMBCART 7"],
+  ])
+    assert.deepEqual(
+      say(job({ type: "Patio", origin, destination: "A02-50-05-04", status: "En curso" })),
+      [],
+      origin,
+    );
 });
 
 test("Un buque por llegar, o sin lista de escalas, no avisa", () => {
