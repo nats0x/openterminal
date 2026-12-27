@@ -60,6 +60,18 @@ test("Cada manejo tiene su grúa: con cabina, con mando a distancia o sobre raí
     assert.deepEqual(parts(cranePicture(mode, "#f05222")), own);
   }
 });
+test("Una grúa blanca se distingue del fondo blanco, porque lleva borde", () => {
+  const white = "#ffffff",
+    all = ["manual", "remote", "auto"].flatMap((mode) => [
+      section({ ...usual, mode, color: white }),
+      cranePicture(mode, white),
+    ]);
+  for (const svg of [...all, fromAbove({ ...usual, bays: 12, color: white })]) {
+    const parts = having(svg, `fill="${white}"`);
+    assert.ok(parts.length > 0);
+    assert.ok(parts.every((o) => o.stroke && +o["stroke-opacity"] >= 0.4));
+  }
+});
 test("Desde arriba se ven sus bahías, las de reefers de cada extremo y sus zonas de transferencia", () => {
   const strip = (b) => fromAbove({ ...usual, bays: 12, ...b }),
     cold = (svg) => having(svg, 'class="cold"').map((o) => o["data-cold"]);

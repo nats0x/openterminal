@@ -15,6 +15,8 @@ const tier = 2.64,
   chilled = "#eef2f2",
   danger = "#ff8a1f",
   outline = 'stroke="#142d40" stroke-opacity=".22" stroke-width=".12"'; // for the white ones
+// The edge of a crane, which may be white as well, `w` wide
+const edge = (w) => `stroke="#142d40" stroke-opacity=".5" stroke-width="${w}"`;
 const num = (v) => +v.toFixed(2);
 // An element with its attributes, from the corner on the left and at the top
 const rect = (x, y, w, h, fill, more = "") =>
@@ -46,7 +48,9 @@ const truck = (x, color) => [
 // A yard crane over the ground, with its legs around `a` and `b` and its beam `high` metres up. Its load
 // hangs at x. `mode` says how it works: with a cab, with a signal from the control room or on rails.
 function crane({ a, b, high, x, color, mode, load }) {
-  const beam = -high - 1.5;
+  const beam = -high - 1.5,
+    under = beam + 1.5,
+    foot = mode === "auto" ? -1 : -1.5;
   return [
     [a, b].map((u) =>
       mode === "auto"
@@ -56,8 +60,8 @@ function crane({ a, b, high, x, color, mode, load }) {
           ]
         : rect(u - 0.6, -1.7, 1.2, 1.7, tyre, 'rx="0.4"'),
     ),
-    [a, b].map((u) => rect(u - 0.5, beam, 1, high + 1.5 - (mode === "auto" ? 1 : 1.5), color)),
-    rect(a - 1.2, beam, b - a + 2.4, 1.5, color),
+    // Its two legs and the beam, in one piece
+    `<path d="M${num(a - 1.2)} ${num(beam)}H${num(b + 1.2)}V${num(under)}H${num(b + 0.5)}V${foot}h-1V${num(under)}H${num(a + 0.5)}V${foot}h-1V${num(under)}H${num(a - 1.2)}z" fill="${color}" ${edge(0.16)}/>`,
     // Its trolley, with the ropes, the spreader and a container
     rect(x - 1.9, beam - 0.9, 3.8, 0.9, steel),
     [-0.9, 0.9].map((u) => rect(x + u - 0.07, beam + 1.5, 0.14, 0.9, steel)),
@@ -226,7 +230,7 @@ export function fromAbove({ bays, rows, cargo, cold = {}, transfer = {}, color, 
     ),
     cargo === "imo" &&
       `<path d="M${num(x0 + 1)} 1H${num(x1 - 1)}V${h - 1}H${num(x0 + 1)}z" fill="none" stroke="${danger}" stroke-width="2.4" class="mark"/>`,
-    [-3, 3].map((u) => rect(crane + u - 1.2, -3, 2.4, h + 6, color, 'class="mark"')),
+    [-3, 3].map((u) => rect(crane + u - 1.2, -3, 2.4, h + 6, color, `class="mark" ${edge(0.6)}`)),
     [
       ["lo", 0],
       ["hi", x1],
