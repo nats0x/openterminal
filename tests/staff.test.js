@@ -167,6 +167,15 @@ test("Los jardines de personal llegan al borde del terreno sin dejar huecos", ()
     );
 });
 
+test("El jardín de las oficinas de la puerta deja sitio a la zona que tiene al lado", () => {
+  const plan = draw(preset()),
+    zone = { name: "Vacíos 9", use: "empties", x: -128.5, z: -375, w: 23, d: 50, h: 9 };
+  plan.zones.push(zone);
+  const { staff } = outskirts(terminal(validate(plan)));
+  assert.ok(staff.offices.some((o) => o.d === -1));
+  for (const lawn of staff.lawns) assert.ok(!meet(lawn, boxOf(zone)), lawn.join());
+});
+
 test("Los aparcamientos abren sus filas donde llega una calle", () => {
   const zone = { name: "Coches", use: "parking", x: 190, z: -396, w: 80, d: 50, h: 3 },
     office = {

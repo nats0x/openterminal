@@ -325,7 +325,9 @@ export function staffOf(G, roads, waits = []) {
       const [a, b] = [main + d * from, main + d * to].sort((p, q) => p - q);
       return [a, F, b, end - 3.5];
     };
-    lawns.push(ground(w + 4.5, aside ? w + 73 + aside.room : w + 70));
+    // With the grass at the other side of their street, unless a zone takes that place
+    const whole = ground(w + 4.5, aside ? w + 73 + aside.room : w + 70);
+    lawns.push(G.zones.some((z) => meet(boxOf(z), whole)) ? ground(w + 4.5, w + 70) : whole);
     fixed.push({ box: ground(w + 4.5, aside ? w + 73 - h : w + 70) });
   }
   walls.push(...fixed);
