@@ -258,7 +258,9 @@ export function harbour({
         ? [1, t("PRE-GATE"), own ?? t("Prepare la documentación")]
         : [1, t("TERMINAL DE CONTENEDORES"), own ? `${own}, ${far}` : far],
     ]);
-    disc(gx - 10.4, S + 48, Math.PI, "50");
+    // Where the street is short, the one of the gate stands there.
+    if (Math.abs(top - 40 - S - 48) > 12 || !G.gates.some((g) => g.x === gx && !g.way))
+      disc(gx - 10.4, S + 48, Math.PI, "50");
     for (const [d, z] of [
       [1, S + 60],
       [-1, S + 40],
