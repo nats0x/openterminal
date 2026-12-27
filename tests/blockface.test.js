@@ -130,3 +130,15 @@ test("Los dibujos salen bien y caben en su recuadro con cualquier medida", () =>
   const ground = (rows) => +having(section({ ...usual, rows }), 'class="ground"')[0].width;
   assert.ok(Math.abs(ground(8) - ground(5) - (blockDepth(8) - blockDepth(5))) < 0.01);
 });
+test("Los dibujos del panel no llevan más texto que el de sus rótulos", () => {
+  const loose = (svg) => svg.replace(/<text[^>]*>[^<]*<\/text>|<[^>]*>/g, "").trim();
+  for (const mode of ["manual", "remote", "auto"]) {
+    assert.equal(loose(cranePicture(mode, "#f05222")), "", mode);
+    for (const transfer of [{}, { lo: "trucks" }, { hi: "shuttle" }]) {
+      const b = { ...usual, mode, transfer };
+      assert.equal(loose(section(b)), "", mode);
+      assert.equal(loose(fromAbove({ ...b, bays: 12 })), "", mode);
+    }
+  }
+  for (const cargo of [undefined, "reefer", "imo"]) assert.equal(loose(cargoPicture(cargo)), "");
+});

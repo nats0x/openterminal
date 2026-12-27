@@ -22,7 +22,7 @@ const num = (v) => +v.toFixed(2);
 const rect = (x, y, w, h, fill, more = "") =>
   `<rect x="${num(x)}" y="${num(y)}" width="${num(w)}" height="${num(h)}" fill="${fill}" ${more}/>`;
 const svg = ([x, y, w, h], ...parts) =>
-  `<svg viewBox="${[x, y, w, h].map(num).join(" ")}" aria-hidden="true">${parts.flat(9).join("")}</svg>`;
+  `<svg viewBox="${[x, y, w, h].map(num).join(" ")}" aria-hidden="true">${parts.flat(9).filter(Boolean).join("")}</svg>`;
 // A container seen from its end, with its floor y metres up: the machinery of a reefer, or the sign of
 // dangerous goods. `more` goes in its element.
 function crate(x, y, color, cargo, more = "") {
