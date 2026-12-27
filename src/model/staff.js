@@ -44,8 +44,9 @@ function outline(boxes, gaps) {
     }),
   );
 }
-// Ground that some boxes shut in, between them and the fence at Z = `fence`, as more boxes
-function pockets(boxes, fence) {
+// Ground that some boxes shut in, between them, the fence at Z = `fence` and the ends of the land at
+// X = `end` and at -`end`, as more boxes
+function pockets(boxes, fence, end) {
   const [xs, zs] = [0, 1].map((k) => [
       ...new Set(boxes.flatMap((b) => [b[k], b[k + 2]]).concat(k ? fence : [])),
     ]),
@@ -60,7 +61,10 @@ function pockets(boxes, fence) {
     next = [];
   // From the yard inwards
   for (let i = 0; i < size[0]; i++) next.push([i, size[1] - 1]);
-  for (let j = 0; j < size[1]; j++) next.push([0, j], [size[0] - 1, j]);
+  for (let j = 0; j < size[1]; j++) {
+    if (xs[0] > -end) next.push([0, j]);
+    if (xs.at(-1) < end) next.push([size[0] - 1, j]);
+  }
   while (next.length) {
     const [i, j] = next.pop();
     if (!open[i]?.[j]) continue;
@@ -369,8 +373,9 @@ export function staffOf(G, roads, waits = []) {
     const path = zoneWay(z, yard, walls, foot);
     return path ? [{ zone: z.zone, ...path, crossing: crossing(path, yard, solid) }] : [];
   });
-  // What is left between two of them, and between them and the fence
-  const e = G.half - 1,
+  // What is left between two of them, and between them and the fence, where there is nothing else
+  const bare = (box) => !walls.some((o) => o.kind && hits(o, box)),
+    e = G.half - 1,
     edges = [
       [-e, F - 1, e, F],
       [-e - 1, F, -e, 0],
@@ -379,9 +384,9 @@ export function staffOf(G, roads, waits = []) {
   for (const [i, box] of plots.entries())
     for (const other of [...plots.slice(i + 1), ...lawns, ...edges]) {
       const gap = between(box, other);
-      if (gap && !walls.some((o) => o.kind && hits(o, gap))) lawns.push(gap);
+      if (gap && bare(gap)) lawns.push(gap);
     }
-  lawns.push(...pockets([...lawns, ...plots], F));
+  lawns.push(...pockets([...lawns, ...plots], F, e).filter(bare));
   const grounds = [...lawns, ...plots],
     onFence = ([a, b, c, d]) =>
       (b === d && Math.abs(b - F) < 0.6) || (a === c && Math.abs(Math.abs(a) - e) < 0.6);

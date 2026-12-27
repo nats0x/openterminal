@@ -1,6 +1,6 @@
 // Third sample terminal: a headland with quays on four of its faces. Automatic blocks stand end-on
 // to each quay, with shuttles on that side and road trucks on the other. The rail yard and the gate
-// are behind.
+// are behind, and beside them, outside the yard, the buildings of the staff among their gardens.
 import { t } from "../i18n/index.js";
 import { blockDepth } from "./drawing.js";
 import { pick } from "./fleet.js";
@@ -15,14 +15,15 @@ const road = 16,
 // another wall
 const front = [
   { dir: -1, length: 588, berth: true },
-  { dir: 0, length: 860, berth: true },
+  { dir: 0, length: 865, berth: true },
   { dir: 1, length: 180, berth: false },
-  { dir: 0, length: 640, berth: true },
-  { dir: 1, length: 539, berth: true },
+  { dir: 0, length: 635, berth: true },
+  { dir: 1, length: 408, berth: true },
 ];
-const half = 750, // of all the fronts
+const maker = "konecranes", // of the cranes of the quay and of the yard
+  half = 750, // of all the fronts
   rear = -614, // the last street
-  step = 110, // X where the quay goes inland
+  step = 115, // X where the quay goes inland
   wall = half - 26, // X of the roads along the walls
   back = -180; // and the Z of the second front
 // Ships, each one with its stretch, its place there, its length, its cranes and its carrier, which
@@ -45,7 +46,7 @@ export function waterside() {
       dir: 1,
       turn: 1,
       mode: "auto",
-      maker: "kalmar",
+      maker,
     },
     crane = { ...block, transfer: { lo: "shuttle", hi: "trucks" } };
   // n blocks side by side, from the first one, `next` metres apart in X or in Z
@@ -74,7 +75,7 @@ export function waterside() {
     ),
     ...row(
       "A",
-      12,
+      13,
       { ...crane, x: loops.west + road / 2 + 1 + wide / 2, z: -edge - long / 2 },
       { x: wide },
       { 3: cold, 4: cold, 9: { cargo: "reefer" } },
@@ -104,7 +105,7 @@ export function waterside() {
   // Yard of tyre cranes between the trucks of the longest front and the last street
   const inner = [
     ["R", -277, 212],
-    ["S", -30.5, 213],
+    ["S", -29, 216],
   ];
   for (const [letter, x, w] of inner)
     blocks.push(
@@ -118,7 +119,7 @@ export function waterside() {
         dir: k % 2 ? 1 : -1,
         turn: 0,
         mode: "remote",
-        maker: "kalmar",
+        maker,
         ...(k === 1 && letter === "R" && { cargo: "reefer" }),
         ...(k === 3 && letter === "S" && { cargo: "imo" }),
       })),
@@ -143,7 +144,7 @@ export function waterside() {
       h,
       ...(style && { style }),
     }),
-    centre = step - 17,
+    centre = step - 15,
     aisle = -154;
   return {
     version: 4,
@@ -155,14 +156,13 @@ export function waterside() {
     offices: "headquarters",
     rail: { tracks: 10, z: rear - road / 2 - 31, dir: -1, cranes: 4 },
     queue: 2,
-    sts: { maker: "kalmar" },
+    sts: { maker },
+    colours: { yard: "#e9edec" },
     carrier: { type: "shuttle", maker: "kalmar" },
     ships,
     roads: [
-      // The last street goes from wall to wall. On the right a ring leaves it, around the offices.
+      // The last street goes from wall to wall.
       across(rear, -wall, wall),
-      along(606, -745, rear),
-      across(-745, 606, wall),
       // Streets of the road trucks behind the blocks of each quay. Those of the walls come back by
       // the street next to it.
       along(streets.west, rear, -52),
@@ -178,21 +178,32 @@ export function waterside() {
     ],
     blocks,
     zones: [
-      zone(t("Control"), "building", -640, -78, 60, 42, 32, "tower"),
-      zone(t("Subestación"), "building", -530, -78, 90, 44, 9, "substation"),
-      zone(t("Vacíos"), "empties", -580, -548, 236, 92, 14),
+      // Power for the cranes and for the shuttles, and water against fire, by the quay
+      zone(t("Baterías"), "building", -656, -70, 98, 58, 10, "battery"),
+      zone(t("Subestación"), "building", -559, -70, 88, 50, 10, "substation"),
+      zone(t("Bombeo"), "building", -484, -70, 54, 44, 11, "pumps"),
+      // In the corner that the quay leaves between two rows of blocks
+      zone(`${t("Vacíos")} 3`, "empties", 103, -285, 38, 134, 9),
+      // Along the last street, from the left
+      zone(t("Bomberos"), "building", -667, -511, 74, 54, 18, "firehouse"),
+      zone(t("Lavado"), "building", -658, -574, 92, 60, 12, "wash"),
+      zone(t("Vacíos"), "empties", -534, -545, 142, 118, 14),
       zone(`${t("Vacíos")} 2`, "empties", -277, -570, 206, 58, 14),
-      zone(t("Almacén CFS"), "building", -30, -570, 190, 54, 13, "cfs"),
-      zone(t("Taller"), "building", 175, -577, 110, 44, 14, "workshop"),
-      zone(t("Baterías"), "building", 320, -577, 110, 44, 9, "battery"),
-      // On the right they look at the last street: customs with the trucks that wait for it, and the
-      // offices with their parking.
-      zone(`${t("Vacíos")} 3`, "empties", 553, -573, 130, 56, 9),
-      zone(t("Remolques"), "apron", 668, -573, 84, 56, 3),
-      zone(t("Aduana"), "building", 548, -660, 90, 60, 14, "customs"),
-      zone(t("Espera de camiones"), "apron", 548, -729, 90, 60, 3),
-      zone(t("Oficinas"), "building", 665, -651, 90, 44, 24, "terraces"),
-      zone(t("Aparcamiento"), "parking", 665, -707, 90, 56, 3),
+      zone(t("Almacén CFS"), "building", -30, -573, 220, 58, 13, "cfs"),
+      zone(t("Taller"), "building", 158, -579, 98, 52, 14, "workshop"),
+      zone(t("Nave frigorífica"), "building", 261, -579, 104, 52, 20, "coldstore"),
+      zone(t("Combustible"), "building", 353, -579, 74, 48, 13, "fuel"),
+      zone(t("Inspección"), "building", 505, -573, 104, 60, 12, "border"),
+      zone(t("Escáner"), "building", 592, -573, 62, 58, 11, "scanner"),
+      zone(t("Espera de camiones"), "apron", 669, -573, 84, 58, 3),
+      // Those of the staff, in two rows with a street of their own that comes from the road of the port
+      // and leaves 15 m between them
+      zone(t("Aparcamiento"), "building", 541, -726, 82, 56, 18, "parkdeck"),
+      zone(t("Oficinas"), "building", 631, -726, 66, 56, 28, "curved"),
+      zone(t("Enfermería"), "building", 709, -726, 56, 54, 9, "clinic"),
+      zone(t("Formación"), "building", 541, -656, 82, 56, 16, "academy"),
+      zone(t("Comedor"), "building", 631, -657, 66, 52, 9, "canteen"),
+      zone(t("Control"), "building", 709, -656, 58, 56, 40, "beacon"),
     ],
   };
 }

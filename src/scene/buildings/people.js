@@ -369,7 +369,7 @@ export function canteen({ w, d, h, key, name }) {
           0.14,
           lamps,
           null,
-          ball,
+          leaf,
         );
       }
     }

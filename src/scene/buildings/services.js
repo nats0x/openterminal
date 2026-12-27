@@ -183,8 +183,8 @@ export function parkdeck({ w, d, h, key, name }) {
     totem(sign, name, at + way * 7.4, face + 0.4);
   }
 }
-// Parked car with its wheels on y
-const placed = (u, y, v) => lift(y, () => car(u, v));
+// Parked car with its wheels on y. Over the ground the edge of the deck hides them.
+const placed = (u, y, v) => lift(y, () => car(u, v, y < 1));
 
 const red = 0xb5261f;
 // Fire engine that looks to +v, with its ladder over it
