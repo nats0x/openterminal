@@ -1,9 +1,9 @@
-// The craft that answer an incident on the water: where they can go, the way that they take and what
-// they do one thing after the other. The pose of a craft is that of its mesh, with the bow at +X.
+// The craft that answer an incident on the water: where they can go and the way that they take. The
+// pose of a craft is that of its mesh, with the bow at +X.
 
 import { shipsAt, tugsAt } from "../calls.js";
 import { coastOf } from "../coast.js";
-import { place, smooth } from "../motion.js";
+import { place } from "../motion.js";
 import { ride, tugBase } from "../tugs.js";
 import { shipThen } from "./common.js";
 import { way } from "./crew.js";
@@ -173,38 +173,6 @@ export function sail(free, a, b, { r, most, pull, leaves, ahead = 24, astern = 3
         [x, z] = line.at(s);
       return { x, z, angle: course(p, q) };
     },
-  };
-}
-// Angle at a share k of the way from one to another, by the short side
-export const swing = (a, b, k) => a + k * Math.atan2(Math.sin(b - a), Math.cos(b - a));
-// What a craft does, as [hour, seconds, pose(t)]: from that hour it goes in so many seconds from what
-// it was doing to the new thing, which may move too.
-export function acts(list) {
-  return (t) => {
-    const i = Math.max(
-        0,
-        list.findLastIndex(([hour]) => hour <= t),
-      ),
-      [hour, seconds, pose] = list[i],
-      next = pose(t),
-      k = i && seconds ? smooth((t - hour) / seconds) : 1;
-    if (k === 1) return next;
-    const last = list[i - 1][2](t);
-    return {
-      x: last.x + (next.x - last.x) * k,
-      z: last.z + (next.z - last.z) * k,
-      angle: swing(last.angle, next.angle, k),
-    };
-  };
-}
-// A value that goes softly through some others, [hour, value], and stays at the last one
-export function track(keys) {
-  return (t) => {
-    const i = keys.findLastIndex(([hour]) => hour <= t);
-    if (i < 0) return keys[0][1];
-    if (i === keys.length - 1) return keys[i][1];
-    const [[a, u], [b, v]] = [keys[i], keys[i + 1]];
-    return u + (v - u) * smooth((t - a) / (b - a));
   };
 }
 // Whether no ship nor tug is under way between two hours. While an incident lasts, the harbour is

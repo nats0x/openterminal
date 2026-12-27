@@ -7,27 +7,29 @@ import { place } from "../motion.js";
 import { corners, lanesOf, route, sideStreets, touching } from "../traffic.js";
 
 // Metres of each one, long, wide and from one axle to the other, and the most that it does in a
-// second, inside the fence and out of it
+// second, inside the fence and out of it. `ahead` is how far its middle is from the point that follows
+// the way, halfway between its axles. A `loaded` stacker is one with a container along it.
 export const kinds = {
   van: { long: 5.9, wide: 2.05, base: 3.5, fast: 10, road: 14 },
   ambulance: { long: 6.6, wide: 2.15, base: 3.9, fast: 11, road: 16 },
   engine: { long: 8.6, wide: 2.5, base: 4.6, fast: 11, road: 16 },
-  stacker: { long: 11.4, wide: 4.2, base: 6, fast: 5, road: 5 },
+  stacker: { long: 13.6, wide: 3.7, base: 6.5, ahead: 2, fast: 5, road: 5 },
+  loaded: { long: 21.6, wide: 3.7, base: 6.5, ahead: 6.1, fast: 4, road: 4 },
 };
+// Metres of air around them, for what happens within a second
+export const air = 0.7;
 const slow = 2, // most that one brakes in a second, in m/s
   still = 0.5; // metres of a step along a way
 
 // Discs of a vehicle at a pose, as bodyPoints() gives them
 export function discs(kind, { x, z, angle }) {
-  const { long, wide } = kinds[kind],
+  const { long, wide, ahead = 0 } = kinds[kind],
     r = wide / 2 + 0.35,
     a = long / 2 - r + 0.2,
-    b = a / 3,
-    [cos, sin] = [Math.cos(angle), Math.sin(angle)];
-  return [
-    ...[x - a * cos, z + a * sin, x - b * cos, z + b * sin],
-    ...[x + b * cos, z - b * sin, x + a * cos, z - a * sin, r],
-  ];
+    [cos, sin] = [Math.cos(angle), Math.sin(angle)],
+    list = [a, a / 3, -a / 3, -a].flatMap((d) => [x - (ahead + d) * cos, z + (ahead + d) * sin]);
+  list.push(r);
+  return list;
 }
 
 // The road that goes along a quay: the streets that it joins, how far from the edge its middle is,
@@ -61,10 +63,12 @@ export function along({ angle }, d) {
   return [neat(d * Math.cos(angle)), neat(-d * Math.sin(angle))];
 }
 // Points from the city to a place beside a quay, u metres along it and v from its edge, or null when
-// no street gets there. d is the way that the vehicle looks, 1 towards +u.
-export function comeIn(G, quay, { u, v, d }, gate = 0, lane = 0) {
+// no street gets there. d is the way that the vehicle looks, 1 towards +u. With `wrong` it goes along
+// the quay by the lane of those who come the other way, past a queue.
+export function comeIn(G, quay, { u, v, d }, gate = 0, lane = 0, wrong = false) {
   const g = G.gates[gate],
-    own = quayRoad(G, quay),
+    road = quayRoad(G, quay),
+    own = wrong ? { ...road, off: -road.off } : road,
     from = [g.x, g.rear],
     to = own.point(u - 34 * d),
     h = along(own.frame, d),
@@ -90,9 +94,10 @@ export function comeIn(G, quay, { u, v, d }, gate = 0, lane = 0) {
   ];
 }
 // The way back to the city from there
-export function goOut(G, quay, { u, v, d }, gate = 0, lane = 0) {
+export function goOut(G, quay, { u, v, d }, gate = 0, lane = 0, wrong = false) {
   const g = G.gates[gate],
-    own = quayRoad(G, quay),
+    road = quayRoad(G, quay),
+    own = wrong ? { ...road, off: -road.off } : road,
     from = own.point(u + 34 * d),
     to = [g.x, g.rear],
     h = along(own.frame, d),
@@ -118,13 +123,14 @@ export function goOut(G, quay, { u, v, d }, gate = 0, lane = 0) {
   ];
 }
 // Points between the lane of the road of a quay and a place beside it, before it with `end` -1 and
-// after it with 1
-function beside({ frame, v: middle, off }, { u, v, d }, end) {
+// after it with 1. `soft` are the metres that it goes along for each one to the side and `plain` those
+// that it goes straight next to the place.
+export function beside({ frame, v: middle, off }, { u, v, d }, end, soft = 1.4, plain = 7) {
   const lane = middle + d * off,
-    slant = Math.max(8, 1.4 * Math.abs(v - lane)),
+    slant = Math.max(8, soft * Math.abs(v - lane)),
     list = [
-      [u + end * d * (slant + 7), lane],
-      [u + end * d * 7, v],
+      [u + end * d * (slant + plain), lane],
+      [u + end * d * plain, v],
       [u, v],
     ].map(([a, b]) => {
       const p = place(frame, a, b);
@@ -132,11 +138,12 @@ function beside({ frame, v: middle, off }, { u, v, d }, end) {
     });
   return end < 0 ? list : list.reverse();
 }
-// Points between two places beside the same quay, along its road
-export function between(G, quay, a, b) {
-  const own = quayRoad(G, quay);
-  return [...beside(own, a, 1), ...beside(own, b, -1)];
-}
+// Points between two places beside the same quay, along its road. `soft` and `plain` are those with
+// which it gets to the second one.
+export const between = (own, a, b, soft, plain) => [
+  ...beside(own, a, 1),
+  ...beside(own, b, -1, soft, plain),
+];
 
 // Way through some points [x, z, r], with its corners rounded over r metres on each side, 9 without
 // a third number, as { long, at(s) }. at() gives the point s metres from its start.
@@ -196,15 +203,27 @@ export function poseOn(w, kind, s) {
 
 // How a vehicle goes along a way from the hour `from`, a whole second: as soon as it can, without
 // touching what is on the road. crowd(t, fn) calls fn(x, z, () => bodies) for each one there at t.
-// `fence` is the Z beyond which it is out in the city, where it may begin or end at full speed. Gives
+// `fence` is the Z beyond which it is out in the city, where it may begin or end at full speed, `solid`
+// that of solidOf() and with `back` it goes backwards. Gives
 // { from, to, at(t), far(t) }, or null when it does not arrive within `most` seconds. It has a place
 // for each half metre, each second and each speed in m/s, and the first of them that gets to the end
 // is the best.
-export function drive(w, kind, from, crowd, { fence = -Infinity, most = 600 } = {}) {
+export function drive(
+  w,
+  kind,
+  from,
+  crowd,
+  { fence = -Infinity, most = 600, solid = () => false, back: turned = false } = {},
+) {
   const { fast: slowly, road: fast } = kinds[kind],
-    n = Math.max(2, Math.round(w.long / still)),
+    // A place and its speed are always both even or both odd, so the last one, where it stands, is even.
+    n = 2 * Math.max(1, Math.round(w.long / still / 2)),
     ds = w.long / n,
-    poses = Array.from({ length: n + 1 }, (_, i) => poseOn(w, kind, i * ds)),
+    poseAt = (s) => {
+      const p = poseOn(w, kind, s);
+      return turned ? { ...p, angle: p.angle + Math.PI } : p;
+    },
+    poses = Array.from({ length: n + 1 }, (_, i) => poseAt(i * ds)),
     shapes = [],
     shape = (i) => (shapes[i] ??= wide(discs(kind, poses[i]))),
     out = poses.map((p) => p.z < fence),
@@ -214,6 +233,7 @@ export function drive(w, kind, from, crowd, { fence = -Infinity, most = 600 } = 
         turned = Math.abs(wrapped(b.angle - a.angle)) / (2 * ds);
       return Math.min(out[i] ? fast : slowly, Math.sqrt(1.6 / (turned + 1e-6)));
     });
+  if (poses.some((p, i) => i % 2 === 0 && solid([discs(kind, p)]))) return null;
   // Whether each place from `lo` to `hi` is taken at t, by those that are near the way then
   const taken = (t, lo, hi) => {
     const near = [],
@@ -268,16 +288,16 @@ export function drive(w, kind, from, crowd, { fence = -Infinity, most = 600 } = 
     back.push({ base, list: now });
     if (base + now.length / V - 1 < n) continue;
     const v = now.slice(-V).findIndex((u) => u >= 0);
-    return trip(back, [n, v], ds, w, kind, from);
+    return trip(back, [n, v], ds, kind, from, w.long, poseAt);
   }
   return null;
 }
-// The same discs with a bit more air, for what happens within a second
-const wide = (p) => Object.assign(p, { 8: p[8] + 0.7 });
+// The same discs with that air
+const wide = (p) => Object.assign(p, { 8: p[8] + air });
 // Angle from -PI to PI
 const wrapped = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 // What drive() has found, from the end to the start
-function trip(back, end, ds, w, kind, from) {
+function trip(back, end, ds, kind, from, long, poseAt) {
   const total = back.length - 1,
     place = new Float64Array(total + 1),
     speed = new Float64Array(total + 1);
@@ -298,5 +318,5 @@ function trip(back, end, ds, w, kind, from) {
       f = u - i;
     return ds * (place[i] + 2 * (speed[i] * f + ((speed[i + 1] - speed[i]) * f * f) / 2));
   };
-  return { from, to: from + total, kind, long: w.long, far, at: (t) => poseOn(w, kind, far(t)) };
+  return { from, to: from + total, kind, long, far, at: (t) => poseAt(far(t)) };
 }

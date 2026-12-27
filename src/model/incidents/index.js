@@ -16,18 +16,22 @@
 //             `vest`. The boats are `afloat` and give their `y` too
 //   props     [{ kind, x, z, angle, from, to }], what is put on the ground and the hours between which
 //             it is there. One that moves has at(t) instead, with `y`, `pitch` and `roll`
-//   boxes     [{ feet, color, at(t) }], the containers that fall, with their pose { x, y, z, q }
-//   rods      [{ wide, color, at(t) }], ropes and bars, with their two ends or null
+//   boxes     [{ feet, color, at(t), dented }], the containers that fall, with their pose { x, y, z, q }
+//             and the hour from which the end that hit first is crushed
+//   dust      [{ t, x, z, speed }], when and where something hits the ground
+//   rods      [{ kind, wide, color, at(t) }], ropes and bars, or tape, with their two ends or null
 //   splashes  [{ t, x, z, angle, long, speed }], when and where something falls into the water
 //   hides     what those take the place of: `ship` with `stowed`, points of its frame, `load`, the box
-//             { lane, cycle, color } that hangs from a crane, and the numbers of `tugs` and `boats`
+//             { lane, cycle, color, until } that hangs from a crane, until it falls if it does, and the
+//             numbers of `tugs` and `boats`
 //   lamps     [{ color, size, floor, at(t) }], with the point of a lamp that flashes or null, and the
 //             metres of the pool of light that it leaves at the height `floor`
 //   beacons   [{ crane, from, to }], the cranes of the quay whose own lamps flash between two hours
 //   effect(t) [number, words] of each figure of what it costs
 //   rate(t)   moves per hour without the incident and with it, of what `scope` says
 //   views     [{ key, name, icon, tied, at(t) }], its cameras as { eye, look }. A tied one moves with t
+import { dropped } from "./drop.js";
 import { breakdown } from "./quay.js";
 import { overboard } from "./sea.js";
 
-export const scenarios = [breakdown, overboard];
+export const scenarios = [breakdown, dropped, overboard];

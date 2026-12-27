@@ -21,14 +21,14 @@ import {
   shot,
 } from "./common.js";
 import { way } from "./crew.js";
+import { acts, swing, track } from "./hours.js";
 import { jam } from "./jam.js";
 import { cranes } from "./quay.js";
 import { after, axesOf, leaning, tumble } from "./tumble.js";
-import { acts, calm, course, level, sail, swing, track, waterOf } from "./water.js";
+import { calm, course, level, sail, waterOf } from "./water.js";
 
 const low = 269.4, // second of the crane clock at which the load is a palm over its place
   last = Math.max(...workRows), // V of the row on which it goes
-  spare = 360, // seconds that a ship has between its last lift and its booms, which go up
   height = firstTier + workLevels * tier, // of the ones that fall
   outer = 4, // number of the place of that row in the fourth tier, for jobAt()
   quarter = Math.PI / 2;
@@ -554,7 +554,7 @@ export const overboard = {
       lanes = lanesAt(world, stops, delay, {
         [id]: (time) => ({ over: over(time) * returns(time), up: raised(time) }),
       }),
-      effect = quayEffect(world, stops, delay, T - 1800, spare),
+      effect = quayEffect(world, stops, delay, T - 1800),
       floating = (time) => jobs.filter((j, k) => time >= wet[k] && time < j.grab + 8).length,
       wet = boxes.map((_, k) => fall.hits.find((h) => h.wet && h.i === k)?.t ?? Infinity);
     const colors = [0x8c3b2a, 0x2f6a8f, 0x4b7a4a, 0xa9692c],

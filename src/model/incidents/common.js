@@ -4,11 +4,12 @@ import { t } from "../../i18n/index.js";
 import { currentCall, shipAt, shipOf, timesOf } from "../calls.js";
 import { place } from "../motion.js";
 import { cycleSeconds, jobAt, splitAt } from "../sim.js";
-import { discs } from "./crew.js";
+import { air, discs } from "./crew.js";
 import { ownHour, timeOf, waits } from "./hours.js";
 import { beat } from "./jam.js";
 import { meet, roadOf, wider } from "./road.js";
 
+export const spare = 360; // seconds that a ship has between its last lift and its booms, which go up
 // Hours between two at which a crane of a quay finishes a lift, as movesAt() counts them: 73 s after
 // a cycle ashore begins, or 121 of one aboard, and one more when the two of 20 ft go one by one
 export function lifts(lane, from, to) {
@@ -57,8 +58,8 @@ export function lanesAt({ traffic }, stops, delay, extra = {}) {
 }
 // Figures of the cranes of a quay and their vehicles at t: how many cranes wait, how many vehicles,
 // the lifts that they would have done by then and have not, and the seconds that the ship will leave
-// later. `slack` are those that it had to spare after its last lift.
-export function quayEffect({ traffic }, stops, delay, from, slack) {
+// later, but for the ones that it had to spare. `lost` are the hours of the lifts that nobody does.
+export function quayEffect({ traffic }, stops, delay, from, lost = []) {
   const cranes = [...stops.keys()].filter((id) => id.startsWith("sts")),
     vehicles = [...stops.keys()].filter((id) => id.startsWith("truck")),
     queue = cranes.map((id) => {
@@ -75,10 +76,10 @@ export function quayEffect({ traffic }, stops, delay, from, slack) {
         (sum, { stop, list }) =>
           sum +
           list.filter((at) => at <= t).length -
-          list.filter((at) => timeOf(stop, delay, at) <= t).length,
+          list.filter((at) => !lost.includes(at) && timeOf(stop, delay, at) <= t).length,
         0,
       ),
-      sails: Math.max(0, late - slack),
+      sails: Math.max(0, late - spare),
     };
   };
 }
@@ -90,14 +91,16 @@ export function rate(hours, t) {
   return (n * 3600) / beat;
 }
 // Moves per hour of the ship at a berth, as a function of t that gives [without, within]: as its cranes
-// always go and with the stops of an incident
-export function shipRate({ port, traffic }, berth, stops, delay, [from, to]) {
+// always go and with the stops of an incident and without the lifts that are `lost`
+export function shipRate({ port, traffic }, berth, stops, delay, [from, to], lost = []) {
   const work = port.berths[berth].cranes.map((n) => [
       stops.get(`sts ${n - 1}`),
       lifts(traffic.cranes[n - 1], from - 900, to + 900),
     ]),
     usual = work.flatMap(([, list]) => list),
-    real = work.flatMap(([stop, list]) => list.map((at) => timeOf(stop, delay, at)));
+    real = work.flatMap(([stop, list]) =>
+      list.filter((at) => !lost.includes(at)).map((at) => timeOf(stop, delay, at)),
+    );
   return (t) => [rate(usual, t), rate(real, t)];
 }
 // What quayEffect() counts, with its words, as [number, words]
@@ -105,7 +108,7 @@ export const figures = ({ cranes, vehicles, moves, sails }) => [
   [cranes, cranes === 1 ? t("grúa parada") : t("grúas paradas")],
   [vehicles, vehicles === 1 ? t("vehículo en cola") : t("vehículos en cola")],
   [moves, moves === 1 ? t("movimiento sin hacer") : t("movimientos sin hacer")],
-  [Math.round(sails / 60), t("min de retraso del barco")],
+  [Math.round(sails / 60), t("min de retraso")],
 ];
 
 // The quay of a crane or a ship
@@ -124,11 +127,15 @@ export function stand({ frame }, { u, v, d }) {
   return { x, z, angle: frame.angle + (d > 0 ? Math.PI : 0) };
 }
 // First of some places of a quay where a vehicle may stay without being in anybody's way, now or
-// ever, nor near the bodies in `taken`. Undefined without one.
-export const freeSpot = (world, quay, kind, list, taken = []) =>
+// ever, nor near the bodies in `taken`. With `stops` it may be in that of those who wait, so it has to
+// go before they do. Undefined without one.
+export const freeSpot = (world, quay, kind, list, taken = [], stops = undefined) =>
   list.find((spot) => {
-    const body = wider([discs(kind, stand(quay, spot))], 0.3);
-    return !roadOf(world.traffic).busy(body) && !taken.some((other) => meet(body, other));
+    const body = wider([discs(kind, stand(quay, spot))], air);
+    return (
+      !roadOf(world.traffic).busy(body, stops && ((mover) => stops.has(mover.id))) &&
+      !taken.some((other) => meet(body, other))
+    );
   });
 // First pair of cycles of a lane from the hour `now` on whose second `at` falls while its ship is at
 // work, from `before` seconds earlier to `after` seconds later, as the hour of its beginning. Null

@@ -1,91 +1,15 @@
-// Those who answer an incident and what they bring: vehicles, people, cones and fences. Each one is
-// one geometry with its colours, and the white parts take the colour of its instance. The vehicles look
+// Those who answer an incident on foot and by sea, and what they bring: cones, tape, lamps and buoys. Each
+// one is one geometry with its colours, and the white parts take the colour of its instance. They look
 // to -X, like the trucks, and stand on the ground at the origin.
 import { barge as pontoon } from "../../model/incidents/sea.js";
 import { bake, beam, box, cylinder } from "../kit.js";
-import { ahead } from "../makers/carrier-parts.js";
-import { black, glass, hazard, iron, prismZ, wheel, zinc } from "../makers/parts.js";
+import { black, glass, iron, prismZ } from "../makers/parts.js";
 import { launch, tug } from "../tugs.js";
+import { amber, lamp, navy, orange, red, sides, vehicles, white } from "./vehicles.js";
 
-const white = 0xf3f5f5,
-  orange = 0xf26a1b,
-  amber = 0xffa21a,
-  red = 0xc8201c,
-  lamp = 0xfff6da,
-  skin = 0xc99a78,
-  navy = 0x26333d,
+const skin = 0xc99a78,
   silver = 0xe9eeee;
 
-// Both sides of a vehicle that is `half` metres wide from its middle: draw(z, s) with s = -1 and 1
-const sides = (half, draw) => {
-  for (const s of [-1, 1]) draw(s * half, s);
-};
-// Wheels with their arches, for a vehicle with its axles at some x
-function axles(xs, r, half, wide = 0.28, hub = 0xb9c1c5) {
-  for (const x of xs)
-    sides(half, (z, s) => {
-      wheel(x, r, z - (s * wide) / 2, r, wide, hub);
-      box(x, r + 0.06, z - s * 0.13, 2.5 * r, 0.24, 2.5 * r, black, null, cylinder).rotation.x =
-        Math.PI / 2;
-    });
-}
-// Panel van of the maintenance team, 5.9 m long, with ladders on its roof. Front to +X, as all below.
-function van() {
-  const half = 1.0;
-  prismZ(white, -half, half, [
-    [-2.95, 0.48],
-    [-2.95, 2.42],
-    [-2.82, 2.56],
-    [1.0, 2.56],
-    [1.32, 2.44],
-    [2.14, 1.52],
-    [2.78, 1.24],
-    [2.93, 1.0],
-    [2.95, 0.48],
-  ]);
-  // Windscreen, a bit out of the body
-  prismZ(glass, -0.86, 0.86, [
-    [1.36, 2.42],
-    [2.13, 1.56],
-    [2.17, 1.58],
-    [1.41, 2.45],
-  ]);
-  sides(half, (z, s) => {
-    const [a, b] = [z, z + s * 0.012].sort((p, q) => p - q);
-    // Window of the door, stripe, handle, rail of the sliding door and sill
-    prismZ(glass, a, b, [
-      [0.42, 1.5],
-      [0.42, 2.22],
-      [1.18, 2.22],
-      [1.86, 1.5],
-    ]);
-    box(-0.55, 1.16, z, 4.7, 0.2, 0.03, orange);
-    box(-0.55, 1.02, z, 4.7, 0.05, 0.03, navy);
-    box(0.3, 1.36, z + s * 0.02, 0.05, 1.7, 0.012, 0xc9d0d2);
-    box(-1.25, 1.36, z + s * 0.02, 0.05, 1.7, 0.012, 0xc9d0d2);
-    box(-0.5, 1.86, z + s * 0.02, 1.7, 0.035, 0.03, 0xaab2b5);
-    box(0.52, 1.34, z + s * 0.03, 0.2, 0.05, 0.05, iron);
-    box(0, 0.44, z - s * 0.03, 5.8, 0.16, 0.08, 0x3a444a);
-    box(1.72, 1.66, z + s * 0.16, 0.12, 0.34, 0.2, black);
-    box(2.8, 0.94, z - s * 0.2, 0.2, 0.2, 0.34, lamp);
-    box(-2.94, 1.5, z - s * 0.08, 0.06, 0.62, 0.13, red);
-    box(-2.95, 1.12, z - s * 0.08, 0.05, 0.14, 0.13, amber);
-  });
-  box(2.93, 0.56, 0, 0.12, 0.26, 1.98, 0x3a444a);
-  box(2.92, 0.84, 0, 0.05, 0.16, 1.2, black);
-  box(-2.97, 0.5, 0, 0.1, 0.18, 1.96, 0x3a444a);
-  hazard(-2.965, 0.78, 0, 1.7, 0.24, -Math.PI / 2, 0.02);
-  box(-2.955, 1.5, 0, 0.02, 1.9, 0.03, 0x9aa4a8);
-  axles([-1.78, 1.72], 0.35, half);
-  // Roof rack with two ladders, and the amber lights in front of it
-  for (const x of [-2.4, -1.1, 0.2]) box(x, 2.68, 0, 0.06, 0.06, 1.8, iron);
-  for (const z of [-0.62, -0.28, 0.24, 0.58]) beam([-2.7, 2.76, z], [0.6, 2.76, z], 0.06, zinc);
-  for (const c of [-0.45, 0.41])
-    for (let x = -2.55; x < 0.6; x += 0.3) box(x, 2.76, c, 0.035, 0.035, 0.34, zinc);
-  box(0.92, 2.63, 0, 0.26, 0.08, 1.3, iron);
-  for (const z of [-0.46, 0.46]) box(0.92, 2.72, z, 0.24, 0.13, 0.36, amber);
-  return ahead();
-}
 // Person in a reflective vest, with a helmet, who looks to -X. `step` is how far one foot is ahead of the
 // other, from -1 to 1, and `arm` lifts the right hand, for whoever points at something or phones.
 function figure(step = 0, arm = 0) {
@@ -301,8 +225,15 @@ function rod() {
   box(0, 0.5, 0, 1, 1, 1, 0xffffff);
   return bake();
 }
+// Tape between two cones, 1 m from the origin up, in twelve pieces
+function tape() {
+  for (let k = 0; k < 12; k++)
+    box(0, (k + 0.5) / 12, 0, 0.055, 1 / 12, 0.055, k % 2 ? 0xf6f7f4 : red);
+  return bake();
+}
 const makers = {
-  ...{ van, cone, dome, barge, slewer, jib, hook, buoy, float, rod, tug, launch },
+  ...vehicles,
+  ...{ cone, tape, dome, barge, slewer, jib, hook, buoy, float, rod, tug, launch },
   // The poses of a person: still, pointing, and the four of a step
   person: () => figure(),
   pointing: () => figure(0, 1),

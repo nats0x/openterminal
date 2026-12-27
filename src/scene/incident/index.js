@@ -9,7 +9,9 @@ import { land, sea } from "../makers/sts-parts.js";
 import { G, traffic } from "../plan.js";
 import { scene } from "../stage.js";
 import { boats, tugs } from "../tugs.js";
+import { bars } from "../vehicles.js";
 import { boxes } from "./boxes.js";
+import { dust } from "./dust.js";
 import { glare } from "./lights.js";
 import { model, strides } from "./models.js";
 import { spray } from "./spray.js";
@@ -60,6 +62,36 @@ function lampsOf(i, lane) {
     }),
   );
 }
+const point = new T.Vector3();
+// Opens the barriers of the gates for those that come from the city or go back there, and gives the
+// function that forgets them.
+function gates(vehicles, [from, to]) {
+  const added = [];
+  for (const { arm, own, long = 7.1 } of bars) {
+    const { z } = arm.rotation,
+      near = vehicles.map(() => null); // since when each one is by the barrier
+    // As it is when it is down
+    arm.rotation.z = 0;
+    arm.updateWorldMatrix(true, false);
+    const inverse = arm.matrixWorld.clone().invert();
+    arm.rotation.z = z;
+    for (let t = from; t <= to; t++)
+      for (const [i, v] of vehicles.entries()) {
+        const p = v.at(t),
+          { x, z } = p ? point.set(p.x, 0, p.z).applyMatrix4(inverse) : { x: Infinity, z: 0 };
+        if (x > 0 && x < long && Math.abs(z) < 13) near[i] ??= t;
+        else if (near[i] !== null) {
+          const pass = { at: near[i], every: 1e9, stay: t - near[i] + 2 };
+          own.push(pass);
+          added.push([own, pass]);
+          near[i] = null;
+        }
+      }
+  }
+  return () => {
+    for (const [own, pass] of added) own.splice(own.indexOf(pass), 1);
+  };
+}
 // Opens an incident and gives { frame(t, speed, lanes), close() }
 export function stage(incident) {
   const { vehicles = [], people = [], beacons = [], rods = [], hides = {} } = incident,
@@ -78,7 +110,7 @@ export function stage(incident) {
       ...vehicles.map((v) => v.kind),
       ...props.map((p) => p.kind),
       ...(people.length ? ["person", "pointing", ...strides] : []),
-      ...(rods.length ? ["rod"] : []),
+      ...rods.map((r) => r.kind ?? "rod"),
     ]),
     shapes = [...names].map((name) => [name, model(name)]),
     count = vehicles.length + people.length + props.length + rods.length,
@@ -123,14 +155,15 @@ export function stage(incident) {
   const cars = vehicles.map((v) => ({ ...v, id: add(v.kind, v.color) })),
     folk = people.map((p) => ({ p, id: add("person", p.vest ?? 0xd8e02a) })),
     things = props.map((p) => ({ ...p, id: add(p.kind, p.color) })),
-    bars = rods.map((r) => ({ ...r, id: add("rod", r.color) })),
-    cargo = incident.boxes && boxes(incident.boxes, hides),
-    wet =
-      (incident.splashes || vehicles.some((v) => hulls[v.kind])) &&
-      spray(
-        incident.splashes ?? [],
-        vehicles.filter((v) => hulls[v.kind]).map((v) => ({ ...v, ...hulls[v.kind] })),
-      ),
+    sticks = rods.map((r) => ({ ...r, id: add(r.kind ?? "rod", r.color) })),
+    cargo = incident.boxes ? boxes(incident.boxes, hides) : null,
+    wakes = vehicles.filter((v) => hulls[v.kind]).map((v) => ({ ...v, ...hulls[v.kind] })),
+    wet = incident.splashes || wakes.length ? spray(incident.splashes ?? [], wakes) : null,
+    powder = incident.dust ? dust(incident.dust) : null,
+    shut = gates(
+      vehicles.filter((v) => !v.afloat),
+      incident.window,
+    ),
     lights = glare([
       ...(incident.lamps ?? []),
       ...domes.map(({ from, to, at }) => ({
@@ -152,9 +185,10 @@ export function stage(incident) {
         [boats, hides.boats],
       ])
         for (const n of list ?? []) mesh.setMatrixAt(n, gone);
-      for (const b of bars) stretch(b.id, b.at(t), b.wide);
+      for (const b of sticks) stretch(b.id, b.at(t), b.wide);
       cargo?.frame(t, lanes);
       wet?.frame(t);
+      powder?.frame(t);
       for (const c of cars) show(c.id, c.at(t), floor);
       for (const { p, id } of folk) {
         const at = p.at(t);
@@ -185,6 +219,8 @@ export function stage(incident) {
       lights.close();
       cargo?.close();
       wet?.close();
+      powder?.close();
+      shut();
     },
   };
 }

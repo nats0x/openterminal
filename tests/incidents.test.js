@@ -167,6 +167,49 @@ each("Ningún vehículo toca a otro en todo el incidente", ({ world, incident })
       }
   }
 });
+each(
+  "Lo que está en el suelo o en brazos de una máquina no lo toca nadie",
+  ({ world, incident }) => {
+    const { window, stops, delay, at, vehicles, people, boxes = [] } = incident,
+      // Four discs for touching(), along something or all of them at a point
+      discsOf = ({ x, z }, [a, , c], reach, r) => [
+        ...[-1, -1 / 3, 1 / 3, 1].flatMap((k) => [x + k * reach * a, z + k * reach * c]),
+        r,
+      ];
+    for (let t = at; t < window[1]; t += 1) {
+      const road = roadAt(world, stops, delay, t),
+        crew = vehicles.flatMap((v) => {
+          const p = !v.afloat && v.at(t);
+          return p ? [[v.kind, [discs(v.kind, p)]]] : [];
+        });
+      for (const { at: pose, feet } of boxes) {
+        const p = pose(t);
+        if (!p || p.y > 6 || p.y < 0) continue;
+        const own = discsOf(p, axesOf(p.q)[0], longOf(feet) / 2 - 1.2, 1.3);
+        for (const [name, list] of [...road, ...crew])
+          if (name !== "stacker")
+            assert.ok(
+              !list.some((b) => touching(b, own)),
+              `${name} toca un contenedor a los ${t - at} s`,
+            );
+      }
+      // Who gets into a vehicle or out of it touches it. The discs of the traffic have some air of their own.
+      for (const [i, o] of people.entries()) {
+        const p = o.at(t);
+        if (!p || t < o.from + 6 || t > o.to - 6) continue;
+        for (const [all, r] of [
+          [road, -0.8],
+          [crew, -0.15],
+        ])
+          for (const [name, list] of all)
+            assert.ok(
+              !list.some((b) => touching(b, discsOf(p, [0, 0, 0], 0, r))),
+              `${name} toca a la persona ${i} a los ${t - at} s`,
+            );
+      }
+    }
+  },
+);
 each("Las embarcaciones no tocan nada de lo que hay en el agua", ({ incident }) => {
   const sizes = { tug: [24.5, 9.2], launch: [14, 4.4], barge: [40, 17], buoy: [1.4, 1.4] },
     { window, vehicles, boxes = [], props, at } = incident,
@@ -231,16 +274,24 @@ each("Lo que cae no se atraviesa, no se hunde y se queda quieto donde está", ({
   let last = null;
   for (const t of hours) {
     const all = boxes.map(({ at, feet }) => {
-      const { x, y, z, q } = at(t);
-      return { p: [x, y, z], half: [longOf(feet) / 2, 1.31, 1.22], axes: axesOf(q) };
+      const p = at(t);
+      return p && { p: [p.x, p.y, p.z], half: [longOf(feet) / 2, 1.31, 1.22], axes: axesOf(p.q) };
     });
     for (const [i, a] of all.entries()) {
+      // The scene draws it until it comes off.
+      if (!a) {
+        assert.ok(t < at);
+        continue;
+      }
       assert.ok(a.p.every(Number.isFinite));
+      const low = a.p[1] - a.half.reduce((sum, h, n) => sum + h * Math.abs(a.axes[n][1]), 0);
+      assert.ok(incident.splashes || low > 0.02, `la caja ${i} está a ${low} m a los ${t - at} s`);
       for (const [k, b] of all.slice(i + 1).entries()) {
+        if (!b) continue;
         const deep = Math.max(0, ...contacts(a, b).map(([, , d]) => d));
         assert.ok(deep < 0.2, `${i} y ${i + k + 1} se atraviesan ${deep} m a los ${t - at} s`);
       }
-      if (last && t < at + 40)
+      if (last?.[i] && t < at + 40)
         assert.ok(far(a.p, last[i].p) < 2.3, `la caja ${i} salta a los ${t - at} s`);
     }
     last = all;

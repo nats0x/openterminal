@@ -18,7 +18,7 @@ function clamp(x, y) {
   }
 }
 // Axles, fenders and steps that the three have
-function chassis(c) {
+export function chassis(c) {
   box(axle, tyre + 0.1, 0, 0.7, 0.6, 2.2, iron);
   box(-axle, tyre, 0, 0.5, 0.5, 1.9, iron);
   for (const s of [-1, 1]) {

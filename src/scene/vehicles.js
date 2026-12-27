@@ -123,4 +123,6 @@ const animateEntrance = (t) => {
   animateExchange?.(t);
 };
 
-export { animateEntrance, fleets, trucks };
+const { bars } = animateGates;
+
+export { animateEntrance, bars, fleets, trucks };

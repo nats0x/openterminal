@@ -34,7 +34,7 @@ export default {
   "vehículos en cola": "vehicles queuing",
   "movimiento sin hacer": "move not made",
   "movimientos sin hacer": "moves not made",
-  "min de retraso del barco": "min of vessel delay",
+  "min de retraso": "min of delay",
   "Movimientos por hora del barco": "Moves per hour of the vessel",
   // A crane of the quay that breaks down
   "Grúa STS parada": "STS crane breakdown",
@@ -45,6 +45,14 @@ export default {
   "Avería reparada": "Fault repaired",
   "Prueba con la carga": "Test with the load",
   "Vuelve a trabajar": "Back to work",
+  // A container that falls under a crane of the quay
+  "Accidente bajo una STS": "Accident under an STS crane",
+  "Cae un contenedor de la {crane}": "A container falls from {crane}",
+  "Zona cerrada": "Area closed off",
+  "Llegan los bomberos": "The fire brigade arrives",
+  "Zona segura": "Area made safe",
+  "Se retira el contenedor": "The container is removed",
+  "Grúa revisada": "Crane inspected",
   // Containers that fall overboard
   "Contenedores al mar": "Containers overboard",
   "Hace falta un muelle con barcos de hasta 33 m de manga":

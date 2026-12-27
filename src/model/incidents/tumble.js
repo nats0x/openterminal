@@ -379,3 +379,23 @@ export function tumble({
     },
   };
 }
+// When and where each end of the box i of a fall, `long` metres long and `high` metres high, first hits
+// the ground at a height, as { t, x, z, speed }
+export function thuds(fall, i, { from, floor, long, high }) {
+  const list = [];
+  for (const end of [-1, 1])
+    for (let t = from, last = null; t < fall.ends; t += 0.02) {
+      const { x, y, z, q } = fall.at(i, t),
+        [ahead, up] = axesOf(q),
+        // Middle of the lower edge of this end
+        [a, b, c] = [x, y, z].map(
+          (v, k) => v + (end * long * ahead[k]) / 2 - (Math.sign(up[1]) * high * up[k]) / 2,
+        );
+      if (b < floor + 0.12) {
+        list.push({ t, x: a, z: c, speed: last === null ? 0 : (last - b) / 0.02 });
+        break;
+      }
+      last = b;
+    }
+  return list;
+}

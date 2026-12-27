@@ -2,6 +2,8 @@
 // trucks and those of the exchange. The traffic is the same again every `period` seconds, so a list of
 // where they all are in each second of it tells whether a place is free for ever.
 import { shuttleAt, truckAt } from "../exchange.js";
+import { roadLamps } from "../lighting.ts";
+import { place } from "../motion.js";
 import { bodies, craneTrucks, stationTrucks, touching } from "../traffic.js";
 
 export const period = 600; // of the exchange. The rest repeats twice in it
@@ -15,6 +17,45 @@ export const meet = (a, b) => a.some((p) => b.some((q) => touching(p, q)));
 // The same bodies with `more` metres of air around them
 export const wider = (list, more) =>
   list.map((b) => Object.assign([...b], { 8: (b[8] ?? 2.25) + more }));
+
+const posts = new WeakMap();
+// Whether some bodies touch what never moves and is not inside a block: the street lamps and the wheels
+// of the quay cranes. It is a function of the bodies, made the first time for each terminal.
+export function solidOf(G) {
+  if (posts.has(G)) return posts.get(G);
+  const squares = new Map(),
+    add = (x, z, r) => {
+      const key = square(x, z);
+      if (!squares.has(key)) squares.set(key, []);
+      squares.get(key).push([x, z, x, z, x, z, x, z, r]);
+    };
+  for (const { x, z } of roadLamps(G)) add(x, z, 0.3);
+  for (const { x: u, ship } of G.cranes)
+    for (const d of [-1, 1])
+      for (const v of [-17, -2])
+        for (const far of [7.4, 9.4, 11.4, 13.4]) {
+          const { x, z } = place(ship.frame, u + d * far, v);
+          add(x, z, 1);
+        }
+  const solid = (list) =>
+    list.some((b) => {
+      const [u, v] = [Math.floor(b[2] / cell), Math.floor(b[3] / cell)];
+      for (let i = u - 1; i < u + 2; i++)
+        for (let j = v - 1; j < v + 2; j++)
+          if (squares.get(i * 8192 + j)?.some((o) => apart(b, o) < 0)) return true;
+      return false;
+    });
+  posts.set(G, solid);
+  return solid;
+}
+// Metres between two bodies, less than nothing when they touch
+function apart(a, b) {
+  let least = Infinity;
+  for (let i = 0; i < 8; i += 2)
+    for (let j = 0; j < 8; j += 2)
+      least = Math.min(least, Math.hypot(a[i] - b[j], a[i + 1] - b[j + 1]) - a[8] - b[8]);
+  return least;
+}
 
 const roads = new WeakMap();
 // The road of a terminal, given what dispatch() and exchange() have made. It is worked out the first
