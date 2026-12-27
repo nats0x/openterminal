@@ -46,6 +46,10 @@ In [Design](disenar.md#streets) a street is laid with one click and goes from cr
 
 The [panel of a block](disenar.md#measurements-of-a-block) draws it with its crane and its containers, and you choose its rows and tiers by clicking on the drawing. The handling, the contents, the transfer areas and the maker of the crane have buttons that show each option.
 
+### Camera smoothness
+
+While the camera moves, the picture runs at 60 frames per second on computers that can, twice as many as before.
+
 ## 26 December 2026
 
 ### Container ship models

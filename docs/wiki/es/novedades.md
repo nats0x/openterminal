@@ -46,6 +46,10 @@ En [Diseñar](disenar.md#calles) una calle se pone de un toque y llega de cruce 
 
 El [panel de un bloque](disenar.md#medidas-de-un-bloque) lo dibuja con su grúa y sus contenedores, y sus filas y alturas se eligen pulsando en el dibujo. El manejo, el contenido, las zonas de transferencia y el fabricante de la grúa tienen botones que enseñan cada opción.
 
+### Fluidez de la cámara
+
+Al mover la cámara, la imagen va a 60 fotogramas por segundo en los equipos que pueden, el doble que antes.
+
 ## 26 de diciembre de 2026
 
 ### Modelos de portacontenedores
