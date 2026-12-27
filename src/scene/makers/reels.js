@@ -139,7 +139,7 @@ export function laid(u, pit) {
 export function channel(a, b, z, put = box) {
   const [x, w] = [(a + b) / 2, b - a];
   put(x, 0.03, z, w, 0.07, 0.56, 0x8e999d);
-  put(x, 0.04, z, w, 0.09, 0.3, 0x20272c);
+  put(x, 0.04, z, w - 0.04, 0.09, 0.3, 0x20272c);
 }
 // The pit at `x`: a frame with two lids, and the mouth where the cable comes out towards `d`
 export function pit(x, z, d, put = box) {

@@ -108,7 +108,7 @@ function trailer(x, z, way, k) {
 function tractor(x, z, way) {
   box(x + way * 1.6, 2, z, 2.3, 2.7, 2.5, 0xd8452f);
   box(x + way * 2.76, 2.6, z, 0.06, 1, 2.2, dark);
-  box(x + way * 0.6, 0.55, z, 4, 1, 2.4, 0x14191d);
+  box(x + way * 0.6, 0.55, z, 4, 1, 2.36, 0x14191d);
 }
 const kinds = {
   // Racks with a bay of reefers on each side. The carriers come in between their doors.

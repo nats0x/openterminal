@@ -340,7 +340,7 @@ export const roadPlots = {
     m.block(-6, 1.2, 28.4, 17, 0.3, 2.6, 0x3a444a);
     m.block(-6, 3.4, 28.4, 17, 0.25, 2.6, 0x3a444a);
     for (const u of [-14, -9, -3, 2])
-      for (const v of [27.2, 29.6]) m.block(u, 1.2, v, 0.2, 3.4, 0.2, 0xd84232);
+      for (const v of [27.18, 29.62]) m.block(u, 1.2, v, 0.2, 3.4, 0.2, 0xd84232);
     for (let k = 0; k < 3; k++)
       for (const y of [1.5, 3.65]) car(-11.6 + k * 5.4, 28.4, Math.PI / 2, y);
     m.block(4.6, 0.7, 28.4, 2.6, 2.9, 2.5, 0xd84232);
@@ -753,7 +753,7 @@ export const shorePlots = {
       });
       for (let k = 0; k < 4; k++)
         m.vault(-21.2 + k * 11.5, 6.4, -11, 17.6, 3.2, 11.4, 0x3f7f8c, 0xe9dcc0, 7, true);
-      m.block(-4, 4.6, -21.4, 46, 0.35, 4.6, 0x3f7f8c);
+      m.block(-4, 4.6, -21.4, 46.1, 0.35, 4.6, 0x3f7f8c);
       for (let k = 0; k < 5; k++) m.block(-24 + k * 10, 0, -23.4, 0.3, 4.6, 0.3, steel);
       // Ice tower and boxes of fish
       m.prism(rect(7, 7, 24, -10), 0, 15, { style: "concrete", color: 0xdfe7e8, bay: 3.5 });
@@ -1062,7 +1062,7 @@ export const beltPlots = {
       boom = 0xd84232;
     for (const e of [-2.8, 2.8]) m.block(x, 0.05, z + e, 8, 1.4, 1.3, dark);
     m.block(x + 1, 1.5, z, 8, 2.8, 3.4, boom);
-    m.block(x - 2, 1.7, z + 2, 2, 2.4, 1.4, 0x9fc4d0);
+    m.block(x - 2.05, 1.7, z + 2, 2, 2.4, 1.4, 0x9fc4d0);
     for (const v of [-0.8, 0.8])
       for (const u of [-0.7, 0.7])
         m.rod([x - 3 + u, 3.6, z + v], [x - 21 + u * 0.4, 44, z + v * 0.4], 0.14, boom, { n: 3 });
@@ -1157,7 +1157,7 @@ export const beltPlots = {
       m.block(x, 0.2, z, 0.9, 1, 9.4, legs);
     }
     for (const v of [-1.4, 1.4]) m.block(-1, 13, z + v, 58, 1.8, 0.8, legs);
-    m.block(-8, 14.4, z, 3.4, 1.6, 3.6, yellow);
+    m.block(-8, 14.4, z, 3.4, 1.6, 3.7, yellow);
     m.rod([-8, 13, z], [-8, 5.4, z], 0.1, dark, { n: 3 });
     for (let r = 0; z0 + r * 3.4 < z1 - 2; r++)
       for (let k = 0; k < 9; k++) {
@@ -1169,7 +1169,8 @@ export const beltPlots = {
           ends: 0xaab3b6,
         });
       }
-    for (let k = 0; k < 6; k++)
+    // Sheets, clear of the lorry that waits
+    for (let k = 0; k < 6 && z0 + 5 + k * 6 < b - 22; k++)
       m.block(
         7,
         0.2,

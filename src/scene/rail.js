@@ -75,7 +75,7 @@ function apronOf(r) {
     w = Math.abs(a - b),
     [front, back] = r.legs;
   box(cx, 0.02, (front + 3 + back - 4) / 2, w, 0.06, front - back + 7, 0x8f9a9d);
-  box(cx, 0.05, r.rows[1], w, 0.06, 10.4, 0x707c81);
+  box(cx, 0.05, r.rows[1], w - 0.04, 0.06, 10.4, 0x707c81);
   for (const z of r.legs) {
     box(cx, 0.08, z, w - 2, 0.1, 1.3, concrete);
     box(cx, 0.21, z, w - 2, 0.16, 0.16, steel);

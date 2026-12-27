@@ -83,7 +83,7 @@ function hall(x, z, w, h, d, wall, top) {
   box(x, h + 0.35, z, w + 1, 0.7, d + 1, top);
   for (let u = -w / 2 + 5; u < w / 2 - 3; u += 8)
     box(x + u, h + 0.78, z, 2.4, 0.16, d - 5, 0xcfe0e4);
-  box(x + w / 2 - 6, h + 1.6, z + d / 4, 4, 1.8, 3, 0x9aa4a5);
+  box(x + w / 2 - 6, h + 1.6, z + d / 4 - 0.1, 4, 1.8, 3, 0x9aa4a5);
 }
 // Roller doors of w by h metres on the wall at z, which faces +Z when d is 1 and -Z when it is -1.
 // `list` has their distances from x.
@@ -174,7 +174,7 @@ const kinds = {
     if (b - a < 78) return;
     box(x - 14, 0.08, s, 7, 0.06, 34, road);
     for (const e of [-1, 1]) box(x - 14 + e * 4.6, 3.4, s, 2, 6.8, 12, 0xdfe5e6);
-    box(x - 14, 7.2, s, 12, 1, 12, 0x3a6f94);
+    box(x - 14, 7.2, s, 12, 1, 12.1, 0x3a6f94);
     lorry(x - 14, s - 1, -1);
     box(x + 14, 0.1, b - 27, 36, 0.3, 2.6, lawn);
     for (let u = -14; u <= 14; u += 7) tree(x + 14 + u, b - 27);
@@ -263,7 +263,7 @@ const kinds = {
 };
 // One 70 m plot of the service belt, between z = a (fence) and z = b (yard), with its ways in
 export function plot({ kind, x, a, b, gates }) {
-  box(x, 0.03, (a + b) / 2, 70, 0.08, b - a, 0x9aa4a6);
+  box(x, 0.03, (a + b) / 2, 69.96, 0.08, b - a - 0.04, 0x9aa4a6);
   for (const d of [-1, 1]) box(x + d * 34, 0.12, (a + b) / 2, 2, 0.24, b - a, lawn);
   for (let z = a + 5; z < b - 3; z += 9) tree(x + 32, z);
   let from = x - 33;
@@ -300,7 +300,7 @@ export function gardens(x, a, b, cars, d) {
   }
   const end = cars ? cars - 8.5 : b;
   box(x, 0.06, (a + end) / 2, 60, 0.12, end - a, lawn);
-  box(x, 0.14, (a + end) / 2, 5, 0.08, end - a, 0xc9cec6);
+  box(x, 0.14, (a + end) / 2, 5, 0.08, end - a + 0.04, 0xc9cec6);
   for (const e of [-1, 1]) {
     for (let z = a + 4; z < end - 2; z += 8) tree(x + e * 5.5, z);
     hedge(x + e * 18, a + 1.5, 22, 1.2);

@@ -95,7 +95,7 @@ function tower([front, back], { body, second }) {
   for (const z of [a - 1, b + 1]) pipe(zinc, [-leg, 17.4, z], [leg, 17.4, z], 0.125);
   // Lane side: zigzag of stairs between the legs, on their inner line
   const s = front - inward * 0.75;
-  floor(0, 3.6, s, 2 * leg + 1.6, 1.0);
+  floor(0, 3.61, s, 2 * leg + 1.6, 1.0);
   ladder(1.4, 0.5, s - inward * 0.55, 3.1, inward > 0 ? Math.PI : 0);
   handrail([
     [-leg - 0.8, 3.6, s - inward * 0.48],

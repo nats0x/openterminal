@@ -262,7 +262,7 @@ export function customs({ w, d, h, key, name }) {
     box(x, top - 0.7, 0, 7.6, 1, 3, ivory);
     for (const e of [-1, 1]) box(x + e * 3.5, top / 2 - 0.4, 0, 0.7, top - 1.4, 2.6, ivory);
     for (const e of [-1, 1]) box(x + e * 3.13, top / 2 - 0.4, 0, 0.04, top - 2.2, 0.3, 0x9fe3ff);
-    line(x, 0, 6, 0.12, 0xff5a3c);
+    line(x, 0, 3.6, 0.12, 0xff5a3c);
     for (const f of [-1, 1]) {
       box(x, top + 0.9, f * 2.6, 3, 0.9, 0.3, graphite);
       box(x - 0.9, top + 0.9, f * 2.77, 0.6, 0.6, 0.04, f > 0 ? 0xff4031 : 0x42ff9b);
@@ -346,7 +346,7 @@ export function battery({ w, d, h, key, name }) {
       const x = x0 + 3.8 + k * 7.4;
       box(x, 0.35, z, 6.5, 0.3, 2.9, concrete);
       box(x, 1.85, z, 6.06, 2.6, 2.44, 0xf2f4f3);
-      box(x, 2.9, z + 1.23, 6.06, 0.24, 0.03, 0x35b46a);
+      box(x, 2.9, z + 1.23, 6.08, 0.24, 0.03, 0x35b46a);
       for (let i = 0; i < 6; i++) {
         box(x + (i - 2.5) * 0.98, 1.6, z + 1.24, 0.9, 2, 0.03, i % 3 === 2 ? 0x9aa7ad : 0xdfe5e6);
         if (i % 2) box(x + (i - 2.5) * 0.98, 3.22, z, 0.8, 0.14, 0.8, graphite, null, cylinder);

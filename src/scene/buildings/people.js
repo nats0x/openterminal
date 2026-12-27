@@ -425,7 +425,7 @@ export function clinic({ w, d, h, key, name }) {
         a[0] + ((b[0] - a[0]) * j) / m,
         top / 2 + 0.2,
         a[1] + ((b[1] - a[1]) * j) / m,
-        0.16,
+        0.22,
         top - 0.6,
         0.5,
         s < 0.62 ? mint : s < 0.8 ? 0x7cc4a2 : 0xcfe6da,
@@ -539,17 +539,18 @@ export function academy({ w, d, h, key, name }) {
   around(0, v, W, D, (a, b, long, i) => {
     holes(a, b, 0, n, high, `${key} ${i}`, { bay: 4.2, wide: 2.3, c: 0x51606a });
     const m = Math.max(1, Math.round((long - 0.8) / 4.2)),
-      turn = Math.atan2(a[1] - b[1], b[0] - a[0]);
+      turn = Math.atan2(a[1] - b[1], b[0] - a[0]),
+      wide = Math.min(0.8, long / m / 2 - 1.33); // clear of the panel of the next window
     for (let k = 0; k < n; k++)
       for (let j = 0; j < m; j++) {
         const s = noise("panel", key, i, j, k),
-          t = ((j + 0.5) / m) * long + (s < 0.5 ? -1 : 1) * 1.72,
+          t = ((j + 0.5) / m) * long + (s < 0.5 ? -1 : 1) * (1.32 + wide / 2),
           [du, dv] = [(b[0] - a[0]) / long, (b[1] - a[1]) / long];
         box(
           a[0] + du * t - dv * 0.08,
           (k + 0.5) * high + 0.24,
           a[1] + dv * t + du * 0.08,
-          0.8,
+          wide,
           high - 0.9,
           0.14,
           paints[Math.floor(5 * ((s * 9) % 1))],

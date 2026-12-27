@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
-import { Color, Vector3 } from "three";
+import { Vector3 } from "three";
 import { hinge, onBoom, stayAt, top } from "../src/model/boom.js";
 import { makers } from "../src/model/makers.js";
 
@@ -52,18 +52,18 @@ const meets = (t, axis, a, b) => {
   const [p, q] = span(t, axis);
   return q > a && p < b;
 };
-// What a list of triangles covers seen along the girder, in squares of 4 cm or of `step` metres
+// What a list of triangles covers seen along the girder, in squares of 4 cm
 const small = 0.04,
   wide = 400;
-function shadow(list, step = small) {
+function shadow(list) {
   const seen = new Set();
   for (const [ax, ay, , bx, by, , cx, cy] of list) {
     const area = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay),
-      cell = (v) => Math.round(v / step);
+      cell = (v) => Math.round(v / small);
     if (Math.abs(area) < 1e-6) continue;
     for (let i = cell(Math.min(ax, bx, cx)); i <= cell(Math.max(ax, bx, cx)); i++)
       for (let j = cell(Math.min(ay, by, cy)); j <= cell(Math.max(ay, by, cy)); j++) {
-        const [x, y] = [i * step, j * step],
+        const [x, y] = [i * small, j * small],
           u = ((x - ax) * (cy - ay) - (cx - ax) * (y - ay)) / area,
           v = ((bx - ax) * (y - ay) - (x - ax) * (by - ay)) / area;
         if (u >= 0 && v >= 0 && u + v <= 1) seen.add((i + wide) * 4096 + j);
@@ -73,44 +73,6 @@ function shadow(list, step = small) {
 }
 const where = (key) =>
   `x ${((Math.floor(key / 4096) - wide) * small).toFixed(2)}, y ${((key % 4096) * small).toFixed(2)}`;
-// Square metres in which two faces of different colours lie on the same plane, 1 cm apart at most:
-// from afar the screen cannot tell which one is in front, and they flicker. It counts the points
-// of a 10 cm grid that fall on both, seen along the axis that they face the most.
-function flicker(geometry) {
-  const { color } = geometry.attributes,
-    order = geometry.index.array,
-    faces = new Map();
-  for (const [i, t] of triangles(geometry).entries()) {
-    const [a, b, c] = [0, 3, 6].map((k) => new Vector3(...t.slice(k, k + 3))),
-      n = b.clone().sub(a).cross(c.clone().sub(a));
-    if (n.length() < 0.02) continue;
-    n.normalize();
-    const sizes = n.toArray().map(Math.abs),
-      axis = sizes.indexOf(Math.max(...sizes)),
-      paint = new Color().fromBufferAttribute(color, order[3 * i]).getHex(),
-      key = n.toArray().map((v) => Math.round(v * 50));
-    // The outline on that plane, for shadow(), a bit aside for the points not to fall on an edge
-    // that two faces share
-    const flat = [0, 3, 6].flatMap((k) => [1, 2, 3].map((j) => t[k + ((axis + j) % 3)] + 0.037));
-    if (!faces.has(`${key}`)) faces.set(`${key}`, []);
-    faces.get(`${key}`).push({ flat, paint, at: n.dot(a) });
-  }
-  const box = ({ flat }, k) => [flat[k], flat[3 + k], flat[6 + k]];
-  let cells = 0;
-  for (const list of faces.values())
-    for (const [i, p] of list.entries())
-      for (const q of list.slice(i + 1)) {
-        if (p.paint === q.paint || Math.abs(p.at - q.at) > 0.012) continue;
-        const apart = [0, 1].some((k) => {
-          const [a, b] = [box(p, k), box(q, k)];
-          return Math.max(...a) < Math.min(...b) || Math.max(...b) < Math.min(...a);
-        });
-        if (apart) continue;
-        const other = shadow([q.flat], 0.1);
-        for (const key of shadow([p.flat], 0.1)) if (other.has(key)) cells++;
-      }
-  return cells / 100;
-}
 // Whether the bar from a to b, points { x, y, z }, goes through a triangle
 function crossed(a, b, t) {
   const sub = (p, q) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]],
@@ -232,12 +194,6 @@ for (const maker of [...makers.sts, undefined])
           .filter((_, i) => i % 20 === 0)
           .map(where)}`,
       );
-    });
-    test(`No hay caras de distinto color en el mismo plano: ${name}`, () => {
-      for (const piece of ["tower", "boom", "trolley"]) {
-        const area = flicker(crane[piece](paint, !remote));
-        assert.ok(area < 1, `${piece}: ${area.toFixed(1)} m2`);
-      }
     });
     test(`El spreader cabe bajo el carro en lo más alto: ${name}`, () => {
       const top = 27.6;

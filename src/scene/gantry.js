@@ -99,7 +99,7 @@ export function portal(sides, onRails = false, reeled = false) {
     for (let i = 1; i < 9; i++)
       box(x, y + (rise * i) / 9, front - d * (1.5 - (3 * i) / 9), 0.76, 0.05, 0.3, steel);
     box(x - 0.3, y + rise, front + d * 1.75, 1.5, 0.08, 0.75, steel);
-    box(x + 0.42, y + rise + 0.5, front + d * 2.1, 0.06, 1, 0.06, yellow);
+    box(x + 0.4, y + rise + 0.5, front + d * 2.1, 0.06, 1, 0.06, yellow);
   }
   box(x - 0.5, 3.4, front + 1.7, 1.7, 0.08, 0.8, steel);
   // Electrical room on the front sill, power pack on the back one

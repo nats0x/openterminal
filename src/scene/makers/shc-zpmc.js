@@ -21,7 +21,7 @@ function body({ body: c }) {
     box(0, 2.7, z, 9.0, 0.72, 0.62, c);
     for (const y of [2.36, 3.05]) box(0, y, z, 9.1, 0.05, 0.7, c);
     for (const e of [-1, 1]) {
-      box(e * 4.62, 2.7, z, 0.16, 0.8, 0.7, amber);
+      box(e * 4.62, 2.7, z, 0.16, 0.8, 0.72, amber);
       for (let k = 0; k < 3; k++) box(e * 4.71, 2.46 + k * 0.24, z, 0.02, 0.1, 0.7, black);
       box(e * leg, (3.0 + roof) / 2, z, 0.46, roof - 3.0, 0.6, c);
       box(e * leg, 3.2, z, 0.74, 0.34, 0.66, c);
@@ -55,7 +55,7 @@ function body({ body: c }) {
     { toe: false, high: 1 },
   );
   cab(leg + 0.35, leg + 2.75, roof - 1.75, -0.05, 1.85, 2.35, 0xf4f6f6);
-  box(leg + 1.3, roof - 1.84, 1.0, 2.7, 0.16, 3.0, c);
+  box(leg + 1.3, roof - 1.84, 1.0, 2.7, 0.16, 2.96, c);
   landing(leg + 0.25, leg + 2.6, roof - 1.75, 1.88, 2.5, amber);
   for (const z of [0.05, 1.75]) pipe(c, [leg, roof - 2.8, z], [leg + 1.7, roof - 1.9, z], 0.08);
   landing(3.35, 4.7, 5.2, 1.75, 2.5, amber);

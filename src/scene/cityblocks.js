@@ -93,7 +93,7 @@ function raise(c, list, h, { style, color, shop = true, roof, bay = 3.3, share =
       cap: pick([0xb9b5aa, 0xa9aca8, 0xc4b8a6, 0x9c9f9d]),
     });
     m.block(x + rand() * 2, h - 1, z, 3.6, 3.5, 4.4, pick([0xb7b2a6, 0xd6d3c9]));
-    if (rand() < 0.5) m.block(x - 4, h - 1, z + 1, 2.2, 2, 1.6, 0x9aa4a6);
+    if (rand() < 0.5) m.block(x - 4, h - 1, z + 1, 2.2, 1.95, 1.6, 0x9aa4a6);
   }
 }
 const roofs = ["flat", "attic", "mansard", "hip", "garden", "flat"],
@@ -125,7 +125,10 @@ export const kinds = {
       }
     }
     for (const u of [-1, 1])
-      raise(c, rect(12, d - 2 * deep, u * (w / 2 - 6), 0), height(), { ...look(), roof: "flat" });
+      raise(c, rect(12, d - 2 * deep - 0.1, u * (w / 2 - 6), 0), height(), {
+        ...look(),
+        roof: "flat",
+      });
     m.face([-17, 0.2, 10.5], [17, 0.2, 10.5], [17, 0.2, -10.5], [-17, 0.2, -10.5], lawn);
     for (const x of [-10, 1, 11]) plant("round", x + rand() * 4, rand() * 10 - 5, 7 + rand() * 4);
   },
@@ -583,7 +586,7 @@ export const singular = {
       cap: 0x9a9c98,
     });
     for (const z of [-16, -4, 8])
-      m.vault(-3, 7.3, z, 52, z === -4 ? 7.6 : 5.6, 11.8, 0x9db7b5, 0xdcebec, 8);
+      m.vault(-3, 7.3, z, 51.9, z === -4 ? 7.6 : 5.6, 11.8, 0x9db7b5, 0xdcebec, 8);
     m.prism(rect(6, 6, 25.6, 11), 0, 21, {
       style: "brick",
       color: 0xc07a55,

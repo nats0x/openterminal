@@ -225,7 +225,7 @@ export function cantilever({ w, d, h, key, name }) {
   }
   // Frame around it, thicker at the end that looks to the square
   for (const e of [-1, 1]) {
-    box(at, y0 + 0.2 + (e > 0 ? up + 0.1 : 0), z, wide + 1.2, 0.6, long + 1.6, 0x39464e);
+    box(at, y0 + 0.2 + (e > 0 ? up + 0.1 : -0.03), z, wide + 1.2, 0.6, long + 1.6, 0x39464e);
     for (const f of [-1, 1])
       box(
         at + (e * (wide + 0.5)) / 2,
@@ -343,7 +343,7 @@ export function twin({ w, d, h, key, name }) {
     rooftop(u1, low * high + 0.5, z1, wide, deep, `${key} t`, { edge: 0x3b4a54 });
     // Footbridges of glass between them, with their lattice
     for (let k = 1; k < low; k += 2) {
-      const y = k * high + 0.2,
+      const y = k * high + 0.23,
         z = v + (k % 4 === 1 ? 0.12 : -0.2) * deep,
         [x0, x1] = [-gap / 2 - 0.4, gap / 2 + 0.4];
       box(0, y, z, gap + 0.8, 0.4, 3.4, ivory);
@@ -394,7 +394,7 @@ export function lattice({ w, d, h, key, name }) {
     tall = (top - base) / rows;
   floors(0, v, iw, id, 0.1, n, high, key, { slab: 0xdfe4e3, c: 0x3a4a54, out: 0.1 });
   if (n > 1)
-    around(0, v, iw + 0.2, id + 0.2, (a, b, long, i) => {
+    around(0, v, iw + 0.26, id + 0.26, (a, b, long, i) => {
       // Lobby, brighter than the offices
       if (long > 8)
         glazing(a, b, 0.3, high - 0.4, `${key} l${i}`, {

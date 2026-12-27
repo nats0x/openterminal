@@ -35,7 +35,7 @@ export const line = (u, v, w, d, c = 0xe7eeed) => {
   return m;
 };
 // Paved ground over the plot, asphalt unless it has another colour
-export const ground = (u, v, w, d, c = asphalt) => box(u, 0.205, v, w, 0.03, d, c);
+export const ground = (u, v, w, d, c = asphalt) => box(u, 0.21, v, w, 0.02, d, c);
 // What has wheels and stands at a building: road trucks and AGV, as the poses of their fleets
 export const docked = [],
   charging = [];
@@ -141,7 +141,7 @@ function chiller(u, y, v, angle = 0) {
     for (const e of [-1, 1]) {
       box(e * 0.8, y + 1.55, 0, 1.35, 0.14, 1.35, graphite, null, cylinder);
       box(e * 0.8, y + 1.64, 0, 0.5, 0.06, 0.5, 0x9fabb0, null, cylinder);
-      box(e * 1.3, y + 0.12, 0, 0.2, 0.24, 1.8, graphite);
+      box(e * 1.3, y + 0.12, 0, 0.2, 0.24, 1.7, graphite);
     }
     for (const f of [-0.3, 0, 0.3]) box(0, y + 0.85 + f, 0.91, 3, 0.1, 0.03, 0x8b989e);
   });
@@ -290,14 +290,14 @@ export const lift = (y, draw) => placed(0, 0, 0, draw, y);
 export function lamppost(u, v, high = 6) {
   box(u, high / 2, v, 0.14, high, 0.14, graphite, null, cylinder);
   box(u, high, v, 1.8, 0.08, 0.24, graphite);
-  for (const e of [-0.65, 0.65]) box(u + e, high - 0.06, v, 0.5, 0.05, 0.2, lamps);
+  for (const e of [-0.64, 0.64]) box(u + e, high - 0.06, v, 0.5, 0.05, 0.2, lamps);
   light(u, v, 15, true, 0.7);
 }
 // Low stone with the name of the building, beside its entrance
 export function totem(sign, name, u, v) {
   if (!name) return;
-  box(u, 0.9, v, 5, 1.4, 0.4, graphite);
-  box(u, 0.28, v, 5.3, 0.2, 0.7, concrete);
+  box(u, 0.9, v, 5, 1.4, 0.42, graphite);
+  box(u, 0.28, v, 5.3, 0.2, 0.74, concrete);
   sign(name, u, 0.95, v + 0.23, 4.5, 0.9, graphite, 0xffffff, 0);
 }
 // Pictures of the rooms: what a window shows by day, and what shines of it by night

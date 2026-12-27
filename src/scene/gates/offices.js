@@ -27,7 +27,7 @@ export function offices({ G, box, cylinder, sign, strip, lamps }) {
         if ((i * 7 + floor * 5 + d) % 3 === 0)
           for (const f of [-1, 1]) box(x + i, y, P + f * 12.2, 3.2, 1.9, 0.1, lamps);
     }
-    box(x, 15.3, P, 45, 0.6, 26, teal);
+    box(x, 15.3, P, 45.1, 0.6, 26, teal);
     box(x, 16.75, P + 1, 15, 2.4, 12, steel);
     box(x, 4.5, P - 15, 17, 0.55, 7, navy);
     for (const i of [-7, 7]) box(x + i, 2.2, P - 17, 0.32, 4.4, 0.32, white);

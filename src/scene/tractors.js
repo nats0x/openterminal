@@ -30,7 +30,7 @@ function chassis(drive) {
   // Nose, wings and bumper
   box(-3.25, 1.14, 0, 1.9, 0.28, 1.5, tint);
   for (const s of both) {
-    box(-3.4, 1.29, s * 1.03, 1.5, 0.06, 0.46, tint);
+    box(-3.4, 1.29, s * 1.03, 1.48, 0.06, 0.46, tint);
     box(-4.12, 1.08, s * 1.03, 0.08, 0.46, 0.46, tint);
     box(-4.18, 1.1, s * 0.98, 0.06, 0.17, 0.3, lamp);
     box(-4.18, 1.1, s * 0.74, 0.06, 0.12, 0.1, amber);

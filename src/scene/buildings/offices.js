@@ -90,7 +90,7 @@ export function headquarters({ w, d, h, key, name }) {
     });
     // Frame that goes around the block and stands out on the front and the back
     for (const e of [-1, 1]) {
-      box(u, y + 0.12 + (e > 0 ? tall : 0), v + out, bw + 1.5, 0.55, deep + 1.7, c);
+      box(u, y + 0.12 + (e > 0 ? tall : 0.03), v + out, bw + 1.5, 0.55, deep + 1.7, c);
       for (const f of [-1, 1])
         box(
           u + e * (bw / 2 + 0.3),

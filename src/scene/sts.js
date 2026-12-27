@@ -99,10 +99,10 @@ function craneDetails() {
   box(10.1, 34.18, -16.6, 4, 0.2, 1.4, steel);
   for (const side of [-1, 1]) {
     const u = side * 8;
-    girder(u + side * 0.66, 34.68, 1.52, 0.17, steel);
-    for (const y of [35.34, 35.9]) girder(u + side * 1.38, y, 0.08, 0.08, rail);
+    girder(u + side * 0.66, 34.68, 1.52, 0.17, steel).scale.z -= 0.1;
+    for (const y of [35.34, 35.9]) girder(u + side * 1.37, y, 0.08, 0.08, rail);
     for (let z = -32; z < hinge.z; z += 2.5)
-      box(u + side * 1.38, 35.3, z, 0.074, 1.26, 0.074, rail);
+      box(u + side * 1.37, 35.3, z, 0.074, 1.26, 0.074, rail);
     for (let z = -30; z < -6; z += 6) beam([u, 32.1, z], [u, 34, z + 6], 0.2, tint);
     for (const z of [-2, -17]) {
       const foot = side * 10.8;
@@ -171,9 +171,9 @@ const parts = (() => {
     arm(u, 33, 1.15, 2, tint);
     arm(u, 34.4, 0.95, 0.6, white);
     arm(u, 35.6, 0.12, 0.12, tint);
-    arm(u + side * 0.66, 34.68, 1.52, 0.17, steel);
-    for (const y of [35.34, 35.9]) arm(u + side * 1.38, y, 0.08, 0.08, rail);
-    for (let z = 3; z <= 48; z += 2.5) box(u + side * 1.38, 35.3, z, 0.074, 1.26, 0.074, rail);
+    arm(u + side * 0.66, 34.68, 1.52, 0.17, steel).scale.z -= 0.1;
+    for (const y of [35.34, 35.9]) arm(u + side * 1.37, y, 0.08, 0.08, rail);
+    for (let z = 3; z <= 48; z += 2.5) box(u + side * 1.37, 35.3, z, 0.074, 1.26, 0.074, rail);
     for (let z = 5; z <= 48; z += 6) box(u, 35, z, 0.12, 1.3, 0.12, tint);
     for (let z = 2; z < 40; z += 6) beam([u, 32.1, z], [u, 34, z + 6], 0.2, tint);
     for (const z of [18, 44]) box(u, 31.72, z, 0.97, 0.56, 1.76, steel);

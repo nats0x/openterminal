@@ -76,7 +76,7 @@ export function transferGround(b, bayColor) {
   slab(inner, fenced, 0.05, 0x707c81);
   for (const v of [near, far]) {
     const end = out + d * 1.5;
-    box((inner + end) / 2, 0.05, v, Math.abs(end - inner), 0.06, 2.4, 0xb4bab5);
+    box((inner + end) / 2, 0.05, v, Math.abs(end - inner) - 0.04, 0.06, 2.36, 0xb4bab5);
     box((inner + end) / 2, 0.13, v, Math.abs(end - inner), 0.12, 0.16, dark);
     // Buffer at the end of each rail
     box(end, 0.6, v, 0.7, 1.1, 0.9, yellow);

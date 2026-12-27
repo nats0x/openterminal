@@ -209,7 +209,7 @@ function tracks(r) {
   for (let z = from - 0.6; z > to; z -= 1.25)
     tie((a + b) / 2, z, Math.PI / 2, 2.6 + Math.abs(a - b));
   // Level crossing with the frontage road, which ends before the tracks on the right
-  if (r.dir < 0) for (const x of r.lineX) box(x, 0.3, G.front, 3.4, 0.2, 11, asphalt);
+  if (r.dir < 0) for (const x of r.lineX) box(x, 0.29, G.front, 3.4, 0.2, 11, asphalt);
 }
 const crossing = [G.gate.fence - 16, G.gate.fence - 62]; // Z of the crossover between the main lines
 
@@ -449,7 +449,7 @@ function quarters(r) {
     for (let e = 2.5; e < long; e += 5) {
       const v = m - long / 2 + e;
       beam([v - 2.4, 6.9, z + 1], [v + 1.2, 8.6, z + 1], 0.02, panel);
-      box(v - 0.6, 7.6, z + 1, 4.2, 0.18, 13, 0x8d989f).rotation.z = 0.42;
+      box(v - 0.6, 7.6, z + 1, 4.2, 0.18, 13.1, 0x8d989f).rotation.z = 0.42;
       box(v + 1.32, 7.6, z + 1, 0.12, 1.6, 12.8, glass);
       box(v, 4.4, z - 5.52, 2.8, 1.1, 0.06, glass);
       box(v, 4.4, z + 7.52, 2.8, 1.1, 0.06, glass);

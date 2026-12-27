@@ -57,8 +57,8 @@ export function plainHouse(paint) {
   rooms.haul(house, [-1.9, -1.4, 1.4, 1.9], 1.4, [land, sea - 0.6], 34.9);
   rooms.lifting(house, 0.6, [50.8, -3.9], 0.9);
   // The reel stands on two arms that come out of the beam of the portal.
-  for (const z of [-5.4, -7.3]) box(-10.35, 15.9, z, 3.3, 0.5, 0.4, body);
-  box(-11.2, 16.1, -6.4, 1.6, 0.1, 3.0, 0x8f9a9e);
+  for (const z of [-5.4, -7.3]) box(-10.35, 15.88, z, 3.3, 0.5, 0.4, body);
+  box(-11.2, 16.1, -6.4, 1.64, 0.1, 3.0, 0x8f9a9e);
   reels.stand(plainReel, 16.15, body);
   reels.guide(plainReel, [2.3, sea - 0.6]);
   return bake();

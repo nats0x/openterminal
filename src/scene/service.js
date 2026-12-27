@@ -19,7 +19,7 @@ export function service(lamp) {
     along = way[0][0],
     w = serviceRoad;
   // Ground of the yard, with its wall where the coast falls back
-  m.block((x0 + x1) / 2, -6, (z0 + z1) / 2, x1 - x0, 6.03, z1 - z0, 0xb0b6b2, {
+  m.block((x0 + x1) / 2 - 0.05, -6, (z0 + z1) / 2, x1 - x0 - 0.1, 6.03, z1 - z0, 0xb0b6b2, {
     style: "concrete",
     bay: 6,
     floor: 6,

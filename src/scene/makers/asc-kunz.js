@@ -128,7 +128,7 @@ function tower([front, back], { body, second }) {
   box(0.7, 6.05, front, 2.9, 2.1, 2.0, panel);
   for (const e of [-1, 1])
     for (const u of [-0.1, 1.4]) box(u, 6.35, front + e * 1.01, 0.9, 0.75, 0.03, glass);
-  floor(-1.9, 5.0, front, 1.5, 2.3);
+  floor(-1.9, 5.0, front, 1.5, 2.34);
   handrail([
     [-2.65, 5.0, front - 1.1],
     [-2.65, 5.0, front + 1.1],
@@ -172,7 +172,7 @@ function tower([front, back], { body, second }) {
     [back, inward],
   ])
     for (const e of [-1.5, 1.5]) {
-      box(e, high + 0.06, z + d * 0.9, 0.14, 0.12, 1.1, body);
+      box(e, high + 0.06, z + d * 0.9, 0.14, 0.12, 1.08, body);
       box(e, high + 0.75, z + d * 1.38, 0.12, 1.4, 0.1, body);
     }
   pipe(zinc, [0, high, back], [0, high + 2.6, back], 0.035);

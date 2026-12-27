@@ -194,7 +194,7 @@ function engine(u, v, angle = 0) {
     box(0, 1.7, 3.05, 2.4, 2.2, 1.9, red);
     box(0, 2.25, 3.4, 2.3, 0.95, 1.3, 0x1b2c38);
     box(0, 0.8, 4.1, 2.46, 0.6, 0.3, 0xe9eeee);
-    box(0, 1.15, -0.1, 2.5, 0.26, 7.6, 0xf4f0e0);
+    box(0, 1.15, -0.12, 2.5, 0.26, 7.6, 0xf4f0e0);
     for (const e of [-1, 1]) {
       for (let k = 0; k < 3; k++) box(e * 1.23, 2, -3 + k * 1.9, 0.04, 1.2, 1.7, 0xaab4b8); // shutters
       for (const f of [-2.6, 2.7])
@@ -226,7 +226,7 @@ export function firehouse({ w, d, h, key, name }) {
     u1 = -way * (W / 2 - rest / 2);
   ground(0, (front + d / 2) / 2, w - 1, free, 0x59666d);
   box(u0, tall / 2 + 0.1, v - 0.6, hall, tall, D - 1.2, 0x33434d);
-  for (const e of [-1, 1]) box(u0 + e * (hall / 2 - 0.1), tall / 2 + 0.1, v, 0.5, tall, D, red);
+  for (const e of [-1, 1]) box(u0 + e * (hall / 2 - 0.1), tall / 2 + 0.1, v, 0.46, tall, D, red);
   box(u0, tall / 2 + 0.1, v - D / 2 + 0.1, hall, tall, 0.4, red);
   box(u0, (door + tall) / 2 + 0.15, front - 0.1, hall, tall - door, 0.6, red);
   box(u0, tall + 0.2, v, hall + 0.7, 0.36, D + 0.9, ivory);
@@ -441,7 +441,7 @@ export function fuel({ w, d, h, key, name }) {
     back = -d / 2 + 1.2;
   box(x0, 0.22, 0, gas - 1, 0.06, d - 2, 0xaaa69a);
   box(x0 - way * (gas / 2 - 0.6), wall / 2 + 0.1, -d * 0.1, 0.5, wall, d * 0.72, 0xc7cbc4);
-  box(x0, wall / 2 + 0.1, back, gas - 1, wall, 0.5, 0xc7cbc4);
+  box(x0, wall / 2 + 0.1, back, gas - 0.96, wall, 0.5, 0xc7cbc4);
   for (let k = 0; k < 5; k++)
     box(x0 + (k - 2) * gas * 0.19, wall / 2, back + 0.28, 0.12, wall - 0.2, 0.1, 0xaeb4ad);
   // Tank of liquid, tall and white, on its legs, with its ladder

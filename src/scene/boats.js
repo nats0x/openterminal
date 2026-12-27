@@ -35,8 +35,8 @@ export function yacht(m, l, { sails = true, color = white, y = -1.5, cover = 0x2
 export function trawler(m, l, { color = 0x2f5d8a, y = -0.4 } = {}) {
   const w = l * 0.3;
   m.prism(hull(l, w, 0.66, 0.86), y - 2.6, y, { to: hull(l, w), color, cap: null });
-  m.prism(hull(l, w, 1.01, 1.005), y - 0.1, y + 0.7, {
-    to: hull(l, w, 1.04, 1.04),
+  m.prism(hull(l + 0.08, w, 1.01, 1.005), y - 0.1, y + 0.7, {
+    to: hull(l + 0.08, w, 1.04, 1.04),
     color: white,
     rim: 0.6,
     cap: 0xb58f62,
@@ -60,7 +60,7 @@ export function boat(m, l, color) {
   const w = l * 0.32,
     y = -1.3;
   m.prism(hull(l, w, 0.7, 0.86), y - 1.5, y, { to: hull(l, w), color: 0x24323b, cap: color });
-  m.prism(hull(l, w, 1.02, 1.01), y - 0.35, y + 0.15, { color, cap: color });
+  m.prism(hull(l + 0.08, w, 1.02, 1.01), y - 0.35, y + 0.15, { color, cap: color });
   m.prism(rect(l * 0.36, w * 0.66, -l * 0.04), y, y + 2, {
     to: rect(l * 0.27, w * 0.56, -l * 0.07),
     style: "ribbon",

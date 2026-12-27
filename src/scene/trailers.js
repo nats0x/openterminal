@@ -45,7 +45,7 @@ function bolster(x, bottom = 1.07, wide = 0.24) {
 }
 // Tail: the panel of the lamps and the number plate, with the bumper below
 function rear(x = 6.24) {
-  box(x, 0.98, 0, 0.1, 0.26, 2.42, dark);
+  box(x, 0.99, 0, 0.1, 0.26, 2.42, dark);
   box(x - 0.08, 0.58, 0, 0.12, 0.14, 2.3, tint);
   for (const s of both) {
     box(x - 0.08, 0.78, s * 0.5, 0.08, 0.36, 0.08, dark);

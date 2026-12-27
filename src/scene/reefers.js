@@ -43,7 +43,7 @@ function rack(b) {
     top = topOf(b);
   box(0, 0.05, (end - 2.9) / 2, 2.7, 0.1, -2.9 - end, 0xb4bab5);
   // Frames of two columns, one between each row and the next and one by the stairs
-  for (const z of [edge - 0.07, ...Array.from({ length: rows }, (_, i) => end + step * i)]) {
+  for (const z of [edge - 0.08, ...Array.from({ length: rows }, (_, i) => end + step * i)]) {
     for (const d of both) box(d, top / 2, z, 0.14, top, 0.14, plate);
     for (let k = 1; k <= tiers; k++)
       box(0, k < tiers ? floorAt(k) - 0.14 : top - 0.08, z, 2, 0.16, 0.1, plate);

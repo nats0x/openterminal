@@ -49,7 +49,7 @@ export function bogie() {
 }
 // Buffers and coupling at the end of a wagon or an engine, at x and looking to d
 export function buffers(x, d, y = 1.06) {
-  box(x - d * 0.08, y, 0, 0.16, 0.42, 2.5, black);
+  box(x - d * 0.06, y, 0, 0.16, 0.42, 2.5, black);
   for (const z of [-0.88, 0.88]) {
     box(x + d * 0.21, y, z, 0.42, 0.18, 0.18, iron, null, slim);
     box(x + d * 0.45, y, z, 0.42, 0.06, 0.42, iron, null, cheap).rotation.z = (-d * Math.PI) / 2;
@@ -140,7 +140,7 @@ export const wagonBodies = [
   // The same with a low deck, for the tallest containers: it goes up over the bogies
   () => {
     deck(-7.4, 5.0, 0.95, { belly: 0.3, beams: 7 });
-    for (const s of [-1, 1]) box(-7.75, 1.02, s * 0.9, 1.6, 0.36, 0.5, paint);
+    for (const s of [-1, 1]) box(-7.98, 1.02, s * 0.9, 1.14, 0.36, 0.5, paint);
     buffers(-8.45, -1);
     pins(-1.25, 40, 0.95);
     box(5.9, 0.98, 0, 1.5, 0.3, 0.9, iron);
@@ -193,7 +193,7 @@ export function pantographs() {
   // Frame on its insulators
   const base = (x) => {
     for (const s of [-0.6, 0.6]) box(x, roof + 0.3, s, 1.7, 0.1, 0.1, 0xb23a2c);
-    for (const a of [-0.8, 0.8]) box(x + a, roof + 0.2, 0, 0.12, 0.3, 1.3, 0x7a3b2c);
+    for (const a of [-0.8, 0.8]) box(x + a, roof + 0.2, 0, 0.12, 0.28, 1.3, 0x7a3b2c);
   };
   // The strips that touch the wire, with their horns
   const shoe = (x, y) => {
@@ -242,7 +242,7 @@ export function dieselEngine() {
         [
           [d * 6.75, top, s * 0.4],
           [d * 6.75, top, s * 1.42],
-          [d * (d > 0 ? 6.1 : 2.6), top, s * 1.42],
+          [d * (d > 0 ? 6.1 : 3.1), top, s * 1.42],
         ],
         0xf2b51d,
         { toe: false },
@@ -290,7 +290,7 @@ export function dieselEngine() {
   // Cab, higher than both bonnets
   box(-1.8, 2.62, 0, 2.5, 2, 2.86, paint);
   box(-1.8, 3.2, 0, 2.56, 0.86, 2.92, glass);
-  for (const a of [-1.22, 0, 1.22])
+  for (const a of [-1.23, 0, 1.23])
     for (const s of [-1.42, 1.42]) box(-1.8 + a, 3.2, s, 0.12, 0.9, 0.12, paint);
   for (const a of [-1.24, 1.24])
     for (const s of [-0.5, 0.5]) box(-1.8 + a, 3.2, s, 0.1, 0.9, 0.1, paint);

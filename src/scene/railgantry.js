@@ -247,7 +247,7 @@ function trolley() {
     );
   }
   for (const z of [-2.9, -1.5, 1.5, 2.9]) box(0, 0.7, z, 2 * half - 0.9, 0.75, 0.42, paint);
-  for (const z of [-2.2, 2.2]) floor(0, 1.14, z, 2 * half - 0.9, 1.7);
+  for (const z of [-2.2, 2.2]) floor(0, 1.14, z, 2 * half - 0.86, 1.7);
   for (const z of [-3.05, 3.05])
     handrail(
       [

@@ -88,7 +88,7 @@ export function interchange(yard, trucks, stations) {
     put((u0 + u1) / 2, 0.04, (v0 + v1) / 2, u1 - u0, 0.08, v1 - v0, asphalt);
   put((row + far) / 2, 0.06, (top + bottom) / 2, far - row, 0.05, top - bottom, concrete);
   for (let u = row + 6; u < far - 1; u += 8)
-    paint(u, (top + bottom) / 2, 0.06, top - bottom - 1, 0x7f8b90);
+    paint(u, (top + bottom) / 2, 0.06, top - bottom - 1, 0x7f8b90).position.y -= 0.01;
   // The aisle: its edge, the way of the trucks that arrive and that of the ones that leave. Nothing else
   // is painted where they manoeuvre, but for the lines of each bay, which come out to guide them.
   paint(4.2, -14, 0.16, 72);
@@ -111,7 +111,7 @@ export function interchange(yard, trucks, stations) {
     [tip + 6.2, near - 1.4, top + 5, high, 7.5],
     [far + 0.3, spots.far, low, high, 9],
   ]) {
-    put((u0 + u1) / 2, 0.1, (v0 + v1) / 2, u1 - u0, 0.2, v1 - v0, 0xbcc4be);
+    put((u0 + u1) / 2, 0.1, (v0 + v1) / 2, u1 - u0 - 0.04, 0.2, v1 - v0 - 0.04, 0xbcc4be);
     put((u0 + u1) / 2, 0.12, (v0 + v1) / 2, u1 - u0 - 0.5, 0.2, v1 - v0 - 0.5, grass);
     for (let u = u0 + 3.4; u < u1; u += every)
       for (let v = v0 + 4; v < v1 - 2; v += every) {
@@ -226,7 +226,7 @@ export function interchange(yard, trucks, stations) {
     const [u, v] = [own + e * spots.aside, bays.at(-1) - 13];
     for (const f of [-1, 1]) {
       paint(u + f * 3.3, v, 0.16, 11.6, 0xffffff);
-      for (const g of [-1, 1]) paint(u + f * 2.7, v + g * 5.7, 1.36, 0.3, line);
+      for (const g of [-1, 1]) paint(u + f * 2.62, v + g * 5.7, 1.2, 0.3, line);
     }
     plate(k, 3, u, 0.12, v, 3, 2.2);
   }

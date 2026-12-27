@@ -136,19 +136,13 @@ export function border({ w, d, h, key, name }) {
       const x = u0 - (W + 1.6) / 2 + (i + 0.5) * fold,
         slope = Math.atan2(rise, fold / 2),
         long = Math.hypot(rise, fold / 2) + 0.12,
-        plate = (up, thick, dz, c) => {
-          box(
-            x + (e * fold) / 4,
-            tall + rise / 2 + up,
-            z + dz,
-            long,
-            thick,
-            dz ? 0.18 : deep,
-            c,
-          ).rotation.z = -e * slope;
+        plate = (up, thick, dz, c, d = 0.18) => {
+          box(x + (e * fold) / 4, tall + rise / 2 + up, z + dz, long, thick, d, c).rotation.z =
+            -e * slope;
         };
-      plate(0.26, 0.2, 0, e > 0 ? 0xf4f6f5 : 0xe4eae9);
-      plate(0.1, 0.1, 0, wood);
+      // They cross at the ridges, and no two of them end on the same plane.
+      plate(0.26, 0.2, 0, e > 0 ? 0xf4f6f5 : 0xe4eae9, e > 0 ? deep : deep - 0.05);
+      plate(0.1, 0.1, 0, wood, deep - 0.1);
       plate(0.2, 0.5, deep / 2, teal);
     }
   if (over > 4)
@@ -455,7 +449,7 @@ export function coldstore({ w, d, h, key, name }) {
       step = (W - 2) / n,
       door = Math.min(3, low - 2.2);
     box(u0, low / 2 + 0.1, z, W, low - 0.2, dockd, 0xdfe7e9);
-    box(u0, deck / 2 + 0.1, z, W + 0.3, deck, dockd + 0.3, 0x9aa5a6);
+    box(u0, deck / 2 + 0.1, z, W + 0.34, deck, dockd + 0.3, 0x9aa5a6);
     box(u0, low + 0.1, z + 0.2, W + 0.4, 0.36, dockd + 0.6, 0x3f7f9f);
     solar(u0, low + 0.3, z, W - 2, dockd - 2);
     for (let i = 0; i < n; i++) {
@@ -471,7 +465,7 @@ export function coldstore({ w, d, h, key, name }) {
       }
     }
     box(u0, low - 0.6, front + 1.9, W, 0.18, 3.8, 0xf2f4f3);
-    box(u0, low - 0.6, front + 3.8, W, 0.36, 0.14, ice);
+    box(u0, low - 0.6, front + 3.8, W + 0.04, 0.36, 0.14, ice);
     box(u0, low - 0.76, front + 3.7, W - 0.5, 0.07, 0.1, lamps);
     for (let x = -W / 2 + 7; x < W / 2; x += 15) light(u0 + x, front + 6, 15, false, 0.8);
   }
@@ -520,7 +514,7 @@ function patient(u, v, c, key) {
     box(x, 2.25, v + 1.24, 0.6, 2.2, 0.08, k === gap + 1 || k === gap + 2 ? 0x9a4a34 : c);
   }
   box(u + (gap - 3) * 1.18, 2.25, v + 1.27, 2, 1.7, 0.05, 0x2b3238);
-  person(u + (gap - 3) * 1.18 + 0.6, 0.24, v + 2.5, Math.PI, 0x2f6ea3);
+  person(u + (gap - 3) * 1.18 + 0.6, 0.24, v + 2.45, Math.PI, 0x2f6ea3);
   box(u + (gap - 3) * 1.18, 1.7, v + 1.5, 0.12, 0.12, 0.12, lamps);
 }
 // Tunnels where containers are washed, with their brushes and their mist, a shed open to the front

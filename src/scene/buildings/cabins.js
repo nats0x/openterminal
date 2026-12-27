@@ -50,7 +50,8 @@ function room(u, y, v, angle, c, key, glazed) {
           const x = (i - 1.5) * 2.9;
           pane([x - f * 1.35, z], [x + f * 1.35, z], y0, y1, cell(k + i));
         }
-      else for (let i = 0; i < 11; i++) box((i - 5) * 1.05, mid, z, 0.5, H - 0.5, 0.09, c);
+      else
+        for (let i = 0; i < 11; i++) box((i - 5) * 1.05, mid, z - f * 0.04, 0.5, H - 0.5, 0.07, c);
     }
   });
 }
@@ -161,7 +162,7 @@ export function stacked({ w, d, h, key, name }) {
   // Square between them and the street
   const free = d / 2 - front;
   if (free > 9) {
-    box(0, 0.23, front + 3.2, W * 0.7, 0.06, 5.6, 0xb98f5f);
+    box(0, 0.23, front + 3.25, W * 0.7, 0.06, 5.5, 0xb98f5f);
     for (let k = -2; k <= 2; k += 1)
       if (Math.abs(k * 6) < W * 0.32) parasol(k * 6, 0.2, front + 4.2, colour("mesa", k));
     person(2.6, 0.2, front + 5, 0.4, 0x2f6f9a);
@@ -196,7 +197,7 @@ export function modules({ w, d, h, key, name }) {
           box(u - wide / 2, y + high / 2, v + (f * long) / 2, 0.2, high, 0.2, accent);
         // Door with its light, or window with its shutter
         if (i % 3 === 1) {
-          box(u, y + 1.12, face + 0.04, 0.95, 2.05, 0.08, s < 0.5 ? 0x5d6f7a : accent);
+          box(u, y + 1.12, face + 0.05, 0.95, 2.05, 0.08, s < 0.5 ? 0x5d6f7a : accent);
           box(u, y + 2.4, face + 0.1, 0.5, 0.12, 0.16, lamps);
         } else {
           pane(
@@ -319,7 +320,7 @@ export function modules({ w, d, h, key, name }) {
     box(-3.4, 1.6, face + 3, 3.2, 1.5, 0.12, 0xf0f2ee);
     for (const [i, c] of [0x2f6ea3, 0xd6ab36, 0xb23c34, 0x3f8f63].entries())
       box(-4.4 + i * 0.68, 1.6 - 0.1 * (i % 2), face + 3.08, 0.5, 0.8, 0.03, c);
-    for (const e of [-1, 1]) box(-3.4 + e * 1.5, 0.9, face + 3, 0.12, 1.4, 0.12, graphite);
+    for (const e of [-1, 1]) box(-3.4 + e * 1.5, 0.9, face + 3, 0.12, 1.4, 0.08, graphite);
     person(1.6, 0.25, face + 3.4, 2.4);
     person(2.5, 0.25, face + 2.7, -2);
   }

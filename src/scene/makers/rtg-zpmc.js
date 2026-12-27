@@ -191,7 +191,7 @@ function trolley({ body, second }, cab) {
     }
   }
   for (const z of [-2.7, -0.95, 0.95, 2.7]) box(0, up + 0.55, z, 2 * leg - 0.5, 0.5, 0.4, body);
-  box(0, up + 0.82, 0, 2 * leg - 0.6, 0.08, 5.8, second);
+  box(0, up + 0.82, 0, 2 * leg - 0.6, 0.08, 5.76, second);
   drum(0, up + 1.75, -0.2, 0.62, 3.5);
   for (const d of [-2.05, 2.05]) box(d, up + 1.35, -0.2, 0.22, 1.1, 1.1, body);
   box(-2.65, up + 1.6, -0.2, 0.85, 1.2, 1.1, 0x2f6f8c);

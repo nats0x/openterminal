@@ -81,7 +81,7 @@ function tower({ body }) {
     prismX(body, d * arm - 0.52, d * arm + 0.52, sts.toHinge(31.9, 34.1));
     box(d * arm, 31.86, (back + 0.6) / 2, 1.35, 0.1, 0.6 - back, body);
     box(d * arm, 34.14, (back - 0.3) / 2, 1.3, 0.1, -0.3 - back, body);
-    box(d * (arm - 0.62), 34.24, (back - 0.3) / 2, 0.12, 0.16, -0.3 - back, iron);
+    box(d * (arm - 0.62), 34.24, (back - 0.3) / 2, 0.12, 0.16, -0.34 - back, iron);
     sts.gangway(d * (arm + 1.1), 33.4, back, 0.6, d, body);
     sts.pin(d * arm, 1.5, 1.3);
   }
@@ -194,9 +194,9 @@ export const zpmcSts = {
   plates: [
     [0, 37.1, -30.4, 3.8, 1.9, 2],
     [side + 0.68, 17.0, -4.6, 1.9, 0.95, 1],
-    [-side - 0.68, 17.0, -15.2, 1.9, 0.95, -1],
+    [-side - 0.68, 17.0, -15.4, 1.9, 0.95, -1],
   ],
-  tip: [33.4, reach + 0.1, 2.6, 1.3],
+  tip: [33.4, reach + 0.1, 2.56, 1.28],
   lamps: {
     tower: [
       ...[-27, -9].flatMap((z) => [

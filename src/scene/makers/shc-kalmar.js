@@ -78,7 +78,7 @@ function body(paint, xs, up = 0) {
   box(3.7, 3.5, 2.1, 0.1, 1.0, 0.1, zinc);
   ladder(3.36, 4.0, 2.44, roof - 3.9);
   cab(leg + 0.3, leg + 2.95, roof - 2.24, -0.02, 1.8, 2.3);
-  box(leg + 1.35, roof - 2.3, 1.0, 2.6, 0.16, 3.0, c);
+  box(leg + 1.35, roof - 2.3, 1.0, 2.6, 0.16, 2.96, c);
   landing(leg + 0.25, leg + 2.6, roof - 2.2, 1.82, 2.5);
   for (const z of [0.05, 1.75]) pipe(c, [leg, roof - 3.1, z], [leg + 1.7, roof - 2.36, z], 0.08);
   antenna(-leg + 0.2, roof, -2.1, 1.1);

@@ -14,7 +14,7 @@ const crateGreen = 0x00ff91;
 // driver, with cameras in its place. Its frame is yellow unless the plan gives the cranes a colour.
 function stsTrolley(cab = true) {
   for (const z of [-1.7, 1.7]) box(0, 0, z, 9.4, 0.9, 0.5, chosen.sts ?? yellow);
-  for (const x of [-4.6, 4.6]) box(x, 0, 0, 0.6, 1, 3.9, steel);
+  for (const x of [-4.6, 4.6]) box(x, 0, 0, 0.6, 1, 3.96, steel);
   box(0, 0.5, 0, 9, 0.1, 3.4, steel);
   for (const x of [-4, 4]) box(x, -0.6, 0, 0.5, 0.8, 2.4, dark);
   if (!cab) {
@@ -24,7 +24,7 @@ function stsTrolley(cab = true) {
   // Glazed cab behind the load
   box(0, -1.18, 2.9, 2.3, 2.5, 2.1, white);
   box(0, -1.4, 2.95, 2.36, 1.6, 2.16, 0x174760);
-  for (const a of [-1.14, 0, 1.14]) box(a, -1.4, 4.02, 0.08, 1.7, 0.08, white);
+  for (const a of [-1.15, 0, 1.15]) box(a, -1.4, 4.02, 0.08, 1.7, 0.08, white);
   box(0, 0.12, 2.9, 2.6, 0.2, 2.5, steel);
   box(0, -2.5, 2.9, 2.5, 0.16, 2.3, dark);
   return bake();
@@ -51,7 +51,7 @@ function spreader(locked, { ears, boxes, marked } = {}) {
   for (const a of [-5.8, 5.8]) {
     box(a, 1.63, 0, 0.46, 0.5, 2.44, yellow);
     for (const b of [-1.06, 1.06]) {
-      box(a, 1.435, b, 0.46, 0.25, 0.3, dark).rotation.y = locked ? Math.PI / 2 : 0;
+      box(a, 1.435, b, 0.42, 0.25, 0.3, dark).rotation.y = locked ? Math.PI / 2 : 0;
       box(a + Math.sign(a) * 0.3, 1.62, b, 0.16, 0.5, 0.42, dark);
     }
   }

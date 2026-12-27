@@ -71,7 +71,7 @@ export function booths({ gate, box, beam, group, sign, arrow, strip, lamps, stop
     }
   box(gx, 8.64, P, W + 2, 1.25, 30, navy);
   box(gx, 9.52, P, W + 3, 0.55, 31, white);
-  box(gx, 9.95, P, W + 3, 0.32, 31, teal);
+  box(gx, 9.95, P, W + 3, 0.31, 31, teal);
   for (let x = -w + 2; x <= w - 2; x += 2) box(gx + x, 10.22, P, 1.85, 0.22, 26, glass);
   box(gx, 11.8, P - 14.5, 24, 3.85, 0.45, navy);
   for (const face of [-1, 1])

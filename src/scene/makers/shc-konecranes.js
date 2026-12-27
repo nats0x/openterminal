@@ -27,12 +27,12 @@ function body({ body: c }) {
         [e * 4.05, 2.15],
       ]);
       for (let k = 0; k < 9; k++)
-        box(e * 5.16, 0.72 + k * 0.26, z + s * 0.2, 0.03, 0.13, 0.26, black);
+        box(e * 5.16, 0.72 + k * 0.26, z + s * 0.19, 0.03, 0.13, 0.26, black);
       // Leg open to the front and to the back
       for (const u of [-0.27, 0.27])
         box(e * leg, (2.98 + roof) / 2, z + u, 0.36, roof - 2.98, 0.06, c);
       box(e * leg, (2.98 + roof) / 2, z, 0.06, roof - 2.98, 0.5, c);
-      box(e * leg, 1.72, z - s * 0.28, 0.2, 1.1, 0.12, iron);
+      box(e * leg, 1.72, z - s * 0.27, 0.2, 1.1, 0.12, iron);
       box(e * 2.45, 3.24, z, 0.42, 0.5, 0.4, panel);
       pipe(iron, [-e * leg, 3.2, z], [e * leg, roof - 1.2, z], 0.032);
     }
@@ -73,9 +73,9 @@ function body({ body: c }) {
   ladder(0.35, 0.45, 2.52, 2.9);
   landing(3.42, 4.9, 4.0, 1.75, 2.5);
   for (const x of [3.6, 4.7]) box(x, 3.5, 2.1, 0.08, 1.0, 0.08, zinc);
-  ladder(3.62, 4.0, 2.36, roof - 3.3);
+  ladder(3.62, 4.0, 2.38, roof - 3.3);
   cab(leg + 0.42, leg + 2.65, roof - 2.35, -0.02, 1.8, 2.35);
-  box(leg + 1.2, roof - 2.44, 1.1, 2.4, 0.14, 2.8, iron);
+  box(leg + 1.2, roof - 2.44, 1.1, 2.4, 0.14, 2.76, iron);
   landing(leg + 0.3, leg + 2.3, roof - 2.35, 1.82, 2.5);
   for (const z of [0.05, 1.75]) pipe(c, [leg, roof - 3.3, z], [leg + 1.6, roof - 2.5, z], 0.08);
   beacon(leg + 1.95, roof + 0.2, 0.9);

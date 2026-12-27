@@ -57,7 +57,7 @@ function tower([front, back], { body, second }) {
     for (const y of [low, high]) box(x, y, mid, 1.15, 0.08, w, body);
     box(x - d * 0.2, high + 0.12, mid, 0.1, 0.14, w - 1, iron);
     const e = d * (leg + 1.55);
-    floor(d * (leg + 1.05), high + 0.02, mid, 1.0, w);
+    floor(d * (leg + 1.05), high + 0.02, mid, 1.0, w - 0.04);
     handrail(
       [
         [x + d * 0.5, high, a - 0.95],

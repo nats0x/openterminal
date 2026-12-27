@@ -50,7 +50,7 @@ export function sheets(a, b, y0, y1, c, joint = 0x6f818c, every = 2.4) {
 export function forklift(u, v, angle, loaded = true) {
   within(u, v, angle, () => {
     box(0, 0.85, -0.5, 1.15, 0.7, 1.9, 0xe08a1e);
-    box(0, 1, -1.35, 1.15, 0.9, 0.5, graphite);
+    box(0, 1, -1.35, 1.2, 0.9, 0.5, graphite);
     for (const e of [-0.5, 0.5])
       for (const f of [-1.15, 0.35]) beam([e, 1.2, f], [e, 2.35, f * 0.8 - 0.1], 0.08, graphite);
     box(0, 2.38, -0.45, 1.15, 0.08, 1.4, graphite);
@@ -115,7 +115,7 @@ export function workshop({ w, d, h, key, name }) {
   // Front: posts, lintel with a line of glass, and the doors
   box(u, (door + eave) / 2 + 0.1, front, W, eave - door, 0.3, 0xdfe4e3);
   box(u, eave - 0.2, front + 0.1, W + 0.6, 0.5, 0.4, crane);
-  box(u, eave - 0.5, front + 0.24, W, 0.09, 0.08, lamps);
+  box(u, eave - 0.5, front + 0.25, W, 0.09, 0.08, lamps);
   if (eave - door > 1.4)
     for (let i = 0; i < n; i++)
       pane(
@@ -186,11 +186,11 @@ export function workshop({ w, d, h, key, name }) {
   // Roof: a ridge for each north light, glass to the back and metal to the front
   const teeth = Math.max(2, Math.round(W / 6.4)),
     long = W / teeth;
-  box(u, eave + 0.06, v, W + 0.6, 0.12, D + 0.6, 0x55646d);
+  box(u, eave + 0.06, v, W + 0.66, 0.12, D + 0.66, 0x55646d);
   for (let i = 0; i < teeth; i++) {
     const x = x0 + long * i;
     beamPlate(x + 0.05, eave + saw, x + long, eave + 0.16, v, D + 0.4, i % 2 ? 0xc9d1d2 : 0xd5dbdb);
-    box(x + 0.05, eave + saw / 2 + 0.08, v, 0.1, saw, D + 0.2, 0x8fc0d0);
+    box(x + 0.05, eave + saw / 2 + 0.08, v, 0.1, saw, D + 0.14, 0x8fc0d0);
     const m = Math.round(D / 3);
     for (let k = 0; k <= m; k++)
       box(x - 0.02, eave + saw / 2 + 0.08, v + (k / m - 0.5) * D, 0.1, saw, 0.12, graphite);
@@ -401,7 +401,7 @@ export function cfs({ w, d, h, key, name }) {
   const y = deck + tall + 1.7;
   if (y + 0.6 < high - 1.2) {
     box(u, y, front + 2, W, 0.16, 4, 0xf2f4f3);
-    box(u, y - 0.05, front + 4, W, 0.34, 0.14, blue);
+    box(u, y - 0.05, front + 4, W + 0.04, 0.34, 0.14, blue);
     box(u, y - 0.26, front + 4, W - 0.4, 0.09, 0.1, lamps);
     const m = Math.max(1, Math.round(W / 9.4));
     for (let k = 0; k <= m; k++) {

@@ -166,7 +166,7 @@ export function brick({ w, d, h, key, name, lone }) {
     for (const e of [-0.9, 0, 0.9])
       box(e * 1.5, door / 2 + 0.4, face + 0.4, 0.12, door, 0.1, 0x3c2a20);
     for (let k = 0; k < 3; k++)
-      box(0, 0.24 + 0.08 * k, face + 1.6 - 0.4 * k, 6.4 - k, 0.16, 1.4, 0xb7ab95);
+      box(0, 0.24 + 0.08 * k, face + 1.6 - 0.4 * k, 6.5 - k, 0.16, 1.4, 0xb7ab95);
   } else if (W > 14) entry(0, front, 4, Math.min(3, high - 0.4));
   // Tower of the clock
   if (tall && !lone) {
@@ -428,7 +428,7 @@ export function meadow({ w, d, h, key, name }) {
     );
     if (k) box(0, k * high + 0.2, glass + 0.2, W - 1.4, 0.34, 0.9, 0xf0ebdf);
   }
-  box(0, top - 0.45, z1 - eave / 2, W, 0.1, eave, wood);
+  box(0, top - 0.45, z1 - eave / 2, W - 0.06, 0.1, eave, wood);
   box(0, top - 0.1, z1 + 0.05, W + 0.2, 0.9, 0.4, 0xa9794a);
   box(0, top - 0.62, z1 - 0.3, W - 1, 0.07, 0.16, lamps);
   const m = Math.max(2, Math.round(W / 6.8));
