@@ -80,9 +80,13 @@ class Node extends EventTarget {
     return ["input", "select"].includes(this.nodeName);
   }
 }
+const later = setTimeout,
+  timers = [];
 // Opens the drawing board in a new page. `plan` is the one of the scene, `common` the one of the
 // connector and `own` the one that this computer keeps. In `said` go the notices.
 function open({ plan = preset(), common, own } = {}) {
+  // The page before stops what it was still working out, as in a browser.
+  for (const id of timers.splice(0)) clearTimeout(id);
   // What the plan has in setTransform(), now and when the last drag began. It is the second one of each
   // drawing, which begins as the canvas takes its size.
   let sight, from, calls, frame;
@@ -124,6 +128,7 @@ function open({ plan = preset(), common, own } = {}) {
       location: { reloads: 0, reload: () => page.location.reloads++ },
       history: { replaceState() {} },
       devicePixelRatio: 1,
+      setTimeout: (...own) => timers[timers.push(later(...own)) - 1],
       // The next frame, and a person who wants no movement: the view turns at once.
       requestAnimationFrame(next) {
         frame = next;
