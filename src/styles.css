@@ -2539,7 +2539,7 @@ aside .zoom button:not([data-icon="down"], td button, [aria-pressed="true"]) {
   }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1000px) {
   #clock {
     display: none;
   }
