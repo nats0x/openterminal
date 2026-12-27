@@ -156,8 +156,14 @@ function paint(w, h, fn) {
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
-  fn(canvas.getContext("2d"), w, h);
-  const tx = new T.CanvasTexture(canvas);
+  const g = canvas.getContext("2d"),
+    tx = new T.CanvasTexture(canvas);
+  fn(g, w, h);
+  // It comes back blank after the browser has lost the graphics card for a moment.
+  canvas.oncontextrestored = () => {
+    fn(g, w, h);
+    tx.needsUpdate = true;
+  };
   tx.colorSpace = T.SRGBColorSpace;
   tx.anisotropy = software ? 1 : 8;
   return lit(new T.MeshStandardMaterial({ map: tx }));

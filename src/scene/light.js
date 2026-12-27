@@ -97,6 +97,7 @@ export function bakeLights(x0, z0, x1, z1) {
   const map = new T.CanvasTexture(canvas);
   map.flipY = false;
   map.colorSpace = T.SRGBColorSpace;
+  canvas.oncontextrestored = () => bakeLights(x0, z0, x1, z1); // blank, as in paint()
   uniforms.lampMap.value = map;
   uniforms.lampBox.value.set(x0, z0, x1 - x0, z1 - z0);
 }

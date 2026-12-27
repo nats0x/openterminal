@@ -37,6 +37,7 @@ const { scene, V } = await import("../src/scene/stage.js"),
   { G, port, traffic } = await import("../src/scene/plan.js"),
   { hoist } = await import("../src/scene/hoist.js"),
   kit = await import("../src/scene/kit.js"),
+  { bakeLights } = await import("../src/scene/light.js"),
   { box, flush, group, random } = kit,
   { entrance } = await import("../src/scene/access.js"),
   { made, palettes, storage } = await import("../src/scene/containers.js"),
@@ -170,6 +171,32 @@ test("Con dos puertas, cada barra sube para los camiones de la suya", () => {
   }
 });
 
+test("Lo que se pinta para la escena vuelve después de perder la tarjeta gráfica", () => {
+  let drawn = 0;
+  const canvases = [],
+    count = () => {
+      drawn++;
+      return { addColorStop() {} };
+    },
+    ink = new Proxy({}, { get: () => count, set: () => true });
+  globalThis.document = {
+    createElement() {
+      canvases.push({ getContext: () => ink });
+      return canvases.at(-1);
+    },
+  };
+  const { map } = kit.paint(8, 8, (g) => g.fillRect(0, 0, 8, 8));
+  bakeLights(0, 0, 10, 10);
+  assert.equal(canvases.length, 2);
+  // The browser leaves each canvas blank and then tells it that it is back.
+  for (const canvas of [...canvases]) {
+    const before = drawn;
+    canvas.oncontextrestored();
+    assert.ok(drawn > before);
+  }
+  assert.equal(map.version, 2, "la textura no se vuelve a subir");
+  delete globalThis.document;
+});
 test("La barrera de un pre-gate sube cuando el conductor ya se ha identificado", () => {
   const ink = new Proxy({}, { get: () => () => ({ width: 99 }), set: () => true });
   globalThis.document = { createElement: () => ({ getContext: () => ink }) };

@@ -166,6 +166,7 @@ export function history({ onReplay }) {
       g = canvas.getContext("2d");
     canvas.width = w * k;
     canvas.height = height * k;
+    canvas.oncontextrestored = () => draw(canvas, height); // blank after losing the graphics card
     g.scale(k, k);
     const slices = Math.max(12, Math.floor(w / 9)),
       table = density(

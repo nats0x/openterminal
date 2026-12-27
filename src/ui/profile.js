@@ -63,6 +63,7 @@ export function profile(host, pick) {
         g.fillRect(across(x), up(y), across(x + w) - across(x), up(y + h) - up(y));
     canvas.width = long * k;
     canvas.height = high * k;
+    canvas.oncontextrestored = () => draw(tint, cranes, cut, hull, ink); // blank after losing the graphics card
     g.setTransform(k, 0, 0, -k, -left * k, top * k);
     g.lineWidth = 1.4;
     g.strokeStyle = ink;

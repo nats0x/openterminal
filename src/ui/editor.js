@@ -658,7 +658,7 @@ export function editor(layout, notice, close, common) {
       ["se", c, d],
     ];
   };
-  const pictures = album();
+  let pictures = album();
   let settling = 0,
     toured = {}; // the last way that has been drawn, with its G, the index of its block and its station
   const corners = ([a, b, c, d]) => [
@@ -733,6 +733,11 @@ export function editor(layout, notice, close, common) {
     drawPlan(g, G, { px: 1 / view.k, ratio, up, quick, album: pictures });
     mark();
   }
+  // Both come back blank after the browser has lost the graphics card for a moment, and so do the pictures.
+  canvas.oncontextrestored = marks.oncontextrestored = () => {
+    pictures = album();
+    paint();
+  };
   // Draws what goes over the plan: what is wrong, under the pointer or picked, and the measures of
   // a drag. It is quick, so it runs on its own as the pointer moves.
   function mark() {
