@@ -12,6 +12,7 @@ import { refused } from "./model/layout.js";
 import { makerNames } from "./model/makers.js";
 import { place } from "./model/motion.js";
 import { findPlace, known } from "./model/names.js";
+import { pace } from "./model/pace.js";
 import { isCold, plug, plugAt, plugNames } from "./model/reefer.js";
 import { sharpness } from "./model/sharpness.js";
 import {
@@ -40,6 +41,7 @@ import { limits, mark, updateLimits } from "./scene/limits.js";
 import { ownColours } from "./scene/makers/colores.js";
 import { camera } from "./scene/obstacles.js";
 import { updateLane } from "./scene/operations.js";
+import { motion } from "./scene/orbit.js";
 import { commitOutsiders, outside, typeNames, unitAt } from "./scene/outsiders.js";
 import { G, layout, port, scale } from "./scene/plan.js";
 import { railway } from "./scene/rail.js";
@@ -1081,21 +1083,25 @@ const stowText = ({ bay }, { row, tier, load, tonnes }, feet, end) =>
     tier: 80 + tier * 2,
     mass: (load ? "VGM " : "") + tonnes,
   });
-let prev = 0;
+const gap = pace();
+let prev = 0,
+  wait = 24; // ms from `prev` to the next frame
 // Whether a panel fills the screen. Any other one that does has to be added here.
 const covered = () => ["#editor", "#setup"].some((id) => !$(id).hidden);
-// One frame, with `now` in ms. Returns false when it draws nothing: less than 24 ms after the last
-// one, or 125 without a graphics card, and while a panel covers the screen. `t` is the hour of the
+// One frame, with `now` in ms. Returns false when it draws nothing: before the time that pace() gives,
+// or 125 ms without a graphics card, and while a panel covers the screen. `t` is the hour of the
 // scene, which #speed and the replays change, and `time` the one of the server, in UTC seconds.
 function animate(now) {
   // Nothing moves behind the drawing board or the assistant, which cover the screen.
-  if (now - prev < (software ? 125 : 24) || (prev && covered())) return false;
+  if (now - prev < wait || (prev && covered())) return false;
   const dt = Math.min(0.2, (now - prev) / 1000),
     ratio = software ? sharp : sharpen(now - prev);
   if (ratio !== sharp) {
     sharp = ratio;
     r.setPixelRatio(sharp);
   }
+  wait = software ? 125 : gap(now - prev, motion.any);
+  motion.any = false;
   prev = now;
   // The shadows cost as much as the rest of the scene, and in every other frame nobody misses them.
   shade = !shade;
