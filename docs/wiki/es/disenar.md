@@ -114,6 +114,8 @@ Ahí también se elige el color de las grúas de muelle y el de las de patio, en
 
 Con la herramienta **Calle** se ve debajo del puntero la que cabe en ese hueco, unida a las que ya hay. Al pulsar se queda puesta. Si después la mueves, las que acaban en ella la siguen.
 
+![Una calle nueva que va de cruce a cruce, antes de ponerla, sobre el plano en relieve](../../../web/img/wiki/calles.jpg)
+
 En su panel eliges si es de dos sentidos o de uno solo. Las de uno llevan flechas, y los camiones que iban en contra buscan otro camino. Si un bloque, las grúas de un buque o el intercambio se quedan sin camiones por eso, sale un aviso.
 
 Cuando a un bloque o a un buque le falta una calle, su panel tiene el botón **Poner la calle que falta**.
@@ -130,6 +132,8 @@ Un **pre-gate** es un primer control fuera de la valla. Un arco lee la matrícul
 
 Al elegir una puerta o un bloque, el plano dibuja el camino que hacen sus camiones de ida y de vuelta.
 
+![Una puerta elegida en el plano, con los dos pre-gates por los que pasan sus camiones y el camino dibujado](../../../web/img/wiki/recorrido.jpg)
+
 En **Tipo** se elige cómo es: cabinas, pórtico automático sin cabinas, gran marquesina o intercambio con shuttles. Este último necesita a un lado de la puerta un terreno de 85 × 117 m para los muelles donde los camiones se cargan y descargan, y el plano avisa si no cabe. Los shuttles llevan los contenedores a dos bloques del patio, que dejan de recibir camiones, por una calle propia que también necesita sitio libre hasta la última calle.
 
 **Oficinas**, en el panel de la puerta, cambia el edificio que hay junto a ella.
@@ -137,6 +141,8 @@ En **Tipo** se elige cómo es: cabinas, pórtico automático sin cabinas, gran m
 ## Formatos de edificio
 
 **Formato**, en el panel de una zona de edificio, elige cómo es. El catálogo de la herramienta **Zona** los enseña en los mismos grupos.
+
+![La torre de control y las oficinas, entre jardines y árboles](../../../web/img/wiki/edificios.jpg)
 
 | Grupo | Formatos |
 |---|---|
@@ -160,6 +166,8 @@ Un edificio de gente sin paso libre hasta la carretera queda dentro de su valla,
 ## Medidas de un bloque
 
 El panel de un bloque lo dibuja a escala, visto desde un extremo, con su grúa y sus contenedores. Al pulsar una casilla, el bloque pasa a tener esas filas y esas alturas. Los TEU y los m² cambian a la vez.
+
+![El panel de un bloque, con su dibujo, su grúa y sus contenedores](../../../web/img/wiki/panel-bloque.jpg)
 
 ## Patio manual, semiautomático y automático
 

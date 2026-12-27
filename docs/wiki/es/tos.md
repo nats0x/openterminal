@@ -177,6 +177,8 @@ Si vienen con separadores, como `Y-A03-08-0-4`, se cuentan los trozos: se salta 
 
 Cuando una orden no encaja con el plano, en **Movimientos > TOS** sale una línea que dice cuántas son. Al pulsarla se ven los avisos, agrupados por causa.
 
+![La lista del TOS con sus avisos y la cámara en el bloque de uno de ellos](../../../web/img/wiki/avisos-tos.jpg)
+
 - Pulsa un aviso y la lista se queda con sus órdenes. Si el bloque está en el plano, la cámara va hasta él y lo rodea una línea.
 - Las órdenes afectadas llevan una exclamación en el icono. Al pulsar una, su ficha dice qué le pasa.
 - **Emparejar el nombre** lleva al paso **Nombres** del asistente, que pide la clave de instalación. **Cambiar el plano** abre [Diseñar](disenar.md) con el bloque elegido.

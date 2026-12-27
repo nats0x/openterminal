@@ -114,6 +114,8 @@ There you also choose the colour of the quay cranes and that of the yard cranes,
 
 With the **Street** tool, the one that fits in the gap shows under the pointer, joined to the ones that are already there. A click puts it in. If you move it later, the ones that end on it follow.
 
+![A new street from crossing to crossing, before it is laid, on the raised plan](../../../web/img/wiki/calles-en.jpg)
+
 Its panel sets whether it is two-way or one-way. One-way streets have arrows, and the trucks that went against them find another route. If that leaves a block, the cranes of a vessel or the exchange without trucks, there is a warning.
 
 When a block or a vessel lacks a street, its panel has the button **Lay the missing street**.
@@ -130,6 +132,8 @@ A **pre-gate** is a first control outside the fence. An arch reads the plate and
 
 When you choose a gate or a block, the plan draws the way of its trucks there and back.
 
+![A gate chosen on the plan, with the two pre-gates that its trucks go through and their way drawn](../../../web/img/wiki/recorrido-en.jpg)
+
 **Type** sets what it is like: booths, an automatic portal without booths, a great canopy or an exchange with shuttles. The last one needs 85 × 117 m of ground on one side of the gate for the bays where trucks are loaded and unloaded, and the plan says so when there is no room. The shuttles take the containers to two blocks of the yard, which no longer get road trucks, along a road of their own that also needs free ground up to the last street.
 
 **Offices**, in the panel of the gate, changes the building beside it.
@@ -137,6 +141,8 @@ When you choose a gate or a block, the plan draws the way of its trucks there an
 ## Building formats
 
 **Format**, in the panel of a building zone, sets what it is like. The catalogue of the **Area** tool shows them in the same groups.
+
+![The control tower and the offices, among gardens and trees](../../../web/img/wiki/edificios.jpg)
 
 | Group | Formats |
 |---|---|
@@ -160,6 +166,8 @@ A building for people with no free way to the road stays inside its fence, with 
 ## Measurements of a block
 
 The panel of a block draws it to scale, seen from one end, with its crane and its containers. When you click a cell, the block takes that number of rows and tiers. The TEU and the m² change with it.
+
+![The panel of a block, with its drawing, its crane and its containers](../../../web/img/wiki/panel-bloque-en.jpg)
 
 ## Manual, semi-automatic and automatic yard
 

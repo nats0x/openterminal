@@ -30,7 +30,7 @@ Es un proyecto open source en fase beta, con la interfaz en español e inglés. 
 
 Dibuja calles, bloques, edificios, buques y vías sobre el plano, con los metros y los m² de cada cosa. Cada bloque puede ser manual, semiautomático o automático.
 
-<img src="docs/img/editor.jpg" width="800" alt="Plano en relieve de una terminal con bloques manuales, semiautomáticos y automáticos, y las medidas del bloque elegido">
+<img src="docs/img/editor.jpg" width="800" alt="Plano en relieve de una terminal con bloques semiautomáticos y automáticos, el recorrido de sus camiones y las medidas del bloque elegido">
 
 ## Funciones
 

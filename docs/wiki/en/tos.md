@@ -177,6 +177,8 @@ If they come with separators, such as `Y-A03-08-0-4`, the parts are counted: one
 
 When an order does not fit the plan, a line in **Moves > TOS** says how many there are. Press it to see the warnings, grouped by cause.
 
+![The TOS list with its warnings and the camera on the block of one of them](../../../web/img/wiki/avisos-tos-en.jpg)
+
 - Press a warning and the list keeps only its orders. If the block is on the plan, the camera goes to it and a line surrounds it.
 - The orders affected have an exclamation mark on their icon. Press one and its card says what is wrong.
 - **Match the name** leads to the **Names** step of the assistant, which asks for the installation key. **Change the plan** opens [Design](disenar.md) with the block selected.
