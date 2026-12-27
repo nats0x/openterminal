@@ -1819,6 +1819,14 @@ aside .zoom button:not([data-icon="down"], td button, [aria-pressed="true"]) {
   gap: 6px;
   margin-bottom: 14px;
 }
+.models h4 {
+  grid-column: 1 / -1;
+  margin: 10px 0 0;
+  font-size: 14px;
+}
+.models h4:first-child {
+  margin-top: 0;
+}
 .models button {
   display: grid;
   gap: 2px;

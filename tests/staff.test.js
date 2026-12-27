@@ -54,7 +54,7 @@ function peopled(drawn) {
     const [w, d] = [x1 - x0 - 6, Math.min(40, z1 - z0 - 6)],
       place = { x: (x0 + x1) / 2, z: (z0 + z1) / 2, w, d, h: 9 };
     plan.blocks.splice(at, 1);
-    plan.zones.push({ name: "Comedor", use: "building", style: "terraces", ...place });
+    plan.zones.push({ name: "Cantina", use: "building", style: "terraces", ...place });
   }
   return plan;
 }
@@ -145,6 +145,26 @@ test("Los edificios vecinos comparten la calle y la barrera", () => {
   assert.ok(streets.length >= 7);
   assert.equal(mouths.length, 2);
   assert.equal(doors.length, 2);
+});
+
+test("Los jardines de personal llegan al borde del terreno sin dejar huecos", () => {
+  const base = draw({ ...preset(), rail: 0 }),
+    { half, gate } = terminal(base),
+    building = (name, style, from) => {
+      return { name, use: "building", style, x: half - 42, z: from + 25, w: 60, d: 50, h: 18 };
+    },
+    zones = [
+      building("Sede", "headquarters", gate.fence + 16),
+      building("Aulas", "academy", gate.fence + 81),
+    ],
+    G = terminal(validate({ ...base, zones })),
+    { grounds, streets } = outskirts(G).staff;
+  assert.ok(zones.every((_, i) => streets.some((s) => s.zone === i)));
+  for (let z = gate.fence + 1; z < gate.fence + 130; z += 2)
+    assert.ok(
+      grounds.some((b) => b[0] < half - 3 && b[2] > half - 3 && b[1] <= z && b[3] >= z),
+      `hueco a ${Math.round(z - gate.fence)} m de la valla`,
+    );
 });
 
 test("Los aparcamientos abren sus filas donde llega una calle", () => {

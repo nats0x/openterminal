@@ -244,8 +244,8 @@ export function tree(x, z, h) {
       leaf,
     ).rotation.y = 6 * n;
 }
-// Parked car along Z
-export function car(x, z) {
+// Parked car along Z, without its `wheels` where they would not be seen
+export function car(x, z, wheels = true) {
   const n = noise("coche", x.toFixed(1), z.toFixed(1));
   box(
     x,
@@ -257,7 +257,7 @@ export function car(x, z) {
     [0xd9dfe2, 0x7d1f22, 0x25405c, 0x30363b, 0xe6e2d6, 0x8b9296][Math.floor(6 * n)],
   );
   box(x, 1.29, z + (n > 0.5 ? 0.2 : -0.2), 1.58, 0.6, 2.3, 0x1b2c38);
-  for (const e of [-1.35, 1.35])
+  for (const e of wheels ? [-1.35, 1.35] : [])
     box(x, 0.37, z + e, 0.64, 1.86, 0.64, 0x14191d, null, cylinder).rotation.z = Math.PI / 2;
 }
 // Puts in the scene a mesh with the quads of a list, over a picture of `m` by `n` cells, and empties the

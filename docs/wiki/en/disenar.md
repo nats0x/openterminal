@@ -132,7 +132,20 @@ When you choose a gate or a block, the plan draws the way of its trucks there an
 
 **Type** sets what it is like: booths, an automatic portal without booths, a great canopy or an exchange with shuttles. The last one needs 85 × 117 m of ground on one side of the gate for the bays where trucks are loaded and unloaded, and the plan says so when there is no room. The shuttles take the containers to two blocks of the yard, which no longer get road trucks, along a road of their own that also needs free ground up to the last street.
 
-**Offices** changes the building beside the gate, and **Format**, in a building zone, chooses between a plain hall, glass headquarters, terraces, control tower, workshop, consolidation, automatic warehouse, substation, inspection and AGV charging. Each one adapts to the width, depth and height of its zone.
+**Offices**, in the panel of the gate, changes the building beside it.
+
+## Building formats
+
+**Format**, in the panel of a building zone, sets what it is like. The catalogue of the **Area** tool shows them in the same groups.
+
+| Group | Formats |
+|---|---|
+| Offices | Glass headquarters, curved glass tower, cantilevered offices, twin blocks with footbridge, latticed, courtyard, terraced and container offices, brick port building, green-roofed pavilion and prefabricated modules |
+| Staff buildings | Control tower, round control tower, canteen and changing rooms, infirmary, training centre and multi-storey car park |
+| Work buildings | Plain hall, machine workshop, consolidation shed, automatic warehouse, cold store, container washing and repair, inspection with scanner, border inspection post, container scanner, fire station, fuel and hydrogen, and AGV charging |
+| Utilities | Electrical substation and pumping station |
+
+Each one adapts to the width, depth and height of its zone, and a long zone holds several in a row.
 
 ## Access to the buildings
 

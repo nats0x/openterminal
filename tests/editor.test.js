@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { sizeOf, styles } from "../src/model/buildings.js";
 import { checkFront, problems } from "../src/model/drawing.js";
 import { outline } from "../src/model/front.js";
 import { draw, fits, key, maxCranes, preset, terminal, validate } from "../src/model/layout.js";
@@ -191,8 +192,11 @@ function open({ plan = preset(), common, own } = {}) {
     kept: () => JSON.parse(page.sessionStorage.kept["ot3d.draft"] ?? "null"),
     // The controls of a colour, by the name of the row
     colours: (row) => find("div", row).childNodes.slice(1),
-    // The names of a drop-down
-    options: (text) => find("label", text).childNodes[1].childNodes.map((o) => o.textContent),
+    // The names of a drop-down, also of those in groups
+    options: (text) =>
+      find("label", text)
+        .childNodes[1].childNodes.flatMap((o) => (o.nodeName === "optgroup" ? o.childNodes : [o]))
+        .map((o) => o.textContent),
     // What the control with that name has
     value: (text) => find("label", text).childNodes[1].value,
     // Writes a value in the control with that name.
@@ -447,6 +451,28 @@ test("El modelo que se elige en el catálogo es el que se pone, y sus shuttles v
   assert.equal(carrier.type, "shuttle");
   press("z", { ctrlKey: true });
   assert.equal(kept().carrier, undefined);
+});
+test("Cada formato de edificio sale en el catálogo y en su panel, con su nombre y su tamaño", () => {
+  const { tool, title, button, drag, options, write, kept, press } = open({ plan: bare() });
+  tool("zones");
+  button("Nave sencilla").onclick();
+  drag([-200, -120]);
+  assert.equal(title(), "Zona");
+  const names = options("Formato");
+  assert.equal(names.length, styles.length + 1);
+  assert.equal(new Set(names).size, names.length);
+  for (const style of styles) {
+    write("Formato", style);
+    assert.equal(kept().zones[0].style, style);
+  }
+  for (const name of names.slice(1)) {
+    press("z", { ctrlKey: true });
+    tool("zones");
+    button(name).onclick();
+    drag([-160, -110]);
+    const { style, w, d } = kept().zones.at(-1);
+    assert.deepEqual([w, d], sizeOf(style).slice(0, 2), name);
+  }
 });
 // A quay of 1500 m with a feeder of the first carrier at its left end
 const longQuay = () => {

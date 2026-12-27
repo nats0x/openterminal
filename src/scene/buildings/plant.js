@@ -3,17 +3,18 @@
 // to +v.
 import { noise } from "../../model/noise.js";
 import { bollard, camera, clear, graphite, ivory, person, planter, truss } from "../gates/parts.js";
-import { beam, box, cylinder, sign, strip } from "../kit.js";
-import { hazard, pipe } from "../makers/parts.js";
+import { beam, box, cylinder, sign } from "../kit.js";
+import { hazard, pipe, rod } from "../makers/parts.js";
 import { lamps } from "../stage.js";
 import {
-  asphalt,
   charging,
   concrete,
   dock,
   entry,
   floors,
+  ground,
   light,
+  line,
   loadBox,
   number,
   rooftop,
@@ -26,26 +27,22 @@ const yellow = 0xf2b51d,
   wire = 0x4a565e,
   brown = 0x7a4a34, // glaze of the insulators
   green = 0x5b8f6a;
-const line = (u, v, w, d, c = 0xe7eeed) => {
-  const m = strip(u, v, w, d, c);
-  m.position.y = 0.235;
-  return m;
-};
-const ground = (u, v, w, d, c = asphalt) => box(u, 0.205, v, w, 0.03, d, c);
-// Insulator of plates, `long` metres up from y, or down from it when negative
+// Insulator of plates, `long` metres up from y, or down from it when negative. The plates are square,
+// each one turned from the one below it, and from a few metres they look round.
 function insulator(u, y, v, long, r = 0.17) {
   const n = Math.max(3, Math.round(Math.abs(long) / 0.2));
   box(u, y + long / 2, v, r, Math.abs(long), r, brown, null, cylinder);
   for (let k = 0; k < n; k++)
-    box(u, y + ((k + 0.5) * long) / n, v, r * 2.3, 0.07, r * 2.3, brown, null, cylinder);
+    box(u, y + ((k + 0.5) * long) / n, v, r * 2.1, 0.07, r * 2.1, brown).rotation.y =
+      (k * Math.PI) / 4;
 }
 // Cable that hangs between a and b
-function cable(a, b, sag = 0.5, r = 0.035) {
+export function cable(a, b, sag = 0.5, r = 0.035) {
   const at = (k) => a.map((p, i) => p + (b[i] - p) * k - (i === 1 ? 4 * sag * k * (1 - k) : 0));
-  for (let k = 0; k < 4; k++) pipe(wire, at(k / 4), at((k + 1) / 4), r);
+  for (let k = 0; k < 4; k++) rod(wire, at(k / 4), at((k + 1) / 4), 2 * r);
 }
 // Fence of mesh along the edge of a plot of w by d, open `gap` metres in the middle of the front
-function mesh(w, d, gap) {
+export function mesh(w, d, gap) {
   const run = (a, b) => {
     const long = Math.hypot(b[0] - a[0], b[1] - a[1]);
     if (long < 1) return;

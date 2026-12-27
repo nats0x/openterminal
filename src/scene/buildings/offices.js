@@ -1,11 +1,11 @@
 // Buildings where people work at a desk: headquarters, terraces and control tower. Each function draws
 // one in a plot of w by d metres, with its front to +v and up to h metres tall.
-import * as T from "three";
 import { noise } from "../../model/noise.js";
 import { graphite, ivory, leaf, navy, teal } from "../gates/parts.js";
 import { beam, box, cylinder, sign } from "../kit.js";
 import { handrail, pipe } from "../makers/parts.js";
 import { lamps } from "../stage.js";
+import { ball, flare, round } from "./shapes.js";
 import {
   around,
   entry,
@@ -22,17 +22,17 @@ import {
 } from "./site.js";
 
 // Storeys that fit under h metres and how tall each one is
-const storeys = (h) => {
+export const storeys = (h) => {
   const n = Math.max(1, Math.floor((h - 0.7) / 3.5));
   return [n, Math.min(4.2, (h - 0.7) / n)];
 };
 // Where the building stands in its plot, with the depth that is left for its forecourt
-const seat = (d, deep) => {
+export const seat = (d, deep) => {
   const D = Math.min(deep, Math.max(d - 12, d * 0.62));
   return { D, v: -d / 2 + D / 2 + Math.min(3, (d - D) * 0.25) };
 };
 // Fills what is left between the front of a building at `v` and the edge of the plot
-const apron = (w, v, d, key) => forecourt(0, (v + d / 2) / 2, w, d / 2 - v, key);
+export const apron = (w, v, d, key) => forecourt(0, (v + d / 2) / 2, w, d / 2 - v, key);
 
 // Blocks of glass, one on another, each shifted from the one below, over a lobby set back from the
 // front
@@ -260,7 +260,8 @@ export function terraces({ w, d, h, key, name }) {
       v + D / 2 + 4.6,
     );
 }
-const liftPlanter = (x, y, z, w, d) => {
+// Shrubs in a box of w by d on a roof at y
+export const liftPlanter = (x, y, z, w, d) => {
   if (w < 0.8 || d < 0.8) return;
   box(x, y + 0.25, z, w, 0.5, d, 0xb9b3a4);
   const [a, b] = [Math.max(1, Math.round(w / 1.6)), Math.max(1, Math.round(d / 1.6))];
@@ -280,7 +281,7 @@ const liftPlanter = (x, y, z, w, d) => {
       ).rotation.y = 7 * s;
     }
 };
-const smallTree = (x, y, z, h) => {
+export const smallTree = (x, y, z, h) => {
   box(x, y + h * 0.3, z, 0.1, h * 0.6, 0.1, 0x665145, null, cylinder);
   box(x, y + h * 0.75, z, h * 0.62, h * 0.6, h * 0.62, 0x4d8156, null, leaf);
 };
@@ -377,11 +378,8 @@ export function tower({ w, d, h, key, name, lone }) {
   apron(w - 3, v + D / 2 + 3.4, d, key);
   if (d / 2 - v - D / 2 > 6) totem(sign, name, Math.min(w / 2 - 4, door + 7), v + D / 2 + 4.6);
 }
-const round = new T.CylinderGeometry(0.5, 0.5, 1, 24),
-  flare = new T.CylinderGeometry(0.72, 0.45, 1, 24),
-  ball = new T.SphereGeometry(0.5, 14, 10);
 // Handrail around a gallery of radius r
-function ring(x, y, z, r) {
+export function ring(x, y, z, r) {
   const p = Array.from({ length: 13 }, (_, i) => {
     const a = (i / 12) * 2 * Math.PI;
     return [x + Math.sin(a) * r, y, z + Math.cos(a) * r];

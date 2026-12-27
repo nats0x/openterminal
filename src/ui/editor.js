@@ -3,7 +3,7 @@
 import { locale, t } from "../i18n/index.js";
 import { phrase } from "../i18n/phrase.js";
 import { automated } from "../model/automated.js";
-import { accesses, accessOf, officeStyles, styles } from "../model/buildings.js";
+import { accesses, accessOf, kindOf, officeStyles, sizeOf, styles } from "../model/buildings.js";
 import {
   addPregate,
   circuitLimits,
@@ -111,14 +111,35 @@ const gateNames = {
 };
 const styleNames = {
   headquarters: "Sede de cristal",
+  curved: "Torre curva de vidrio",
+  cantilever: "Oficinas en voladizo",
+  twin: "Dos edificios con pasarela",
+  lattice: "Oficinas con celosía",
+  courtyard: "Oficinas con patio",
   terraces: "Oficinas en terrazas",
+  brick: "Edificio portuario de ladrillo",
+  meadow: "Pabellón de cubierta verde",
+  stacked: "Oficinas en contenedores",
+  modules: "Módulos prefabricados",
   tower: "Torre de control",
+  beacon: "Torre de control redonda",
+  canteen: "Comedor y vestuarios",
+  clinic: "Enfermería",
+  academy: "Centro de formación",
+  parkdeck: "Aparcamiento en altura",
   workshop: "Taller de máquinas",
   cfs: "Nave de consolidación",
   store: "Almacén automático",
-  substation: "Subestación eléctrica",
+  coldstore: "Nave frigorífica",
+  wash: "Lavado y reparación de contenedores",
   customs: "Inspección con escáner",
+  border: "Puesto de inspección fronteriza",
+  scanner: "Escáner de contenedores",
+  firehouse: "Parque de bomberos",
+  fuel: "Combustible e hidrógeno",
   battery: "Carga de AGV",
+  substation: "Subestación eléctrica",
+  pumps: "Estación de bombeo",
 };
 // How a building or a car park is reached. `none` is only what an installation has by itself.
 const accessNames = {
@@ -159,22 +180,31 @@ const models = {
     reefer: { use: "reefer", w: 100, d: 40, h: 12 },
     imo: { use: "imo", w: 80, d: 36, h: 3 },
     ...Object.fromEntries(
-      [
-        ["headquarters", 66, 62, 28],
-        ["terraces", 64, 62, 22],
-        ["tower", 58, 56, 40],
-        ["workshop", 84, 58, 14],
-        ["cfs", 110, 86, 13],
-        ["store", 110, 80, 20],
-        ["substation", 90, 46, 10],
-        ["customs", 96, 72, 11],
-        ["battery", 96, 62, 10],
-      ].map(([style, w, d, h]) => [style, { use: "building", style, w, d, h }]),
+      styles.map((style) => {
+        const [w, d, h] = sizeOf(style);
+        return [style, { use: "building", style, w, d, h }];
+      }),
     ),
   },
   // Of the ships, `none` takes its parts from its length.
   ships: { none: {}, ...ships },
 };
+// The styles of the buildings by their kind, with its name, and the shelf of the zones in the same
+// order
+const ofKind = (kind) => styles.filter((v) => kindOf(v) === kind),
+  styleGroups = [
+    ["Oficinas", ofKind("office")],
+    ["Edificios de personal", ofKind("people")],
+    ["Edificios de trabajo", ofKind("work")],
+    ["Instalaciones", ofKind("plant")],
+  ],
+  zoneShelf = [
+    ["Zonas abiertas", ["apron", "empties", "parking", "reefer", "imo"]],
+    ...styleGroups.map(([title, list]) => [
+      title,
+      title === "Edificios de trabajo" ? ["plain", ...list] : list,
+    ]),
+  ];
 // The name of each model
 const modelName = {
   blocks: (k) =>
@@ -1925,11 +1955,15 @@ export function editor(layout, notice, close, common) {
     };
     return label(text, input);
   }
-  // Drop-down with `options` as [value, name]. `apply` gets the value as text and has to call
-  // change() itself, which number() and check() do on their own.
+  // Drop-down with `options` as [value, name], or [title, options] for a group of them. `apply`
+  // gets the value as text and has to call change() itself, which number() and check() do on their
+  // own.
   function select(text, value, options, apply, wide) {
-    const input = el("select");
-    for (const [v, name] of options) input.add(new Option(name, v));
+    const listed = (list) =>
+        list.map(([v, name]) =>
+          Array.isArray(name) ? el("optgroup", { label: v }, ...listed(name)) : new Option(name, v),
+        ),
+      input = el("select", {}, ...listed(options));
     input.value = value;
     // `target` is the list on the page, which after merge() may not be `input`.
     input.onchange = ({ target }) => apply(target.value);
@@ -2823,7 +2857,13 @@ export function editor(layout, notice, close, common) {
             select(
               t("Formato"),
               z.style ?? "",
-              [["", t("Nave sencilla")], ...styles.map((v) => [v, t(styleNames[v])])],
+              [
+                ["", t("Nave sencilla")],
+                ...styleGroups.map(([title, list]) => [
+                  t(title),
+                  list.map((v) => [v, t(styleNames[v])]),
+                ]),
+              ],
               (v) => change((p) => (p.zones[picked.index].style = v || undefined)),
               true,
             ),
@@ -3296,20 +3336,25 @@ export function editor(layout, notice, close, common) {
         role: "group",
         ariaLabel: t("Modelo"),
       },
-      ...Object.keys(models[kind]).map((k) =>
-        el(
-          "button",
-          {
-            type: "button",
-            ariaPressed: String(chosen[kind] === k),
-            onclick: () => {
-              chosen[kind] = k;
-              refresh();
-            },
-          },
-          el("img", { src: image(k), alt: "" }),
-          modelName[kind](k),
-        ),
+      ...(kind === "zones" ? zoneShelf : [["", Object.keys(models[kind])]]).flatMap(
+        ([title, list]) => [
+          title && el("h4", { textContent: t(title) }),
+          ...list.map((k) =>
+            el(
+              "button",
+              {
+                type: "button",
+                ariaPressed: String(chosen[kind] === k),
+                onclick: () => {
+                  chosen[kind] = k;
+                  refresh();
+                },
+              },
+              el("img", { src: image(k), alt: "" }),
+              modelName[kind](k),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -25,6 +25,7 @@ import {
   touching,
 } from "../src/model/traffic.js";
 import { waterside } from "../src/model/waterside.js";
+import { gated } from "./outlines.js";
 
 const withGate = (plan, type, lanes = plan.gate.lanes) => ({
   ...plan,
@@ -40,8 +41,9 @@ const cases = [
   ["la de ejemplo sin tren y con cuatro", { ...withGate(preset(), "exchange", 4), rail: 0 }, 8],
   ["la automática", withGate(automated(), "exchange"), 8],
   ["la de varios muelles", waterside(), 8],
-  // It has no gaps for more.
-  ["la de varios muelles con dos carriles", withGate(waterside(), "exchange", 2), 4],
+  ["la de varios muelles con dos carriles", withGate(waterside(), "exchange", 2), 8],
+  // Between the trucks of the yard there are no gaps for more.
+  ["una recta con dos puertas y un carril", withGate(gated["una recta"](), "exchange", 1), 4],
   // The two lanes of the avenue are full with the trucks of the yard.
   ["la de varios muelles con pre-gate", early(waterside()), 8],
 ];
