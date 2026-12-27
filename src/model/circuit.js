@@ -78,12 +78,9 @@ function link(a, b, inside) {
 const shift = (aside) =>
   aside >= 2 * usual ? 2 * usual : Math.sqrt(Math.max(0, aside * (4 * usual - aside)));
 
-// What is outside the fence, at Z = `fence`: the Z of the road of the port, the shore and the city, the X of
-// the bridges and the pre-gates of the plan, with the `gates` whose trucks go through each one. `ways` has
-// what each gate adds to its own: the X of its bridge, its `stops`, which are the pre-gates in order, and its
-// `way`, as lists of places from one stop to the next, or null when its avenue is straight. If no way gets to
-// its pre-gates, `blocked` has the two between which it fails, by their index: before the first one is the
-// bridge, and after the last, the gate. The ground goes from X = `from` to `to`, clear of the tracks.
+// What is outside a fence at Z = `fence`, on the ground from X = `from` to `to`: the Z of the road of the
+// port, of the shore and of the city, the X of the bridges, the pre-gates with the `gates` whose trucks go
+// through each one, and in `ways` what each gate adds to its own.
 export function circuits({ gate, gates = [], pregates = [] }, { from: x0, to: x1, fence }) {
   const nodes = pregates.map(({ x, out, turn = 0 }, index) => ({
       ...{ index, x, z: fence - out, h: headings[turn], gates: [] },
@@ -122,6 +119,9 @@ export function circuits({ gate, gates = [], pregates = [] }, { from: x0, to: x1
   }
   const inside = ({ x, z }) =>
       x > x0 + edge && x < x1 - edge && z > front + leaves - 1 && z < fence - edge,
+    // The X of its bridge, its `stops`, which are its pre-gates in order, and its `way`, as lists of places
+    // from one stop to the next, null when its avenue is straight. If no way gets there, `blocked` has the
+    // indexes of the two between which it fails: undefined for the bridge, and for the gate.
     ways = plans.map(({ g, stops, bridge = g.x }) => {
       const straightOn = { bridge: g.x, stops: [], way: null };
       if (!stops.length) return straightOn;
@@ -289,8 +289,6 @@ export function dropGate(plan, k) {
   plan.gate = { ...first, z };
   if (rest.length) plan.gates = rest;
   else delete plan.gates;
-  // Nobody leaves by the gate where they came in.
-  for (const [i, own] of entriesOf(plan).entries()) if (own.exit === i) delete own.exit;
 }
 // From where to where a pre-gate can go along X. `ground` is G.outside.
 export const widthFor = ({ from, to }) => [Math.ceil(from + edgeRoom), Math.floor(to - edgeRoom)];

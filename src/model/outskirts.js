@@ -133,12 +133,9 @@ export const cityOf = (G) => ({
   cx: G.gate.bridge * 0.4,
   wide: Math.max(1500, G.plan.quay * 1.9),
 });
-// Lists of plots, each with its `kind`, its middle x, z, its `box`, [x0, z0, x1, z1], and its `gates`,
-// with the x of each way in, how wide it is, the z of the edge of the road and how `deep` it goes from
-// the edge of the plot. Those of the belt go from `a`, by the fence, to `b`. `turn` is the X of the
-// middle of the circle where the frontage road ends, on the right. On the left it goes on. `cruise` and
-// `marina`, by the city, are null without room. `staff` has the streets of the staff, as staffOf()
-// gives them, and the rest is what inside() gives.
+// What there is around a terminal: above all lists of plots, each with its `kind`, its middle x, z, its
+// `box`, [x0, z0, x1, z1], and its `gates`, with the x of each way in, how wide it is, the z of the edge of
+// the road and how `deep` it goes from the edge of the plot.
 export function outskirts(G) {
   const { bridge: gx } = G.gate,
     { rail, front, bridges, shore: S, city: C } = G,
@@ -289,6 +286,8 @@ export function outskirts(G) {
     woods = lines.length
       ? woodsOf(G, (x, z) => onWay(x, z, 9) || onTrack(x, 9) || byGate(x, z))
       : [];
+  // `turn` is the X of the middle of the circle where the frontage road ends, on the right. On the left it
+  // goes on. `cruise` and `marina`, by the city, are null without room.
   return {
     ...{ road, shore: byShore, waits, onWay, byGate, woods, turn, cruise, marina, staff },
     ...inside(G, belt, staff),
@@ -307,11 +306,10 @@ function woodsOf({ half, front, gate: { fence } }, busy) {
     }
   return list;
 }
-// The ground where trucks wait beside each pre-gate that has a way, on the side of the lanes that come and
-// as far before it as there is room: its middle x, z, the `angle` that turns its front to the road and its
-// `shape`. A pre-gate without room for it has none. `ways` is the ground of all the ways and `site` the box
-// between the road of the port and the fence.
-const deep = [28.9, 21.5]; // metres of it from its middle, to the back and to the front
+const deep = [28.9, 21.5]; // metres of the ground where trucks wait from its middle, to the back and front
+// That ground beside each pre-gate with a way, on the side of the lanes that come and as far before it as it
+// fits, if it does: its middle x, z, its `shape` and the `angle` that turns its front to the road. `ways` is
+// the ground of all the ways, and the box goes from the road of the port to the fence.
 function waitsOf({ pregates, gates }, ways, [x0, z0, x1, z1], onTrack) {
   const out = [];
   for (const node of pregates) {

@@ -1,8 +1,6 @@
-// Road trucks and shuttle carriers of an exchange gate. A truck comes through the gate, goes down the
-// aisle, opens out as it passes its bay and backs into it. A shuttle comes from the side of the yard, takes its container
-// along the streets to a block, goes on to another one for the container of the next truck and comes
-// back with it. The crane of each block stacks what they leave and has the next one ready for them. All
-// of it is a function of the hour.
+// Road trucks and shuttle carriers of an exchange gate, as functions of the hour. A truck backs into its
+// bay from the aisle. A shuttle takes its container to a block, goes on to another one for that of the next
+// truck and comes back. The crane of each block stacks what they leave and has the next one ready for them.
 import { fleet, trail } from "./carriers.js";
 import { checks, comes, goes } from "./circuit.js";
 import { spots } from "./gates.js";
@@ -263,11 +261,9 @@ const wide = (p) => [...p.slice(0, 8), apart];
 // Strip of the plan, along the quay, of the middle of a body. Two that touch are in the same one or in two
 // that are next to each other, since their middles are not more than 34 m apart.
 const band = (p) => Math.floor(p[3] / 34);
-// Trucks and machines of the terminal by the half second of `roads`, those near the gate or the road
-// that leads to it and those near the points of `ways`, as {body, of}: its bodyPoints() and the index of
-// its station, or -1 for what is always there, which are the trucks of the cranes and of the stations
-// before `least`. Those of an instant are sorted by their band(). It looks at each one along its way, in
-// longer steps the further it is.
+// Trucks and machines of the terminal by the half second of `roads` and by their band(), those near the gate
+// or its road and those near the points of `ways`, as {body, of}: its bodyPoints() and the index of its
+// station, or -1 for the ones that always stay, of the cranes and of the stations before `least`.
 function traffic(G, { cranes, stations }, ways, least) {
   const { x, portal: P, width, way } = G.gate,
     [gate, street] = [0, 1].map(() => Array.from({ length: bins }, () => new Map())),
@@ -319,7 +315,7 @@ function traffic(G, { cranes, stations }, ways, least) {
             else all.set(band(body), [{ body, of }]);
           }
       }
-      // Nobody goes faster than 13 m/s.
+      // Nobody goes faster than 13 m/s, so it looks at the ones that are far in longer steps.
       i += Math.max(1, Math.floor(least / 13 / dt));
     }
   };
@@ -354,11 +350,9 @@ function barred(list, street) {
   return by;
 }
 
-// What a shuttle does in a period, from when it leaves for the streets with a container, as steps
-// {from, to, way, still, y0, y1, a, b}: along a way or `still` at its end, with its load up or down from
-// y0 to y1 between the seconds a and b of the step. `stay` are the seconds that it waits at the second
-// block. Null when a lap does not have so many. `hands` are the seconds at which it takes or leaves a
-// container and those at which it goes into a bay or is out of it.
+// What a shuttle does in a period, from when it leaves with a container, as steps {from, to, way, still, y0,
+// y1, a, b}: along a way or `still` at its end, with its load from y0 to y1 between the seconds a and b of the
+// step. It waits `stay` seconds at the second block. Null when a lap does not have so many.
 function round({ way, yard, bays, lap, stay }) {
   const steps = [],
     laps = [],
@@ -437,10 +431,9 @@ function round({ way, yard, bays, lap, stay }) {
   return { steps, laps, net };
 }
 
-// Trucks, shuttles and cranes of the exchange of G, among the `cranes` and the `stations` of
-// dispatch(). Null without an exchange. It runs once on load. When the shuttles find no way to go, all
-// its lists are empty. With the roads full its trucks have no gap, and then the last stations leave,
-// no more of them than it takes. If that is not enough, it has half the trucks.
+// Trucks, shuttles and cranes of the exchange of G, among the `cranes` and the `stations` of dispatch(), or
+// null without an exchange. When its trucks find no gap the last stations leave, as few as it takes, or else
+// it has half the trucks. If nothing helps, or its shuttles have no way, all its lists are empty.
 export function exchange(G, others) {
   if (!G.exchange) return null;
   const { stations } = others,
