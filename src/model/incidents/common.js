@@ -6,7 +6,7 @@ import { place } from "../motion.js";
 import { cycleSeconds, jobAt, splitAt } from "../sim.js";
 import { air, discs } from "./crew.js";
 import { ownHour, timeOf, waits } from "./hours.js";
-import { beat } from "./jam.js";
+import { beat, stationAt } from "./jam.js";
 import { meet, roadOf, wider } from "./road.js";
 
 export const spare = 360; // seconds that a ship has between its last lift and its booms, which go up
@@ -27,7 +27,8 @@ export function lifts(lane, from, to) {
   return list.sort((a, b) => a - b);
 }
 // The lanes of an incident at their own hours, given the stops of jam() and, by the index of a crane,
-// what moves its trolley and its hook apart from its work: a function of t that gives { over, up }
+// what moves its trolley and its hook apart from its work: a function of t that gives { over, up } and,
+// as `yard`, the state of its yard crane when it does something else
 export function lanesAt({ traffic }, stops, delay, extra = {}) {
   const made = new Map();
   for (const [i, lane] of traffic.cranes.entries()) {
@@ -50,18 +51,38 @@ export function lanesAt({ traffic }, stops, delay, extra = {}) {
     lane.phase = own.phase + hour - t;
     lane.delay = own.delay + hour - ownHour(stops.get(yard), delay, t);
     for (const [k, id] of trucks.entries()) lane.late[k] = hour - ownHour(stops.get(id), delay, t);
-    const { over = 0, up = 0 } = extra[i]?.(t) ?? {};
+    const { over = 0, up = 0, yard: moves } = extra[i]?.(t) ?? {};
     lane.over = over;
     lane.up = up;
+    lane.yard = moves;
     return lane;
   };
 }
+// What an incident changes of station number j at t, or undefined: the hour of its crane and its trucks,
+// as stationTrucks() gives them
+export const stationsAt =
+  ({ traffic }, stops, delay) =>
+  (j, t) =>
+    stops.has(`gate ${j}`)
+      ? {
+          hour: ownHour(stops.get(`gate ${j}`), delay, t),
+          trucks: stationAt(traffic.stations[j], j, stops, delay, t),
+        }
+      : undefined;
+// Whether what has a name in the stops is a vehicle, and one that is in the terminal when it stops
+const queues = ({ traffic }, [id, { cut }]) => {
+  const [kind, j, k] = id.split(" ");
+  if (kind !== "turn") return kind === "truck";
+  const { phase, period, start } = traffic.stations[j];
+  return cut + phase - k * period - start >= 0;
+};
 // Figures of the cranes of a quay and their vehicles at t: how many cranes wait, how many vehicles,
 // the lifts that they would have done by then and have not, and the seconds that the ship will leave
 // later, but for the ones that it had to spare. `lost` are the hours of the lifts that nobody does.
-export function quayEffect({ traffic }, stops, delay, from, lost = []) {
-  const cranes = [...stops.keys()].filter((id) => id.startsWith("sts")),
-    vehicles = [...stops.keys()].filter((id) => id.startsWith("truck")),
+export function quayEffect(world, stops, delay, from, lost = []) {
+  const { traffic } = world,
+    cranes = [...stops.keys()].filter((id) => id.startsWith("sts")),
+    vehicles = [...stops].filter((stop) => queues(world, stop)).map(([id]) => id),
     queue = cranes.map((id) => {
       const lane = traffic.cranes[Number(id.split(" ")[1])],
         stop = stops.get(id);

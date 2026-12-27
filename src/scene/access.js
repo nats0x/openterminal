@@ -103,6 +103,7 @@ export function entrance({
       // The trucks that go under a barrier, with the moment when each one leaves its stop
       under = (list, leaves) =>
         list.map((s) => ({
+          station: s,
           at: leaves(s) - s.phase,
           every: s.period * s.boxes,
           stay: 6.5 + 3 * (s.loose ? 1 : s.boxes),

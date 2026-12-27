@@ -297,9 +297,11 @@ each("Lo que cae no se atraviesa, no se hunde y se queda quieto donde está", ({
     last = all;
   }
 });
-each("Las cifras son las que salen al contar a mano", ({ world, incident }) => {
+each("Las cifras son las que salen al contar a mano", ({ world, incident, scenario }) => {
   const { traffic } = world,
     { stops, at, delay, effect, window } = incident,
+    // The yard crane that has the accident counts too.
+    own = scenario.key === "pile" ? 1 : 0,
     cranes = [...stops.keys()]
       .filter((id) => id.startsWith("sts"))
       .map((id) => Number(id.slice(4)));
@@ -323,7 +325,9 @@ each("Las cifras son las que salen al contar a mano", ({ world, incident }) => {
       lost = cranes.reduce((sum, i) => sum + lifts(i, t, true) - lifts(i, t, false), 0),
       halted = figure(t, "grúa"),
       moves = figure(t, "movimiento");
-    assert.ok([null, cranes.filter((i) => stops.get(`sts ${i}`).cut < t).length].includes(halted));
+    assert.ok(
+      [null, own + cranes.filter((i) => stops.get(`sts ${i}`).cut < t).length].includes(halted),
+    );
     assert.ok(Math.abs(moves - lost) <= cranes.length, `${moves} movimientos y salen ${lost}`);
   }
   // Vehicles that do not move for a round of the traffic in the middle of the stop

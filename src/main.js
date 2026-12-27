@@ -1116,8 +1116,8 @@ function animate(now) {
   updateBooms(t);
   updateButtons(t);
   updateBoard(t);
-  for (const s of stations) {
-    s.update(t);
+  for (const [j, s] of stations.entries()) {
+    s.update(t, sim?.station(j, t));
     const o = s.state;
     if (s.lastStage !== o.stage || s.lastNumber !== s.number) {
       s.lastStage = o.stage;

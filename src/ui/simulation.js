@@ -4,6 +4,7 @@
 
 import words from "../i18n/en-incidents.js";
 import { addWords, locale, t } from "../i18n/index.js";
+import { stationsAt } from "../model/incidents/common.js";
 import { scenarios } from "../model/incidents/index.js";
 import { stage } from "../scene/incident/index.js";
 import { G, port, traffic } from "../scene/plan.js";
@@ -99,13 +100,14 @@ function steps(values, top) {
 }
 
 // Opens the wall. leave() is called when somebody closes it all. Returns what animate() uses: the lane
-// lane(i, t, own) of a crane, frame(t) and `tied`, whether the camera goes where the incident says.
+// lane(i, t, own) of a crane, what stationsAt() gives as station(j, t), frame(t) and `tied`, whether the
+// camera goes where the incident says.
 export function simulation({ leave }) {
   const from = document.activeElement,
     eye = cam.position.clone(),
     look = ctrl.target.clone(),
     light = $("#lighting").value;
-  let open = null, // { scenario, place, incident, drawn, base, scale }
+  let open = null, // { scenario, place, incident, drawn, base, scale, gates }
     speed = 1,
     flight = null,
     view = null, // key of the chosen camera, until it is moved by hand
@@ -299,7 +301,10 @@ export function simulation({ leave }) {
     const moment = again ? clock.time - open.incident.at : -lead,
       scale = again ? clock.scale : still.matches ? 0 : speed;
     open?.drawn.close();
-    open = { scenario, place, incident, drawn: stage(incident), base, scale: scaleOf(incident) };
+    open = {
+      ...{ scenario, place, incident, drawn: stage(incident), base, scale: scaleOf(incident) },
+      gates: stationsAt(world, incident.stops, incident.delay),
+    };
     const { window } = incident;
     Object.assign(clock, { live: false, incident: true, scale, window });
     seek(incident.at + moment);
@@ -379,9 +384,13 @@ export function simulation({ leave }) {
       e.classList.toggle("tight", e.scrollWidth > e.clientWidth);
     }
   }
-  // The scene is in the middle of what the line of time leaves in sight.
+  let tall = 1; // how much higher than wide is what is seen of the scene, from 1 to 2
+  // The scene is in the middle of what the line of time leaves in sight. On a tall screen the same
+  // has to fit in less width: the camera opens a little and goes a little farther.
   function fit() {
     const low = box.dataset.show === "line" ? dock.offsetHeight : 0;
+    tall = low ? Math.min(2, Math.max(1, (1.3 * (innerHeight - low)) / innerWidth)) : 1;
+    cam.zoom = tall ** -0.65;
     cam.setViewOffset(innerWidth, innerHeight, 0, low / 2, innerWidth, innerHeight);
     if (open) settle();
   }
@@ -405,10 +414,7 @@ export function simulation({ leave }) {
     const next = flight?.next ?? open.incident.views.find((v) => v.key === view);
     if (!flight && !next?.tied) return;
     const to = next.at(time),
-      // On a tall screen it is farther, to see the same.
-      far = next.tied
-        ? 1
-        : Math.min(2, Math.max(1, (1.3 * (innerHeight - dock.offsetHeight)) / innerWidth)),
+      far = next.tied ? 1 : tall ** 0.35,
       f = flight?.long ? Math.min(1, (performance.now() - flight.start) / flight.long) : 1,
       k = f * f * (3 - 2 * f);
     goal.set(...to.look);
@@ -494,6 +500,7 @@ export function simulation({ leave }) {
     document.body.classList.remove("simulating");
     $("#lighting").value = light;
     Object.assign(clock, { live: true, scale: 1, window: null, incident: false });
+    cam.zoom = 1;
     cam.position.copy(eye);
     ctrl.target.copy(look);
     r.shadowMap.needsUpdate = true;
@@ -507,6 +514,7 @@ export function simulation({ leave }) {
       lanes[i] = own;
       return open?.incident.lane?.(i, time, own);
     },
+    station: (j, time) => open?.gates(j, time),
     get tied() {
       return Boolean(flight || open?.incident.views.find((v) => v.key === view)?.tied);
     },

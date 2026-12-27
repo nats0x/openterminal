@@ -248,9 +248,10 @@ export function yardSystem({
       behind = (turn) => -placeOf(turn).half * half;
     const station = { ...plan, id, point, rigs, x: block.wx, z: block.wz };
     // On every frame, with t in UTC seconds: its crane, trucks and containers. It leaves what the
-    // page shows of the station: `state`, `number`, `line` and `waiting`.
-    station.update = (t) => {
-      const e = t + plan.phase,
+    // page shows of the station: `state`, `number`, `line` and `waiting`. A simulated incident gives
+    // the hour of its crane and its trucks.
+    station.update = (t, { hour = t, trucks: own } = {}) => {
+      const e = hour + plan.phase,
         state = yardAt(e, plan.period);
       station.state = state;
       const { s, slot, cycle, take, locked, height, trolley } = state;
@@ -264,7 +265,7 @@ export function yardSystem({
       for (const r of rigs) trucks.set(r, null);
       station.waiting = 0;
       station.load = null;
-      const onRoad = stationTrucks(plan, t);
+      const onRoad = own ?? stationTrucks(plan, t);
       for (const o of onRoad) {
         const { short } = placeOf(o.turn);
         if (short) o.pose = plan.at(o.e - plan.start, true);

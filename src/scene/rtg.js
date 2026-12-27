@@ -190,7 +190,7 @@ const machines = new Map(
       moved.forEach((m, k) => {
         const p = b.at(b.x + m.dx, b.lane + b.dir * m.row);
         boxes[k].position.set(p.x, m.y, p.z);
-        boxes[k].visible = m.held || storage.visible;
+        boxes[k].visible = !m.hidden && (m.held || storage.visible);
       });
     };
     return [b, move];

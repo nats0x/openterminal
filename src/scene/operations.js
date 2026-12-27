@@ -91,5 +91,6 @@ export function updateLane(l, i, t, selected) {
   const sts = stsAt(clock.sts, l.calls, l);
   l.m = sts;
   l.sts(l.x + sts.dx, sts.crane, sts.hook, sts.locked, sts);
-  machines.get(l.block)(laneRtg(clock.rtg, l.block.stops, l, l.block.reach));
+  // A simulated incident may move this one apart from its work.
+  machines.get(l.block)(l.yard ?? laneRtg(clock.rtg, l.block.stops, l, l.block.reach));
 }

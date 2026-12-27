@@ -558,7 +558,7 @@ export const dropped = {
           key: "near",
           name: t("De cerca"),
           icon: "near",
-          at: () => shot(quay, [fallen.u + c * 21, -38, 20], [fallen.u + c * 2, -9.5, 1.5]),
+          at: () => shot(quay, [fallen.u + c * 6, -45, 20], [fallen.u, -9, 4]),
         },
         {
           key: "cab",

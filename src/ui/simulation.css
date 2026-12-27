@@ -530,13 +530,14 @@
   }
   #incident .head {
     flex: 1 1 100%;
+    min-width: 0;
   }
   #incident .head h2 {
     flex: 1;
-    overflow: hidden;
-    font-size: 17px;
+    font-size: 16px;
     font-stretch: 100%;
-    text-overflow: ellipsis;
+    line-height: 1.1;
+    white-space: normal;
   }
   #incident .gear {
     margin-left: auto;

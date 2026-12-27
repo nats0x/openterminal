@@ -1,6 +1,7 @@
 // Draws an incident over the scene: its vehicles, people and props in one batch, and its lights. All of
 // it is reserved when the incident opens and depends only on the hour.
 import * as T from "three";
+import { timeOf } from "../../model/incidents/hours.js";
 import { place } from "../../model/motion.js";
 import { stsAt } from "../../model/sim.js";
 import { lit } from "../light.js";
@@ -63,11 +64,27 @@ function lampsOf(i, lane) {
   );
 }
 const point = new T.Vector3();
-// Opens the barriers of the gates for those that come from the city or go back there, and gives the
-// function that forgets them.
-function gates(vehicles, [from, to]) {
-  const added = [];
+// Opens the barriers of the gates for those that come from the city or go back there, and for the trucks
+// that have waited at their own hours. Gives the function that leaves them as they were.
+function gates(vehicles, { window: [from, to], stops, delay }) {
+  const usual = bars.map(({ own }) => [own, [...own]]);
   for (const { arm, own, long = 7.1 } of bars) {
+    for (const { station, at, every, stay } of [...own]) {
+      const j = traffic.stations.indexOf(station);
+      if (!stops.has(`gate ${j}`)) continue;
+      own.splice(
+        own.findIndex((pass) => pass.station === station),
+        1,
+      );
+      for (
+        let m = Math.floor((from - delay - at) / every);
+        m <= Math.ceil((to - at) / every);
+        m++
+      ) {
+        const stop = stops.get(`turn ${j} ${m * station.boxes}`);
+        own.push({ at: timeOf(stop, delay, at + m * every), every: 1e9, stay });
+      }
+    }
     const { z } = arm.rotation,
       near = vehicles.map(() => null); // since when each one is by the barrier
     // As it is when it is down
@@ -81,21 +98,21 @@ function gates(vehicles, [from, to]) {
           { x, z } = p ? point.set(p.x, 0, p.z).applyMatrix4(inverse) : { x: Infinity, z: 0 };
         if (x > 0 && x < long && Math.abs(z) < 13) near[i] ??= t;
         else if (near[i] !== null) {
-          const pass = { at: near[i], every: 1e9, stay: t - near[i] + 2 };
-          own.push(pass);
-          added.push([own, pass]);
+          own.push({ at: near[i], every: 1e9, stay: t - near[i] + 2 });
           near[i] = null;
         }
       }
   }
   return () => {
-    for (const [own, pass] of added) own.splice(own.indexOf(pass), 1);
+    for (const [own, list] of usual) own.splice(0, own.length, ...list);
   };
 }
 // Opens an incident and gives { frame(t, speed, lanes), close() }
 export function stage(incident) {
   const { vehicles = [], people = [], beacons = [], rods = [], hides = {} } = incident,
-    domes = beacons.flatMap((b) => lampsOf(b.crane, incident.lane).map((at) => ({ ...b, at }))),
+    domes = beacons.flatMap((b) =>
+      (b.at ?? lampsOf(b.crane, incident.lane)).map((at) => ({ ...b, at })),
+    ),
     props = [
       ...(incident.props ?? []),
       ...domes.map(({ at }) => ({
@@ -162,7 +179,7 @@ export function stage(incident) {
     powder = incident.dust ? dust(incident.dust) : null,
     shut = gates(
       vehicles.filter((v) => !v.afloat),
-      incident.window,
+      incident,
     ),
     lights = glare([
       ...(incident.lamps ?? []),

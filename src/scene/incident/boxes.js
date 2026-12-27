@@ -2,7 +2,7 @@
 // take the place while it is open.
 import * as T from "three";
 import { longOf } from "../../model/sizes.js";
-import { crate, palettes, skins } from "../containers.js";
+import { crate, palettes, skins, storage } from "../containers.js";
 import { vessels } from "../ships.js";
 import { scene } from "../stage.js";
 
@@ -49,9 +49,9 @@ function crushed() {
 }
 // Opens some containers, { feet, color, at(t), dented }, with the pose { x, y, z, q } or null and the
 // hour from which one is crushed. `hides` says what they take the place of: `stowed`, the points of the
-// `ship`, and `load`, the box of a cycle of a lane, that is drawn plain where the scene has it, or until
-// the hour `until`. frame() needs the lanes of the scene.
-export function boxes(list, { ship, stowed = [], load } = {}) {
+// `ship`, `load`, the box of a cycle of a lane, that is drawn plain where the scene has it, or until the
+// hour `until`, and `rest`, the places of the yard that they fill. frame() needs the lanes of the scene.
+export function boxes(list, { ship, stowed = [], load, rest = [] } = {}) {
   const skin = skins(undefined),
     count = list.length + (load ? 1 : 0),
     broken = list.some((b) => b.dented) && crushed(),
@@ -71,6 +71,38 @@ export function boxes(list, { ship, stowed = [], load } = {}) {
     mesh.setMatrixAt(i, dented ? none : o.matrix);
     if (wreck) wreck.setMatrixAt(i, dented ? o.matrix : none);
   };
+  // Hides the instances of a group for which test(x, y, z) is true, and gives what it takes to show them
+  // again, for show().
+  const hide = (meshes, test) => {
+      const was = [];
+      for (const m of meshes) {
+        const array = m.instanceMatrix?.array ?? [];
+        for (let i = 0; i < array.length; i += 16)
+          if (test(array[i + 12], array[i + 13], array[i + 14])) {
+            was.push([m, i, array.slice(i, i + 12)]);
+            array.fill(0, i, i + 12);
+            m.instanceMatrix.needsUpdate = true;
+          }
+      }
+      return was;
+    },
+    show = (was) => {
+      for (const [m, i, values] of was) {
+        m.instanceMatrix.array.set(values, i);
+        m.instanceMatrix.needsUpdate = true;
+      }
+    },
+    // Those at rest in the yard whose places the list has
+    piled =
+      rest.length > 0 &&
+      hide(storage.children, (x, _, z) =>
+        rest.some((r) => {
+          const [dx, dz, cos, sin] = [x - r.x, z - r.z, Math.cos(r.angle), Math.sin(r.angle)];
+          return (
+            Math.abs(dx * cos - dz * sin) < r.long / 2 && Math.abs(dx * sin + dz * cos) < r.wide / 2
+          );
+        }),
+      );
   // The ship on which something is hidden, with what it takes to give it back
   let seen = null;
   function conceal() {
@@ -78,22 +110,11 @@ export function boxes(list, { ship, stowed = [], load } = {}) {
     if (seen?.v === v) return;
     seen = v && { v, was: [], signs: [] };
     if (!v) return;
-    for (const m of v.cargo.children) {
-      const { array } = m.instanceMatrix;
-      for (let i = 0; i < array.length; i += 16)
-        if (
-          stowed.some(
-            (p) =>
-              Math.abs(array[i + 12] - p.x) < 0.1 &&
-              Math.abs(array[i + 13] - p.y) < 0.1 &&
-              Math.abs(array[i + 14] - p.z) < 0.1,
-          )
-        ) {
-          seen.was.push([m, i, array.slice(i, i + 12)]);
-          array.fill(0, i, i + 12);
-          m.instanceMatrix.needsUpdate = true;
-        }
-    }
+    seen.was = hide(v.cargo.children, (x, y, z) =>
+      stowed.some(
+        (p) => Math.abs(x - p.x) < 0.1 && Math.abs(y - p.y) < 0.1 && Math.abs(z - p.z) < 0.1,
+      ),
+    );
     // Neither the name of the carrier nor that of the ship
     v.body.traverse((m) => {
       if (m.material?.map && !palettes.includes(m.material) && m.visible) seen.signs.push(m);
@@ -102,10 +123,7 @@ export function boxes(list, { ship, stowed = [], load } = {}) {
   }
   function reveal() {
     if (!seen || !vessels.includes(seen.v)) return;
-    for (const [m, i, values] of seen.was) {
-      m.instanceMatrix.array.set(values, i);
-      m.instanceMatrix.needsUpdate = true;
-    }
+    show(seen.was);
     for (const m of seen.signs) m.visible = true;
   }
   return {
@@ -135,6 +153,7 @@ export function boxes(list, { ship, stowed = [], load } = {}) {
     },
     close() {
       reveal();
+      if (piled) show(piled);
       scene.remove(mesh);
       mesh.dispose();
       if (wreck) {

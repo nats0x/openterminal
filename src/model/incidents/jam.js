@@ -9,7 +9,8 @@ import { ownHour } from "./hours.js";
 import { meet, period, roadOf, wider } from "./road.js";
 
 export const beat = 300; // seconds after which the streets are the same: a delay is a multiple of it
-const gap = 1.3, // more metres of air than touching() asks for, around each one in a queue
+const hours = 7200, // seconds after a stop until which the trucks that come later are looked for
+  gap = 1.3, // more metres of air than touching() asks for, around each one in a queue
   sway = 0.6, // the same around who waits, for those that go by while it sets off
   braking = 1.1, // m/s²
   quiet = 0.5; // seconds to stop what is not moving
@@ -204,7 +205,7 @@ export function jam(world, { at, first, walls = [], free = () => false }) {
     if (id === undefined) {
       // The one that has less time to stop
       const [next] = [...limits].filter(([o]) => !stops.has(o)).sort((a, b) => a[1] - b[1]);
-      if (!next) return stops;
+      if (!next) return follow(traffic, stops, at + hours);
       const stop = (moves(next[0]) ? park : settle)(...next);
       if (!stop) return null;
       const { list, ...own } = stop;
@@ -244,21 +245,38 @@ export function jam(world, { at, first, walls = [], free = () => false }) {
   return null;
 }
 
+// Adds to the stops those of the road trucks that come until an hour after the last one that waits for
+// the crane of a station: they set off as much later. Gives the stops.
+function follow(traffic, stops, until) {
+  for (const [j, { boxes, period: own, phase, start }] of traffic.stations.entries()) {
+    const gate = stops.get(`gate ${j}`);
+    if (!gate) continue;
+    const held = [...stops.keys()].filter((id) => id.startsWith(`turn ${j} `)),
+      last = Math.max(
+        boxes * Math.floor((gate.cut + phase) / own / boxes),
+        ...held.map((id) => read(id).k),
+      );
+    for (let k = last + boxes; k * own - phase + start < until; k += boxes)
+      stops.set(`turn ${j} ${k}`, { cut: k * own - phase + start - 1, soft: quiet });
+  }
+  return stops;
+}
 // Poses of the vehicles of a lane, each one at its own hour
 const laneAt = (lane, i, stops, delay, t) =>
   Array.from({ length: lane.trucks }, (_, k) => {
     const id = `truck ${i} ${k}`;
     return [id, craneTrucks(lane, ownHour(stops.get(id), delay, t))[k]];
   });
-// The same of the road trucks of a station. The ones that have waited come later than usual.
-function stationAt(st, j, stops, delay, t) {
+// The same of the road trucks of station number j, as stationTrucks() gives them. The ones that have
+// waited come later than usual.
+export function stationAt(st, j, stops, delay, t) {
   const every = st.boxes * st.period,
     e = t + st.phase - st.start,
     list = [];
   for (let m = Math.ceil((e - delay - st.total) / every); m <= Math.floor(e / every); m++) {
-    const id = `turn ${j} ${m * st.boxes}`,
-      s = ownHour(stops.get(id), delay, t) + st.phase - m * every - st.start;
-    if (s >= 0 && s <= st.total) list.push([id, st.at(s)]);
+    const turn = m * st.boxes,
+      s = ownHour(stops.get(`turn ${j} ${turn}`), delay, t) + st.phase - m * every - st.start;
+    if (s >= 0 && s <= st.total) list.push({ turn, e: s + st.start, pose: st.at(s) });
   }
   return list;
 }
@@ -281,7 +299,7 @@ export function crowdOf({ traffic }, stops, delay, crew = []) {
         list =
           kind === "lane"
             ? laneAt(traffic.cranes[i], i, stops, delay, t)
-            : stationAt(traffic.stations[i], i, stops, delay, t);
+            : stationAt(traffic.stations[i], i, stops, delay, t).map((v) => [v.turn, v.pose]);
       for (const [, p] of list) if (p) fn(p.x, p.z, () => bodies(p));
     }
     for (const c of crew) {
@@ -295,7 +313,9 @@ export function roadAt({ traffic }, stops, delay, t) {
   const yard = traffic.exchange,
     list = [
       ...traffic.cranes.flatMap((lane, i) => (lane ? laneAt(lane, i, stops, delay, t) : [])),
-      ...traffic.stations.flatMap((st, j) => stationAt(st, j, stops, delay, t)),
+      ...traffic.stations.flatMap((st, j) =>
+        stationAt(st, j, stops, delay, t).map((v) => [`turn ${j} ${v.turn}`, v.pose]),
+      ),
       ...(yard?.trucks ?? []).map((v, j) => [`visit ${j}`, truckAt(v, t)]),
       ...(yard?.shuttles ?? []).map((_, j) => [`shuttle ${j}`, shuttleAt(yard, j, t)]),
     ];
