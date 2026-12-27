@@ -35,7 +35,7 @@ import {
   surfaces,
   zoneUses,
 } from "../model/drawing.js";
-import { stalled } from "../model/exchange.js";
+import { exchanging, stalled } from "../model/exchange.js";
 import { frontLimits, heading as wayTo } from "../model/front.js";
 import { gateTypes, otherTypes } from "../model/gates.js";
 import {
@@ -75,7 +75,7 @@ import {
 import { models as ships } from "../model/shipmodels.js";
 import { lines } from "../model/sim.js";
 import { mended, moveStreet, seatStreet } from "../model/streets.js";
-import { carrierNotes, dispatching, doubleNotes, stranded, yardTour } from "../model/traffic.js";
+import { carrierNotes, dispatching, doubleNotes, stranding, yardTour } from "../model/traffic.js";
 import { waterside } from "../model/waterside.js";
 import { cargoPicture, cranePicture, fromAbove, section } from "./blockface.js";
 import { serverNow } from "./clock.js";
@@ -3326,13 +3326,12 @@ export function editor(layout, notice, close, common) {
       faults = flaws.concat(trucks.list);
       refresh(document.activeElement);
     };
-    add(stranded(G));
-    yield;
+    add(yield* stranding(G));
     const site = terminal(plan),
       traffic = yield* dispatching(site);
     trucks.text = [...carrierNotes(site, traffic), ...doubleNotes(site, traffic)].join(" ");
     trucks.stations = traffic.stations;
-    if (doubtful()) add(stalled(site, traffic));
+    if (doubtful()) add(stalled(site, traffic, yield* exchanging(site, traffic)));
     tellTrucks();
     paint();
   }

@@ -732,14 +732,20 @@ test("Con sitio para una calle más, una ele deja solo su primer tramo, y sin si
   board.button("Poner la calle que falta").onclick();
   assert.deepEqual(board.said, ["Caben 150 piezas de cada clase."]);
 });
+// Waits for what the editor finds out on its own, a bit at a time.
+const until = async (done) => {
+  for (const end = performance.now() + 20000; !done(); ) {
+    assert.ok(performance.now() < end, "no llega");
+    await new Promise((ok) => setTimeout(ok, 20));
+  }
+};
 test("El aviso de las STS del muelle lateral abre ese muelle", async () => {
   const plan = draw(preset());
   for (const r of plan.roads) if (r.x !== undefined) r.flow = -1;
   const { part, title } = open({ plan }),
     chip = part("#planFaults"),
     names = plan.ships.map((s) => s.name);
-  // The warnings of what stays without trucks take a moment to come.
-  await new Promise((ok) => setTimeout(ok, 400));
+  await until(() => !chip.hidden);
   const text = () => chip.childNodes[0]?.textContent ?? "";
   for (let i = 0; i < 40; i++) {
     chip.onclick();
@@ -748,13 +754,6 @@ test("El aviso de las STS del muelle lateral abre ese muelle", async () => {
   assert.ok(text().includes("las STS de"), text());
   assert.equal(title(), "Muelle 2");
 });
-// Waits for what the editor finds out on its own, a bit at a time.
-const until = async (done) => {
-  for (const end = performance.now() + 20000; !done(); ) {
-    assert.ok(performance.now() < end, "no llega");
-    await new Promise((ok) => setTimeout(ok, 20));
-  }
-};
 // The sample with a street of one way, so that one STS has no gap for its trucks
 const narrowed = () => {
   const plan = draw(preset());
@@ -837,9 +836,9 @@ test("Con calles de un solo sentido, la copia de un bloque va al mismo sitio que
       { x, z } = plan.blocks[i];
     plan.blocks.splice(i + 1, 2);
     if (flow) for (const r of plan.roads) if (r.x !== undefined) r.flow = flow;
-    const { drag, press, kept } = open({ plan });
+    const { part, drag, press, kept } = open({ plan });
     // The warnings of what stays without trucks take a moment to come.
-    await new Promise((ok) => setTimeout(ok, 400));
+    if (flow) await until(() => !part("#planFaults").hidden);
     drag([x, z]);
     press("d", { ctrlKey: true });
     const made = kept().blocks.at(-1);

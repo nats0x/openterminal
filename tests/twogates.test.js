@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { problems } from "../src/model/drawing.js";
-import { exchange } from "../src/model/exchange.js";
+import { exchange, exchanging } from "../src/model/exchange.js";
 import { movements } from "../src/model/history.ts";
 import { draw, preset, terminal, validate } from "../src/model/layout.js";
 import {
@@ -22,6 +22,8 @@ import {
   dispatch,
   dispatching,
   stationTrucks,
+  stranded,
+  stranding,
   touching,
 } from "../src/model/traffic.js";
 import { angled, gated } from "./outlines.js";
@@ -81,20 +83,34 @@ for (const [name, make] of Object.entries(gated)) {
     }
   });
 }
-test("El reparto de los camiones se puede hacer poco a poco y da lo mismo", () => {
-  const plan = gated["la de ejemplo"](),
-    steps = dispatching(terminal(plan)),
-    all = dispatch(terminal(plan));
-  let count = 0,
-    step = steps.next();
-  for (; !step.done; step = steps.next()) count++;
+test("El reparto de los camiones, el intercambio y los avisos se buscan poco a poco y dan lo mismo", () => {
+  const plan = gated["una con intercambio"]();
+  plan.roads.find((r) => Math.round(r.x) === -738).flow = -1;
+  // The result of some steps and how many there are
+  const count = (steps) => {
+    let n = 0,
+      step = steps.next();
+    for (; !step.done; step = steps.next()) n++;
+    return [step.value, n];
+  };
+  const [G, site] = [terminal(plan), terminal(plan)],
+    all = dispatch(G),
+    [traffic, tries] = count(dispatching(site));
   // At least one for each crane and each block that has trucks
-  assert.ok(count >= all.cranes.length + all.stations.length);
+  assert.ok(tries >= all.cranes.length + all.stations.length, `${tries}`);
   const brief = ({ cranes, stations }) => [
     cranes.map((c) => c && [c.start, c.phase, c.trucks]),
     stations.map((s) => [s.block.name, s.gate, s.lane, s.start, s.phase]),
   ];
-  assert.deepEqual(brief(step.value), brief(all));
+  assert.deepEqual(brief(traffic), brief(all));
+  const own = exchange(G, all),
+    [yard, looks] = count(exchanging(site, traffic)),
+    starts = ({ trucks, shuttles }) => [...trucks, ...shuttles].map((v) => v.start);
+  assert.ok(own.trucks.length && looks >= all.cranes.length + own.trucks.length, `${looks}`);
+  assert.deepEqual(starts(yard), starts(own));
+  const [warnings, pieces] = count(stranding(site));
+  assert.ok(warnings.length && pieces >= site.service.length, `${pieces}`);
+  assert.deepEqual(warnings, stranded(G));
 });
 test("Sin más puertas, la lista solo tiene la de siempre y sus camiones no cambian", () => {
   const G = terminal(preset());

@@ -454,8 +454,9 @@ test("Avisa cuando el intercambio se queda sin camiones, y dice si es por las ca
     if (street) plan.roads.find((r) => Math.round(r.x ?? r.z) === street).flow = flow;
     const G = terminal(validate(plan)),
       traffic = dispatch(G),
-      list = stalled(G, traffic);
-    assert.equal(list.length, exchange(G, traffic).trucks.length ? 0 : 1);
+      yard = exchange(G, traffic),
+      list = stalled(G, traffic, yard);
+    assert.equal(list.length, yard.trucks.length ? 0 : 1);
     return list;
   };
   assert.deepEqual(told(), []);

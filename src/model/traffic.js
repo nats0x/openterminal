@@ -9,6 +9,7 @@ import { apronZ, quayLane } from "./layout.js";
 import { place as inFrame, within } from "./motion.js";
 import { jobAt, turnsOf } from "./sim.js";
 import { apart, gatePlaces, laneSizes, looseWay, splits } from "./sizes.js";
+import { whole } from "./steps.ts";
 import { timetable } from "./timetable.js";
 export const spacing = 23;
 export const kingpin = 5, // trailer centre to kingpin
@@ -956,13 +957,8 @@ const nearest = (G, c, blocks) =>
 // Start times for all the trucks such that no two ever touch: a lane for each crane, or null, and
 // the stations of the road trucks. It can take seconds, so it runs once on load. With a chain of quays
 // it may swap the block of a crane with one of G.service.
-export function dispatch(G) {
-  const steps = dispatching(G);
-  let step = steps.next();
-  while (!step.done) step = steps.next();
-  return step.value;
-}
-// The same a bit at a time, for the editor: it stops after each try, and gives them all at the end.
+export const dispatch = (G) => whole(dispatching(G));
+// The steps of dispatch(), one for each time that it looks for a gap
 export function* dispatching(G) {
   // Trucks already on the road, by map square: a list of each of their numbers, side by side in memory
   // because they are read millions of times. A stopped truck is a single entry.
@@ -1217,25 +1213,31 @@ export function pieceOf(G, { name }) {
 }
 // Blocks and ships whose trucks have no way to come and go because of the streets of one way, as the
 // warnings of problems(). A plan without any is not looked at.
-export function stranded(G) {
+export const stranded = (G) => whole(stranding(G));
+// The steps of stranded(), one for each block and each crane
+export function* stranding(G) {
   if (!G.plan.roads.some((r) => r.flow)) return [];
   const found = [],
     say = (kind, index, text) =>
       found.some((o) => o.kind === kind && o.index === index) ||
       found.push({ kind, index, text, stop: false });
-  for (const b of G.service)
+  for (const b of G.service) {
     if (![...G.gates.keys()].some((gate) => yardWays(G, b, gate)))
       say(
         "blocks",
         b.index,
         t("Por el sentido de las calles nadie va y vuelve a {a}", { a: b.name }),
       );
-  for (const c of G.cranes)
+    yield;
+  }
+  for (const c of G.cranes) {
     if (c.on && c.block && craneLoops(G, c, false).next().done)
       say(
         ...pieceOf(G, c.ship),
         t("Por el sentido de las calles, las STS de {a} no tienen camiones", { a: c.ship.name }),
       );
+    yield;
+  }
   return found;
 }
 // The way of a road truck to a block and back, as tourOf(): that of its `station` of dispatch(), or without

@@ -8,6 +8,7 @@ import { spots } from "./gates.js";
 import { smooth } from "./motion.js";
 import { chassis, idleRtg, stacked, tripSeconds } from "./sim.js";
 import { exchangeFeet, grip, rest } from "./sizes.js";
+import { whole } from "./steps.ts";
 import { timetable } from "./timetable.js";
 import {
   axles,
@@ -276,7 +277,7 @@ const band = (p) => Math.floor(p[3] / 34);
 // Trucks and machines of the terminal by the half second of `roads` and by their band(), those near the gate
 // or its road and those near the points of `ways`, as {body, of}: its bodyPoints() and the index of its
 // station, or -1 for the ones that always stay, of the cranes and of the stations before `least`.
-function traffic(G, { cranes, stations }, ways, least) {
+function* traffic(G, { cranes, stations }, ways, least) {
   const { x, portal: P, width, way } = G.gate,
     [gate, street] = [0, 1].map(() => Array.from({ length: bins }, () => new Map())),
     r = 14,
@@ -338,9 +339,12 @@ function traffic(G, { cranes, stations }, ways, least) {
         kinds = l.every || l.loose === undefined ? 1 : 2;
       for (let k = 0; k < kinds; k++)
         add(-1, (s) => l.at(s, k), l.trucks * every, kinds * every, l.start - l.phase + k * every);
+      yield;
     }
-  for (const [i, s] of stations.entries())
+  for (const [i, s] of stations.entries()) {
     add(i < least ? -1 : i, s.at, s.total, s.boxes * s.period, s.start - s.phase);
+    yield;
+  }
   return { gate, street };
 }
 // The first station of an instant of traffic() with a truck that a body touches, Infinity without any
@@ -446,27 +450,28 @@ function round({ way, yard, bays, lap, stay }) {
 // Trucks, shuttles and cranes of the exchange of G, among the `cranes` and the `stations` of dispatch(), or
 // null without an exchange. When its trucks find no gap the last stations leave, as few as it takes, or else
 // it has half the trucks. If nothing helps, or its shuttles are `cut` off, all its lists are empty.
-export function exchange(G, others) {
+export const exchange = (G, others) => whole(exchanging(G, others));
+// The steps of exchange(), as those of dispatching()
+export function* exchanging(G, others) {
   if (!G.exchange) return null;
   const { stations } = others,
     all = stations.length,
     least = Math.max(0, all - spared),
-    among = seek(G, others, least);
+    among = yield* seek(G, others, least);
   for (const laps of among ? [[roads, period], [period]] : [])
     for (let n = all; n >= least; n--) {
-      const yard = among(n, laps);
+      const yard = yield* among(n, laps);
       if (!yard) continue;
       stations.length = n;
       return yard;
     }
   return { ...idle(G.exchange), cut: !among };
 }
-// What gets no trucks in the `traffic` of dispatch() and stranded() does not say, as its warnings: the
-// cranes of a ship whose trucks find no gap, and the exchange. It calls exchange(), so `traffic` may lose
-// some stations.
-export function stalled(G, traffic) {
+// What gets no trucks from dispatch() or in the `yard` of exchange() and stranded() does not say, as its
+// warnings: the cranes of a ship whose trucks find no gap, and the exchange
+export function stalled(G, { cranes }, yard) {
   const lost = G.cranes.filter(
-      (c, i) => c.on && c.block && !traffic.cranes[i] && !craneLoops(G, c, false).next().done,
+      (c, i) => c.on && c.block && !cranes[i] && !craneLoops(G, c, false).next().done,
     ),
     list = [...new Set(lost.map((c) => c.ship))].map((ship) => {
       const [kind, index] = pieceOf(G, ship),
@@ -476,10 +481,9 @@ export function stalled(G, traffic) {
           b: fleet[G.plan.carrier?.type]?.name ?? t("camiones"),
         });
       return { kind, index, text, stop: false };
-    }),
-    // Without its two blocks, problems() says it.
-    yard = G.exchange?.doors.length && exchange(G, traffic);
-  if (yard && !yard.trucks.length) {
+    });
+  // Without its two blocks, problems() says it.
+  if (G.exchange?.doors.length && !yard.trucks.length) {
     const text = yard.cut
       ? t("Por el sentido de las calles, el intercambio se queda sin shuttles")
       : t("El intercambio se queda sin camiones: no queda hueco entre los demás");
@@ -497,7 +501,7 @@ const idle = (yard) => ({
 // A function that gives the exchange among the first n stations of `others`, n not under `least`, with
 // one of some `laps` for its shuttles, or null when its trucks find no gap. Null when the shuttles find
 // no way, or only one that is too long.
-function seek(G, others, least) {
+function* seek(G, others, least) {
   const yard = G.exchange,
     { doors } = yard;
   if (doors.length < 2) return null;
@@ -536,7 +540,7 @@ function seek(G, others, least) {
     );
   });
   for (const w of ways) for (const o of Object.values(w)) measured(o);
-  const { gate, street } = traffic(
+  const { gate, street } = yield* traffic(
     G,
     others,
     ways.flatMap((w) => Object.values(w).map((o) => o.trace)),
@@ -576,7 +580,7 @@ function seek(G, others, least) {
   };
   // What together() has given, which depends on what each one stays at its second block
   const made = new Map();
-  return (n, laps) => {
+  return function* (n, laps) {
     let tries = 0;
     for (const lap of laps)
       for (let j = 0; j < lap / late; j++) {
@@ -602,7 +606,7 @@ function seek(G, others, least) {
           const both = made.get(id);
           if (!both) continue;
           const shuttles = both.map((r, i) => ({ ...r, start: from[i] })),
-            trucks = find(shuttles, n);
+            trucks = yield* find(shuttles, n);
           if (trucks)
             return { ...yard, lap, trucks, shuttles, ...chain(doors, shuttles, trucks, lap) };
           if (++tries > 6) return null;
@@ -656,7 +660,7 @@ function visits(G, road) {
       const [side, z] = Math.sign(lane(1, k) - x) === d ? [-1, rows[1]] : [1, rows[0]];
       return Math.abs(lane(side, k) - x) + 3 < w - ((w - R) * (z - 24)) / 38;
     };
-  return (shuttles, n) => {
+  return function* (shuttles, n) {
     const used = Array(lanes).fill(0),
       trucks = [],
       // Trucks of the exchange on the way, by the half second of a period
@@ -717,6 +721,7 @@ function visits(G, road) {
         return null;
       };
       const found = truck();
+      yield;
       if (!found) return null;
       trucks.push(found);
     }
