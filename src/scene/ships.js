@@ -436,7 +436,7 @@ function lettering(d, ship, fleet) {
     middle = (d.bow + d.stern) / 2,
     big = Math.min((fleet.tall ?? 5.2) * ratio, length * 0.36),
     tall = big / ratio,
-    // The name ends before the load line, which is amidships. That of OOCL is there, right before the line.
+    // The name ends before the load line, amidships, but that of OOCL, which has the line right behind it.
     word = fleet.middle ? middle : d.stern + Math.min(0.42, 0.48 - big / length / 2) * length,
     line = fleet.middle ? middle - big / 2 - 2.5 : middle,
     // Whether a mark at x has the place to itself
