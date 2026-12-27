@@ -897,6 +897,7 @@ const horizon = 300,
   cell = 22; // bodies whose centres are further apart cannot touch: 8.6 + 8.6 + clearance
 // A truck comes from the crane, stops under the RTG and goes back to the crane. Between two
 // ships it has nothing to carry: it is null from the last stop under the RTG until the first.
+// `late` are the seconds that each truck is behind the crane, in a simulated incident.
 export function craneTrucks(lane, t) {
   const every = lane.every ?? lane.boxes * cycle,
     span = lane.trucks * every,
@@ -907,8 +908,9 @@ export function craneTrucks(lane, t) {
   // from there on for the one of its next lap. A shuttle comes and goes while it rests at the block,
   // `rest` seconds into its lap, and takes a load to the quay before the discharge of `served`.
   return Array.from({ length: lane.trucks }, (_, k) => {
-    const turn = Math.floor((u - k * every) / span),
-      s = u - k * every - turn * span,
+    const own = u - k * every - (lane.late?.[k] ?? 0),
+      turn = Math.floor(own / span),
+      s = own - turn * span,
       lap = turn * lane.trucks + k,
       served = lane.rest ? 2 * (s < lane.rest ? lap : lap + lane.trucks) : lap * lane.boxes,
       // Seconds since it stopped under the RTG
@@ -1317,4 +1319,4 @@ export function carrierNotes(G, { cranes }) {
   return notes;
 }
 // For the shuttles of an exchange, which go along the same streets
-export { corners, lanesOf, route };
+export { corners, lanesOf, route, sideStreets };

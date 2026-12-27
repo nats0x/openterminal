@@ -460,11 +460,12 @@ $("#follow").onclick = () => (focus?.kind === "box" ? release() : followBox());
 // What is typed in a field, and the keys of the drawing board and of the rail crane driven by hand
 const apart = (e) => typing(e) || !$("#editor").hidden || rail.takes(e);
 const steps = walk(cam, ctrl, {
-  ignored: apart,
+  ignored: (e) => apart(e) || sim?.walled,
   // The first key lets go of what is followed and ends any flight.
   leave() {
     if (focus) release();
     flight = null;
+    sim?.loose();
   },
   free: () => !focus,
 });
@@ -792,7 +793,7 @@ canvas.addEventListener("pointerdown", (e) => {
   unhover();
 });
 canvas.addEventListener("pointermove", (e) => {
-  if (e.buttons || e.pointerType === "touch") return;
+  if (sim || e.buttons || e.pointerType === "touch") return;
   pendingHover = e;
 });
 canvas.addEventListener("pointerleave", unhover);
@@ -802,7 +803,7 @@ canvas.addEventListener("pointercancel", () => (start = null));
 canvas.addEventListener("pointerup", (e) => {
   const origin = start;
   start = null;
-  if (!origin || Math.hypot(origin[0] - e.clientX, origin[1] - e.clientY) > 5) return;
+  if (sim || !origin || Math.hypot(origin[0] - e.clientX, origin[1] - e.clientY) > 5) return;
   const hit = pick(e);
   if (!hit) return;
   endPlan();
@@ -1000,6 +1001,35 @@ const log = history({
     dropMarkers(); // their past is not recorded
   },
 });
+// The simulated incidents, that only the demo has. Their code comes when somebody opens them, and while
+// they are open `sim` takes part in every frame and nothing of the scene can be chosen.
+let sim = null;
+if (__DEMO__)
+  $("#simulate").onclick = async () => {
+    toggleMenu(false);
+    try {
+      const { simulation } = await import("./ui/simulation.js");
+      if (sim) return;
+      log.live();
+      endPlan();
+      closePanels();
+      dropMarkers();
+      release();
+      unhover();
+      signals.visible = limits.visible = false;
+      sim = simulation({
+        leave() {
+          sim = null;
+          signals.visible = $("#signal").checked;
+          limits.visible = $("#limits").checked;
+          resize();
+        },
+      });
+    } catch (e) {
+      console.error(e);
+      notice(t("No se ha podido abrir la simulación. Prueba otra vez."));
+    }
+  };
 const stow = cargo();
 // From the berth plan to the scene, at the arrival, the work or the departure of a ship.
 const berths = berthing(stow.open, (call, moment) => {
@@ -1071,24 +1101,25 @@ function animate(now) {
   if (stow.frame(now)) return;
   prevFrame = true;
   const time = serverTime(now),
-    t = tick(time, dt);
+    t = tick(time, dt),
+    own = sim?.hour(t) ?? t; // of what a simulated incident stops with all the rest
   updateLighting(t);
   updateFeed(time);
   log.frame();
   berths.frame();
   drift(water, t);
-  animateEntrance(t);
+  animateEntrance(own);
   rail.frame(t, dt);
-  updateIdle(t);
+  updateIdle(own);
   updateShips(t);
   updateReal(serverNow(), dt, Boolean(clock.window));
   updateWake(real ? realAfloat : vessels);
   updateTugs(t);
-  updateBooms(t);
+  updateBooms(t, sim?.boom);
   updateButtons(t);
   updateBoard(t);
-  for (const s of stations) {
-    s.update(t);
+  for (const [j, s] of stations.entries()) {
+    s.update(own, sim?.station(j, t));
     const o = s.state;
     if (s.lastStage !== o.stage || s.lastNumber !== s.number) {
       s.lastStage = o.stage;
@@ -1111,7 +1142,7 @@ function animate(now) {
   }
   if (inspected && !trail(inspected)) drop();
   for (const [i, l] of lanes.entries()) {
-    updateLane(l, i, t, selected);
+    updateLane(sim?.lane(i, t, l) ?? l, i, t, selected);
     const phase = l.load.userData.phase,
       n = laneUnit(l.track, l.index);
     const berth = port.berths[l.berth],
@@ -1186,7 +1217,7 @@ function animate(now) {
   const load = inspected || lanes[selected]?.load || { position: chosen };
   chosen.copy(load.position);
   outline.visible = highlight.visible =
-    $("#planned").hidden && Boolean(inspected || lanes[selected]);
+    !sim && $("#planned").hidden && Boolean(inspected || lanes[selected]);
   outline.rotation.y = highlight.rotation.y = turnOf(load);
   // As long as the container, or as both of a pair
   outline.scale.x = spanOf(load.userData ?? load);
@@ -1204,8 +1235,9 @@ function animate(now) {
   }
   steps(dt);
   moveCamera(now);
+  sim?.frame(t);
   ctrl.update();
-  if (!flight) camera.avoid(dt);
+  if (!flight && !sim?.tied) camera.avoid(dt);
   aimShadow();
   const near = Math.max(0.45, cam.position.y * 0.044);
   if (Math.abs(cam.near - near) > 0.04) {

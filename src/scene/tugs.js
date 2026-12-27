@@ -372,3 +372,5 @@ export function updateTugs(t) {
   }
   tugs.instanceMatrix.needsUpdate = true;
 }
+// For the simulated incidents, which send them somewhere else
+export { boats, launch, tug, tugs };

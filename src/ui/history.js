@@ -267,7 +267,7 @@ export function history({ onReplay }) {
     // On every frame. In a replay it writes the hour, moves the bar and, at the end of the window,
     // pauses. In pause the bar is left to whoever has it.
     frame() {
-      if (!clock.window) return;
+      if (!clock.window || clock.incident) return;
       if (clock.scale && clock.time >= clock.window[1]) {
         clock.scale = 0;
         text($("#replayPlay"), t("Seguir"));

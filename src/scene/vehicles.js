@@ -83,8 +83,8 @@ const animateGates = entrance({
   // Each truck of the exchange opens two barriers of the first gate, and that of its pre-gate.
   stations: [
     ...traffic.stations,
-    ...visits.map((v) => ({
-      ...{ gate: 0, exit: 0 },
+    ...visits.map((v, visit) => ({
+      ...{ visit, gate: 0, exit: 0 },
       ...{ lane: v.lane, out: v.lane },
       phase: -v.start,
       period,
@@ -123,4 +123,6 @@ const animateEntrance = (t) => {
   animateExchange?.(t);
 };
 
-export { animateEntrance, fleets, trucks };
+const { bars } = animateGates;
+
+export { animateEntrance, bars, fleets, trucks };

@@ -46,6 +46,7 @@ const icons = {
   warning: "M12 3L2 21h20zM12 10v5M12 18h.5",
   full: "M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6",
   turn: "M4 12a8 8 0 1 0 2.6-5.9M4 3v5h5",
+  cone: "M10.800 4h2.400L18 19H6zM3 19.500h18M9.300 9.500h5.400M7.800 14.500h8.400",
 };
 // A new SVG with one of the icons above. A name that is not there draws nothing.
 const icon = (name) => {

@@ -331,26 +331,26 @@ function gear({ end, pivot, axles, at }) {
     ]);
   }
 }
-// The engines of a list of names of operators.js, each one as its `body`, whether it takes a `wire`
-// and the colours of its `wagons`. They share `map`, a material with the picture of them all.
+// The engines of a list of names of operators.js, or of others like those, each one as its `body`,
+// whether it takes a `wire` and the colours of its `wagons`. They share `map`, a material with the
+// picture of them all.
 export function engines(list) {
-  const map = paint(2048, row * list.length, (g, w, h) => {
-    for (const [i, name] of list.entries()) {
-      const { kind, side, front } = operators[name];
-      region(g, [0, row * i, wide, row], [-11, low, 11, high], () =>
-        side(g, () => kinds[kind].side(g)),
-      );
-      region(g, [wide + 8, row * i, 320, row], [-1.6, low, 1.6, high], () =>
-        front(g, () => kinds[kind].front(g)),
-      );
-    }
-    fill(g, "#ffffff", w - 12, 0, w, h);
-  });
+  const known = list.map((name) => operators[name] ?? name),
+    map = paint(2048, row * list.length, (g, w, h) => {
+      for (const [i, { kind, side, front }] of known.entries()) {
+        region(g, [0, row * i, wide, row], [-11, low, 11, high], () =>
+          side(g, () => kinds[kind].side(g)),
+        );
+        region(g, [wide + 8, row * i, 320, row], [-1.6, low, 1.6, high], () =>
+          front(g, () => kinds[kind].front(g)),
+        );
+      }
+      fill(g, "#ffffff", w - 12, 0, w, h);
+    });
   map.vertexColors = true;
   map.roughness = 0.5;
-  return list.map((name, i) => {
-    const { kind, roof, wagons } = operators[name],
-      [cover, painted] = shell(kinds[kind].nose, i, list.length);
+  return known.map(({ kind, roof, wagons }, i) => {
+    const [cover, painted] = shell(kinds[kind].nose, i, list.length);
     gear(kinds[kind]);
     kinds[kind].roof();
     box(0, 0, 0, 1, 1, 1, roof, null, cover);

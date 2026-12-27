@@ -33,15 +33,16 @@ export function serverTime(now) {
   return shown;
 }
 
-// Simulation clock: live, sped up, or replaying a past window.
-export const clock = { time: null, scale: 1, live: true, window: null };
+// Simulation clock: live, sped up, or replaying a past window. `incident` is true while that window is
+// the one of a simulated incident, which may also run backwards, with a scale under 0.
+export const clock = { time: null, scale: 1, live: true, window: null, incident: false };
 
 // Moves the hour of the scene on, once a frame, and returns it. `now` is that of serverTime() and
-// `seconds` the ones since the last frame, which animate() cuts at 0.2. A replay stops at the end
-// of its window.
+// `seconds` the ones since the last frame, which animate() cuts at 0.2. It stops at both ends of a
+// window.
 export function tick(now, seconds) {
   if (clock.live || clock.time === null) clock.time = now;
   else clock.time += seconds * clock.scale;
-  if (clock.window) clock.time = Math.min(clock.time, clock.window[1]);
+  if (clock.window) clock.time = Math.min(Math.max(clock.time, clock.window[0]), clock.window[1]);
   return clock.time;
 }

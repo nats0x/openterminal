@@ -8,6 +8,8 @@ export const languages = { es: "Español", en: "English" };
 // Without a prototype: a quay called «constructor» has no translation.
 const words = { en: { __proto__: null, ...en, ...plan, ...setup } },
   store = "ot3d.lang";
+// The texts of a part of the page that loads on its own
+export const addWords = (more) => Object.assign(words.en, more);
 // Runs once, when the module loads. The address goes first, then what was kept and then the
 // browser, which gets English unless it is in Spanish.
 function choose() {

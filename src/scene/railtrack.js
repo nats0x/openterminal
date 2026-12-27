@@ -1,10 +1,13 @@
 import * as T from "three";
-import { box, cylinder, dark, steel } from "./kit.js";
+import { bake, beam, box, cylinder, dark, steel, tinted, white } from "./kit.js";
+import { iron } from "./makers/parts.js";
 import { G } from "./plan.js";
+import { scene } from "./stage.js";
 
 export const gauge = 1.67 / 2,
   ballast = 0x6f6a63,
   sleeper = 0x9a968c;
+const red = 0xc8372d;
 
 // Ballast, rails and sleepers between two distances of a line given as a function, in straight
 // pieces of `step` metres at most.
@@ -31,6 +34,54 @@ export function lay(point, from, to, step) {
         angle;
     }
   }
+}
+// Buffers at the end of a track, that look to +X with their front 0.47 m from the origin: the ones of a
+// yard, which slide on the rails, or those of a terminal of a few tracks
+export function buffers(yard) {
+  if (yard) {
+    for (const s of [-1, 1]) {
+      const z = s * gauge;
+      beam([0, 0.4, z], [-0.1, 1.5, z], 0.26, red);
+      beam([-0.1, 1.45, z], [-2.1, 0.42, z], 0.2, red);
+      box(-1, 0.5, z, 2.6, 0.14, 0.34, iron);
+      box(0.42, 1.06, s * 0.88, 0.1, 0.5, 0.5, iron);
+      box(0.2, 1.06, s * 0.88, 0.5, 0.2, 0.2, iron);
+    }
+    box(0, 1.12, 0, 0.28, 0.56, 2.5, red);
+    for (const z of [-0.8, 0, 0.8]) box(0.15, 1.12, z, 0.02, 0.54, 0.36, white);
+  } else {
+    for (const z of [-0.85, 0.85]) {
+      box(0.12, 0.95, z, 0.35, 1.5, 0.3, red);
+      beam([0.12, 1.4, z], [-1.68, 0.2, z], 0.24, red);
+    }
+    box(0.32, 1.3, 0, 0.3, 0.5, 2.5, white);
+  }
+  return bake();
+}
+// Puts them on all the tracks, once the batch is empty. Gives the function that at t leaves out the ones that
+// the train of a simulated incident has torn off, { track, from }.
+export function bufferStops(r) {
+  const m = new T.InstancedMesh(buffers(r.yard), tinted, r.tracks),
+    o = new T.Object3D();
+  m.castShadow = !r.yard;
+  m.receiveShadow = true;
+  scene.add(m);
+  o.rotation.y = r.dir < 0 ? Math.PI : 0;
+  let gone;
+  return (t, torn) => {
+    const track = torn && t >= torn.from ? torn.track : null;
+    if (track === gone) return;
+    gone = track;
+    m.count = 0;
+    for (const [k, z] of r.trackZ.entries()) {
+      if (k === track) continue;
+      o.position.set(r.end + r.dir * (r.yard ? 1 : -0.72), 0, z);
+      o.updateMatrix();
+      m.setMatrixAt(m.count++, o.matrix);
+    }
+    m.instanceMatrix.needsUpdate = true;
+    m.boundingSphere = null;
+  };
 }
 // Lights of the level crossing with the frontage road. They wait for flush().
 export function mainland(r) {

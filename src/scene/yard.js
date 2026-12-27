@@ -150,6 +150,23 @@ export function fleet({ scene, tinted, terminal, road, steered, dolly, count }) 
         put(part, wheel.premultiply(tractor));
       }
     },
+    // Gives road truck i one of the cabs without the name of a maker, or its own one again. It is hidden
+    // until the next set().
+    unnamed(i, on) {
+      const rig = rigs[i],
+        plain = theirs.cabs.filter((_, k) => !road.cabs[k].name);
+      rig.own ??= rig.cab;
+      if (on && !rig.bare) {
+        const [[body, n]] = rig.own,
+          parts = plain[i % plain.length];
+        body.getColorAt(n, colour);
+        const color = colour.getHex();
+        rig.bare = parts.map((m, k) => take(m, body.userData.owners[n], k ? undefined : color));
+        parts[0].instanceColor.needsUpdate = true;
+      }
+      for (const part of rig.cab) put(part, hidden);
+      rig.cab = on ? rig.bare : rig.own;
+    },
     // Uploads what set() wrote: call it once a frame, after the last truck. The sphere goes too,
     // because a click looks at it first and an old one misses the trucks that have moved since.
     commit() {
@@ -248,9 +265,10 @@ export function yardSystem({
       behind = (turn) => -placeOf(turn).half * half;
     const station = { ...plan, id, point, rigs, x: block.wx, z: block.wz };
     // On every frame, with t in UTC seconds: its crane, trucks and containers. It leaves what the
-    // page shows of the station: `state`, `number`, `line` and `waiting`.
-    station.update = (t) => {
-      const e = t + plan.phase,
+    // page shows of the station: `state`, `number`, `line` and `waiting`. A simulated incident gives
+    // the hour of its crane and its trucks.
+    station.update = (t, { hour = t, trucks: own } = {}) => {
+      const e = hour + plan.phase,
         state = yardAt(e, plan.period);
       station.state = state;
       const { s, slot, cycle, take, locked, height, trolley } = state;
@@ -264,7 +282,7 @@ export function yardSystem({
       for (const r of rigs) trucks.set(r, null);
       station.waiting = 0;
       station.load = null;
-      const onRoad = stationTrucks(plan, t);
+      const onRoad = own ?? stationTrucks(plan, t);
       for (const o of onRoad) {
         const { short } = placeOf(o.turn);
         if (short) o.pose = plan.at(o.e - plan.start, true);

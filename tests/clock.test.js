@@ -65,3 +65,16 @@ test("La hora de la escena sigue a la del servidor, corre más deprisa o repite 
   Object.assign(clock, { live: true, window: null });
   assert.equal(tick(1004, 0.2), 1004);
 });
+test("Un tramo también corre hacia atrás, y se para en su principio y en su final", () => {
+  // Hour after a frame of 0.2 s at a speed
+  const after = (scale) => {
+    clock.scale = scale;
+    return Math.round(tick(1000, 0.2) * 1000) / 1000;
+  };
+  Object.assign(clock, { time: 505, live: false, window: [500, 600] });
+  assert.deepEqual([-12, -12, -12, -12].map(after), [502.6, 500.2, 500, 500]);
+  assert.deepEqual([4, 0, 1, -1].map(after), [500.8, 500.8, 501, 500.8]);
+  clock.time = 599.9;
+  assert.deepEqual([12, 12, -1].map(after), [600, 600, 599.8]);
+  Object.assign(clock, { time: null, live: true, scale: 1, window: null });
+});

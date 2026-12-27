@@ -36,6 +36,7 @@ export function entrance({
   // The trucks that go under a barrier, with the moment when each one leaves its stop
   const under = (list, leaves) =>
     list.map((s) => ({
+      station: s,
       at: leaves(s) - s.phase,
       every: s.period * s.boxes,
       stay: 6.5 + 3 * (s.loose ? 1 : s.boxes),
@@ -203,7 +204,7 @@ export function entrance({
   }
   // On every frame, with t in seconds. An arm starts to rise 2.4 s before a truck leaves the booth
   // and is down 9.5 s after, 12.5 with two trailers. Its light turns green once it is right up.
-  return (t) => {
+  const animate = (t) => {
     for (const { arm, lamp, own } of bars) {
       let open = 0;
       for (const { at, every, stay } of own) {
@@ -218,4 +219,5 @@ export function entrance({
       lamp.material = open === 1 ? go : stop;
     }
   };
+  return Object.assign(animate, { bars });
 }

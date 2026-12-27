@@ -19,6 +19,7 @@ export const groups = [
       ["disenar", "designing", "editor*"],
       ["atraques", "berth-plan", "berthing*"],
       ["movimientos", "movements", "historico*"],
+      ["simulacion", "incident-simulation", "wiki/simulacion*"],
       ["tren", "rail", "wiki/rmg"],
     ],
   },
