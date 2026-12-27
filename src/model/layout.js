@@ -942,8 +942,8 @@ export function terminal(measured) {
     x,
     lanes,
     type,
-    // The gate where its trucks leave, by its place in this list
-    exit: entries[i].exit ?? i,
+    // The gate where its trucks leave, by its place in this list. The ones of an exchange leave by it.
+    exit: type === "exchange" ? i : (entries[i].exit ?? i),
     ...ways[i],
     // The Z of the control by its bridge, or null. The pre-gates of its way are its `stops`.
     pregate: guarded.has(ways[i].bridge) ? shore + early : null,

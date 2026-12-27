@@ -1251,6 +1251,14 @@ test("Los camiones de una puerta salen por la que se elija en su panel", () => {
   assert.equal("exit" in kept().gate, false);
   assert.equal("gates" in kept(), false);
 });
+test("En una puerta con intercambio no se elige por dónde salen sus camiones", () => {
+  const { drag, write, options } = open({ plan: gated["una con intercambio"]() }),
+    { x, portal } = terminal(gated["una con intercambio"]()).gate;
+  drag([x, portal]);
+  assert.throws(() => options("Salida de los camiones"));
+  write("Tipo", "portal");
+  assert.deepEqual(options("Salida de los camiones"), ["Por esta puerta", "Por la puerta 2"]);
+});
 test("El panel de un bloque sin calle dice lo que falta y la pone", () => {
   const plan = draw(preset()),
     street = plan.roads.find((r) => r.x > 0 && r.x < 200);

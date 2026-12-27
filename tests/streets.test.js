@@ -2,8 +2,9 @@
 // and the streets that the editor lays on its own.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { dropGate } from "../src/model/circuit.js";
+import { dropGate, tourOf } from "../src/model/circuit.js";
 import { network, problems } from "../src/model/drawing.js";
+import { exchange, period, truckAt } from "../src/model/exchange.js";
 import { draw, preset, terminal, validate } from "../src/model/layout.js";
 import { chained, compose, mirror } from "../src/model/shapes.js";
 import { mended, moveStreet, seatStreet } from "../src/model/streets.js";
@@ -97,6 +98,29 @@ test("Los camiones que entran por una puerta salen por la que se diga", () => {
     if (s.gate === 0 && near(pose, second)) out++;
   }
   assert.ok(out, "salen por la segunda");
+});
+test("Los camiones de una puerta con intercambio salen por ella, aunque el plano diga otra", () => {
+  const plan = gated["una con intercambio"]();
+  plan.gate.exit = 1;
+  const G = terminal(validate(plan)),
+    traffic = dispatch(G),
+    { trucks } = exchange(G, traffic),
+    // Whether a place is in front of the lanes of a gate
+    before = (x, g) => Math.abs(x - g.x) < g.width / 2;
+  assert.ok(trucks.length > 0 && traffic.stations.some((s) => s.gate === 0));
+  for (const s of traffic.stations) assert.equal(s.exit, s.gate);
+  // The way that the plan draws is the one of the trucks of the exchange.
+  assert.ok(before(tourOf(G, 0).leave[0][0], G.gate));
+  // They come in and go out in front of its lanes, where the fence is.
+  let seen = 0;
+  for (const v of trucks)
+    for (let t = 0; t < period; t++) {
+      const p = truckAt(v, t);
+      if (!p || Math.abs(p.z - G.gate.fence) > 6) continue;
+      assert.ok(before(p.x, G.gate));
+      seen++;
+    }
+  assert.ok(seen >= 2 * trucks.length);
 });
 test("La puerta de salida tiene que ser otra del plano, y al quitar una puerta se ajusta", () => {
   for (const [exit, good] of [

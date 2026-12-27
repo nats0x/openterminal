@@ -126,7 +126,7 @@ La puerta se arrastra como una pieza más. Tiene de uno a seis carriles por sent
 
 Un **pre-gate** es un primer control fuera de la valla. Un arco lee la matrícula y el contenedor, el conductor se identifica en un kiosco y el camión sigue hasta la puerta. Al lado hay un aparcamiento para los que llegan antes de su hora. Puedes poner hasta 12 donde estén en tu terminal, delante de la puerta, a un lado o a varios cientos de metros, y la carretera se traza sola para pasar por ellos.
 
-**Recorrido de los camiones**, en el panel de cada puerta, dice por qué pre-gates pasan los suyos y en qué orden. Dos puertas pueden compartir el mismo. Con más de una puerta, **Salida de los camiones** elige por cuál se van.
+**Recorrido de los camiones**, en el panel de cada puerta, dice por qué pre-gates pasan los suyos y en qué orden. Dos puertas pueden compartir el mismo. Con más de una puerta, **Salida de los camiones** elige por cuál se van, salvo en la del intercambio, donde entran y salen por la misma.
 
 Al elegir una puerta o un bloque, el plano dibuja el camino que hacen sus camiones de ida y de vuelta.
 

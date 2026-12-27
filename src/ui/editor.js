@@ -2124,7 +2124,7 @@ export function editor(layout, notice, close, common) {
   // The way of the trucks of a gate outside, step by step, to choose its pre-gates and their order. `k` is
   // its place in entriesOf().
   function itinerary(k) {
-    const { via = [], pregate, exit = k } = entriesOf(plan)[k],
+    const { via = [], pregate, exit = k, type } = entriesOf(plan)[k],
       step = (...kids) => el("li", {}, ...kids),
       stop = (text) => el("span", { textContent: text }),
       swap = (n) => () =>
@@ -2155,6 +2155,7 @@ export function editor(layout, notice, close, common) {
         step(stop(plan.gates ? t("Puerta {n}", { n: k + 1 }) : t("Puerta"))),
       ),
       plan.gates &&
+        type !== "exchange" &&
         grid(
           select(
             t("Salida de los camiones"),
