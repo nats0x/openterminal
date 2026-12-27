@@ -61,12 +61,13 @@ class Node extends EventTarget {
   // Of the properties that are attributes too, the ones that the tests look at, and the drawings, which
   // on a page are nodes inside this one.
   get attributes() {
-    return ["title", "className", "innerHTML"]
-      .filter((name) => this[name] !== undefined)
+    return ["title", "className", "innerHTML", "disabled"]
+      .filter((name) => this.hasAttribute(name))
       .map((name) => ({ name, value: this[name] }));
   }
+  // One that is on or off is only there when it is on.
   hasAttribute(name) {
-    return this[name] !== undefined;
+    return this[name] !== undefined && this[name] !== false;
   }
   setAttribute(name, value) {
     this[name] = value;

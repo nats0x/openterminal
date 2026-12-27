@@ -77,11 +77,11 @@ function surroundings(p, G) {
     { bridges: avenues } = G,
     [gx] = avenues,
     [left, right] = [-half - 14, half + (G.side ? 59 : 14)],
-    // The crest of each wave, as [x, z, half of its length]
-    waves = keep(["olas", half, shore].join("|"), () =>
+    // The crest of each wave, as [x, part of the way from the city to the open sea, half of its length]
+    waves = keep(`olas|${half}`, () =>
       Array.from({ length: 520 }, (_, i) => [
         (noise("ola", i) - 0.5) * (2 * half + 1300),
-        shore - 420 + noise(i, "ola") * (960 - shore),
+        noise(i, "ola"),
         3 + 3 * noise("alto", i),
       ]),
     ),
@@ -96,7 +96,8 @@ function surroundings(p, G) {
   g.strokeStyle = "#ffffff70";
   g.lineWidth = Math.max(0.5, 1.1 * px);
   g.beginPath();
-  for (const [x, z, s] of waves) {
+  for (const [x, part, s] of waves) {
+    const z = shore - 420 + part * (960 - shore);
     g.moveTo(x, z);
     g.quadraticCurveTo(x + s / 2, z - s * 0.45, x + s, z);
     g.quadraticCurveTo(x + 1.5 * s, z + s * 0.45, x + 2 * s, z);
