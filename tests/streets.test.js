@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { dropGate, tourOf } from "../src/model/circuit.js";
 import { network, problems } from "../src/model/drawing.js";
-import { exchange, period, truckAt } from "../src/model/exchange.js";
+import { exchange, period, stalled, truckAt } from "../src/model/exchange.js";
 import { draw, preset, terminal, validate } from "../src/model/layout.js";
 import { chained, compose, mirror, shapes } from "../src/model/shapes.js";
 import { mended, moveStreet, seatStreet } from "../src/model/streets.js";
@@ -168,6 +168,32 @@ test("El aviso de un buque del muelle lateral lleva a su muelle, que no tiene fi
     assert.ok(index >= 0, `${kind} ${index}: ${text}`);
     if (kind === "ships") assert.ok(text.includes(names[index]), text);
   }
+});
+test("Avisa de las STS que se quedan paradas porque sus camiones no encuentran hueco", () => {
+  const plan = sample();
+  plan.roads.find((r) => Math.round(r.x) === -99).flow = -1;
+  const G = terminal(validate(plan)),
+    traffic = dispatch(G),
+    idle = G.cranes.filter((c, i) => c.on && !traffic.cranes[i]);
+  assert.equal(idle.length, 1);
+  assert.deepEqual(stranded(G), [], "tienen camino");
+  const [{ kind, index, stop, text }, ...more] = stalled(G, traffic);
+  assert.deepEqual([kind, stop, more], ["ships", false, []]);
+  assert.equal(plan.ships[index].name, idle[0].ship.name);
+  assert.match(text, new RegExp(`^1 STS de ${idle[0].ship.name}`));
+  // One warning for each ship, and for the one of the side quay its quay
+  const none = { cranes: G.cranes.map(() => null), stations: [] },
+    all = stalled(G, none);
+  assert.equal(all.length, new Set(G.cranes.filter((c) => c.on).map((c) => c.ship)).size);
+  assert.ok(all.some((f) => f.kind === "front" && f.index === 1));
+  for (const f of all)
+    if (f.kind === "ships") assert.ok(f.text.includes(plan.ships[f.index].name), f.text);
+  // What stranded() says is not said twice.
+  const other = sample();
+  other.roads.find((r) => Math.round(r.x) === 298).flow = 1;
+  const site = terminal(validate(other));
+  assert.ok(stranded(site).length);
+  assert.deepEqual(stalled(site, dispatch(site)), []);
 });
 test("Las calles sin sentido marcado siguen siendo de dos", () => {
   const plan = sample();

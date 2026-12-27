@@ -1,6 +1,7 @@
 // Road trucks and shuttle carriers of an exchange gate, as functions of the hour. A truck backs into its
 // bay from the aisle. A shuttle takes its container to a block, goes on to another one for that of the next
 // truck and comes back. The crane of each block stacks what they leave and has the next one ready for them.
+import { t } from "../i18n/index.js";
 import { fleet, trail } from "./carriers.js";
 import { checks, comes, goes } from "./circuit.js";
 import { spots } from "./gates.js";
@@ -8,7 +9,18 @@ import { smooth } from "./motion.js";
 import { chassis, idleRtg, stacked, tripSeconds } from "./sim.js";
 import { exchangeFeet, grip, rest } from "./sizes.js";
 import { timetable } from "./timetable.js";
-import { axles, bodyPoints, cleared, corners, lanesOf, route, touching, trip } from "./traffic.js";
+import {
+  axles,
+  bodyPoints,
+  cleared,
+  corners,
+  craneLoops,
+  lanesOf,
+  pieceOf,
+  route,
+  touching,
+  trip,
+} from "./traffic.js";
 
 export const period = 600; // seconds from a truck to the next one of its bay
 const dt = 0.5,
@@ -433,7 +445,7 @@ function round({ way, yard, bays, lap, stay }) {
 
 // Trucks, shuttles and cranes of the exchange of G, among the `cranes` and the `stations` of dispatch(), or
 // null without an exchange. When its trucks find no gap the last stations leave, as few as it takes, or else
-// it has half the trucks. If nothing helps, or its shuttles have no way, all its lists are empty.
+// it has half the trucks. If nothing helps, or its shuttles are `cut` off, all its lists are empty.
 export function exchange(G, others) {
   if (!G.exchange) return null;
   const { stations } = others,
@@ -447,7 +459,33 @@ export function exchange(G, others) {
       stations.length = n;
       return yard;
     }
-  return idle(G.exchange);
+  return { ...idle(G.exchange), cut: !among };
+}
+// What gets no trucks in the `traffic` of dispatch() and stranded() does not say, as its warnings: the
+// cranes of a ship whose trucks find no gap, and the exchange. It calls exchange(), so `traffic` may lose
+// some stations.
+export function stalled(G, traffic) {
+  const lost = G.cranes.filter(
+      (c, i) => c.on && c.block && !traffic.cranes[i] && !craneLoops(G, c, false).next().done,
+    ),
+    list = [...new Set(lost.map((c) => c.ship))].map((ship) => {
+      const [kind, index] = pieceOf(G, ship),
+        text = t("{n} STS de {a} sin {b}: no queda hueco en las calles", {
+          n: lost.filter((c) => c.ship === ship).length,
+          a: ship.name,
+          b: fleet[G.plan.carrier?.type]?.name ?? t("camiones"),
+        });
+      return { kind, index, text, stop: false };
+    }),
+    // Without its two blocks, problems() says it.
+    yard = G.exchange?.doors.length && exchange(G, traffic);
+  if (yard && !yard.trucks.length) {
+    const text = yard.cut
+      ? t("Por el sentido de las calles, el intercambio se queda sin shuttles")
+      : t("El intercambio se queda sin camiones: no queda hueco entre los demás");
+    list.push({ kind: "gate", text, stop: false });
+  }
+  return list;
 }
 // Most stations that leave their place to the trucks of the exchange
 const spared = 6;
@@ -458,7 +496,7 @@ const idle = (yard) => ({
 });
 // A function that gives the exchange among the first n stations of `others`, n not under `least`, with
 // one of some `laps` for its shuttles, or null when its trucks find no gap. Null when the shuttles find
-// no way.
+// no way, or only one that is too long.
 function seek(G, others, least) {
   const yard = G.exchange,
     { doors } = yard;

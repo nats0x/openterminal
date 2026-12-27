@@ -198,7 +198,8 @@ function open({ plan = preset(), common, own } = {}) {
       find("label", text)
         .childNodes[1].childNodes.flatMap((o) => (o.nodeName === "optgroup" ? o.childNodes : [o]))
         .map((o) => o.textContent),
-    // What the control with that name has
+    // The control with that name, and what it has
+    field: (text) => find("label", text).childNodes[1],
     value: (text) => find("label", text).childNodes[1].value,
     // Writes a value in the control with that name.
     write: (text, value) => find("label", text).childNodes[1].onchange({ target: { value } }),
@@ -736,6 +737,61 @@ test("El aviso de las STS del muelle lateral abre ese muelle", async () => {
   }
   assert.ok(text().includes("las STS de"), text());
   assert.equal(title(), "Muelle 2");
+});
+// Waits for what the editor finds out on its own, a bit at a time.
+const until = async (done) => {
+  for (const end = performance.now() + 20000; !done(); ) {
+    assert.ok(performance.now() < end, "no llega");
+    await new Promise((ok) => setTimeout(ok, 20));
+  }
+};
+// The sample with a street of one way, so that one STS has no gap for its trucks
+const narrowed = () => {
+  const plan = draw(preset());
+  plan.roads.find((r) => Math.round(r.x) === -99).flow = -1;
+  return plan;
+};
+test("El aviso de una STS sin hueco para sus camiones llega aunque se mueva el plano mientras tanto", async () => {
+  const plan = narrowed(),
+    { part, point, title } = open({ plan }),
+    chip = part("#planFaults");
+  assert.equal(chip.hidden, true);
+  point("down", [0, 60]);
+  point("move", [40, 60]);
+  await new Promise((ok) => setTimeout(ok, 700));
+  assert.equal(chip.hidden, true, "espera a que se suelte");
+  point("up", [40, 60]);
+  await until(() => !chip.hidden);
+  assert.match(chip.textContent, /^1 STS de Maersk Namsos sin camiones/);
+  chip.onclick();
+  assert.equal(title(), "Buque");
+});
+test("Un aviso que llega más tarde no borra lo que se está escribiendo en el panel", async () => {
+  const plan = narrowed(),
+    { x, z } = plan.blocks[0],
+    { part, drag, field } = open({ plan });
+  drag([x, z]);
+  const rows = field("Filas");
+  rows.focus();
+  rows.value = "7";
+  await until(() => !part("#planFaults").hidden);
+  assert.equal(rows, field("Filas"));
+  assert.equal(rows.value, "7");
+  rows.onchange({ target: rows });
+  assert.equal(field("Filas").value, 7);
+});
+test("El panel dice en cuántas STS trabajan los dobles, y sigue diciéndolo al volver a él", async () => {
+  const plan = { ...draw(preset()), double: true },
+    { x, z } = plan.blocks[0],
+    { part, drag, press } = open({ plan }),
+    info = () => part("#trucksInfo").textContent;
+  await until(info);
+  const said = info();
+  assert.match(said, /^Doble remolque en \d de 8 STS\./);
+  drag([x, z]);
+  part("#trucksInfo").textContent = "";
+  press("Escape");
+  assert.equal(info(), said);
 });
 test("Con calles de un solo sentido, la copia de un bloque va al mismo sitio que sin ellas", async () => {
   const places = [];

@@ -114,7 +114,7 @@ There you also choose the colour of the quay cranes and that of the yard cranes,
 
 With the **Street** tool, the one that fits in the gap shows under the pointer, joined to the ones that are already there. A click puts it in. If you move it later, the ones that end on it follow.
 
-Its panel sets whether it is two-way or one-way. One-way streets have arrows, and the trucks that went against them find another route. If that leaves a block or the cranes of a vessel without trucks, there is a warning.
+Its panel sets whether it is two-way or one-way. One-way streets have arrows, and the trucks that went against them find another route. If that leaves a block, the cranes of a vessel or the exchange without trucks, there is a warning.
 
 When a block or a vessel lacks a street, its panel has the button **Lay the missing street**.
 

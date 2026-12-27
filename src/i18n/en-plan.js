@@ -164,6 +164,13 @@ export default {
     "Because of the one-way streets nobody can go to {a} and back",
   "Por el sentido de las calles, las STS de {a} no tienen camiones":
     "Because of the one-way streets, the STS of {a} have no trucks",
+  "Por el sentido de las calles, el intercambio se queda sin shuttles":
+    "Because of the one-way streets, the exchange has no shuttles",
+  "{n} STS de {a} sin {b}: no queda hueco en las calles":
+    "{n} STS of {a} without {b}: no room left on the streets",
+  camiones: "trucks",
+  "El intercambio se queda sin camiones: no queda hueco entre los demás":
+    "The exchange has no trucks: no room left among the others",
   "No queda sitio en la valla para otra puerta.": "There is no room on the fence for another gate.",
   "Abrir una dársena": "Open a dock",
   "Calles nuevas (m)": "New streets (m)",

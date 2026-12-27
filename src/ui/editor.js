@@ -35,6 +35,7 @@ import {
   surfaces,
   zoneUses,
 } from "../model/drawing.js";
+import { stalled } from "../model/exchange.js";
 import { frontLimits, heading as wayTo } from "../model/front.js";
 import { gateTypes, otherTypes } from "../model/gates.js";
 import {
@@ -74,7 +75,7 @@ import {
 import { models as ships } from "../model/shipmodels.js";
 import { lines } from "../model/sim.js";
 import { mended, moveStreet, seatStreet } from "../model/streets.js";
-import { carrierNotes, dispatch, doubleNotes, stranded, yardTour } from "../model/traffic.js";
+import { carrierNotes, dispatching, doubleNotes, stranded, yardTour } from "../model/traffic.js";
 import { waterside } from "../model/waterside.js";
 import { cargoPicture, cranePicture, fromAbove, section } from "./blockface.js";
 import { serverNow } from "./clock.js";
@@ -299,7 +300,7 @@ export function editor(layout, notice, close, common) {
     undone = [],
     done = [],
     told = -1, // which of the faults was the last one to be pressed on its chip
-    barred = {}; // what stranded() has found in a `plan`, as a `list`
+    trucks = {}; // of a `plan`, what tellTrucks() has found: the `list` of its faults and a `text`
   // The page may load again in the middle of a drawing, so the browser keeps it.
   const draft = "ot3d.draft",
     applied = plan,
@@ -337,7 +338,7 @@ export function editor(layout, notice, close, common) {
   function set(next) {
     const site = terminal(next);
     flaws = problems(site);
-    faults = flaws.concat(barred.plan === next ? barred.list : []);
+    faults = flaws.concat(trucks.plan === next ? trucks.list : []);
     G = site;
     plan = next;
     told = -1;
@@ -3285,32 +3286,53 @@ export function editor(layout, notice, close, common) {
     reveal(f);
     pick(plan[f.kind] || ["gate", "front"].includes(f.kind) ? f.kind : "site", f.index);
   };
-  let answer = null,
-    thinking = 0,
-    looking = 0;
-  // Tells on the panel where trucks with two trailers, shuttles or AGV can work, and why not in the
-  // others. `answer` keeps the last one, because dispatch() may stop the page for seconds.
+  let thinking = 0;
+  // Finds out what becomes of the trucks, and tells it on the panel and with the faults. It may take
+  // seconds, so it goes a bit at a time, while nobody is drawing and only when there is something to tell.
   function tellTrucks() {
-    const info = $("#trucksInfo");
-    if (!info || !(plan.double || plan.duo || plan.carrier)) return;
-    if (answer?.plan === plan) {
-      info.textContent = answer.text;
-      return;
-    }
-    const asked = plan;
-    // The routes take a moment to work out, so they wait until nobody is drawing.
+    const info = $("#trucksInfo"),
+      { double, duo, carrier } = plan,
+      asked = plan;
+    if (info && trucks.plan === plan) info.textContent = trucks.text;
+    if (trucks.plan === plan || !(doubtful() || (info && (double || duo || carrier)))) return;
+    trucks = { plan, list: [], text: "" };
+    const steps = reckon();
+    // It leaves half of each frame to the page.
+    const go = () => {
+      if (asked !== plan) trucks = {};
+      else if (drag) thinking = setTimeout(go, 300);
+      else {
+        const end = performance.now() + 8;
+        while (performance.now() < end) if (steps.next().done) return;
+        thinking = setTimeout(go);
+      }
+    };
     clearTimeout(thinking);
-    thinking = setTimeout(() => {
-      if (asked !== plan) return;
-      if (drag) return tellTrucks();
-      const traffic = dispatch(G);
-      answer = { plan, text: [...carrierNotes(G, traffic), ...doubleNotes(G, traffic)].join(" ") };
-      if ($("#trucksInfo")) $("#trucksInfo").textContent = answer.text;
-    }, 800);
+    thinking = setTimeout(go, 300);
+  }
+  // Whether something may stay without trucks: only with a street of one way, or an exchange with pre-gates
+  const doubtful = () =>
+    plan.roads.some((r) => r.flow) || (plan.gate.type === "exchange" && !!plan.pregates);
+  // The steps of tellTrucks(). dispatch() changes its terminal, so it has one of its own.
+  function* reckon() {
+    const add = (list) => {
+      if (!list.length) return;
+      trucks.list = trucks.list.concat(list);
+      faults = flaws.concat(trucks.list);
+      refresh(document.activeElement);
+    };
+    add(stranded(G));
+    yield;
+    const site = terminal(plan),
+      traffic = yield* dispatching(site);
+    trucks.text = [...carrierNotes(site, traffic), ...doubleNotes(site, traffic)].join(" ");
+    if (doubtful()) add(stalled(site, traffic));
+    tellTrucks();
   }
   // What is already on the panel changes in its place: a new field would lose the focus, and a
   // new button the click that is half done. That is why the handlers of the panel read `target`.
-  function merge(old, now) {
+  // The field where someone may be `typing` keeps its text.
+  function merge(old, now, typing) {
     const was = [...old.childNodes],
       next = [...now.childNodes];
     for (const [i, b] of next.entries()) {
@@ -3320,11 +3342,11 @@ export function editor(layout, notice, close, common) {
       else if (b.nodeType === 3) a.data = b.data;
       else {
         const own = ["value", "checked", "onclick", "onchange"].map((k) => [k, b[k]]);
-        merge(a, b);
+        merge(a, b, typing);
         for (const { name } of [...a.attributes])
           if (name !== "open" && !b.hasAttribute(name)) a.removeAttribute(name);
         for (const { name, value } of b.attributes) a.setAttribute(name, value);
-        for (const [k, v] of own) if (v !== undefined) a[k] = v;
+        for (const [k, v] of own) if (v !== undefined && !(k === "value" && a === typing)) a[k] = v;
       }
     }
     for (const a of was.slice(next.length)) a.remove();
@@ -3379,23 +3401,9 @@ export function editor(layout, notice, close, common) {
     if (next) change((p) => Object.assign(p, next));
     else notice(t("Ahí no cabe una calle. Aparta lo que está en medio."));
   }
-  // Adds to the faults what stays without trucks because of the streets of one way. It takes a moment to
-  // look for, so it waits until nobody is drawing.
-  function tellStranded() {
-    clearTimeout(looking);
-    if (barred.plan === plan || !plan.roads.some((r) => r.flow)) return;
-    const asked = plan;
-    looking = setTimeout(() => {
-      if (asked !== plan || drag) return;
-      barred = { plan, list: stranded(G) };
-      if (!barred.list.length) return;
-      faults = faults.concat(barred.list);
-      refresh();
-    }, 300);
-  }
   // To call after a change in the plan, in what is picked or in the tool, though not at each step
   // of a drag. It updates the panel, the drawing that the browser keeps and the canvas.
-  function refresh() {
+  function refresh(typing) {
     if (picked.kind === "rail" && !plan.rail.tracks) picked = { kind: "site" };
     const listed = ["front", "gates", "pregates"].includes(picked.kind);
     if ((listed || Array.isArray(plan[picked.kind])) && !item()) picked = { kind: "site" };
@@ -3443,6 +3451,7 @@ export function editor(layout, notice, close, common) {
             ),
           ),
       ),
+      typing,
     );
     tell();
     const now = JSON.stringify(plan);
@@ -3455,7 +3464,6 @@ export function editor(layout, notice, close, common) {
     if (active?.disabled || (inside && !panel.contains(active)))
       canvas.focus({ preventScroll: true });
     tellTrucks();
-    tellStranded();
     paint();
   }
 

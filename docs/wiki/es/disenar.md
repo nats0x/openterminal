@@ -114,7 +114,7 @@ Ahí también se elige el color de las grúas de muelle y el de las de patio, en
 
 Con la herramienta **Calle** se ve debajo del puntero la que cabe en ese hueco, unida a las que ya hay. Al pulsar se queda puesta. Si después la mueves, las que acaban en ella la siguen.
 
-En su panel eliges si es de dos sentidos o de uno solo. Las de uno llevan flechas, y los camiones que iban en contra buscan otro camino. Si un bloque o las grúas de un buque se quedan sin camiones por eso, sale un aviso.
+En su panel eliges si es de dos sentidos o de uno solo. Las de uno llevan flechas, y los camiones que iban en contra buscan otro camino. Si un bloque, las grúas de un buque o el intercambio se quedan sin camiones por eso, sale un aviso.
 
 Cuando a un bloque o a un buque le falta una calle, su panel tiene el botón **Poner la calle que falta**.
 

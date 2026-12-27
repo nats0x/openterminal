@@ -16,7 +16,14 @@ import {
   shapes,
   spread,
 } from "../src/model/shapes.js";
-import { bodies, craneTrucks, dispatch, stationTrucks, touching } from "../src/model/traffic.js";
+import {
+  bodies,
+  craneTrucks,
+  dispatch,
+  dispatching,
+  stationTrucks,
+  touching,
+} from "../src/model/traffic.js";
 import { angled, gated } from "./outlines.js";
 
 for (const [name, make] of Object.entries(gated)) {
@@ -74,6 +81,21 @@ for (const [name, make] of Object.entries(gated)) {
     }
   });
 }
+test("El reparto de los camiones se puede hacer poco a poco y da lo mismo", () => {
+  const plan = gated["la de ejemplo"](),
+    steps = dispatching(terminal(plan)),
+    all = dispatch(terminal(plan));
+  let count = 0,
+    step = steps.next();
+  for (; !step.done; step = steps.next()) count++;
+  // At least one for each crane and each block that has trucks
+  assert.ok(count >= all.cranes.length + all.stations.length);
+  const brief = ({ cranes, stations }) => [
+    cranes.map((c) => c && [c.start, c.phase, c.trucks]),
+    stations.map((s) => [s.block.name, s.gate, s.lane, s.start, s.phase]),
+  ];
+  assert.deepEqual(brief(step.value), brief(all));
+});
 test("Sin más puertas, la lista solo tiene la de siempre y sus camiones no cambian", () => {
   const G = terminal(preset());
   assert.deepEqual(G.gates, [G.gate]);

@@ -954,9 +954,16 @@ const nearest = (G, c, blocks) =>
     .slice(0, 8)
     .map(({ b }) => b);
 // Start times for all the trucks such that no two ever touch: a lane for each crane, or null, and
-// the stations of the road trucks. It can take seconds, so it runs once on load, and in the editor
-// only for doubles. With a chain of quays it may swap the block of a crane with one of G.service.
+// the stations of the road trucks. It can take seconds, so it runs once on load. With a chain of quays
+// it may swap the block of a crane with one of G.service.
 export function dispatch(G) {
+  const steps = dispatching(G);
+  let step = steps.next();
+  while (!step.done) step = steps.next();
+  return step.value;
+}
+// The same a bit at a time, for the editor: it stops after each try, and gives them all at the end.
+export function* dispatching(G) {
   // Trucks already on the road, by map square: a list of each of their numbers, side by side in memory
   // because they are read millions of times. A stopped truck is a single entry.
   let busy = new Map(),
@@ -1068,7 +1075,7 @@ export function dispatch(G) {
   let pairs = G.plan.double ? active.filter((c) => !narrow(G, c) && fits(G, c.block)) : [];
   // The first loop of a crane with its block that finds a free start time, as a lane, or nothing.
   // Its trucks go into `busy`.
-  const start = (c, double, loose) => {
+  const start = function* (c, double, loose) {
     const hint = (active.indexOf(c) * cycle) / active.length;
     for (const loop of craneLoops(G, c, double, loose)) {
       const lane = { ...loop, phase: 0 };
@@ -1077,13 +1084,14 @@ export function dispatch(G) {
       // With containers one by one, the trucks of a discharge and those of a load go differently.
       const span = lane.every ?? cycle * (loose === undefined ? lane.boxes : 2);
       lane.phase = place((t) => craneTrucks(lane, t), hint, span);
+      yield;
       if (lane.phase === null) continue;
       road.set(lane, latest);
       return lane;
     }
   };
   // The lane of a crane, or null if it is off or finds no free start time
-  const laneOf = (c) => {
+  const laneOf = function* (c) {
     if (!c.on) return null;
     const own = c.block;
     // Around a dock the ways are longer and cross more: with no free slot to its block, the
@@ -1092,7 +1100,7 @@ export function dispatch(G) {
     for (const b of own.transfer ? nearest(G, c, [own, ...others]) : [own, ...others]) {
       c.block = b;
       for (const double of pairs.includes(c) ? [true, false] : [false]) {
-        const lane = start(c, double);
+        const lane = yield* start(c, double);
         if (!lane) continue;
         if (b !== own) others.splice(others.indexOf(b), 1, own);
         return lane;
@@ -1102,20 +1110,20 @@ export function dispatch(G) {
     return null;
   };
   // Those of all the cranes, with the ones in `first` before the others. The roads have to be empty.
-  const lanes = (first = []) => {
+  const lanes = function* (first = []) {
     const made = new Map([...first, ...G.cranes].map((c) => [c, null]));
-    for (const c of made.keys()) made.set(c, laneOf(c));
+    for (const c of made.keys()) made.set(c, yield* laneOf(c));
     return G.cranes.map((c) => made.get(c));
   };
   const lost = (cranes) => active.filter((c) => !cranes[G.cranes.indexOf(c)]);
-  let cranes = lanes();
+  let cranes = yield* lanes();
   // Doubles never stop a crane: the ships of the ones without a free slot go back to singles.
   while (pairs.length && lost(cranes).length) {
     const ships = lost(cranes).map((c) => c.ship),
       left = pairs.filter((c) => !ships.includes(c.ship));
     pairs = left.length < pairs.length ? left : [];
     busy.clear();
-    cranes = lanes();
+    cranes = yield* lanes();
   }
   // Around a chain of quays, the cranes without a free slot choose first in another try. The one that
   // leaves fewer of them stays.
@@ -1123,7 +1131,7 @@ export function dispatch(G) {
     const before = [cranes, busy, G.cranes.map((c) => c.block), [...G.service], [...G.spare]];
     first = [...new Set([...lost(cranes), ...first])];
     busy = new Map();
-    cranes = lanes(first);
+    cranes = yield* lanes(first);
     if (lost(cranes).length < lost(before[0]).length) continue;
     [cranes, busy] = before;
     for (const [i, c] of G.cranes.entries()) c.block = before[2][i];
@@ -1178,6 +1186,7 @@ export function dispatch(G) {
         ((hint % period) + period) % period,
         period * st.boxes,
       );
+      yield;
       if (st.phase === null) continue;
       stations.push(st);
       full = 0;
@@ -1191,7 +1200,7 @@ export function dispatch(G) {
       way = lane?.boxes === 1 ? looseWay(c.block, i) : undefined;
     if (way === undefined) continue;
     remove(road.get(lane));
-    const other = start(c, false, way);
+    const other = yield* start(c, false, way);
     if (other) cranes[i] = other;
     else add(road.get(lane));
   }
@@ -1199,6 +1208,12 @@ export function dispatch(G) {
   for (const [i, lane] of cranes.entries())
     if (lane) lane.sizes = laneSizes(G.cranes[i], i, lane.carrier);
   return { cranes, stations };
+}
+// The `kind` and the `index` of a ship in the warnings. The one of the side quay is not in the plan, but
+// its quay is, after the main one.
+export function pieceOf(G, { name }) {
+  const index = G.plan.ships.findIndex((s) => s.name === name);
+  return index < 0 ? ["front", 1] : ["ships", index];
 }
 // Blocks and ships whose trucks have no way to come and go because of the streets of one way, as the
 // warnings of problems(). A plan without any is not looked at.
@@ -1216,14 +1231,11 @@ export function stranded(G) {
         t("Por el sentido de las calles nadie va y vuelve a {a}", { a: b.name }),
       );
   for (const c of G.cranes)
-    if (c.on && c.block && craneLoops(G, c, false).next().done) {
-      const index = G.plan.ships.findIndex((s) => s.name === c.ship.name);
-      // The ship of the side quay is not in the plan, but its quay is, after the main one.
+    if (c.on && c.block && craneLoops(G, c, false).next().done)
       say(
-        ...(index < 0 ? ["front", 1] : ["ships", index]),
+        ...pieceOf(G, c.ship),
         t("Por el sentido de las calles, las STS de {a} no tienen camiones", { a: c.ship.name }),
       );
-    }
   return found;
 }
 // The way of a road truck to a block and back through the nearest gate that it can use, as tourOf(). Null

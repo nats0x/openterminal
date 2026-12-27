@@ -11,6 +11,7 @@ import {
   loadsAt,
   period,
   shuttleAt,
+  stalled,
   truckAt,
 } from "../src/model/exchange.js";
 import { bayPitch, fences, gateTypes, spots } from "../src/model/gates.js";
@@ -445,4 +446,35 @@ test("Con las calles llenas, los últimos bloques dejan sitio a los camiones del
   assert.equal(trucks.length, 8);
   assert.ok(left < before.length && left > before.length - 7, `${left} de ${before.length}`);
   assert.deepEqual(traffic.stations, before.slice(0, left));
+});
+
+test("Avisa cuando el intercambio se queda sin camiones, y dice si es por las calles o por falta de hueco", () => {
+  const told = (change = {}, street, flow) => {
+    const plan = { ...gated["una con intercambio"](), ...change };
+    if (street) plan.roads.find((r) => Math.round(r.x ?? r.z) === street).flow = flow;
+    const G = terminal(validate(plan)),
+      traffic = dispatch(G),
+      list = stalled(G, traffic);
+    assert.equal(list.length, exchange(G, traffic).trucks.length ? 0 : 1);
+    return list;
+  };
+  assert.deepEqual(told(), []);
+  // One way that only makes the shuttles go round
+  assert.deepEqual(told({}, -738, 1), []);
+  for (const [street, flow] of [
+    [-195, 1],
+    [-316, -1],
+  ]) {
+    const [{ kind, stop, text }] = told({}, street, flow);
+    assert.deepEqual([kind, stop], ["gate", false]);
+    assert.match(text, /sentido de las calles/);
+  }
+  const { gate } = gated["una con intercambio"](),
+    pregates = [
+      { x: -53, out: 138, turn: -1 },
+      { x: -432, out: 319, turn: 0 },
+    ],
+    [{ kind, stop, text }] = told({ gate: { ...gate, via: [1, 0] }, pregates });
+  assert.deepEqual([kind, stop], ["gate", false]);
+  assert.match(text, /hueco/);
 });
