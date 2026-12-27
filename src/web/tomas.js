@@ -95,7 +95,7 @@ const lowered = still(
   );
 // Road trucks between their barriers, and one that takes its container in the exchange
 const gate = still(
-    [20, 50],
+    [146, 176],
     [17, 17],
     [371, 6.4, -662],
     [370, 6, -664],
