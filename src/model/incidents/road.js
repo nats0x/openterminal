@@ -4,6 +4,7 @@
 import { shuttleAt, truckAt } from "../exchange.js";
 import { roadLamps } from "../lighting.ts";
 import { place } from "../motion.js";
+import { inside } from "../polygon.js";
 import { bodies, craneTrucks, stationTrucks, touching } from "../traffic.js";
 
 export const period = 600; // of the exchange. The rest repeats twice in it
@@ -19,8 +20,9 @@ export const wider = (list, more) =>
   list.map((b) => Object.assign([...b], { 8: (b[8] ?? 2.25) + more }));
 
 const posts = new WeakMap();
-// Whether some bodies touch what never moves and is not inside a block: the street lamps and the wheels
-// of the quay cranes. It is a function of the bodies, made the first time for each terminal.
+// Whether some bodies touch what never moves and is not inside a block, which are the street lamps and
+// the wheels of the quay cranes, or go over the edge of a quay. It is a function of the bodies, made the
+// first time for each terminal.
 export function solidOf(G) {
   if (posts.has(G)) return posts.get(G);
   const squares = new Map(),
@@ -37,8 +39,22 @@ export function solidOf(G) {
           const { x, z } = place(ship.frame, u + d * far, v);
           add(x, z, 1);
         }
+  // The sides of the land that are not those of the fence, beyond which is the city
+  const { fence } = G.gate,
+    shore = G.land
+      .map(([x, z], i) => [x, z, ...G.land[(i + 1) % G.land.length]])
+      .filter(([, z, , w]) => Math.max(z, w) > fence + 1),
+    wet = (x, z, r) =>
+      z > fence &&
+      (!inside(G.land, x, z) ||
+        shore.some(([a, b, c, d]) => {
+          const [u, v] = [c - a, d - b],
+            k = Math.min(1, Math.max(0, ((x - a) * u + (z - b) * v) / (u * u + v * v)));
+          return Math.hypot(a + u * k - x, b + v * k - z) < r;
+        }));
   const solid = (list) =>
     list.some((b) => {
+      for (let i = 0; i < 8; i += 2) if (wet(b[i], b[i + 1], b[8])) return true;
       const [u, v] = [Math.floor(b[2] / cell), Math.floor(b[3] / cell)];
       for (let i = u - 1; i < u + 2; i++)
         for (let j = v - 1; j < v + 2; j++)

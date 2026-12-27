@@ -8,7 +8,7 @@ import { exchange, loadsAt } from "../src/model/exchange.js";
 import { rammed } from "../src/model/incidents/bays.js";
 import { workOf } from "../src/model/incidents/block.js";
 import { quayOf } from "../src/model/incidents/common.js";
-import { discs } from "../src/model/incidents/crew.js";
+import { discs, kinds } from "../src/model/incidents/crew.js";
 import { dropped } from "../src/model/incidents/drop.js";
 import { gale } from "../src/model/incidents/gale.js";
 import { scenarios } from "../src/model/incidents/index.js";
@@ -18,7 +18,8 @@ import { overboard } from "../src/model/incidents/sea.js";
 import { runaway } from "../src/model/incidents/train.js";
 import { axesOf, contacts, upright } from "../src/model/incidents/tumble.js";
 import { readLayout, terminal } from "../src/model/layout.js";
-import { within } from "../src/model/motion.js";
+import { place, within } from "../src/model/motion.js";
+import { inside } from "../src/model/polygon.js";
 import { inSight, railCrane, trains, wagonPose } from "../src/model/rail.ts";
 import {
   bodyPose,
@@ -198,6 +199,42 @@ each("Ningún vehículo toca a otro en todo el incidente", ({ world, incident })
         );
       }
   }
+});
+// That the wheels of the vehicles of an incident are always on the ground: that of the terminal or, beyond
+// its fence, that of the city
+function onLand({ G }, { window, at, vehicles }) {
+  for (const { kind, at: pose, afloat } of vehicles) {
+    if (afloat || !kinds[kind]) continue;
+    const { base, wide } = kinds[kind];
+    for (let t = window[0]; t < window[1]; t++) {
+      const p = pose(t);
+      if (!p) continue;
+      for (const u of [-base / 2, base / 2])
+        for (const v of [-wide / 2, wide / 2]) {
+          const { x, z } = place(p, u, v);
+          assert.ok(
+            z < G.gate.fence + 2 || inside(G.land, x, z),
+            `${kind} está sobre el agua a los ${t - at} s`,
+          );
+        }
+    }
+  }
+}
+each("Los vehículos no se salen del muelle", ({ world, incident }) => onLand(world, incident));
+test("La reach stacker no se sale del muelle con el contenedor junto a una esquina", () => {
+  let seen = 0;
+  for (const [name, id] of [
+    ["demo", 6],
+    ["automática", 25],
+    ["dársena", 0],
+    ["dársena", 6],
+  ]) {
+    const incident = dropped.make(worldOf(name), id, now);
+    if (!incident) continue;
+    seen++;
+    onLand(worldOf(name), incident);
+  }
+  assert.ok(seen > 1);
 });
 each(
   "Lo que está en el suelo o en brazos de una máquina no lo toca nadie",
