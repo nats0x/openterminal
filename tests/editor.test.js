@@ -1085,6 +1085,59 @@ test("El recorrido de los camiones se ordena en el panel de cada puerta", () => 
   assert.equal(kept().gate.via.length, 2);
   assert.deepEqual(stops(kept()), []);
 });
+test("«Añadir pre-gate» los deja en fila delante de su puerta, sin que los camiones den vueltas", () => {
+  for (const name of ["la de ejemplo", "una recta", "una con intercambio"]) {
+    const plan = gated[name](),
+      { drag, kept, button, press, title, said } = open({ plan }),
+      { x, portal } = terminal(plan).gates[0];
+    drag([x, portal]);
+    for (let n = 0; n < 7; n++) button("Añadir pre-gate").onclick();
+    assert.equal(title(), "Puerta 1");
+    assert.deepEqual(said, ["No queda sitio para otro pre-gate en ese recorrido."]);
+    const G = terminal(kept());
+    assert.deepEqual(problems(G), problems(terminal(plan)), name);
+    assert.equal(G.pregates.length, 6);
+    for (const { x: at, h } of [...G.pregates, ...G.gate.way.flat()])
+      assert.ok(Math.abs(at - x) < 0.01 && h[1] > 0.999, `${name}: en ${at}`);
+    press("z", { ctrlKey: true });
+    assert.equal(kept().pregates.length, 5, "cada uno es un paso");
+  }
+});
+test("Un pre-gate nuevo no se pone si su carretera pisa otro, y se dice", () => {
+  const { tool, drag, kept, said } = open({ plan: gated["la de ejemplo"]() }),
+    { fence } = terminal(gated["la de ejemplo"]()).gate;
+  for (const [x, out] of [
+    [-26, 200],
+    [82, 346],
+    [153, 107],
+  ]) {
+    tool("pregates");
+    drag([x, fence - out]);
+  }
+  assert.equal(kept().pregates.length, 2);
+  assert.deepEqual(said, ["La carretera de la puerta 2 pisa el pre-gate 2"]);
+});
+test("Desde el panel un pre-gate no pasa de donde se puede arrastrar", () => {
+  const plan = preset(),
+    { tool, drag, kept, write, said } = open({ plan }),
+    { fence } = terminal(plan).gate,
+    at = () => kept().pregates[0];
+  tool("pregates");
+  drag([-140, fence - 200]);
+  for (const [name, wide] of [
+    ["Desde el centro", 900],
+    ["Hasta la valla", 200],
+  ]) {
+    write(name, -wide);
+    const least = at();
+    write(name, wide);
+    assert.deepEqual(stops(kept()), [], `${name}: ${least.x}, ${least.out}`);
+  }
+  const { x } = at();
+  drag([x, fence - 200], [x + 200, fence - 200]);
+  assert.equal(at().x, x);
+  assert.ok(said.every((text) => /^Valor ajustado al límite de /.test(text)));
+});
 test("Un toque con la herramienta de calle pone la que cabe en el hueco, de cruce a cruce", () => {
   const plan = draw(preset()),
     k = plan.roads.findIndex((r) => r.x > 0 && r.x < 200),

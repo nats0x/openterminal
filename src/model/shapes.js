@@ -1,5 +1,6 @@
 // Shapes of quay to begin with, the yard that goes with each one and the changes that keep a
 // drawn terminal attached to its quay.
+import { addPregate, dropPregate, seatPregate } from "./circuit.js";
 import {
   blockDepth,
   drawLimits,
@@ -682,6 +683,22 @@ export function openGate(p) {
     streets = p.roads.flatMap(({ x }) => x ?? []).sort((a, b) => far(a) - far(b));
   if (all.length > drawLimits.gates) return false;
   return gateAt(p, { lanes: 2 }, [...streets, ...around(middle, p.quay, 20)]);
+}
+// Adds a pre-gate for the trucks of gate k of p, by its place in entriesOf(): in front of it or, without room
+// there, to one side, where it brings nothing wrong and the trucks do not go back. False without a place
+export function openPregate(p, k) {
+  const G = terminal(p),
+    { x, fence } = G.gates[k],
+    now = problems(G).length;
+  for (const aside of [0, -70, 70, -140, 140])
+    for (const out of [160, 240, 320, 400, 480, 560]) {
+      const seat = seatPregate(p, G.outside, { x: x + aside, z: fence - out }, k);
+      if (!seat || seat.way.flat().some(({ h }) => h[1] < -0.01)) continue;
+      const index = addPregate(p, seat.piece, k);
+      if (problems(terminal(p)).length <= now) return true;
+      dropPregate(p, index);
+    }
+  return false;
 }
 // After a change in the quay, the yard of p is laid again, without its zones, when a piece of the
 // old one is in the way or the terminal gets too deep. Returns whether it has been.

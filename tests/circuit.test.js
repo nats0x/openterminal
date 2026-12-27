@@ -2,7 +2,7 @@
 // gates, and the road that goes through them.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { checks, groundOf } from "../src/model/circuit.js";
+import { checks, groundOf, movePregate } from "../src/model/circuit.js";
 import { problems } from "../src/model/drawing.js";
 import { exchange, truckAt } from "../src/model/exchange.js";
 import { draw, preset, terminal, validate } from "../src/model/layout.js";
@@ -241,6 +241,30 @@ test("El diseñador dice qué falla en los pre-gates y en sus carreteras", () =>
       `${text}: ${all}`,
     );
   }
+});
+test("Una carretera que vuelve por encima de sus propios pre-gates lleva un aviso, y el plano se abre", () => {
+  // The second one is beside the first and looks aside: the road goes right round to get through both.
+  const plan = with_(
+    sample(),
+    [
+      [0, 130],
+      [-70, 130, 1],
+    ],
+    [0, 1],
+  );
+  assert.deepEqual(
+    problems(terminal(validate(plan))).map((p) => [p.kind, p.index, p.stop, p.text]),
+    [["pregates", 0, false, "La carretera de la puerta pisa el pre-gate 1"]],
+  );
+  for (const [name, good] of Object.entries(plans))
+    assert.deepEqual(problems(terminal(good)), [], name);
+});
+test("Un pre-gate se pone a 75 m de la valla como poco, y uno guardado más cerca se abre", () => {
+  const { outside, gate } = terminal(sample()),
+    piece = {};
+  movePregate(piece, outside, -140, gate.fence - 20);
+  assert.deepEqual(piece, { x: -140, out: 75 });
+  assert.ok(validate(with_(sample(), [[-140, 14, 1]], [0])));
 });
 test("La carretera del puerto deja sitio también a un pre-gate que todavía no usa nadie", () => {
   for (const turn of [0, 1, -1]) {

@@ -205,7 +205,7 @@ Click the warning to go to the piece. If there are more, each click goes on to t
 | Width of a pier | 80 m | |
 | Gates | 1 | 4 |
 | Pre-gates | 0 | 12 |
-| From a pre-gate to the fence | 14 m | 600 m |
+| From a pre-gate to the fence | 75 m | 600 m |
 | Streets, blocks and areas | | 150 of each |
 | Street width | 12 m | 20 m |
 | Block length | 52 m | 420 m |

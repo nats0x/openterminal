@@ -1,11 +1,14 @@
 // The way of the road trucks outside the fence: from the city, across the road of the port and through
 // the pre-gates that a plan puts there, to each gate. A place of a way is {x, z, h}, with its heading h,
 // [x, z] of length 1.
+import { common, sizeOf } from "./polygon.js";
 
 export const circuitLimits = {
   items: 12,
-  out: [14, 600], // metres of a pre-gate from the fence
+  out: [75, 600], // metres of a pre-gate from the fence
 };
+// A saved plan may have one nearer, up to here, though there is hardly ever a way to it.
+const closest = 14;
 // Metres after the middle of the road of the port where a way may begin to turn
 export const leaves = 19;
 // Way that the trucks go through a pre-gate: to the quay, to the right of the plan or to the left
@@ -163,6 +166,13 @@ export const controlGround = (node) =>
     [-wide - 1, straight],
     [-wide - 1, -straight],
   ].map(([v, u]) => besides(node, v, u));
+// Whether the road of a gate comes back over one of its own pre-gates, apart from going through it
+export const treads = ({ stops, way }, node) =>
+  way.some((leg, i) =>
+    groundOf({ way: [stops[i] === node ? leg.slice(0, -1) : leg] }, wide).some(
+      (part) => sizeOf(common(part, controlGround(node))) > 1,
+    ),
+  );
 // Ground before the lanes of a gate, which gets wider towards them
 export const plazaOf = ({ x, width, fence }) => [
   [x - wide, fence - plaza],
@@ -217,7 +227,7 @@ export const soundPregates = (v, quay) =>
         Number.isFinite(p.x) &&
         Math.abs(p.x) <= quay &&
         Number.isFinite(p.out) &&
-        p.out >= circuitLimits.out[0] &&
+        p.out >= closest &&
         p.out <= circuitLimits.out[1] &&
         (p.turn === undefined || [0, 1, -1].includes(p.turn)),
     ));
@@ -281,11 +291,14 @@ export function dropGate(plan, k) {
   // Nobody leaves by the gate where they came in.
   for (const [i, own] of entriesOf(plan).entries()) if (own.exit === i) delete own.exit;
 }
-// Puts a pre-gate at a place outside the fence, as near to it as it can go. `ground` is G.outside.
-export function movePregate(piece, { from, to, fence }, x, z) {
-  const [least, most] = circuitLimits.out;
-  piece.x = Math.round(Math.min(to - edgeRoom, Math.max(from + edgeRoom, x)));
-  piece.out = Math.round(Math.min(most, Math.max(least, fence - z)));
+// From where to where a pre-gate can go along X. `ground` is G.outside.
+export const widthFor = ({ from, to }) => [Math.ceil(from + edgeRoom), Math.floor(to - edgeRoom)];
+// Puts a pre-gate at a place outside the fence, as near to it as it can go
+export function movePregate(piece, ground, x, z) {
+  const [first, last] = widthFor(ground),
+    [least, most] = circuitLimits.out;
+  piece.x = Math.round(Math.min(last, Math.max(first, x)));
+  piece.out = Math.round(Math.min(most, Math.max(least, ground.fence - z)));
 }
 // A new pre-gate for a place outside the fence, as { piece, gate, way, node }: for the trucks of the nearest
 // gate, or of `gate`, by its place in entriesOf(), and turned so that their road is the shortest. Null where no

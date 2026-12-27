@@ -205,7 +205,7 @@ Pulsa el aviso para ir a la pieza. Si hay más, cada pulsación pasa al siguient
 | Ancho de un espigón | 80 m | |
 | Puertas | 1 | 4 |
 | Pre-gates | 0 | 12 |
-| De un pre-gate a la valla | 14 m | 600 m |
+| De un pre-gate a la valla | 75 m | 600 m |
 | Calles, bloques y zonas | | 150 de cada |
 | Ancho de calle | 12 m | 20 m |
 | Largo de un bloque | 52 m | 420 m |

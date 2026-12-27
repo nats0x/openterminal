@@ -4,7 +4,15 @@
 import { t } from "../i18n/index.js";
 import { phrase } from "../i18n/phrase.js";
 import { accesses, styles } from "./buildings.js";
-import { controlGround, groundOf, plazaOf, soundExit, soundPregates, soundVia } from "./circuit.js";
+import {
+  controlGround,
+  groundOf,
+  plazaOf,
+  soundExit,
+  soundPregates,
+  soundVia,
+  treads,
+} from "./circuit.js";
 import {
   bend,
   conflicts,
@@ -463,7 +471,7 @@ function outside(G, say) {
   for (const [i, node] of pregates.entries()) {
     const shape = controlGround(node),
       a = name(i),
-      fault = (text) => say({ kind: "pregates", index: i }, text, true);
+      fault = (text, stop = true) => say({ kind: "pregates", index: i }, text, stop);
     if (shape.some(([x]) => Math.abs(x) > half + slack))
       fault(t("Fuera de la terminal: {a}", { a }));
     if (
@@ -476,8 +484,10 @@ function outside(G, say) {
     for (const [k, g] of gates.entries()) {
       const b = gates.length > 1 ? t("la puerta {n}", { n: k + 1 }) : t("la puerta");
       if (share(shape, plazaOf(g))) fault(t("Se pisan: {a} y {b}", { a, b }));
-      if (!g.stops.includes(node) && roadOf(g).some((o) => share(shape, o)))
-        fault(t("La carretera de {a} pisa {b}", { a: b, b: a }));
+      // The road of its own trucks is only a warning, so that the plans that had it still open.
+      const own = g.stops.includes(node);
+      if (own ? treads(g, node) : roadOf(g).some((o) => share(shape, o)))
+        fault(t("La carretera de {a} pisa {b}", { a: b, b: a }), !own);
     }
     if (!used.has(i))
       say({ kind: "pregates", index: i }, t("Ninguna puerta usa {a}", { a }), false);

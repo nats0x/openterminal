@@ -15,6 +15,7 @@ import {
   route,
   seatPregate,
   tourOf,
+  widthFor,
 } from "../model/circuit.js";
 import { swatches } from "../model/colours.js";
 import {
@@ -64,6 +65,7 @@ import {
   layYard,
   mirror,
   openGate,
+  openPregate,
   reshape,
   sameGates,
   settle,
@@ -1181,20 +1183,26 @@ export function editor(layout, notice, close, common) {
     }
     notice(t("No queda sitio para otro buque. Alarga el muelle, quita uno o cámbiale el modelo."));
   }
-  // Puts a pre-gate at a place, on the way of the trucks of the nearest gate or of `gate`, by its place in
-  // G.gates, and picks it. Where it does not fit it says why, and the plan stays as it was.
-  function addControl(at, gate) {
+  // Whether there cannot be more pre-gates. Then it says so.
+  function crowded() {
     const { items } = circuitLimits;
-    if (G.pregates.length >= items)
-      return notice(t("Caben {n} pre-gates como mucho.", { n: items }));
+    if (G.pregates.length < items) return false;
+    notice(t("Caben {n} pre-gates como mucho.", { n: items }));
+    return true;
+  }
+  // Puts a pre-gate at a place, on the way of the trucks of the nearest gate, and picks it. Where it does not
+  // fit, or spoils another piece, it says why, and the plan stays as it was.
+  function addControl(at) {
+    if (crowded()) return;
     if (G.pregates.some((o) => holds(controlGround(o), at.x, at.z)))
       return notice(t("Ahí ya hay otra pieza."));
-    const seat = seatPregate(plan, G.outside, at, gate);
+    const seat = seatPregate(plan, G.outside, at);
     if (!seat) return notice(t("La carretera de los camiones no llega hasta ahí."));
     const before = plan,
-      index = G.pregates.length;
+      index = G.pregates.length,
+      had = faults.map((f) => f.text);
     edit((p) => addPregate(p, seat.piece, seat.gate), false);
-    const fault = faults.find((f) => f.stop && f.kind === "pregates" && f.index === index);
+    const fault = faults.find((f) => f.stop && !had.includes(f.text));
     if (fault) {
       set(before);
       notice(fault.text);
@@ -2116,7 +2124,7 @@ export function editor(layout, notice, close, common) {
   // The way of the trucks of a gate outside, step by step, to choose its pre-gates and their order. `k` is
   // its place in entriesOf().
   function itinerary(k) {
-    const { via = [], pregate, x, exit = k } = entriesOf(plan)[k],
+    const { via = [], pregate, exit = k } = entriesOf(plan)[k],
       step = (...kids) => el("li", {}, ...kids),
       stop = (text) => el("span", { textContent: text }),
       swap = (n) => () =>
@@ -2177,22 +2185,14 @@ export function editor(layout, notice, close, common) {
             ),
           ),
         button(t("Añadir pre-gate"), () => {
-          // At the first place in front of the gate where it brings nothing wrong
-          const { kind, index } = picked,
-            { fence } = G.gate;
-          for (const out of [130, 210, 290, 370, 450, 530])
-            for (const aside of [0, -70, 70, -140, 140]) {
-              const at = { x: x + aside, z: fence - out },
-                seat = seatPregate(plan, G.outside, at, k),
-                q = structuredClone(plan);
-              if (!seat) continue;
-              addPregate(q, seat.piece, k);
-              if (problems(terminal(q)).length > faults.length) continue;
-              addControl(at, k);
-              if (view.whole) frame();
-              return pick(kind, index);
-            }
-          notice(t("No queda sitio para otro pre-gate en ese recorrido."));
+          if (crowded()) return;
+          const ok = change((p) => {
+            if (!openPregate(p, k))
+              throw Error(t("No queda sitio para otro pre-gate en ese recorrido."));
+          });
+          if (!ok || !view.whole) return;
+          frame();
+          paint();
         }),
       ),
     ];
@@ -2529,8 +2529,7 @@ export function editor(layout, notice, close, common) {
     // A pre-gate: where it looks, where it is and the gates whose trucks go through it
     pregates() {
       const one = item(),
-        { index } = picked,
-        { from, to } = G.outside;
+        { index } = picked;
       return [
         t("Pre-gate {n}", { n: index + 1 }),
         aims(
@@ -2553,7 +2552,7 @@ export function editor(layout, notice, close, common) {
           number(
             t("Desde el centro (m)"),
             one.x,
-            [Math.ceil(from), Math.floor(to)],
+            widthFor(G.outside),
             mine((o, v) => (o.x = v)),
           ),
         ),
