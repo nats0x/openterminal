@@ -75,8 +75,11 @@ ${ripples} float wall(vec2 p){return ${wall};}
  float shine=max(dot(r,normalize(sunlight+vec3(0.,.02,0.))),0.);
  c+=mix(vec3(1.,.95,.84),vec3(1.,.58,.30),warmth)*step(0.,sunlight.y)*(.9*pow(shine,220.)+.16*pow(shine,24.)*(1.-.8*warmth))*max(day,warmth*.6);
  c=mix(c,vec3(.80,.47,.32),warmth*(.10+.8*fresnel));
- // Lights of the quay on the water at night
- c+=vec3(.80,.55,.29)*pow(1.-day,1.5)*exp(-wall(v)/34.)*pow(clamp(.45+w.x*1.2,0.,1.),2.)*(.35+.65*pow(.5+.5*cos(.13*v.x+3.*w.y),2.));
+ // Lights of the terminal at night, which the water mirrors only towards whoever looks from the sea:
+ // where its reflection goes to the land and low over it, in a streak for each lamp. The ships hide some.
+ if(day<1.){float far=wall(v);vec2 away=vec2(wall(v+vec2(8.,0.))-wall(v-vec2(8.,0.)),wall(v+vec2(0.,8.))-wall(v-vec2(0.,8.)))/16.,to=vec2(r.x,-r.z);
+ float face=max(-dot(to,away),.05),go=(far+8.)/face,lamp=.157*dot(v+to*go,vec2(-away.y,away.x)),streak=mix(pow(.5+.5*cos(lamp),3.),.31,smoothstep(.4,2.,fwidth(lamp)));
+ c+=vec3(1.,.74,.42)*pow(1.-day,1.5)*(.2+fresnel)*exp(-go*r.y/12.)*smoothstep(.12,.5,face)*(1.-smoothstep(80.,150.,far))*(.25+.75*streak)*(.3+.7*smoothstep(10.,60.,coast));}
  c=mix(c,mix(mix(vec3(.10,.185,.31),vec3(${haze}),day),vec3(.93,.70,.56),warmth*.4),smoothstep(${(480 * scale).toFixed(1)},${hidden.toFixed(1)},dist));
  // The colour of the sky at the horizon before the sheet ends, which a high camera sees
  c=mix(c,mix(mix(vec3(.10,.185,.315),vec3(.88,.94,.98),day),vec3(1.,.51,.24),warmth*.63),smoothstep(.3,.95,abs(v.y)/${reach.toFixed(1)}));

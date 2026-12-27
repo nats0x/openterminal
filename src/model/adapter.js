@@ -219,6 +219,13 @@ export function filled(rows, map) {
     return f ? { ...r, [map[f]]: "Sin indicar" } : r;
   });
 }
+// Fields that only serve to warn, so nothing in them refuses a list
+const noted = ["temperature", "hazard"];
+// One of them as text. A TOS may say it with yes or no, as a list or in a long text.
+function brief(v) {
+  if (Array.isArray(v)) return brief(v.filter((o) => typeof o !== "object").join(", "));
+  return typeof v === "object" ? "" : String(v).slice(0, 120);
+}
 // The rows as orders: every field as text, "" when it is missing, the container without spaces or
 // dashes and the lengths in metres with a decimal point. `map` tells the header of each field.
 export function normalise({ rows, headers }, map = guess(headers)) {
@@ -231,7 +238,8 @@ export function normalise({ rows, headers }, map = guess(headers)) {
   return filled(rows, map).map((r, i) => {
     const job = {};
     for (const f of fields) {
-      const v = map[f] && Object.hasOwn(r, map[f]) ? (r[map[f]] ?? "") : "";
+      let v = map[f] && Object.hasOwn(r, map[f]) ? (r[map[f]] ?? "") : "";
+      if (noted.includes(f)) v = brief(v);
       if (!["number", "string"].includes(typeof v) || String(v).length > 120)
         throw Error(t("Dato no válido en el registro {n}.", { n: i + 1 }));
       // PostgreSQL refuses a null character, and with it the other orders that go along.

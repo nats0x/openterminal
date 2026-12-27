@@ -223,15 +223,15 @@ export const tomas = {
     to: [mix(-575, -545, u), 12, 45],
     fov: 42,
   }),
-  // From the driver's cabin, which travels with the trolley and looks down at the spreader, over a
-  // crane that takes two of 20 ft at once.
+  // From just under the driver's cabin, which travels with the trolley and looks down at the spreader,
+  // over a crane that takes two of 20 ft at once.
   cabina(e, u) {
     const t = mix(860, 908, u),
       c = e.crane(sts, t);
     return {
       t,
       hour: 10.5,
-      eye: [stand + 4.6, 30.5, c.z - 7.5],
+      eye: [stand + 4.6, 27.9, c.z - 7.5],
       to: [stand - 0.6, Math.min(c.y - 6, 14), c.z + 2.5],
       fov: 62,
     };

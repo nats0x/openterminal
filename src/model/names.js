@@ -61,7 +61,9 @@ const meanings = {
 };
 export const gates = words("PUERTA GATE GATEIN GATEOUT GARITA PORTERIA"),
   aboard = words("BUQUE BARCO VESSEL SHIP VSL"),
-  nowhere = words("SININDICAR UNKNOWN NA NONE NULL TBD DESCONOCIDO");
+  nowhere = words(
+    "SININDICAR UNKNOWN UNK NA NONE NULL DESCONOCIDO TBD TBA TBC XXX 0 00 PENDIENTE PENDING UNASSIGNED NOTASSIGNED UNPLANNED SINASIGNAR NOASIGNADO NOASIGNADA PORASIGNAR PORDEFINIR SINPOSICION SINUBICAR",
+  );
 export const gate = "Puerta",
   itsShip = "@buque"; // in the table, the ship of each order
 

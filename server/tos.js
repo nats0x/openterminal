@@ -1,7 +1,7 @@
 // Reads the database of a TOS. The bridge and the connector share it. It never writes: the
 // transaction is read-only where the database has them and is undone in SQL Server.
 import { Socket } from "node:net";
-import { fields, filled, normalise, required } from "../src/model/adapter.js";
+import { filled, normalise, required } from "../src/model/adapter.js";
 import { fault } from "../src/model/fault.js";
 import { engines } from "../src/model/sql.js";
 
@@ -275,11 +275,9 @@ export function usable(rows, map, headers = Object.keys(rows[0] ?? {})) {
         ? "incomplete"
         : !/^[A-Z]{4}\d{7}$/i.test(text(r, "container").replace(/[ -]/g, ""))
           ? "container"
-          : fields.some((f) => text(r, f).length > 120)
-            ? "other"
-            : ids.has(text(r, "id"))
-              ? "repeated"
-              : "";
+          : ids.has(text(r, "id"))
+            ? "repeated"
+            : "";
       if (wrong) {
         skipped[wrong]++;
         return false;
