@@ -3126,11 +3126,15 @@ export function editor(layout, notice, close, common) {
       ];
     },
   };
-  // What to say if the plan has fewer gates than one that there was, in a list
-  const shut = ({ gates }) =>
-    gates?.length > (plan.gates?.length ?? 0)
+  // What to say if the plan has fewer gates or pre-gates than one that there was, in a list
+  const shut = ({ gates, pregates }) => [
+    ...(gates?.length > (plan.gates?.length ?? 0)
       ? [t("Las puertas que no caben se han quitado.")]
-      : [];
+      : []),
+    ...(pregates?.length > (plan.pregates?.length ?? 0)
+      ? [t("Los pre-gates que no caben se han quitado.")]
+      : []),
+  ];
   // Says which zones of a plan that there was, and whether any of its gates, are not in this one
   function lost(was) {
     const gone = was.zones.filter((z) => !plan.zones.some((o) => o.name === z.name)),
@@ -3171,8 +3175,8 @@ export function editor(layout, notice, close, common) {
             });
           Object.assign(made.rail, { cranes: rail.cranes });
           change((q) => {
-            const { gates, ...now } = sameGate({ ...q, ...made });
-            Object.assign(q, now, { gates });
+            const { gates, pregates, ...now } = sameGate({ ...q, ...made });
+            Object.assign(q, now, { gates, pregates });
             checkShape(q);
           });
           lost(was);
@@ -3191,16 +3195,17 @@ export function editor(layout, notice, close, common) {
           ships: structuredClone(plan.ships),
           blocks: [], // repair() makes them all
         });
-        const { gates, ...made } = sameGate(draw(repair(p)));
-        change((q) =>
+        const { gates, pregates, ...made } = sameGate(draw(repair(p)));
+        change((q) => {
           Object.assign(q, made, {
-            gates,
+            ...{ gates, pregates },
             queue: plan.queue,
             double: !!plan.double,
             duo: !!plan.duo,
             rail: { ...q.rail, ...made.rail },
-          }),
-        );
+          });
+          checkShape(q);
+        });
         lost(was);
         frame();
         paint();

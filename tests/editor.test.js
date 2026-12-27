@@ -1381,6 +1381,109 @@ test("Los pre-gates siguen al elegir otro muelle", () => {
   assert.deepEqual(kept().gate.via, [0]);
   assert.ok(validate(kept()));
 });
+test("Los pre-gates van con la puerta que los usa al elegir otro muelle y al rellenar el patio", () => {
+  // The rows and, without a chain of quays, the columns
+  const fields = { closest: () => ({ querySelectorAll: () => [{ value: "6" }, { value: "2" }] }) },
+    from = (p) => p.pregates.map((o) => [o.x - p.gate.x, o.out]);
+  for (const name of ["Recta", "En L", "En U", "Dos U", "Recta y U", "Espigón", null]) {
+    const plan = draw(preset()),
+      { drag, kept, plans, part, button, press } = open({ plan }),
+      { x, portal } = terminal(plan).gate;
+    drag([x, portal]);
+    for (let n = 0; n < 2; n++) button("Añadir pre-gate").onclick();
+    press("Escape");
+    if (name) {
+      part("#plans").onclick();
+      plans()
+        .find((b) => b.textContent === name)
+        .onclick();
+    } else button("Sustituir calles y bloques").onclick({ target: fields });
+    assert.ok(!name || kept().gate.x !== x);
+    assert.deepEqual(from(kept()), [
+      [0, 160],
+      [0, 240],
+    ]);
+    assert.deepEqual(kept().gate.via, [1, 0]);
+    assert.deepEqual(problems(terminal(kept())), [], name);
+  }
+});
+test("Un pre-gate que no cabe con otro muelle va delante de su puerta, y se quita con ella y se dice", () => {
+  const make = () => {
+      const plan = compose([{ dir: 0, length: 1100, berth: true }], { lanes: 3, tracks: 0 });
+      plan.gate.via = [0];
+      plan.gates = [
+        { x: 380, lanes: 3, via: [1] },
+        { x: -400, lanes: 6, via: [2] },
+      ];
+      plan.pregates = [480, 400, -480].map((x) => ({ x, out: 220, turn: 0 }));
+      return validate(plan);
+    },
+    // Of the gates and the pre-gates, what keeps the plan from being applied
+    wrong = (p) =>
+      problems(terminal(p)).filter((o) => o.kind !== "ships" && (o.stop || o.kind === "gate"));
+  {
+    const { kept, plans, part } = open({ plan: make() });
+    part("#plans").onclick();
+    plans()
+      .find((b) => b.textContent === "Recta")
+      .onclick();
+    const { gate, gates, pregates } = kept(),
+      // From almost 600 m to one side
+      [own] = gate.via;
+    assert.deepEqual(pregates[own], { x: gate.x, out: 160, turn: 0 });
+    assert.equal(pregates.length, 3);
+    assert.ok(gates.every((g) => g.via.length === 1));
+    assert.deepEqual(wrong(kept()), []);
+  }
+  const { kept, drag, write, said } = open({ plan: make() });
+  drag(spotOn(terminal(make()), 0));
+  write("Largo", 600);
+  assert.deepEqual([kept().gates.length, kept().pregates.length], [1, 2]);
+  assert.deepEqual([kept().gate.via, kept().gates[0].via], [[0], [1]]);
+  assert.deepEqual(wrong(kept()), []);
+  assert.match(said.at(-1), /Las puertas que no caben se han quitado\. Los pre-gates que no caben/);
+});
+test("La salida elegida sigue a su puerta con otro muelle o el patio relleno, y se quita si ya no está", () => {
+  const plan = compose([{ dir: 0, length: 1100, berth: true }], { lanes: 6, tracks: 0 });
+  plan.gate.exit = 2;
+  plan.gates = [
+    { x: 301, lanes: 6, type: "portal", exit: 3 },
+    { x: 65, lanes: 6, type: "canopy", exit: 1 },
+    { x: 183, lanes: 1, exit: 0 },
+  ];
+  // What each gate is like, and the one where its trucks leave
+  const all = (p) => [p.gate, ...p.gates],
+    outs = (p) =>
+      all(p).map(({ type, lanes, exit }) => [type, lanes, all(p)[exit]?.type, all(p)[exit]?.lanes]);
+  validate(plan);
+  for (const [name, gone] of [
+    ["Recta", true],
+    ["En L", true],
+    ["Dos U", false],
+    [null, false],
+  ]) {
+    const { drag, kept, plans, part, button } = open({ plan });
+    if (name) {
+      part("#plans").onclick();
+      plans()
+        .find((b) => b.textContent === name)
+        .onclick();
+    } else
+      button("Sustituir calles y bloques").onclick({
+        target: { closest: () => ({ querySelectorAll: () => [{ value: "6" }] }) },
+      });
+    // Without the canopy, the trucks of the first gate leave by their own.
+    assert.deepEqual(
+      outs(kept()),
+      outs(plan)
+        .filter(([type]) => !gone || type !== "canopy")
+        .map((g) => (gone && g[2] === "canopy" ? [...g.slice(0, 2), undefined, undefined] : g)),
+      name,
+    );
+    validate(kept());
+    for (const { x, portal } of terminal(kept()).gates) drag([x, portal]);
+  }
+});
 test("El pre-gate del puente de un plano de antes sale en el recorrido y se puede quitar", () => {
   const plan = gated["una recta"]();
   plan.gate.pregate = true;

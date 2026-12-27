@@ -8,7 +8,7 @@ import { exchange, truckAt } from "../src/model/exchange.js";
 import { draw, preset, terminal, validate } from "../src/model/layout.js";
 import { outskirts } from "../src/model/outskirts.js";
 import { common, cornersOf } from "../src/model/polygon.js";
-import { chained, mirror } from "../src/model/shapes.js";
+import { chained, mirror, reshape } from "../src/model/shapes.js";
 import { bodies, craneTrucks, dispatch, stationTrucks, touching } from "../src/model/traffic.js";
 import { gated, checked as plans, with_ } from "./outlines.js";
 
@@ -334,6 +334,24 @@ test("Los pre-gates cambian de lado con el plano", () => {
   );
   assert.deepEqual(other.gate.via, plan.gate.via);
   assert.ok(terminal(other).gate.way);
+});
+test("Al alargar o acortar el muelle, un pre-gate sigue a la misma distancia de su puerta, dentro del terreno", () => {
+  // The gate is left of the middle, and the pre-gate, to its right.
+  const plan = with_(chained(gated["una recta"]()), [[60, 220]], [0]),
+    { x } = plan.gate;
+  for (const [more, apart] of [
+    [400, 60 - x],
+    [-300, 60 - x],
+    [-900, null],
+  ]) {
+    const p = structuredClone(plan);
+    reshape(p, (front) => {
+      front[0].length += more;
+    });
+    const { from, to } = terminal(p).outside;
+    if (apart !== null) assert.equal(p.pregates[0].x - p.gate.x, apart, `${more} m`);
+    assert.ok(p.pregates[0].x > from && p.pregates[0].x < to, `${more} m, en ${p.pregates[0].x}`);
+  }
 });
 test("No se abre un plano con los pre-gates mal escritos", () => {
   const good = () => with_(sample(), [[0, 112]], [0]);

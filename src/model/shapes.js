@@ -1,6 +1,6 @@
 // Shapes of quay to begin with, the yard that goes with each one and the changes that keep a
 // drawn terminal attached to its quay.
-import { addPregate, dropPregate, seatPregate } from "./circuit.js";
+import { addPregate, dropPregate, entriesOf, movePregate, seatPregate } from "./circuit.js";
 import {
   blockDepth,
   drawLimits,
@@ -646,23 +646,61 @@ function gateAt(p, gate, places) {
   return Boolean(spot);
 }
 // Finds ground on the fence for the gates of p besides the first one, after laying its yard again: each
-// one as near as it can to where it was. The ones without any go.
+// one as near as it can to where it was. The ones without any go, and nobody leaves by them any more.
+// Returns where the ones that stay were, by their places in entriesOf().
 export function spread(p) {
-  const { gates = [] } = p;
+  const { gates = [] } = p,
+    stay = [0];
   delete p.gates;
-  for (const own of gates) gateAt(p, own, around(own.x, p.quay, 10));
+  for (const [i, own] of gates.entries())
+    if (gateAt(p, own, around(own.x, p.quay, 10))) stay.push(i + 1);
+  for (const own of entriesOf(p)) {
+    if (stay.includes(own.exit)) own.exit = stay.indexOf(own.exit);
+    else delete own.exit;
+  }
+  return stay;
 }
-// Gives p, whose yard has just been laid, the kind of gate of another plan, with its pre-gates, and the
-// other gates of that one. An exchange that finds no room there is left out.
-export function sameGates(p, { gate: { type, pregate, via }, gates, pregates }) {
-  // Clear of the ends of another quay
-  const most = p.quay / 2 - 45;
-  if (pregates)
-    p.pregates = pregates.map((o) => ({ ...o, x: Math.min(most, Math.max(-most, o.x)) }));
+// Gives p, whose gates already have their place, the pre-gates of another plan, each one as far from its gate as
+// it was. The ones that do not fit there go in front of it, if there is room. `were` has the gates of that plan,
+// and `stay` where each gate of p was among them.
+function follow(p, were, pregates, stay) {
+  const { outside } = terminal(p),
+    vias = stay.map((i) => were[i].via ?? []),
+    // The first gate whose trucks go through one, by its place in entriesOf()
+    userOf = (i) => entriesOf(p).findIndex((g) => g.via?.includes(i)),
+    again = [];
+  for (const [k, own] of entriesOf(p).entries()) if (vias[k].length) own.via = [...vias[k]];
+  p.pregates = pregates.map((one, i) => {
+    const k = userOf(i),
+      by = k < 0 ? 0 : entriesOf(p)[k].x - were[stay[k]].x,
+      piece = { ...one };
+    movePregate(piece, outside, one.x + by, outside.fence - one.out);
+    return piece;
+  });
+  // The ones of a gate that is gone
+  for (let i = pregates.length - 1; i >= 0; i--)
+    if (userOf(i) < 0 && were.some((g) => g.via?.includes(i))) dropPregate(p, i);
+  for (let n = p.pregates?.length; n > 0; n--) {
+    const G = terminal(p),
+      [from, to = from] = G.gates.find((g) => g.blocked)?.blocked ?? [],
+      bad = to ?? problems(G).find((o) => o.stop && o.kind === "pregates")?.index;
+    if (bad === undefined) break;
+    again.push(userOf(bad));
+    dropPregate(p, bad);
+  }
+  for (const k of again) if (k >= 0) openPregate(p, k);
+}
+// Gives p, whose yard has just been laid, the kind of gate of another plan, with its way out, and the other
+// gates and the pre-gates of that one. An exchange that finds no room there is left out.
+export function sameGates(p, { gate, gates = [], pregates = [] }) {
+  const { type, pregate, exit } = gate;
   if (pregate) p.gate.pregate = true;
-  if (via) p.gate.via = via;
-  p.gates = structuredClone(gates);
-  spread(p);
+  if (exit !== undefined) p.gate.exit = exit;
+  // The gates find their place first, without the ways through the pre-gates.
+  delete p.pregates;
+  p.gates = gates.map(({ via, ...own }) => own);
+  const stay = spread(p);
+  if (pregates.length) follow(p, [gate, ...gates], pregates, stay);
   if (type) p.gate.type = type;
   if (type === "exchange" && !terminal(p).exchange) delete p.gate.type;
 }
@@ -846,6 +884,11 @@ export function reshape(p, fn) {
       return own.length ? [{ r, e, of: own.flatMap(({ road }) => [road.first, road.last]) }] : [];
     }),
   );
+  // The pre-gates go with the first gate that uses them, and stay as far from it as they were.
+  const guarded = (p.pregates ?? []).flatMap((one, i) => {
+    const own = entriesOf(p).find((g) => g.via?.includes(i));
+    return own ? [{ one, own, by: one.x - own.x }] : [];
+  });
   slide(
     p,
     (x) => x + ((ends.find((e) => x <= e.x) ?? ends.at(-1))?.by ?? 0),
@@ -875,6 +918,9 @@ export function reshape(p, fn) {
   });
   p.front = after.map(({ was, ...s }) => s);
   p.quay = widthOf(after);
+  // Clear of the ends of the quay
+  const most = p.quay / 2 - 45;
+  for (const { one, own, by } of guarded) one.x = Math.min(most, Math.max(-most, own.x + by));
   return after.flatMap((s, i) => (s.was === undefined || i > place(s) ? [i] : []));
 }
 // Turns p, whose quay has to be a chain, into its mirror image: what was on the left goes to the
