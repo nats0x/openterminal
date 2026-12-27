@@ -12,7 +12,7 @@ import { G, traffic } from "../plan.js";
 import { railway } from "../rail.js";
 import { scene } from "../stage.js";
 import { boats, tugs } from "../tugs.js";
-import { bars } from "../vehicles.js";
+import { bars, trucks } from "../vehicles.js";
 import { boxes } from "./boxes.js";
 import { dust } from "./dust.js";
 import { haulers } from "./engine.js";
@@ -205,6 +205,9 @@ export function stage(incident) {
     return skin;
   });
   if (incident.exchange) traffic.exchange.held = { ...incident.exchange, skins: plain };
+  // And its trucks are those of no maker.
+  const rigs = incident.exchange ? traffic.exchange.trucks.map((v) => v.rig) : [];
+  for (const rig of rigs) trucks.unnamed(rig, true);
   return {
     // Runs on every frame, with t in UTC seconds, how fast the hours go by, 1 or more, and the lanes
     // of the scene
@@ -253,6 +256,7 @@ export function stage(incident) {
       pull?.close();
       if (incident.rail) railway.held = null;
       if (incident.exchange) traffic.exchange.held = null;
+      for (const rig of rigs) trucks.unnamed(rig, false);
       for (const skin of plain) {
         skin.map.dispose();
         skin.dispose();
