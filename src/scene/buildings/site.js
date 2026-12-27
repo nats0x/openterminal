@@ -15,7 +15,7 @@ export const wood = 0xb88a5c,
   paving = 0xc3c9c6,
   asphalt = 0x3b4d5a,
   metal = 0x8496a1,
-  lawn = 0x557962;
+  lawn = 0x7f9c5b;
 let frame = { x: 0, z: 0, angle: 0 };
 // Draws something in a frame of its own inside the present one
 export function within(x, z, angle, draw) {
@@ -28,6 +28,14 @@ export function within(x, z, angle, draw) {
 }
 // Point of the present frame in the scene
 export const world = (u, v) => place(frame, u, v); // with the way of the frame as `angle`
+// Paint and pieces of the ground lie over the paving of the plot, which is 0.2 m thick.
+export const line = (u, v, w, d, c = 0xe7eeed) => {
+  const m = strip(u, v, w, d, c);
+  m.position.y = 0.235;
+  return m;
+};
+// Paved ground over the plot, asphalt unless it has another colour
+export const ground = (u, v, w, d, c = asphalt) => box(u, 0.205, v, w, 0.03, d, c);
 // What has wheels and stands at a building: road trucks and AGV, as the poses of their fleets
 export const docked = [],
   charging = [];
@@ -204,6 +212,12 @@ export function entry(u, v, wide = 6, high = 3.2) {
   box(u, 0.13, v + 2, wide + 1.6, 0.1, 4, 0x8f9a99);
   light(u, v + 3, 12, true, 0.7);
 }
+let walkers = false;
+// Whether people only come on foot to the buildings drawn from now on, which then have no cars in
+// front
+export const onFoot = (v) => {
+  walkers = v;
+};
 // Garden, square or car park of w by d in front of a building, whatever fits
 export function forecourt(u, v, w, d, key) {
   if (d < 3) return;
@@ -227,8 +241,12 @@ export function forecourt(u, v, w, d, key) {
           }
     }
   if (d < 13) return;
-  // A row of cars, open in the middle for the way that comes from the street
-  const z = v + d / 2 - 3.2;
+  if (walkers) return forecourt(u, v + d / 4 + 1, w, d / 2 - 2, `${key} 2`);
+  row(u, v + d / 2, w, key);
+}
+// Row of cars whose far side is at v, open in the middle for the way that comes from the street
+export function row(u, v, w, key) {
+  const z = v - 3.2;
   box(u, 0.265, z - 2.6, w - 2, 0.03, 11.4, asphalt);
   const n = Math.floor((w - 5) / 2.8);
   for (let k = 0; k <= n; k++) {
@@ -239,7 +257,33 @@ export function forecourt(u, v, w, d, key) {
       lift(0.2, () => car(at, z));
     }
   }
-  for (const e of [-1, 1]) lamppost(u + e * Math.min(w / 2 - 2, 14), v + d / 2 - 9);
+  for (const e of [-1, 1]) lamppost(u + e * Math.min(w / 2 - 2, 14), v - 9);
+}
+// Lawns with their trees on both sides of a path, with the row of cars beyond them where it fits.
+// Where they do not fit there is a forecourt.
+export function garden(u, v, w, d, key) {
+  const cars = d > 21 && !walkers ? 12.4 : 0,
+    deep = d - cars - 1.2,
+    side = w / 2 - 4.2;
+  if (deep < 6 || side < 5) return forecourt(u, v, w, d, key);
+  const z = v - d / 2 + deep / 2 + 0.3;
+  for (const e of [-1, 1]) {
+    const at = u + e * (3.2 + side / 2);
+    box(at, 0.27, z, side, 0.14, deep, lawn);
+    box(at, 0.62, z + deep / 2 - 0.5, side - 0.4, 0.7, 0.7, 0x4c7a55);
+    const [n, m] = [Math.max(1, Math.round(side / 6)), Math.max(1, Math.round((deep - 2) / 6.5))];
+    for (let i = 0; i < n; i++)
+      for (let j = 0; j < m; j++) {
+        const s = noise("césped", key, e, i, j);
+        if (s < 0.25) continue;
+        tree(
+          at + ((i + 0.3 + 0.4 * s) / n - 0.5) * side,
+          z - 0.6 + ((j + 0.5) / m - 0.5) * (deep - 2.4),
+          4.2 + 2.4 * s,
+        );
+      }
+  }
+  if (cars) row(u, v + d / 2, w, key);
 }
 // Raises by y what draw() leaves in the batch
 export const lift = (y, draw) => placed(0, 0, 0, draw, y);

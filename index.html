@@ -54,6 +54,7 @@
       <p id="plannedRoute"></p>
       <p id="plannedBerth"></p>
       <p id="plannedState"></p>
+      <p id="plannedOdd"></p>
     </section>
     <section id="card" class="fold">
       <div class="row">
@@ -284,12 +285,16 @@
         <button data-panel="jobs" class="active">En curso</button
         ><button data-panel="history">Histórico</button>
       </div>
-      <div class="tabs" data-app>
-        <button class="active" id="showSim">Simulación</button
+      <div class="tabs">
+        <button class="active" id="showSim">Escena 3D</button
         ><button disabled id="showTos">TOS (0)</button
-        ><button data-panel="tos">Importar</button>
+        ><button data-app data-panel="tos">Importar</button>
       </div>
       <p id="tosInfo" hidden></p>
+      <div id="warnings" hidden>
+        <button id="warningsLine" aria-expanded="false" aria-controls="warningList"></button>
+        <div id="warningList" hidden></div>
+      </div>
       <div class="kinds" id="simKinds" role="group" aria-label="Tipo de movimiento"></div>
       <div class="kinds" id="tosKinds" role="group" aria-label="Tipo de movimiento" hidden></div>
       <div class="scroll">
@@ -381,6 +386,7 @@
           <button data-tool="zones" data-icon="area">Zona</button>
           <button data-tool="ships" data-icon="ship">Buque</button>
           <button data-tool="rail" data-icon="train">Vías</button>
+          <button data-tool="pregates" data-icon="gate">Pre-gate</button>
         </div>
         <div class="sheet">
           <canvas id="plan" tabindex="0" aria-label="Plano de la terminal"></canvas>

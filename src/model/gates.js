@@ -1,22 +1,9 @@
-// The kinds of gate, the styles of the buildings and the ground of the exchange, where shuttle
-// carriers serve road trucks inside the fence.
+// The kinds of gate and the ground of the exchange, where shuttle carriers serve road trucks inside the
+// fence.
+import { officeStyles } from "./buildings.js";
 
 // Without a type the gate has booths under a canopy.
 export const gateTypes = ["booths", "portal", "canopy", "exchange"];
-// Of a building zone. Without one it is a plain hall.
-export const styles = [
-  "headquarters",
-  "terraces",
-  "tower",
-  "workshop",
-  "cfs",
-  "store",
-  "substation",
-  "customs",
-  "battery",
-];
-// Of the offices beside the gate, which stand on a plot of 61 by 55 m
-export const officeStyles = ["headquarters", "terraces", "tower", "customs"];
 // Whether v is in a list, or missing
 const within = (list, v) => v === undefined || list.includes(v);
 // Whether a gate says well if it has a pre-gate
@@ -29,15 +16,8 @@ export const otherTypes = gateTypes.filter((type) => type !== "exchange");
 // Metres along X of a gate with so many lanes to go in and as many to go out
 export const gateWidth = (lanes) => 20 + 20 * lanes;
 export const aside = 10; // metres that a gate leaves free on each side, for the roofs of two in a row
-// Metres from a gate out to its pre-gate, the control on its avenue between the shore and the road of
-// the port where the trucks that come stop first
-export const early = 180;
-// Points [x, z] where a truck stops on its way in through a lane: at the pre-gate, if there is one, and
-// at the booth
-export const checks = (gate, k) => [
-  ...(gate.pregate ? [[gate.avenue(1, k)[0], gate.pregate]] : []),
-  [gate.lane(1, k), gate.portal - 6],
-];
+// Metres from the shore to the pre-gate that a gate may have on its avenue, before the road of the port
+export const early = 32;
 // The ground of some gates along X as if they were only one. The tracks stay outside of all of them.
 export function across(gates) {
   if (gates.length === 1) return gates[0];

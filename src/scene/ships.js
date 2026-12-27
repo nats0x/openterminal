@@ -31,7 +31,7 @@ const ink = 0x17303f,
 // share of the height where it ends, and the tallest one takes the emblem. `prow` and `visor` are the
 // second colour of the bow and that of the wind deflector, for the models that have them. The house,
 // the casing, the mast and the deflector are white if nothing is said, and the trim as the hull.
-// `tall` and `at` are the height of its name on the side and its place, as a share of the length.
+// `tall` is the height of its name on the side, and `middle` puts it amidships.
 export const fleets = [
   {
     ...{ hull: paints[0], house: cream, casing: cream, mast: cream, lash: 0x8a3329, tall: 6.2 },
@@ -92,7 +92,7 @@ export const fleets = [
     ],
   },
   {
-    ...{ hull: paints[7], trim: 0xd8432b, text: 0xe11e2e, lash: 0x8f979c, at: 0.6 },
+    ...{ hull: paints[7], trim: 0xd8432b, text: 0xe11e2e, lash: 0x8f979c, middle: true },
     funnel: [
       [funnels[7], 0.95],
       [black, 1],
@@ -436,8 +436,9 @@ function lettering(d, ship, fleet) {
     middle = (d.bow + d.stern) / 2,
     big = Math.min((fleet.tall ?? 5.2) * ratio, length * 0.36),
     tall = big / ratio,
-    // The name ends before the load line, amidships, but for that of OOCL, which goes ahead of it.
-    word = d.stern + (fleet.at ?? Math.min(0.42, 0.48 - big / length / 2)) * length,
+    // The name ends before the load line, amidships, but that of OOCL, which has the line right behind it.
+    word = fleet.middle ? middle : d.stern + Math.min(0.42, 0.48 - big / length / 2) * length,
+    line = fleet.middle ? middle - big / 2 - 2.5 : middle,
     // Whether a mark at x has the place to itself
     clear = (x) => Math.abs(x - word) > big / 2 + 1,
     // Metres per pixel of the ship name
@@ -455,7 +456,7 @@ function lettering(d, ship, fleet) {
     }
     const x = f.wall - (f.giant ? 13 : 5) - (nameWide * fine) / 2;
     art.side(s, x, 4.6, 1024 * fine, 92 * fine, areas.name);
-    art.side(s, middle, -0.2, 2, 2, areas.load);
+    art.side(s, line, -0.2, 2, 2, areas.load);
     for (const u of [-0.26, 0.26].map((u) => middle + u * length + 4).filter(clear))
       art.side(s, u, 0.6, 1.5, 3, areas.tug);
     for (const u of [d.stern + length * 0.13, middle + 4, d.bow - length * 0.16].filter(clear))

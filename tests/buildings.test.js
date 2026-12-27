@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
 import * as T from "three";
-import { styles } from "../src/model/gates.js";
+import { sizeOf, styles } from "../src/model/buildings.js";
 
 const stands = {
   "ui/live.js": "export const real = false, plan = undefined, fleet = null;",
@@ -23,7 +23,7 @@ const ink = new Proxy({}, { get: () => () => ({ width: 99, addColorStop() {} }),
 globalThis.document = { createElement: () => ({ getContext: () => ink }) };
 const { scene } = await import("../src/scene/stage.js"),
   { flush } = await import("../src/scene/kit.js"),
-  { building, finish } = await import("../src/scene/buildings/index.js"),
+  { building, finish, formats } = await import("../src/scene/buildings/index.js"),
   { charging, docked } = await import("../src/scene/buildings/site.js");
 
 const m = new T.Matrix4(),
@@ -40,9 +40,12 @@ const m = new T.Matrix4(),
     [250, 200, 25],
     [800, 60, 12],
   ];
-for (const style of styles)
+for (const style of styles) {
+  // In the smallest plot that it takes, in its usual one and with several in a row
+  const [W, D, H] = sizeOf(style),
+    own = [formats[style][1], [W, D, H], [3.2 * W, D, H], [W, D, 3], [D, W, H]];
   test(`Un edificio «${style}» cabe en su zona a cualquier tamaño, sin piezas de más`, () => {
-    for (const [w, d, h] of sizes) {
+    for (const [w, d, h] of [...sizes, ...own]) {
       const what = `${w} × ${d} × ${h}`;
       docked.length = charging.length = 0;
       scene.clear();
@@ -86,3 +89,18 @@ for (const style of styles)
       }
     }
   });
+  test(`Dos edificios «${style}» no son iguales`, () => {
+    // Where each piece is, how big and of what colour
+    const drawn = (name) => {
+      scene.clear();
+      building(style, { name, x: 0, z: 0, w: W, d: D, h: H });
+      flush();
+      return scene.children
+        .filter((o) => o.isInstancedMesh)
+        .map((o) => [...o.instanceMatrix.array, ...(o.instanceColor?.array ?? [])].join())
+        .join("|");
+    };
+    assert.notEqual(drawn(""), drawn(" "));
+    finish();
+  });
+}

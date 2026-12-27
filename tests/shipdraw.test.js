@@ -112,6 +112,38 @@ test("El nombre del casco y el logo de la chimenea salen de su trazado y no de l
   }
 });
 
+test("El nombre de OOCL va en el centro del casco, y el de las demás detrás de la línea de carga", () => {
+  // Ends along the hull of what is painted with an area of the sheet, as [u0, v0, u1, v1]
+  const ends = (body, [u0, v0, u1, v1]) => {
+    let [a, b] = [Infinity, -Infinity];
+    body.traverse((o) => {
+      const { uv, position } = o.geometry?.attributes ?? {};
+      if (!uv || !o.material.polygonOffset) return;
+      for (let i = 0; i < uv.count; i++) {
+        const [u, v] = [uv.getX(i), uv.getY(i)];
+        if (u < u0 || u > u1 || v < v0 || v > v1) continue;
+        a = Math.min(a, position.getX(i));
+        b = Math.max(b, position.getX(i));
+      }
+    });
+    return [a, b];
+  };
+  for (const line of lines.keys())
+    for (const length of [130, 200, 300, 400]) {
+      const { d, body } = draw(length, line),
+        middle = (d.bow + d.stern) / 2,
+        name = ends(body, [0, 0.645, 1, 1]),
+        mark = ends(body, [0.733, 0.16, 0.806, 0.31]),
+        // The one of OOCL takes the place of the mark, which goes right behind it.
+        [own, other] = line === 7 ? [name, mark] : [mark, name],
+        what = `${lines[line]}, ${length} m`;
+      assert.ok(Math.abs((own[0] + own[1]) / 2 - middle) < 0.01, `${what}: ${own}`);
+      assert.ok(other[1] < own[0], `${what}: ${other}`);
+      if (line === 7) assert.ok(own[0] - other[1] < 3, `${what}: ${other}`);
+      dismantle(body);
+    }
+});
+
 test("El deflector de ONE lleva también su nombre, y el de las demás no", () => {
   const times = (length, line, model) => {
     dismantle(draw(length, line, model).body);

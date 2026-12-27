@@ -5,16 +5,16 @@ import { quaysOf } from "./berthing.js";
 import { fault } from "./fault.js";
 
 // Capitals without accents, trimmed. The signs and the spaces inside stay. Nothing at all gives "".
-const flat = (s) =>
+export const flat = (s) =>
   String(s ?? "")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toUpperCase()
     .trim();
 // How two names are compared: letters and digits only, so «sts-03» is STS03.
-const plain = (s) => flat(s).replace(/[^A-Z0-9]/g, "");
+export const plain = (s) => flat(s).replace(/[^A-Z0-9]/g, "");
 // The same without the zeros on the left of each number.
-const short = (s) => plain(s).replace(/(^|[A-Z])0+(?=\d)/g, "$1");
+export const short = (s) => plain(s).replace(/(^|[A-Z])0+(?=\d)/g, "$1");
 // The parts of a position between its separators, without the empty ones
 const cut = (s) =>
   flat(s)
@@ -24,7 +24,7 @@ const cut = (s) =>
 const words = (s) => s.split(" ");
 
 // Usual prefixes of each machine.
-const machines = {
+export const machines = {
   sts: words(
     "STS QC QCC QGC GC GT GM SSG PT CRANE QUAYCRANE GANTRY PORTAINER GRUA GRUASTS GRUAMUELLE GRUADEMUELLE SHIPTOSHORE",
   ),
@@ -59,7 +59,7 @@ const meanings = {
     ),
   },
 };
-const gates = words("PUERTA GATE GATEIN GATEOUT GARITA PORTERIA"),
+export const gates = words("PUERTA GATE GATEIN GATEOUT GARITA PORTERIA"),
   aboard = words("BUQUE BARCO VESSEL SHIP VSL"),
   nowhere = words("SININDICAR UNKNOWN NA NONE NULL TBD DESCONOCIDO");
 export const gate = "Puerta",
@@ -417,6 +417,24 @@ export function original({ tos, ...row }) {
 }
 // The names of the ships as plain() leaves them, for place() and job()
 export const shipNames = (list) => new Set(list.filter(Boolean).map(plain));
+// What somebody has said by hand that the plan does not have, left as it came or with another name, as
+// the orders have it once they are translated. For each domain that has any, a list of names.
+export function settled({ tables = {} }, plan) {
+  const places = placesOf(plan),
+    has = {
+      place: (to) => to === itsShip || findPlace(to, places),
+      equipment: (to) => plan.sts.includes(to) || plan.rtg.includes(to),
+      quay: (to) => plan.quays.some((q) => q.name === to),
+      bollard: (to) => plan.quays.some((q) => q.bollards.includes(to)),
+    },
+    list = Object.keys(has).map((d) => [
+      d,
+      Object.entries(tables[d] ?? {}).flatMap(([from, to]) =>
+        to && has[d](to) ? [] : [to || from],
+      ),
+    ]);
+  return Object.fromEntries(list.filter(([, names]) => names.length));
+}
 
 // ---- The names that a list of orders and one of calls bring, with how many times each.
 export const maxNames = 4000;

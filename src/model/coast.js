@@ -51,7 +51,7 @@ export function serviceOf(G, base) {
     box = [x1 - deep, z - 90, x1, z + 34],
     along = box[0] - 3 - serviceRoad,
     left = -G.half - 14,
-    end = G.gate.fence - 86;
+    end = G.front;
   // It leaves the yard straight and then stays inland of the shore.
   const n = Math.ceil((box[1] - end) / 4),
     at = (k) => box[1] - k * ((box[1] - end) / n),

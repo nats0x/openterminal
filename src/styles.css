@@ -900,6 +900,123 @@ td button {
   border-radius: 50%;
   background: var(--accent);
 }
+/* What does not fit between the orders of the TOS and the plan: a line that opens the warnings, by
+   cause, and a mark on each order */
+#warnings {
+  margin: 12px 0;
+}
+#warnings:not(:has(li)) {
+  display: none;
+}
+#warningsLine {
+  width: 100%;
+  justify-content: flex-start;
+  font-weight: 640;
+  text-align: left;
+  white-space: normal;
+}
+#warnings svg {
+  flex: none;
+}
+#warningsLine svg:first-child {
+  stroke: var(--accent);
+}
+#warningsLine svg:last-child {
+  margin-left: auto;
+}
+#warningsLine[aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
+}
+#warningList {
+  max-height: max(200px, calc(100dvh - 640px));
+  overflow: auto;
+  border-bottom: 1px solid var(--line);
+}
+#warningList h3 {
+  margin: 10px 0 4px;
+  color: var(--soft);
+  font-size: 14px;
+  font-weight: 600;
+}
+#warningList ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#warningList li {
+  border-top: 1px solid var(--line);
+}
+#warningList li > button {
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  padding: 7px 8px;
+  border-radius: 0;
+  background: none;
+  font-weight: 400;
+  text-align: left;
+  white-space: normal;
+}
+#warningList li > button:hover {
+  background: var(--sink);
+}
+#warningList li > button[aria-pressed="true"] {
+  background: var(--sink);
+  box-shadow: inset 4px 0 var(--accent);
+  color: var(--ink);
+}
+#warningList li > button b {
+  flex: none;
+}
+#warningList .tabs {
+  margin: 0;
+  padding: 4px 8px 12px;
+}
+#warningList .tabs:empty {
+  display: none;
+}
+#plannedOdd {
+  font-weight: 640;
+}
+#plannedOdd:empty {
+  display: none;
+}
+.kind.odd {
+  position: relative;
+}
+.kind.odd::after {
+  content: "!";
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  border: 2px solid var(--bg);
+  border-radius: 50%;
+  background: var(--accent);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+}
+.misfit::after {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+/* On a phone the bar has no room for one more thing in a row. */
+#menuButton {
+  position: relative;
+}
+#menuButton::after {
+  position: absolute;
+  top: 8px;
+  right: 2px;
+}
 .real #ships {
   padding: 8px 12px;
   white-space: nowrap;
@@ -1702,6 +1819,14 @@ aside .zoom button:not([data-icon="down"], td button, [aria-pressed="true"]) {
   gap: 6px;
   margin-bottom: 14px;
 }
+.models h4 {
+  grid-column: 1 / -1;
+  margin: 10px 0 0;
+  font-size: 14px;
+}
+.models h4:first-child {
+  margin-top: 0;
+}
 .models button {
   display: grid;
   gap: 2px;
@@ -1725,6 +1850,129 @@ aside .zoom button:not([data-icon="down"], td button, [aria-pressed="true"]) {
 .models.long img {
   border-radius: 6px;
 }
+.models.small {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+}
+.models.small button {
+  gap: 5px;
+  padding: 6px 4px 8px;
+  font-size: 12px;
+}
+.models.small .drawing {
+  width: 100%;
+}
+/* The drawings of a block */
+#inspector .drawing svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  stroke: none;
+}
+.drawing :is([data-cell], [data-lane], [data-cold]) {
+  cursor: pointer;
+}
+.drawing .mark {
+  pointer-events: none;
+}
+.drawing .free {
+  fill: var(--bg);
+  stroke: var(--line);
+  stroke-width: 0.16;
+}
+.drawing .free:hover {
+  fill: var(--line);
+}
+.drawing .bay {
+  opacity: 0.8;
+}
+.drawing :is([data-cell], [data-cold]):not(.free):hover {
+  opacity: 0.6;
+}
+.drawing .size {
+  fill: none;
+  stroke: var(--soft);
+  stroke-width: 0.18;
+}
+.drawing text {
+  fill: var(--ink);
+  font-size: 2.3px;
+  font-weight: 560;
+  text-anchor: middle;
+}
+.section {
+  margin: 0 0 10px;
+}
+.choice {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 14px;
+}
+.measures .choice {
+  margin: 0;
+}
+.choice .headings {
+  margin: 0;
+}
+.choice .headings:has(> :last-child:nth-child(2)) {
+  grid-template-columns: 1fr 1fr;
+}
+#inspector .figures {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 14px;
+}
+.figures div {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: var(--sink);
+}
+#inspector .figures dd {
+  font-size: 16px;
+  text-align: left;
+}
+#inspector .figures dt {
+  font-size: 13px;
+}
+.stepper {
+  position: relative;
+}
+.stepper input {
+  padding: 0 38px;
+  text-align: center;
+  appearance: textfield;
+}
+.stepper input::-webkit-inner-spin-button {
+  display: none;
+}
+.stepper button {
+  position: absolute;
+  bottom: 1px;
+  left: 1px;
+  min-width: 0;
+  min-height: 34px;
+  padding: 0 9px;
+  border-radius: 7px;
+}
+.stepper button:last-child {
+  right: 1px;
+  left: auto;
+}
+.ends h5 {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 560;
+}
+.ends .headings {
+  margin-bottom: 8px;
+}
+.ends .headings button {
+  min-width: 0;
+  padding: 0;
+}
 .lineups {
   display: flex;
   gap: 4px;
@@ -1734,6 +1982,84 @@ aside .zoom button:not([data-icon="down"], td button, [aria-pressed="true"]) {
   flex: 1;
   min-width: 0;
   padding: 8px 4px;
+}
+.route {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.route li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 42px;
+  padding-left: 24px;
+}
+.route li::before {
+  content: "";
+  position: absolute;
+  left: 9px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--ink);
+}
+.route li:first-child::before {
+  top: 50%;
+}
+.route li:last-child::before {
+  bottom: 50%;
+}
+.route li::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--bg);
+}
+.route li > :first-child {
+  flex: 1;
+  text-align: left;
+}
+.route li button + button {
+  min-width: 0;
+  padding: 8px;
+}
+/* What is wrong with the piece that is picked, at the bottom of its panel however long it is */
+.faults {
+  position: sticky;
+  bottom: -2px;
+  display: grid;
+  gap: 6px;
+  margin-top: 14px;
+  padding-block: 8px;
+  background: var(--bg);
+}
+.wrong {
+  padding: 10px 12px;
+  border-left: 3px solid #e0a11b;
+  border-radius: 4px 8px 8px 4px;
+  background: var(--sink);
+}
+.wrong.stop {
+  border-color: #d9472b;
+}
+.wrong p {
+  margin: 0;
+}
+#inspector .wrong button {
+  margin-top: 8px;
+  background: var(--bg);
+}
+.headings {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 14px;
 }
 .stretches {
   display: flex;
@@ -1828,11 +2154,13 @@ aside .zoom button:not([data-icon="down"], td button, [aria-pressed="true"]) {
     display: none;
   }
   #drawTools {
-    gap: 4px;
+    gap: 3px;
   }
+  /* Each one as wide as its name */
   #drawTools button {
-    padding-inline: 0;
-    font-size: 12px;
+    flex: 1 1 auto;
+    padding-inline: 2px;
+    font-size: 11px;
   }
   /* Over the buttons of the view */
   #planFaults {

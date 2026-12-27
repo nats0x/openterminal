@@ -1,13 +1,15 @@
-// What stands on the plan with its heights: cranes, buildings, zones, trains and trees. The rest is in
-// planstacks.js. A piece says the `box` of the ground that it takes, so that the far ones go first, and how
-// `high` it goes. It has up to four steps, which get the brush: `ground`, what is painted under it, `shade`,
-// the shadows that it leaves, `solid` and `aerial`, what flies over others. With a `key`, which says all that
-// its look depends on, its picture is kept.
+// What stands on the plan with its heights: cranes, zones, trains and trees. The buildings are in
+// planbuildings.js and the rest in planstacks.js. A piece says the `box` of the ground that it takes, so that
+// the far ones go first, and how `high` it goes. It has up to four steps, which get the brush: `ground`, what
+// is painted under it, `shade`, the shadows that it leaves, `solid` and `aerial`, what flies over others. With
+// a `key`, which says all that its look depends on, its picture is kept.
 import { noise } from "../model/noise.js";
 import { wagonPitch } from "../model/rail.ts";
 import { reach } from "../model/railyard.ts";
+import { onAisle } from "../model/staff.js";
 import { tone } from "./planbrush.js";
-import { area, footing, glass, heaps, keep, paint, spread, truck } from "./planstacks.js";
+import { building } from "./planbuildings.js";
+import { area, footing, glass, heaps, paint, spread, truck } from "./planstacks.js";
 
 // ---- Ship-to-shore cranes: what stands on the quay, and what flies over the ship
 export function sts({ x, ship }, color) {
@@ -67,163 +69,16 @@ export function sts({ x, ship }, color) {
   };
 }
 
-// ---- Buildings
-// Boxes of each style in its plot, with the front at v = 1: from u, v to u, v in parts of it, from y to y in
-// parts of its height, the colour of the roof and of the walls, and whether it has windows
-const styles = {
-    plain: [[0.03, 0.05, 0.97, 0.95, 0, 1, "#dfe5e4", "#cdd6d6", "doors"]],
-    headquarters: [
-      [0.14, 0.12, 0.74, 0.48, 0, 0.36, "#dbe3e6", "#7ea3b6", "glass"],
-      [0.22, 0.08, 0.9, 0.5, 0.36, 0.7, "#e6ecee", "#6f9bb1", "glass"],
-      [0.1, 0.14, 0.7, 0.46, 0.7, 1, "#f1f4f4", "#7ea3b6", "glass"],
-    ],
-    terraces: [
-      [0.08, 0.06, 0.92, 0.66, 0, 0.27, "#a9c08a", "#e3ddd0", "glass"],
-      [0.08, 0.06, 0.8, 0.53, 0.27, 0.52, "#b7cb98", "#e3ddd0", "glass"],
-      [0.08, 0.06, 0.68, 0.4, 0.52, 0.76, "#c6d6a9", "#e3ddd0", "glass"],
-      [0.08, 0.06, 0.52, 0.28, 0.76, 1, "#e9ebe4", "#e3ddd0", "glass"],
-    ],
-    tower: [
-      [0.06, 0.08, 0.94, 0.5, 0, 0.26, "#dfe5e4", "#cfd8d8", "glass"],
-      [0.24, 0.18, 0.36, 0.4, 0.26, 0.82, "#c9d3d4", "#dde3e2"],
-      [0.18, 0.1, 0.42, 0.48, 0.82, 1, "#2f8f86", "#5fb3ad", "glass"],
-    ],
-    workshop: [
-      [0.04, 0.08, 0.7, 0.68, 0, 1, "#d7dbd3", "#c7cdc6", "doors", "saw"],
-      [0.72, 0.16, 0.95, 0.62, 0, 0.55, "#e4e7e2", "#d5a640", "glass"],
-    ],
-    cfs: [[0.03, 0.06, 0.97, 0.56, 0, 1, "#dfe6ea", "#4d86b5", "doors", "ridge"]],
-    store: [
-      [0.04, 0.06, 0.64, 0.72, 0, 1, "#d6dee2", "#40718c", "", "ridge"],
-      [0.66, 0.16, 0.95, 0.66, 0, 0.46, "#e6ebec", "#c3d0d6", "doors"],
-    ],
-    substation: [
-      [0.05, 0.1, 0.27, 0.68, 0, 0.6, "#dfe5e0", "#7fa58b"],
-      [0.34, 0.2, 0.46, 0.5, 0, 0.42, "#8c9aa0", "#75838a"],
-      [0.54, 0.2, 0.66, 0.5, 0, 0.42, "#8c9aa0", "#75838a"],
-      [0.74, 0.2, 0.86, 0.5, 0, 0.42, "#8c9aa0", "#75838a"],
-    ],
-    customs: [
-      [0.04, 0.08, 0.28, 0.6, 0, 0.8, "#e6e4e0", "#a55a52", "glass"],
-      [0.36, 0.22, 0.95, 0.6, 0.42, 0.56, "#dcd6d2", "#a55a52"],
-    ],
-    battery: [
-      [0.04, 0.08, 0.24, 0.64, 0, 0.8, "#dfe9e0", "#59a878", "glass"],
-      [0.32, 0.16, 0.96, 0.4, 0.4, 0.52, "#cfe3d4", "#59a878"],
-      [0.32, 0.56, 0.96, 0.8, 0.4, 0.52, "#cfe3d4", "#59a878"],
-    ],
-  },
-  // About how wide each one is, as a long plot takes several
-  broad = {
-    headquarters: 66,
-    terraces: 64,
-    tower: 58,
-    workshop: 84,
-    cfs: 110,
-    store: 110,
-    substation: 90,
-    customs: 96,
-    battery: 96,
-  };
-// A building of `style` on a plot in the middle of x, z, with its front to +Z or, with `back`, to the gate
-export function building({ x, z, w, d, h, style = "plain", back }) {
-  const turned = style !== "plain" && d > w * 1.15,
-    [W, D] = turned ? [d, w] : [w, d],
-    frame = { x, z, angle: (turned ? Math.PI / 2 : 0) + (back ? Math.PI : 0) },
-    n = Math.max(1, Math.round(W / (broad[style] ?? 1e4))),
-    own = (draw) => (p) => p.within(frame, () => draw(p));
-  // Its boxes in metres, one building after another
-  const parts = Array.from({ length: n }, (_, k) => k).flatMap((k) =>
-    styles[style].map(([u0, v0, u1, v1, y0, y1, ...looks]) => ({
-      box: [((k + u0) / n - 0.5) * W, (v0 - 0.5) * D, ((k + u1) / n - 0.5) * W, (v1 - 0.5) * D],
-      ...{ y0: y0 * h, y1: y1 * h, looks },
-    })),
-  );
-  return {
-    box: [x - w / 2, z - d / 2, x + w / 2, z + d / 2],
-    high: h + 2,
-    key: ["edificio", w, d, h, style, back].join("|"),
-    ground: own((p) => {
-      p.flat([-W / 2, -D / 2, W / 2, D / 2], "#cdd2d0");
-      if (style === "plain") return;
-      // The forecourt, with its spaces
-      p.flat([-W / 2 + 2, D * 0.27, W / 2 - 2, D / 2 - 2], "#b4bdc1");
-      for (const u of spread(W - 8, 3.2))
-        p.flat([u - 0.12, D / 2 - 7, u + 0.12, D / 2 - 2.4], "#fff");
-    }),
-    shade: own((p) => {
-      for (const { box, y0, y1 } of parts) p.shadow(box, y1, y0);
-    }),
-    solid: own((p) => {
-      // From below up, and with the same height the far ones first
-      const [ru, rv] = p.rise,
-        eye = ({ box: [a, b, c, e] }) => -(a + c) * ru - (b + e) * rv,
-        list = [...parts].sort((a, b) => a.y0 - b.y0 || eye(a) - eye(b));
-      for (const { box, y0, y1, looks } of list) {
-        const [roof, side, has, top] = looks,
-          [a, b, c, e] = box,
-          mid = (a + c) / 2;
-        // Its windows or its doors on a wall
-        const front = (o) => {
-          if (has === "glass")
-            for (let y = y0 + 1; y < y1 - 1.6; y += 3.4)
-              p.patch(
-                o,
-                o.from + 0.6,
-                o.to - 0.6,
-                y,
-                Math.min(y + 1.9, y1 - 0.5),
-                tone(glass, o.by + 0.12),
-              );
-          if (has === "doors" && o.axis === "x")
-            for (const u of spread(o.to - o.from - 3, 7))
-              p.patch(
-                o,
-                mid + u - 2,
-                mid + u + 2,
-                0,
-                Math.min(4.6, y1 * 0.7),
-                tone("#5d6b73", o.by),
-              );
-        };
-        p.prism(box, y0, y1, roof, side, front);
-        if (top === "saw")
-          for (const u of spread(c - a, 7))
-            p.flat([mid + u - 1.6, b + 0.6, mid + u + 1.6, e - 0.6], "#8fb0bf", y1);
-        if (top === "ridge") {
-          p.flat([a, (b + e) / 2, c, e], tone(roof, 0.93), y1);
-          for (const u of spread(c - a - 6, 14))
-            p.flat(
-              [mid + u - 2, b + (e - b) * 0.2, mid + u + 2, b + (e - b) * 0.34],
-              "#a9c3cf",
-              y1,
-            );
-        }
-        // Machines on the roof
-        if (y1 === h && c - a > 12)
-          for (const u of spread(c - a - 6, 17)) {
-            const m = (b + e) / 2;
-            p.prism(
-              [mid + u - 1.8, m - 1.5, mid + u + 1.8, m + 1.5],
-              y1,
-              y1 + 1.4,
-              "#b9c3c6",
-              "#9fabb0",
-            );
-          }
-      }
-    }),
-  };
-}
-
 // ---- Other zones, by their use
 const cars = ["#e9edee", "#a13a35", "#3c6288", "#4a5459", "#c9ced0"],
   uses = {
-    // Two rows of cars with a way between them, as many times as they fit
-    parking({ name, x, z, w, d }) {
+    // Two rows of cars with a way between them, as many times as they fit. `park` is that of staffOf().
+    parking({ name, x, z, w, d, park }) {
       const places = spread(Math.max(d - 1, 17), 17).flatMap((v) =>
         (d < 18 ? [0] : [-1, 1]).flatMap((s) =>
-          spread(w - 2, 3).map((u) => [x + u, z + v + s * 5.4]),
+          spread(w - 2, 3)
+            .map((u) => [x + u, z + v + s * 5.4])
+            .filter((at) => !onAisle(park, ...at)),
         ),
       );
       return {
@@ -287,7 +142,9 @@ export function zone(o, inks) {
     ...one,
     box,
     high: ["empties", "reefer", "imo"].includes(use) ? Math.max(h, 9) : 5,
-    key: ["zona", use, name, w, d, h].join("|"),
+    key: ["zona", use, name, w, d, h, o.park && [o.park.x - x, o.park.open.map((v) => v - x)]].join(
+      "|",
+    ),
     ground(p) {
       p.flat(box, floors[use]);
       one.ground?.(p);
@@ -300,7 +157,7 @@ export function zone(o, inks) {
 }
 
 // ---- Gate: what stands on its lanes, each at laneX
-export function gateway({ x, portal, width, type, pregate }, laneX, color) {
+export function gateway({ x, portal, width, type }, laneX, color) {
   const [a, b] = [x - width / 2, x + width / 2],
     list = [],
     piece = (box, y0, y1, roof, side) =>
@@ -335,20 +192,6 @@ export function gateway({ x, portal, width, type, pregate }, laneX, color) {
     for (const u of laneX)
       piece([u + 4, portal - 2.4, u + 6, portal + 2.4], 0.5, 3.4, "#f1f4f3", "#cfdadd");
     piece([a, portal - 11, b, portal + 11], 6, 7.4, color, tone(color, 0.9));
-  }
-  if (pregate) {
-    // On the avenue: the island and the kiosk of each lane that comes, a truck in one, and the arch
-    // that reads them
-    for (const u of [x, x - 4.8]) {
-      piece([u - 0.5, pregate - 19, u + 0.5, pregate + 17.6], 0, 0.4, "#dcdcd4");
-      piece([u - 0.8, pregate + 6.2, u + 0.8, pregate + 9.8], 0.4, 4, "#f1f4f3", "#cfdadd");
-    }
-    list.push({
-      ...{ box: [x - 8.4, pregate - 10.2, x - 5.8, pregate + 10.2], high: 5 },
-      solid: (p) =>
-        p.within({ x: x - 7.1, z: pregate, angle: Math.PI / 2 }, () => truck(p, 0, 0, -1, 0.6)),
-    });
-    piece([x - 10.4, pregate - 17, x + 0.4, pregate - 13], 5.4, 6.6, color);
   }
   return list;
 }
@@ -434,18 +277,25 @@ export function trains(rail, color) {
 
 // ---- Trees
 const greens = ["#7fa368", "#6d9460", "#8fae6f", "#5f8757"];
+// The last ones that were drawn, which may be thousands, with a text that says all that they depend on
+let planted = { key: "", list: [] };
 // The trees around the terminal, in rows, away from the ways that leave it. They are round from wherever
-// they are seen.
-export function trees(p, G) {
-  const { half, shore } = G,
+// they are seen. `around` is what outskirts() gives.
+export function trees(p, G, around) {
+  const { half, shore, front } = G,
     { fence } = G.gate,
-    front = fence - 86,
     right = half + (G.side ? 45 : 0),
     line = G.rail?.lineX ?? [],
-    ways = G.gates.map((o) => [o.x, o.width]),
-    all = keep(["árboles", half, right, shore, ways, fence, line].join("|"), () => {
+    ways = [...G.bridges.map((x) => [x, 20]), ...G.gates.map((o) => [o.x, o.width])],
+    { woods, staff } = around,
+    { gate, gates, pregates } = G.plan,
+    key = JSON.stringify([half, right, line, ways, gate, gates, pregates, fence, staff.boxes]),
+    grow = () => {
       const list = [],
-        plant = (x, z, key) => list.push([x, z, noise("árbol", key)]);
+        plant = (x, z, key) => {
+          if (!around.onWay(x, z)) list.push([x, z, noise("árbol", key)]);
+        };
+      for (const [x, z] of woods) plant(x, z, Math.round(x + 7 * z));
       for (const [j, z] of [fence - 10, front + 40, front + 18, front - 18, shore + 14].entries())
         for (let x = -half - 4; x < right + 8; x += 11) {
           const i = Math.round(x),
@@ -458,12 +308,17 @@ export function trees(p, G) {
         }
       for (let z = shore + 16; z < fence - 70; z += 11)
         if (Math.abs(z - front) > 12)
-          for (const [x] of ways)
-            for (const d of [-16, 16]) plant(x + d, z, `${d} ${Math.round(z)}`);
-      return list;
-    }),
-    { g, px } = p,
-    seen = all.map(([x, z, v]) => [
+          // An avenue goes on to its gate, and a way turns after the road of the port.
+          for (const x of G.bridges)
+            if (z < front || G.gates.some((o) => o.x === x && !o.way))
+              for (const d of [-16, 16]) plant(x + d, z, `${d} ${Math.round(z)}`);
+      return list.filter(
+        ([x, z]) => !staff.boxes.some(([a, b, c, d]) => x > a && x < c && z > b && z < d),
+      );
+    };
+  if (planted.key !== key) planted = { key, list: grow() };
+  const { g, px } = p,
+    seen = planted.list.map(([x, z, v]) => [
       p.pixel(x, z, 3 + 1.8 * v),
       (2.3 + 1.7 * v) / px,
       Math.floor(v * 53) % 4,

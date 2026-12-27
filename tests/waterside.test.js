@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { automated } from "../src/model/automated.js";
+import { accessOf } from "../src/model/buildings.js";
 import { problems } from "../src/model/drawing.js";
 import { fleets } from "../src/model/fleet.js";
 import { quayEnds, quayRoads } from "../src/model/front.js";
 import { terminal, validate } from "../src/model/layout.js";
-import { dispatch } from "../src/model/traffic.js";
+import { outskirts } from "../src/model/outskirts.js";
+import { dispatch, stranded } from "../src/model/traffic.js";
 import { waterside } from "../src/model/waterside.js";
 
 const G = terminal(validate(waterside()));
@@ -28,6 +30,24 @@ test("Todas sus grúas de muelle descargan en una zona de transferencia, y la pu
   }
   assert.ok(stations.length >= 12, String(stations.length));
   assert.ok(stations.some((s) => s.block.transfer === "trucks"));
+});
+test("Las grúas de muelle y de patio son de quien hoy las fabrica", () => {
+  // Kalmar left the heavy cranes in 2022. It goes on with its shuttles.
+  const { sts, blocks } = G.plan;
+  assert.ok(sts.maker && sts.maker !== "kalmar", sts.maker);
+  for (const b of blocks) assert.equal(b.maker, sts.maker, b.name);
+});
+test("A cada edificio de gente se llega por una calle de personal, y ningún camión se queda parado", () => {
+  const { streets, paths } = outskirts(G).staff,
+    people = G.zones.flatMap((z, i) => (accessOf(z) === "out" ? [i] : []));
+  assert.ok(people.length >= 5, String(people.length));
+  for (const i of people)
+    assert.ok(
+      streets.some((s) => s.zone === i),
+      G.zones[i].name,
+    );
+  assert.deepEqual(paths, []);
+  assert.deepEqual(stranded(G), []);
 });
 test("El muelle de cada lado acaba donde la carretera", () => {
   const ends = quayEnds(G.plan.front, G.line, G.R);

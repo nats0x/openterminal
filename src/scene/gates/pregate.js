@@ -1,6 +1,6 @@
-// The pre-gate, on the avenue of a gate before the road of the port. An arch reads plates and
-// containers on the two lanes that come, and at a kiosk the driver checks in before going on.
-import { box, strip } from "../kit.js";
+// The pre-gate, on the road that comes to a gate. An arch reads plates and containers on the two lanes
+// that come, and at a kiosk the driver checks in before going on.
+import { box, placed, strip } from "../kit.js";
 import { addLight } from "../light.js";
 import { lamps } from "../stage.js";
 import {
@@ -17,32 +17,43 @@ import {
   truss,
 } from "./parts.js";
 
-// Each lane of the avenue: from its middle to that of its kiosk, and how long its bar is
+// Each lane of the road: from its middle to that of its kiosk, and how long its bar is
 const lanes = [
   { side: 2.5, long: 4.1 },
   { side: 2.3, long: 4.4 },
 ];
 
-// Draws it and returns its barriers, with the X of the lane of each one. `stop` is the material of a
-// red signal. Trucks stop at Z = gate.pregate, with the cab 8 m ahead.
-export function pregate({ gate, arrow, stop }) {
-  const { x: gx, pregate: Z } = gate,
-    // The middle of the island of each lane
-    middles = [gx, gx - 4.8];
-  arch(middles, Z - 15);
-  addLight(gx - 4.8, Z + 6, 26, false, 1);
-  return lanes.map(({ side, long }, k) => {
-    const at = middles[k],
-      x = at - side;
-    island(at, Z - 19, Z + 17.6, k ? 0.9 : 1.2);
-    kiosk(x, Z + 8, 1, side);
-    for (const z of [-18.2, 5.2, 11]) bollard(at, Z + z);
-    strip(x, Z + 13.4, 3, 0.5);
-    arrow(x, Z - 24, 0);
-    return { ...barrier(x, Z + 15, 1, side, stop), x, long, d: 1 };
+// Draws it at a place of the road, whose trucks go towards `h`, and returns the barrier of each lane, the
+// inner one first. `stop` is the material of a red signal. Trucks stop there, with the cab 8 m ahead.
+export function pregate({ x: gx, z: gz, h: [u, w] }, { arrow, stop }) {
+  const angle = Math.atan2(u, w),
+    // The middle of the island of each lane, from that of the road
+    middles = [0, -4.8];
+  let bars;
+  // Drawn towards +Z around the origin and then taken to its place
+  placed(gx, gz, angle, () => {
+    arch(middles, -15);
+    bars = lanes.map(({ side, long }, k) => {
+      const at = middles[k],
+        x = at - side;
+      island(at, -19, 17.6, k ? 0.9 : 1.2);
+      kiosk(x, 8, 1, side);
+      for (const z of [-18.2, 5.2, 11]) bollard(at, z);
+      strip(x, 13.4, 3, 0.5);
+      arrow(x, -24, 0);
+      return { ...barrier(x, 15, 1, side, stop), long };
+    });
   });
+  // What moves or changes colour has a group of its own.
+  for (const { arm, lamp } of bars)
+    for (const { position: p, rotation } of [arm, lamp.parent]) {
+      p.set(gx + p.x * w + p.z * u, p.y, gz - p.x * u + p.z * w);
+      rotation.y += angle;
+    }
+  addLight(gx - 4.8 * w + 6 * u, gz + 4.8 * u + 6 * w, 26, false, 1);
+  return bars;
 }
-// The arch, from the middle of the avenue to its edge, with the cameras of each lane
+// The arch, from the middle of the road to its edge, with the cameras of each lane
 function arch([a, b], z) {
   const out = a - 10.2,
     deep = 3.4;

@@ -87,7 +87,9 @@ export function fill(row, o) {
     gear = make("div", "gear", phrase(o.equipment) || "—"),
     state = make("div", "state"),
     known = states[o.status];
-  what.title = what.ariaLabel = phrase(o.type) || t("Sin tipo");
+  // `odd` is what does not fit between the order and the plan.
+  what.title = what.ariaLabel = [phrase(o.type) || t("Sin tipo"), o.odd].filter(Boolean).join(". ");
+  what.classList.toggle("odd", Boolean(o.odd));
   what.role = "img";
   if (o.note) gear.append(make("small", "", o.note));
   const label = make("span", "", phrase(known ? o.status : o.stage || o.status) || "—");

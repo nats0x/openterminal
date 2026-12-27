@@ -26,7 +26,7 @@ The layout is kept in the browser of that computer. It is lost if you clear the 
 
 ## An order is in the list but not on the layout
 
-The name of its block does not match any on the layout. See how the TOS writes it and correct it in one of the two places.
+The name of its block does not match any on the layout. The [warning](tos.md#warnings) over the list says which one it is. See how the TOS writes it and correct it in one of the two places.
 
 ![A yard block with its crane, which has the name written on the beam](../../../web/img/orden.jpg)
 

@@ -1,4 +1,5 @@
 import { t } from "../i18n/index.js";
+import { onStreet } from "./around.js";
 import { palettes, crate as shell } from "./containers.js";
 import { beam, box, cylinder, strip, yellow } from "./kit.js";
 import { beltPlots, build, green, lots } from "./plots.js";
@@ -21,9 +22,10 @@ function next(k) {
   return n % k;
 }
 
-// From 6 to 9 m tall
+// From 6 to 9 m tall. None stands on a street of the staff.
 function tree(x, z, kind = next(9) ? "round" : "pine") {
-  green.put(kind, x, 0, z, 6 + next(5) * 0.7, greens[next(greens.length)]);
+  const [h, color] = [6 + next(5) * 0.7, greens[next(greens.length)]];
+  if (!onStreet(x, z, 1)) green.put(kind, x, 0, z, h, color);
 }
 // Centred on x, z and 1 m tall
 function hedge(x, z, w, d) {
@@ -279,9 +281,9 @@ export function plot({ kind, x, a, b, gates }) {
 export function lot({ kind, x, a, b, box: [x0, , x1], gate }) {
   build(() => lots[kind](x1 - x0, a, b, gate === undefined ? 0 : gate - x), { x, z: 0 });
 }
-// Gardens and staff parking between an office building and the yard, from z = a to b. `d` is the side of
-// the way that goes to them.
-export function gardens(x, a, b, d) {
+// Gardens and staff parking between an office building and the yard, from z = a to b. `cars` is the
+// middle of that parking, or null, and `d` the side of the street that goes to it.
+export function gardens(x, a, b, cars, d) {
   // Planters on the paved apron around the building.
   for (const e of [-1, 1]) {
     box(x + e * 17, 0.45, a - 7, 21, 0.3, 8, lawn);
@@ -290,16 +292,14 @@ export function gardens(x, a, b, d) {
     for (const v of [-42, -34, -26, -18]) tree(x + e * 26.5, a + v);
     box(x + e * 5, 0.8, a - 7, 0.7, 0.5, 6, 0x8a6a4a);
   }
-  const deep = b - a;
-  if (deep < 6) return;
-  box(x, 0.06, (a + b) / 2, 60, 0.12, deep, lawn);
-  // The parking takes the side of the yard, with its aisle from the way of the offices.
-  const cars = deep > 26 ? b - 11 : b;
-  if (cars < b) {
-    box(x + d * 1.6, 0.15, cars, 59.2, 0.1, 17, road);
+  if (b - a < 6) return;
+  // The parking takes the side of the yard.
+  if (cars) {
+    box(x + d * 1.6, 0.05, cars, 59.2, 0.1, 17, road);
     for (const e of [-1, 1]) for (const v of [-5.6, 5.6]) carPark(x + e * 14.5, cars + v, 25);
   }
-  const end = cars < b ? cars - 8.5 : b;
+  const end = cars ? cars - 8.5 : b;
+  box(x, 0.06, (a + end) / 2, 60, 0.12, end - a, lawn);
   box(x, 0.14, (a + end) / 2, 5, 0.08, end - a, 0xc9cec6);
   for (const e of [-1, 1]) {
     for (let z = a + 4; z < end - 2; z += 8) tree(x + e * 5.5, z);
@@ -307,8 +307,9 @@ export function gardens(x, a, b, d) {
     for (const u of [12, 18, 24]) tree(x + e * u, a + 6);
   }
 }
-// Rows of trees on both sides of the plaza of each gate, along its avenue and clear of its signs.
-export function groves(gates, fence, front) {
+// Rows of trees on both sides of the plaza of each gate, along its avenue and clear of its signs. A gate
+// with pre-gates has them only by the plaza. onWay(x, z) tells where their roads go.
+export function groves(gates, fence, front, onWay) {
   // Whether x, z is off the ground that a gate opens on, and the gate that x is nearer to
   const off = (x, z, g) => {
       const t = Math.min(1, Math.max(0, (z - g.portal + 124) / 64));
@@ -321,6 +322,7 @@ export function groves(gates, fence, front) {
         const x = g.x + d * u;
         if (own(x) !== g) continue;
         for (let z = front + 16; z < fence - 14; z += 10)
-          if (gates.every((o) => off(x, z, o))) tree(x, z, r % 3 === 1 ? "cypress" : "round");
+          if ((!g.way || z > fence - 76) && !onWay(x, z) && gates.every((o) => off(x, z, o)))
+            tree(x, z, r % 3 === 1 ? "cypress" : "round");
       }
 }

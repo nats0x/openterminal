@@ -18,7 +18,7 @@ Para instalarlo en un servidor Linux, dar acceso a otros puestos o leer la base 
 > 1. COARRI y CODECO, en EDIFACT D.95B o D.00B.
 > 2. Copia de los COPRAR que envían las navieras, en D.95B o D.00B.
 > 3. BAPLIE de cada escala, en D.95B (2.2) o D.13B (3.1).
-> 4. Un listado de órdenes de trabajo en CSV o JSON, con número de orden, contenedor, posición de origen y posición de destino. Si es posible, también tipo de movimiento, equipo, estado, naviera y buque.
+> 4. Un listado de órdenes de trabajo en CSV o JSON, con número de orden, contenedor, posición de origen y posición de destino. Si es posible, también tipo de movimiento, equipo, estado, naviera, buque, código ISO, temperatura de los refrigerados y clase IMDG.
 > 5. Un listado completo de escalas en CSV o JSON, cada vez que cambie, con buque, IMO, MMSI, ETA, ETD, muelle y bolardos inicial y final.
 >
 > Los archivos se mueven a otra carpeta después de leerlos, así que tienen que ser copias. Si la subida puede pararse más de 10 segundos, subid cada archivo con la extensión `.part` y quitádsela al terminar.

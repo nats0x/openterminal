@@ -133,6 +133,7 @@ export default {
   Contenedor: "Container",
   Equipo: "Equipment",
   Recorrido: "Route",
+  "Escena 3D": "3D scene",
   Simulación: "Simulation",
   "TOS (0)": "TOS (0)",
   Importar: "Import",
@@ -521,6 +522,75 @@ export default {
   "El archivo EDIFACT no trae ningún contenedor con su matrícula.":
     "The EDIFACT file has no container with its number.",
 
+  // Orders of the TOS that do not fit the plan
+  "TOS de ejemplo": "Sample TOS",
+  "Órdenes de ejemplo": "Sample orders",
+  "1 orden": "1 order",
+  "{n} órdenes": "{n} orders",
+  "1 orden no encaja con el plano": "1 order does not fit the plan",
+  "{n} órdenes no encajan con el plano": "{n} orders do not fit the plan",
+  "Sin sitio en el plano": "Not on the plan",
+  "Posiciones que no caben": "Positions that do not fit",
+  Contradicciones: "Contradictions",
+  "Refrigerados y peligrosas": "Reefers and dangerous goods",
+  "Grúas, muelles y barcos": "Cranes, quays and vessels",
+  "Ver el bloque": "See the block",
+  "Emparejar el nombre": "Match the name",
+  "Cambiar el plano": "Change the plan",
+  Temperatura: "Temperature",
+  "Mercancía peligrosa": "Dangerous goods",
+  "{n} más": "{n} more",
+  "Otros {n} avisos como estos.": "Another {n} warnings like these.",
+  "Casi ningún sitio del TOS está en el plano: {n} nombres no se reconocen.":
+    "Hardly any place of the TOS is on the plan: {n} names are not recognised.",
+  "«{name}» no está en el plano y puede ser {block}, que no sale en ninguna orden.":
+    "“{name}” is not on the plan and may be {block}, which is in no order.",
+  "«{name}» no está en el plano.": "“{name}” is not on the plan.",
+  "Hay órdenes en marcha que no dicen a dónde van.":
+    "Some orders under way do not say where they go.",
+  "Hay órdenes en marcha que no dicen de dónde salen.":
+    "Some orders under way do not say where they leave from.",
+  "{position} no existe: {block} tiene {n} filas.":
+    "{position} does not exist: {block} has {n} rows.",
+  "{block} tiene {n} filas y el TOS usa hasta la {max}.":
+    "{block} has {n} rows and the TOS uses up to row {max}.",
+  "Hay {n} bloques con menos filas de las que usa el TOS, que llega a la {max}.":
+    "{n} blocks have fewer rows than the TOS uses, which goes up to row {max}.",
+  "{position} no existe: {block} llega a la altura {n}.":
+    "{position} does not exist: {block} goes up to tier {n}.",
+  "{block} llega a la altura {n} y el TOS usa hasta la {max}.":
+    "{block} goes up to tier {n} and the TOS uses up to tier {max}.",
+  "Hay {n} bloques con menos alturas de las que usa el TOS, que llega a la {max}.":
+    "{n} blocks have fewer tiers than the TOS uses, which goes up to tier {max}.",
+  "{position} no existe: en {block} caben {n} bahías de 40 pies.":
+    "{position} does not exist: {block} takes {n} bays of 40 ft.",
+  "En {block} caben {n} bahías de 40 pies y el TOS usa hasta la {max}.":
+    "{block} takes {n} bays of 40 ft and the TOS uses up to bay {max}.",
+  "Hay {n} bloques con menos bahías de las que usa el TOS, que llega a la {max}.":
+    "{n} blocks have fewer bays than the TOS uses, which goes up to bay {max}.",
+  "{container} va a {a} y a {b} a la vez.": "{container} goes to {a} and {b} at the same time.",
+  "{container} sale de {a} y de {b} a la vez.":
+    "{container} leaves from {a} and {b} at the same time.",
+  "{list} van a la misma posición, {position}.": "{list} go to the same position, {position}.",
+  "{list} están en la misma posición, {position}.": "{list} are in the same position, {position}.",
+  "En el plano, {block} no tiene enchufes y el TOS pone ahí contenedores con temperatura.":
+    "On the plan, {block} has no plugs and the TOS puts containers with a temperature there.",
+  "En el plano, {block} no es de mercancías peligrosas y el TOS las pone ahí.":
+    "On the plan, {block} is not for dangerous goods and the TOS puts them there.",
+  "Hay órdenes de {type} que van al revés, como la de {from} a {to}.":
+    "Some {type} orders go the wrong way round, such as the one from {from} to {to}.",
+  "{list} no están en el plano, que llega a la {last}.":
+    "{list} are not on the plan, which goes up to {last}.",
+  "{list} no está en el plano, que llega a la {last}.":
+    "{list} is not on the plan, which goes up to {last}.",
+  "{name} no está entre los muelles del plano.": "{name} is not one of the quays of the plan.",
+  "{quay} no tiene el bolardo {name} en el plano.": "On the plan, {quay} has no bollard {name}.",
+  "El plano no tiene el bolardo {name}.": "The plan has no bollard {name}.",
+  "{vessel} tiene órdenes en curso y su escala no dice en qué muelle está.":
+    "{vessel} has orders in progress and its call does not say which quay it is at.",
+  "{vessel} tiene órdenes en curso y no sale en la lista de escalas.":
+    "{vessel} has orders in progress and is not in the vessel call list.",
+
   // Rail crane
   "Sin carga": "No load",
   "{load}, altura {height} m, {n} movimientos": "{load}, height {height} m, {n} moves",
@@ -558,6 +628,7 @@ export default {
   "y {n} más": "and {n} more",
   "TERMINAL DE CONTENEDORES": "CONTAINER TERMINAL",
   "PUERTA {n}": "GATE {n}",
+  "PUERTAS {n}": "GATES {n}",
   "PRE-GATE": "PRE-GATE",
   "ESPERA DE CAMIONES": "TRUCK WAITING AREA",
   "ENTRADA {n} CARRILES": "ENTRANCE {n} LANES",

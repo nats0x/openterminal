@@ -9,8 +9,10 @@ import { lamps } from "./stage.js";
 // A shuttle carrier goes under the arms, and it is 10.7 m high.
 const height = G.plan.carrier?.type === "shuttle" || G.exchange?.doors.length ? 12 : 10,
   arm = 2.6;
-// Mouths of the ways that come out to the roads, with their kerbs
-const mouths = around.ways.flatMap(wayBoxes).map(([a, b, c, d]) => [a - 5, b - 5, c + 5, d + 5]);
+// Mouths of the ways and the paths that come out to the roads, with their kerbs
+const mouths = [...around.ways, ...around.staff.paths]
+  .flatMap(wayBoxes)
+  .map(([a, b, c, d]) => [a - 5, b - 5, c + 5, d + 5]);
 for (const lamp of roadLamps(G)) {
   const { dx, dz } = lamp,
     turn = Math.atan2(-dz, dx);

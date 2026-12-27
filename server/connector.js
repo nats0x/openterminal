@@ -352,7 +352,14 @@ async function reply(req, res) {
       answer = {
         revision,
         at,
-        body: Buffer.from(JSON.stringify({ revision, at, jobs: [...jobs.values()] })),
+        body: Buffer.from(
+          JSON.stringify({
+            revision,
+            at,
+            jobs: [...jobs.values()],
+            settled: setup.named.settled(),
+          }),
+        ),
       };
     return send(200, answer.body);
   }

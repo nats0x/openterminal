@@ -10,11 +10,12 @@ En **Diseñar** dibujas tu terminal sobre un plano a escala. Al pulsar **Aplicar
 | --- | --- |
 | **Mover** | Pulsa una pieza para ver sus medidas. Arrástrala para moverla, o arrastra sus cuadros blancos para cambiar el tamaño |
 | **Varias** | Rodea las piezas que quieras elegir, o púlsalas una a una |
-| **Calle** | Arrastra de un extremo al otro |
+| **Calle** | Pulsa donde falta una y se pone la que cabe, de cruce a cruce. También puedes arrastrar para dibujarla y doblar la esquina sin soltar |
 | **Bloque** | Elige uno del catálogo y pulsa donde va |
 | **Zona** | Elige en el catálogo una nave, unas oficinas, una explanada o la que necesites y pulsa donde va |
 | **Buque** | Pulsa en el muelle donde atraca |
 | **Vías** | Pulsa donde va la primera vía, a un lado de la puerta |
+| **Pre-gate** | Pulsa fuera de la valla, donde está el control |
 
 Con un bloque o una zona del catálogo, el plano enseña cómo quedaría debajo del puntero. Si no cabe entre las calles y las piezas de al lado, se ajusta al hueco. Para darle otra medida, arrastra la superficie. Con **Mayús** pones varias seguidas.
 
@@ -103,21 +104,62 @@ El buque se pone con la eslora habitual de su modelo o, si no hay sitio, con la 
 
 Con **Según la eslora** el buque no sigue ningún modelo, y puedes darle cualquier medida entre 120 y 400 m.
 
-## Fondo, calles y puerta
+## Fondo y patio
 
 Sin nada elegido, en el panel están el fondo de la terminal, el ancho de las calles nuevas y las máquinas que van del muelle al patio. **Rellenar el patio** pone calles y bloques iguales. En las terminales con varios muelles se eligen las filas de bloques que hay detrás de ellos, y con 0 los muelles de los lados llegan hasta la valla.
 
 Ahí también se elige el color de las grúas de muelle y el de las de patio, entre los más vistos en los puertos o cualquier otro. Con **Color de cada fabricante** puesto en Ajustes, cada grúa con marca lleva el de la suya.
 
+## Calles
+
+Con la herramienta **Calle** se ve debajo del puntero la que cabe en ese hueco, unida a las que ya hay. Al pulsar se queda puesta. Si después la mueves, las que acaban en ella la siguen.
+
+En su panel eliges si es de dos sentidos o de uno solo. Las de uno llevan flechas, y los camiones que iban en contra buscan otro camino. Si un bloque o las grúas de un buque se quedan sin camiones por eso, sale un aviso.
+
+Cuando a un bloque o a un buque le falta una calle, su panel tiene el botón **Poner la calle que falta**.
+
+## Puertas, pre-gates y recorrido
+
 La puerta se arrastra como una pieza más. Tiene de uno a seis carriles por sentido.
 
 **Añadir otra puerta**, en el panel de la puerta, abre una más en la valla, hasta cuatro. Cada una tiene sus carriles, su tipo y su acceso por carretera, y los camiones de calle entran por la que les queda más cerca de su bloque. El intercambio y las oficinas van solo en la primera.
 
-**Pre-gate**, en el panel de cada puerta, pone un primer control en su avenida, antes de la carretera del puerto. Un arco lee la matrícula y el contenedor, el conductor se identifica en un kiosco y el camión sigue hasta la puerta. Al lado hay un aparcamiento para los que llegan antes de su hora.
+Un **pre-gate** es un primer control fuera de la valla. Un arco lee la matrícula y el contenedor, el conductor se identifica en un kiosco y el camión sigue hasta la puerta. Al lado hay un aparcamiento para los que llegan antes de su hora. Puedes poner hasta 12 donde estén en tu terminal, delante de la puerta, a un lado o a varios cientos de metros, y la carretera se traza sola para pasar por ellos.
+
+**Recorrido de los camiones**, en el panel de cada puerta, dice por qué pre-gates pasan los suyos y en qué orden. Dos puertas pueden compartir el mismo. Con más de una puerta, **Salida de los camiones** elige por cuál se van.
+
+Al elegir una puerta o un bloque, el plano dibuja el camino que hacen sus camiones de ida y de vuelta.
 
 En **Tipo** se elige cómo es: cabinas, pórtico automático sin cabinas, gran marquesina o intercambio con shuttles. Este último necesita a un lado de la puerta un terreno de 85 × 117 m para los muelles donde los camiones se cargan y descargan, y el plano avisa si no cabe. Los shuttles llevan los contenedores a dos bloques del patio, que dejan de recibir camiones, por una calle propia que también necesita sitio libre hasta la última calle.
 
-**Oficinas** cambia el edificio que hay junto a la puerta, y **Formato**, en una zona de edificio, elige entre nave sencilla, sede de cristal, terrazas, torre de control, taller, consolidación, almacén automático, subestación, inspección y carga de AGV. Cada uno se adapta al ancho, al fondo y a la altura de su zona.
+**Oficinas**, en el panel de la puerta, cambia el edificio que hay junto a ella.
+
+## Formatos de edificio
+
+**Formato**, en el panel de una zona de edificio, elige cómo es. El catálogo de la herramienta **Zona** los enseña en los mismos grupos.
+
+| Grupo | Formatos |
+|---|---|
+| Oficinas | Sede de cristal, torre curva de vidrio, oficinas en voladizo, dos edificios con pasarela, oficinas con celosía, con patio, en terrazas y en contenedores, edificio portuario de ladrillo, pabellón de cubierta verde y módulos prefabricados |
+| Edificios de personal | Torre de control, torre de control redonda, comedor y vestuarios, enfermería, centro de formación y aparcamiento en altura |
+| Edificios de trabajo | Nave sencilla, taller de máquinas, nave de consolidación, almacén automático, nave frigorífica, lavado y reparación de contenedores, inspección con escáner, puesto de inspección fronteriza, escáner de contenedores, parque de bomberos, combustible e hidrógeno y carga de AGV |
+| Instalaciones | Subestación eléctrica y estación de bombeo |
+
+Cada uno se adapta al ancho, al fondo y a la altura de su zona, y en una zona larga caben varios seguidos.
+
+## Acceso de los edificios
+
+Los edificios de gente, como las oficinas o la torre de control, y los aparcamientos no se unen a las calles donde trabajan las grúas. Tienen una calle de personal que sale de la carretera del puerto, con aceras, árboles y una barrera, y una valla los separa del patio. Los que están juntos comparten calle.
+
+Los de trabajo, como el taller, la consolidación o la inspección, tienen su vial hasta una calle del patio. Una instalación, como la subestación, no tiene ninguno.
+
+Un edificio de gente sin paso libre hasta la carretera queda dentro de su valla, con una acera hasta la calle más cercana y un paso de peatones cuando al otro lado hay sitio.
+
+**Acceso**, en el panel de la zona, cambia lo que hace un edificio o un aparcamiento: por fuera de la valla, por una calle del patio o solo a pie.
+
+## Medidas de un bloque
+
+El panel de un bloque lo dibuja a escala, visto desde un extremo, con su grúa y sus contenedores. Al pulsar una casilla, el bloque pasa a tener esas filas y esas alturas. Los TEU y los m² cambian a la vez.
 
 ## Patio manual, semiautomático y automático
 
@@ -127,11 +169,11 @@ Cada bloque tiene su manejo, así que una terminal puede mezclar los tres:
 - **Semiautomático**: RTG sin cabina, llevada desde la sala de control.
 - **Automático**: grúa sobre raíles, con el bloque vallado.
 
-El camión carga al lado de la pila. Un bloque automático puede tener también zonas de transferencia en sus extremos, para shuttles o para camiones de calle, y entonces los contenedores entran y salen por ahí.
+El camión carga al lado de la pila. Un bloque automático puede tener también zonas de transferencia en sus extremos, para shuttles o para camiones de calle, y entonces los contenedores entran y salen por ahí. Donde estaba el carril de camiones caben tres filas más.
 
 ## Contenido de los bloques
 
-En **Contenido** eliges si el bloque es de carga general, de reefers o de mercancías peligrosas. Los reefers llevan sus tomas y sus luces, y también puedes poner solo unas filas en un extremo de un bloque general. Las mercancías peligrosas se reparten por clases, una en cada bahía.
+En **Contenido** eliges si el bloque es de carga general, de reefers o de mercancías peligrosas. Los reefers llevan sus tomas y sus luces, y también puedes poner solo unas filas en un extremo de un bloque general. Para eso pulsa una bahía en el dibujo de **Extremos**. Las mercancías peligrosas se reparten por clases, una en cada bahía.
 
 Entre las zonas están **Conexión reefer** y **Zona IMO**, que guardan lo mismo sin una grúa propia.
 
@@ -162,10 +204,13 @@ Pulsa el aviso para ir a la pieza. Si hay más, cada pulsación pasa al siguient
 | Tramos de muelle | 1 | 30 |
 | Ancho de un espigón | 80 m | |
 | Puertas | 1 | 4 |
+| Pre-gates | 0 | 12 |
+| De un pre-gate a la valla | 14 m | 600 m |
 | Calles, bloques y zonas | | 150 de cada |
 | Ancho de calle | 12 m | 20 m |
 | Largo de un bloque | 52 m | 420 m |
 | Filas de un bloque | 5 | 10 |
+| Filas de un bloque con zona de transferencia | 8 | 13 |
 | Alturas de un bloque | 1 | 6 |
 | Eslora | 120 m | 400 m |
 | Buques | 1 | 8 |
@@ -190,12 +235,12 @@ Pon a cada bloque el nombre que usa tu TOS. Así las [órdenes del TOS](tos.md) 
 
 | Tecla | Qué hace |
 | --- | --- |
-| 1 a 7 | Cambian de herramienta, en el orden de los botones |
+| 1 a 8 | Cambian de herramienta, en el orden de los botones |
 | Q, E | Giran el plano |
 | R, F | Inclinan el plano y lo enderezan |
-| N, Mayús N | Eligen la pieza siguiente o la anterior |
-| Intro | Pone la pieza del catálogo en medio de la vista |
-| G | Da un cuarto de vuelta al bloque o la zona |
+| N, Mayús N | Eligen la pieza siguiente o la anterior, también las puertas, las vías y los muelles |
+| Intro | Pone la pieza de la herramienta en medio de la vista |
+| G | Da un cuarto de vuelta al bloque, la zona o el pre-gate, y cambia el sentido de la calle |
 | Flechas | Mueven un metro. Con Mayús, diez |
 | Supr | Quita lo elegido |
 | Ctrl A | Elige todos los bloques, las zonas y las calles |

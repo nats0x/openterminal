@@ -1,9 +1,12 @@
 // The 2D plan: how it is looked at, what it draws and the help to put a piece in its place.
 import assert from "node:assert/strict";
 import test from "node:test";
+import { setFlagsFromString } from "node:v8";
+import { runInNewContext } from "node:vm";
 import { automated } from "../src/model/automated.js";
 import { coverAt, coverFrom, funnelParts, gearParts, houseBox } from "../src/model/hull.js";
 import { draw, preset, terminal } from "../src/model/layout.js";
+import { inside } from "../src/model/polygon.js";
 import { compose, shapes } from "../src/model/shapes.js";
 import { models } from "../src/model/shipmodels.js";
 import { funnels, hulls } from "../src/model/sim.js";
@@ -33,8 +36,8 @@ const close = (a, b, by = 1e-6) =>
     `${a} y ${b}`,
   );
 // A context of a canvas that keeps its matrix, and fails with a measure that is not a number. In `calls`
-// go the names of what it is told to draw, in `paths` the points and the colour of each shape, and in
-// `texts` what it writes.
+// go the names of what it is told to draw, in `paths` the points and the colour of each shape, in `texts`
+// what it writes and in `places` where the middle of each text is.
 function pen([width, height] = size) {
   let m = [1, 0, 0, 1, 0, 0],
     points = [];
@@ -42,6 +45,7 @@ function pen([width, height] = size) {
     calls = [],
     paths = [],
     texts = [],
+    places = {},
     styles = {},
     times = ([a, b, c, d, e, f]) => {
       const [p, q, r, s, x, y] = m;
@@ -82,10 +86,20 @@ function pen([width, height] = size) {
       ((...values) => {
         sound(name, values);
         calls.push(name);
-        if (name === "fillText") texts.push(values[0]);
+        if (name === "fillText") {
+          texts.push(values[0]);
+          places[values[0]] = [m[4], m[5]];
+        }
         if (name === "fillRect") {
           const [x, z, w, d] = values;
-          paths.push({ name, box: [x, z, x + w, z + d], color: styles.fillStyle });
+          paths.push({
+            ...{ name, box: [x, z, x + w, z + d], color: styles.fillStyle },
+            // Where its middle ends up on the canvas
+            at: [
+              m[0] * (x + w / 2) + m[2] * (z + d / 2) + m[4],
+              m[1] * (x + w / 2) + m[3] * (z + d / 2) + m[5],
+            ],
+          });
         }
         if (name === "beginPath") points = [];
         if (name === "moveTo" || name === "lineTo") {
@@ -101,7 +115,7 @@ function pen([width, height] = size) {
       return true;
     },
   });
-  return { g, calls, paths, texts };
+  return { g, calls, paths, texts, places };
 }
 // Draws a terminal as it is seen with a view, and gives the pen
 function drawn(G, view, more) {
@@ -228,27 +242,90 @@ for (const [name, make] of Object.entries(gated))
     }
     for (const n of G.gates.keys()) assert.ok(texts.includes(`Puerta ${n + 1}`), texts.join(", "));
   });
-test("La planta enseña el pre-gate en la avenida de su puerta, con sus kioscos y su nombre", () => {
+test("La planta enseña cada pre-gate mirando hacia donde van sus camiones, con sus kioscos y su nombre", () => {
   const plan = gated["la de ejemplo"](),
     // From above, up to the shore
-    flat = { turn: 0, tilt: 0, high: 20, room: 40 },
-    seen = (G) => drawn(G, fitted([-G.half, G.shore, G.half, 60], size, flat));
-  assert.ok(!seen(terminal(plan)).texts.includes("Pre-gate"));
+    viewOf = (G) =>
+      fitted([-G.half, G.shore, G.half, 60], size, { turn: 0, tilt: 0, high: 20, room: 40 }),
+    seen = (G) => drawn(G, viewOf(G));
+  assert.ok(!seen(terminal(plan)).texts.some((s) => /Pre-gate/.test(s)));
+  // One by the bridge of the second gate, and two of the plan for the first one
   plan.gates[0].pregate = true;
+  plan.pregates = [
+    { x: -120, out: 260 },
+    { x: -100, out: 160, turn: 1 },
+  ];
+  plan.gate.via = [0, 1];
   const G = terminal(plan),
-    { texts, paths } = seen(G),
-    flats = paths.filter((o) => o.name === "fillRect").map((o) => o.box),
+    { texts, paths, places } = seen(G),
+    { seen: pixel } = sight(viewOf(G), size),
     { x, pregate } = G.gates[1];
-  assert.equal(texts.filter((s) => s === "Pre-gate").length, 1);
+  assert.deepEqual(texts.filter((s) => /Pre-gate/.test(s)).toSorted(), [
+    "Pre-gate",
+    "Pre-gate 1",
+    "Pre-gate 2",
+  ]);
   // A kiosk for each lane that comes, 8 m past the middle of a truck that waits
-  for (const u of [x, x - 4.8])
-    assert.ok(
-      flats.some(
-        ([a, b, c, d]) =>
-          Math.abs((a + c) / 2 - u) < 0.01 && c - a < 2 && b > pregate + 5 && d < pregate + 11,
-      ),
-      `sin kiosco en ${u}`,
-    );
+  for (const [place, [a, b]] of [
+    [{ x, z: pregate }, [0, 1]],
+    [G.pregates[0], [0, 1]],
+    [G.pregates[1], [1, 0]],
+  ])
+    for (const v of [0, 4.8]) {
+      const [u, w] = pixel(place.x + 8 * a - v * b, place.z + 8 * b + v * a);
+      assert.ok(
+        paths.some((o) => o.color === "#f1f4f3" && Math.hypot(o.at?.[0] - u, o.at?.[1] - w) < 0.1),
+        `sin kiosco en ${place.x}, ${place.z}`,
+      );
+    }
+  // Its name is beside its road, where the way of the trucks does not cover it.
+  const [at] = pixel(-120, G.pregates[0].z);
+  assert.ok(
+    Math.abs(places["Pre-gate 1"][0] - at) > 10 * viewOf(G).k + (7 * "Pre-gate 1".length) / 2,
+  );
+});
+test("La planta pinta la carretera por donde pasan los camiones, con sus curvas", () => {
+  const plan = draw(preset());
+  plan.pregates = [
+    { x: -150, out: 260 },
+    { x: -60, out: 150, turn: 1 },
+  ];
+  plan.gate.via = [0, 1];
+  const G = terminal(plan),
+    view = fitted([-G.half, G.city, G.half, 60], size, { turn: 0, tilt: 0, high: 20, room: 40 }),
+    { paths } = drawn(G, view),
+    { seen } = sight(view, size),
+    paved = paths.filter((o) => o.name === "fill" && o.color === ink.road).map((o) => o.points);
+  for (const { x, z, h } of G.gate.way.flat())
+    for (const v of [-8, 8]) {
+      const at = seen(x - v * h[1], z + v * h[0]);
+      assert.ok(
+        paved.some((o) => inside(o, ...at)),
+        `sin asfalto en ${Math.round(x)}, ${Math.round(z)}`,
+      );
+    }
+});
+test("Al arrastrar un pre-gate, el plano no guarda los árboles de cada paso", () => {
+  setFlagsFromString("--expose-gc");
+  const clean = runInNewContext("gc"),
+    plan = draw(preset()),
+    { x } = terminal(plan).gate,
+    g = new Proxy({}, { get: () => () => ({ width: 0 }), set: () => true }),
+    read = (from) => {
+      for (let i = 0; i < 30; i++) {
+        const G = terminal({
+          ...plan,
+          gate: { ...plan.gate, via: [0] },
+          pregates: [{ x, out: from + i, turn: 0 }],
+        });
+        drawPlan(g, G, { px: 2, ratio: 1, up: [0, 0] });
+      }
+      clean();
+      return process.memoryUsage().heapUsed / 1e6;
+    },
+    before = read(400),
+    after = read(440);
+  assert.ok(after - before < 1.5, `${(after - before).toFixed(1)} MB más en 30 pasos`);
 });
 test("En relieve, lo que tapa a otro se pinta después", () => {
   const boxes = waterside()

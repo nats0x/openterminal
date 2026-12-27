@@ -156,8 +156,11 @@ export function setup(layout, open) {
       done = [own && info.plan, source, orders, calls, names, false];
     return done.findIndex((d, i) => !d && !skips(i));
   }
-  // Step to begin with: the plan, if this computer has one to hand over, or the first to be done
-  const first = () => (chosen ? 0 : Math.max(0, pending()));
+  let wanted; // the step that enter() was asked for, until one is shown
+  // Step to begin with: the plan, if this computer has one to hand over, the one that is `wanted` or
+  // the first to be done
+  const first = () =>
+    chosen ? 0 : skips(wanted) ? 5 : Math.max(0, Math.min(pending(), wanted ?? 5));
   // The list of steps. Only the ones up to the first that is still to be done can be pressed.
   function drawNav() {
     const reach = pending();
@@ -212,6 +215,7 @@ export function setup(layout, open) {
   function go(i) {
     touched = chosen && i === 0;
     warned = false;
+    wanted = undefined;
     step = i;
     say("");
     now = [terminalStep, sourceStep, orders, calls, names, checkStep][i]();
@@ -864,14 +868,16 @@ export function setup(layout, open) {
   }
 
   // From the menu, the first time and on the way back from the drawing board. It goes on where it
-  // was or, after closing it, asks for the key again.
-  async function enter() {
+  // was or, after closing it, asks for the key again. With `i` it goes to that step, or to the first
+  // that is still to be done.
+  async function enter(i) {
+    wanted = i;
     if (box.hidden) open("setup");
-    if (info && now) return draw();
+    if (info && now) return i === undefined ? draw() : leave(i);
     if (!sessionStorage.getItem(session.key)) return ask();
     try {
       await sync();
-      if (info) go(info.live ? 0 : first());
+      if (info) go(info.live && i === undefined ? 0 : first());
     } catch (e) {
       ask(e.status === 401 ? "" : e.message);
     }

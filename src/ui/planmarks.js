@@ -115,6 +115,42 @@ export function marker(m, to) {
       ...{ size: 12, back: "#fffffff0", color: ink.mark },
     });
   }
+  // The way of some trucks, given as lists of points in metres, with an arrow every so often and a dot on
+  // each of its `stops`
+  function tour({ come, leave, stops }) {
+    for (const line of [leave, come]) {
+      const points = line.map(([x, z]) => to(x, z));
+      path(points);
+      trace(ink.mark, line === come ? 3 : 1.5);
+      m.fillStyle = ink.mark;
+      let next = 40;
+      for (const [i, [x, y]] of points.entries()) {
+        if (!i) continue;
+        const [a, b] = points[i - 1],
+          long = Math.hypot(x - a, y - b);
+        for (; next < long; next += 72) {
+          const [u, v] = [(x - a) / long, (y - b) / long],
+            [p, q] = [a + u * next, b + v * next];
+          path([
+            [p + 8 * u, q + 8 * v],
+            [p - 4 * u - 6 * v, q - 4 * v + 6 * u],
+            [p - 4 * u + 6 * v, q - 4 * v - 6 * u],
+          ]);
+          m.fill();
+        }
+        next -= long;
+      }
+    }
+    m.fillStyle = "#fff";
+    m.strokeStyle = ink.mark;
+    m.lineWidth = 2.5;
+    for (const [x, z] of stops) {
+      m.beginPath();
+      m.arc(...to(x, z), 5.5, 0, 2 * Math.PI);
+      m.fill();
+      m.stroke();
+    }
+  }
   // Sign of something wrong, on a corner of its piece: red if it `stop`s the plan
   function warning([x, y], stop) {
     m.beginPath();
@@ -130,5 +166,5 @@ export function marker(m, to) {
     m.fillStyle = stop ? "#fff" : ink.text;
     m.fillText("!", x, y + 1);
   }
-  return { outline, plate, grip, measure, path, trace, warning };
+  return { outline, plate, grip, measure, path, tour, trace, warning };
 }

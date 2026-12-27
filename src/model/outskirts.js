@@ -1,7 +1,11 @@
 // What there is around a terminal and no plan says: the plots of the port area, along the frontage
 // road, by the shore and inside the fence, the ways to all of it, and what is moored by the city.
+import { besides, farFrom, groundOf } from "./circuit.js";
 import { spots } from "./gates.js";
-import { beltOf, gatesTo, inside } from "./ways.js";
+import { noise } from "./noise.js";
+import { common, cornersOf, frameOf } from "./polygon.js";
+import { staffOf } from "./staff.js";
+import { beltOf, gatesTo, inside, meet } from "./ways.js";
 
 // In the order in which they come, so that two alike are far from each other
 const roadKinds = [
@@ -122,35 +126,55 @@ export const pavement = 3; // on both sides of it
 const edge = roadHalf + pavement; // from its middle to the plots
 export const circle = 13; // radius of the place to turn at its end
 
+// Ground of a plot of the belt, from Z = a to b
+const plotAt = (x, a, b) => [x - 35, a, x + 35, b];
 // Metres on each side of the city, which is centred on `cx` and `wide` metres long
 export const cityOf = (G) => ({
-  cx: G.gate.x * 0.4,
+  cx: G.gate.bridge * 0.4,
   wide: Math.max(1500, G.plan.quay * 1.9),
 });
 // Lists of plots, each with its `kind`, its middle x, z, its `box`, [x0, z0, x1, z1], and its `gates`,
 // with the x of each way in, how wide it is, the z of the edge of the road and how `deep` it goes from
 // the edge of the plot. Those of the belt go from `a`, by the fence, to `b`. `turn` is the X of the
 // middle of the circle where the frontage road ends, on the right. On the left it goes on. `cruise` and
-// `marina`, by the city, are null without room. The rest is what inside() gives.
+// `marina`, by the city, are null without room. `staff` has the streets of the staff, as staffOf()
+// gives them, and the rest is what inside() gives.
 export function outskirts(G) {
-  const { x: gx, fence: F } = G.gate,
-    { rail, shore: S, city: C } = G,
+  const { bridge: gx } = G.gate,
+    { rail, front, bridges, shore: S, city: C } = G,
     left = -G.half - 14,
     right = G.half + 14 + (G.side ? 45 : 0),
-    front = F - 86,
     track = rail && [Math.min(...rail.lineX) - 5, Math.max(...rail.lineX) + 5],
     onTrack = (x, m) => track && x > track[0] - m && x < track[1] + m,
-    // Whether x is less than so many metres from the avenue of any gate
-    near = (x, by) => G.gates.some((g) => Math.abs(x - g.x) < by),
+    // Whether x is less than so many metres from any avenue
+    near = (x, by) => bridges.some((u) => Math.abs(x - u) < by),
     // The trees beside a gate take 40 m. The places of the plots keep them free by the first one.
     grove = (x) =>
-      G.gates.some((g) => Math.abs(x - g.x) < g.width / 2 + (g === G.gate ? 40 : 40 + 31));
+      G.gates.some((g) => Math.abs(x - g.bridge) < g.width / 2 + (g === G.gate ? 40 : 40 + 31)),
+    // The ways of the trucks with their verges, and where they wait beside the pre-gates
+    ways = G.gates.flatMap((g) => groundOf(g, 13.5)),
+    waits = waitsOf(G, ways, [left, front + edge, right, G.gate.fence], onTrack),
+    full = [...ways, ...waits.map((w) => w.shape)];
   const road = [],
     byShore = [],
     belt = [],
     // Where the road has to end on the right: the edge of the land, or the hill of the tunnel
     last = (track && track[0] > gx ? track[0] - 4 : right) - circle - 6,
     ends = last - circle - 2;
+  // Where a street of the staff may come out to the road, between the avenues
+  const avenues = bridges.toSorted((a, b) => a - b),
+    staff = staffOf(
+      G,
+      [left, ...avenues.map((x) => x + 10)].flatMap((a, i) => {
+        const b = (avenues[i] ?? last - circle + 10) - 10;
+        return b - a < 30 ? [] : [[a + pavement, front - roadHalf, b - pavement, front + roadHalf]];
+      }),
+      waits.map((w) => w.shape),
+    ),
+    // Whether a street of the staff or the trucks of a pre-gate take any of a box
+    taken = (box) =>
+      staff.boxes.some((o) => meet(o, box)) ||
+      full.some((shape) => common(shape, cornersOf(box)).length > 2);
   // Ways in of a plot whose front is on the side of `s`, towards +Z or -Z
   const gates = (kind, x, s) =>
     entries[kind].map(([u, wide, deep]) => ({ x: x + s * u, wide, deep, z: front - s * roadHalf }));
@@ -163,14 +187,13 @@ export function outskirts(G) {
     for (let x = d < 0 ? b - 48 : a + 48; x > a + 28 && x < b - 28; x += d * 66) {
       if (grove(x) || onTrack(x, 34)) continue;
       const z = front + 43,
-        kind = roadKinds[i++ % roadKinds.length];
-      road.push({
-        kind,
-        x,
-        z,
-        box: [x - 31, front + edge, x + 31, z + 25],
-        gates: gates(kind, x, -1),
-      });
+        box = [x - 31, front + edge, x + 31, z + 25];
+      if (taken(box)) {
+        x -= d * 62; // the next one to try is 4 m further on
+        continue;
+      }
+      const kind = roadKinds[i++ % roadKinds.length];
+      road.push({ kind, x, z, box, gates: gates(kind, x, -1) });
     }
   }
   let k = 0;
@@ -189,9 +212,9 @@ export function outskirts(G) {
       k++;
     }
   // The plot beside a pre-gate, on the side of the lanes that come, is where its trucks wait.
-  for (const g of G.gates.filter((g) => g.pregate)) {
+  for (const { bridge } of G.gates.filter((g) => g.pregate)) {
     const by = byShore
-      .filter((p) => p.x < g.x && g.x - p.x < 140)
+      .filter((p) => p.x < bridge && bridge - p.x < 140)
       .reduce((a, p) => (a?.x > p.x ? a : p), null);
     if (by) Object.assign(by, { kind: "waiting", gates: gates("waiting", by.x, 1) });
   }
@@ -203,6 +226,9 @@ export function outskirts(G) {
       // Past the offices of the first gate, or past its exchange. The others have none.
       past = gate !== G.gate ? 53 : G.exchange?.d === d ? spots.far + 36 : 110;
     for (let u = gate.width / 2 + past; u + 36 < until; u += 76) {
+      // Past the next street of the staff
+      while (u + 36 < until && taken(plotAt(gate.x + d * u, a, b))) u += 4;
+      if (u + 36 >= until) break;
       const x = gate.x + d * u;
       // The deepest plot takes 62 m, more than what some drawings leave
       if (b - a < 62 || (rail && onTrack(x, rail.radius[0] + 34))) break;
@@ -215,7 +241,7 @@ export function outskirts(G) {
         a,
         b,
         z: (a + b) / 2,
-        box: [x - 35, a, x + 35, b],
+        box: plotAt(x, a, b),
       });
     }
   }
@@ -223,7 +249,7 @@ export function outskirts(G) {
   const { cx, wide } = cityOf(G),
     sides = [cx - wide / 2 + 20, cx + wide / 2 - 60],
     long = 118,
-    from = Math.max(...G.gates.map((g) => g.x)) + 88 + long,
+    from = Math.max(...bridges) + 88 + long,
     cruise =
       from + long < sides[1] ? { x: from, box: [from - long, C, from + long, C + 42] } : null,
     places = [gx - 118, gx - 190, gx + 118, gx - 270],
@@ -237,8 +263,83 @@ export function outskirts(G) {
   // The road goes at least past the avenue of the last gate.
   const reached = [
       ...[...road, ...byShore].map((p) => p.box[2]),
-      ...G.gates.slice(1).map((g) => g.x + 12),
+      ...bridges.filter((x) => x !== gx).map((x) => x + 12),
+      ...staff.mouths.map((x) => x + 8),
     ],
     turn = Math.min(last, Math.max(...reached) + circle + 4);
-  return { road, shore: byShore, turn, cruise, marina, ...inside(G, belt) };
+  // Whether a place is on the way of some trucks, up to `by` metres from its edge, or where they wait
+  const lines = G.gates
+      .filter((g) => g.way)
+      .map((g) => g.way.flat())
+      .map((line) => ({ line, box: frameOf(line.map((p) => [p.x, p.z])) })),
+    onWay = (x, z, by = 5) => {
+      const m = 10 + by;
+      return (
+        lines.some(
+          ({ line, box: [a, b, c, d] }) =>
+            x > a - m && x < c + m && z > b - m && z < d + m && farFrom(line, x, z) < m,
+        ) || waits.some((w) => Math.hypot(x - w.x, z - w.z) < 42)
+      );
+    },
+    // Whether it is on the ground before the lanes of a gate, or by a straight avenue
+    byGate = (x, z) =>
+      G.gates.some(
+        (g) => Math.abs(x - g.x) < (z > g.portal - 128 ? g.width / 2 + 12 : g.way ? 0 : 16),
+      ),
+    woods = lines.length
+      ? woodsOf(G, (x, z) => onWay(x, z, 9) || onTrack(x, 9) || byGate(x, z))
+      : [];
+  return {
+    ...{ road, shore: byShore, waits, onWay, byGate, woods, turn, cruise, marina, staff },
+    ...inside(G, belt, staff),
+  };
+}
+// Places [x, z] of the trees on the grass that far pre-gates leave between the plots and the fence, in clumps
+// with clearings
+function woodsOf({ half, front, gate: { fence } }, busy) {
+  const list = [];
+  // From the fence, so that a pre-gate that goes further away leaves the trees where they were
+  for (let x = 16 - half; x < half - 16; x += 11)
+    for (let z = fence - 23; z > front + 78; z -= 11) {
+      if (Math.sin(x / 43 + 1.3) * Math.cos(z / 37) + 0.6 * Math.sin((x + z) / 59) < 0.25) continue;
+      const [u, w] = [x, z].map((v, k) => v + 7 * (noise("bosque", k, x, z) - 0.5));
+      if (!busy(u, w)) list.push([u, w]);
+    }
+  return list;
+}
+// The ground where trucks wait beside each pre-gate that has a way, on the side of the lanes that come and
+// as far before it as there is room: its middle x, z, the `angle` that turns its front to the road and its
+// `shape`. A pre-gate without room for it has none. `ways` is the ground of all the ways and `site` the box
+// between the road of the port and the fence.
+const deep = [28.9, 21.5]; // metres of it from its middle, to the back and to the front
+function waitsOf({ pregates, gates }, ways, [x0, z0, x1, z1], onTrack) {
+  const out = [];
+  for (const node of pregates) {
+    if (!node.gates.length) continue;
+    const [a0, b0] = node.h,
+      middle = 14 + deep[1];
+    for (const u of [-34, -24, -14, -4, 6, 16, 26]) {
+      const shape = [
+          [14, u - 29],
+          [14, u + 29],
+          [middle + deep[0], u + 29],
+          [middle + deep[0], u - 29],
+        ].map(([v, along]) => besides(node, v, along)),
+        free = shape.every(
+          ([a, b]) => a > x0 + 6 && a < x1 - 6 && b > z0 + 3 && b < z1 - 8 && !onTrack(a, 8),
+        ),
+        // The ground before the lanes of a gate
+        plazas = gates.map((g) => {
+          const w = g.width / 2 + 8;
+          return cornersOf([g.x - w, g.portal - 128, g.x + w, g.fence]);
+        });
+      if (!free) continue;
+      if ([...ways, ...plazas, ...out.map((o) => o.shape)].some((o) => common(o, shape).length > 2))
+        continue;
+      const [x, z] = besides(node, middle, u);
+      out.push({ x, z, angle: Math.atan2(b0, -a0), shape });
+      break;
+    }
+  }
+  return out;
 }

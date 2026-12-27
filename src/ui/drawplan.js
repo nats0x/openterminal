@@ -1,5 +1,6 @@
 import { locale, t } from "../i18n/index.js";
 import { phrase } from "../i18n/phrase.js";
+import { besides } from "../model/circuit.js";
 import { coastOf } from "../model/coast.js";
 import { inkOn } from "../model/colours.js";
 import { elbowOf, pointOn, roadBox, wayOf } from "../model/drawing.js";
@@ -8,15 +9,18 @@ import { aside, fences, spots } from "../model/gates.js";
 import { boot, deckY, funnelParts, gearParts, keel, rim, stemAt } from "../model/hull.js";
 import { craneColumns, draw, limits, preset, terminal } from "../model/layout.js";
 import { noise } from "../model/noise.js";
-import { cityOf } from "../model/outskirts.js";
+import { cityOf, outskirts } from "../model/outskirts.js";
 import { frameOf } from "../model/polygon.js";
 import { crossovers, roundPoint } from "../model/rail.ts";
 import { lanes, yardPoint } from "../model/railyard.ts";
 import { shipDesign, box as steel, water } from "../model/stowage.js";
+import { wayBoxes } from "../model/ways.js";
 import { brush, farFirst } from "./planbrush.js";
-import { building, gateway, sts, trains, trees, zone } from "./planpieces.js";
+import { building } from "./planbuildings.js";
+import { gateway, sts, trains, trees, zone } from "./planpieces.js";
 import { block, funnelPaint, hullPaint, keep, paint, ship } from "./planstacks.js";
 import { fitted, sight } from "./planview.js";
+import { control, roadsOutside, waiting } from "./planways.js";
 
 // The 2D plan. The editor and the assistant share it. Its dimensions go in magenta, as on a nautical chart.
 export const ink = {
@@ -69,14 +73,15 @@ export const quaysOf = (G) =>
 function surroundings(p, G) {
   const { g, px } = p,
     { half, shore, city } = G,
-    { x: gx, fence, portal } = G.gate,
-    avenues = G.gates.map((o) => o.x),
+    { fence } = G.gate,
+    { bridges: avenues } = G,
+    [gx] = avenues,
     [left, right] = [-half - 14, half + (G.side ? 59 : 14)],
-    // The crest of each wave, as [x, z, half of its length]
-    waves = keep(["olas", half, shore].join("|"), () =>
+    // The crest of each wave, as [x, part of the way from the city to the open sea, half of its length]
+    waves = keep(`olas|${half}`, () =>
       Array.from({ length: 520 }, (_, i) => [
         (noise("ola", i) - 0.5) * (2 * half + 1300),
-        shore - 420 + noise(i, "ola") * (960 - shore),
+        noise(i, "ola"),
         3 + 3 * noise("alto", i),
       ]),
     ),
@@ -91,7 +96,8 @@ function surroundings(p, G) {
   g.strokeStyle = "#ffffff70";
   g.lineWidth = Math.max(0.5, 1.1 * px);
   g.beginPath();
-  for (const [x, z, s] of waves) {
+  for (const [x, part, s] of waves) {
+    const z = shore - 420 + part * (960 - shore);
     g.moveTo(x, z);
     g.quadraticCurveTo(x + s / 2, z - s * 0.45, x + s, z);
     g.quadraticCurveTo(x + 1.5 * s, z + s * 0.45, x + 2 * s, z);
@@ -137,30 +143,7 @@ function surroundings(p, G) {
       color,
     );
   p.flat([left, shore, right, fence], ink.land);
-  // The road behind the terminal, and the avenue of each gate, which goes on over a bridge
-  const front = fence - 86;
-  g.setLineDash([6, 6]);
-  for (const [box, line] of [
-    // It comes out of its tunnel, on the left.
-    [
-      [left - 49, front - 7, right, front + 7],
-      [left - 49, front, right, front],
-    ],
-    ...avenues.map((x) => [
-      [x - 10, city, x + 10, portal],
-      [x, city, x, portal],
-    ]),
-  ]) {
-    p.flat(box, ink.road);
-    g.strokeStyle = white;
-    g.lineWidth = Math.max(0.3, 0.6 * px);
-    g.beginPath();
-    g.moveTo(line[0], line[1]);
-    g.lineTo(line[2], line[3]);
-    g.stroke();
-  }
-  g.setLineDash([]);
-  p.flat([left - 57, front - 10, left - 48, front + 10], "#b9b4a6");
+  roadsOutside(p, G, [left, right], ink.road, white);
   // Rocks where the grass meets the water
   g.fillStyle = "#8d979b";
   g.beginPath();
@@ -269,6 +252,7 @@ function streets(p, G) {
     g.setLineDash(middle ? [5, 5] : []);
     g.beginPath();
     for (const r of all) {
+      if (middle && r.flow) continue;
       // From one crossing to the next
       let from = r.lo;
       for (const c of [...r.cross, null]) {
@@ -282,6 +266,32 @@ function streets(p, G) {
     g.stroke();
   }
   g.setLineDash([]);
+  // Arrows along the ones of one way, between one crossing and the next
+  for (const r of all) {
+    if (!r.flow) continue;
+    let from = r.lo;
+    for (const c of [...r.cross, null]) {
+      const to = c ? c.at - c.width / 2 : r.hi,
+        many = Math.floor((to - from) / 34);
+      for (let k = 0; k < many; k++) {
+        const u = from + ((k + 0.5) * (to - from)) / many,
+          [x, z] = pointOn(r, u),
+          [dx, dz] = wayOf(r).map((v) => v * r.flow);
+        p.within({ x, z, angle: Math.atan2(-dz, dx) }, () => {
+          p.flat([-8, -0.9, 2, 0.9], white);
+          p.shape(
+            [
+              [8, 0],
+              [1.5, -3.6],
+              [1.5, 3.6],
+            ],
+            white,
+          );
+        });
+      }
+      if (c) from = c.at + c.width / 2;
+    }
+  }
 }
 // Middle of each lane of a gate
 const lanesOf = ({ x, lanes: many }) =>
@@ -395,7 +405,52 @@ function tracks(p, G) {
   g.setLineDash([]);
 }
 
-// All that stands on a terminal, once for each one: `on`, by the ground, and `over`, what flies over it
+// The streets of the staff with their barriers, the gardens and the paths beside them, and the fence that
+// keeps them apart from the yard
+function staffGround(p, { streets, lawns, paths, doors, fences: rails }, fence) {
+  const { g, px } = p;
+  for (const box of lawns) p.flat(box, "#bfd29a");
+  for (const [color, wide] of [
+    ["#d6d8d3", 10],
+    [ink.road, 6],
+  ]) {
+    [g.strokeStyle, g.lineWidth, g.lineJoin] = [color, wide, "round"];
+    g.beginPath();
+    for (const { points } of streets) {
+      g.moveTo(...points[0]);
+      for (const q of points.slice(1)) g.lineTo(...q);
+    }
+    g.stroke();
+  }
+  g.lineJoin = "miter";
+  for (const path of paths) {
+    for (const box of wayBoxes(path)) p.flat(box, "#d6d8d3");
+    const [a, b, c, d] = path.crossing ?? [0, 0, 0, 0],
+      along = path.points.at(-1)[1] === (b + d) / 2;
+    for (let u = 0.5; u < (along ? c - a : d - b); u += 1)
+      p.flat(along ? [a + u, b, a + u + 0.5, d] : [a, b + u, c, b + u + 0.5], white);
+  }
+  g.strokeStyle = ink.text;
+  g.lineWidth = Math.max(0.3, 0.8 * px);
+  g.beginPath();
+  for (const [a, b, c, d] of rails) {
+    g.moveTo(a, b);
+    g.lineTo(c, d);
+  }
+  g.stroke();
+  for (const x of doors) p.flat([x - 3, fence - 5.4, x + 3, fence - 4.6], ink.fault);
+}
+
+// The pre-gates of a terminal: the ones by a bridge and those of the plan, which have a number
+const controlsOf = (G) => [
+  ...G.bridges.flatMap((x) => {
+    const gates = G.gates.filter((o) => o.pregate && o.bridge === x);
+    return gates.length ? [{ x, z: gates[0].pregate, h: [0, 1], gates }] : [];
+  }),
+  ...G.pregates,
+];
+// All that stands on a terminal, once for each one: `on`, by the ground, and `over`, what flies over it, with
+// what is `around` it
 const sets = new WeakMap();
 function piecesOf(G) {
   if (sets.has(G)) return sets.get(G);
@@ -404,6 +459,8 @@ function piecesOf(G) {
     yard = plan.colours?.yard ?? ink.crane, // also for the cranes of the trains
     quay = plan.colours?.sts ?? ink.crane,
     idle = "#8b979c",
+    around = outskirts(G),
+    { staff } = around,
     // The side quay keeps its cranes without a ship.
     side = { frame: { x: G.half + 45, z: 0, angle: Math.PI / 2 } },
     cranes = [
@@ -413,6 +470,8 @@ function piecesOf(G) {
     all = [
       ...(G.rail ? trains(G.rail, yard) : []),
       ...G.gates.flatMap((o) => gateway(o, lanesOf(o), ink.gate)),
+      ...controlsOf(G).map((o) => control(o, ink.gate, ink.road)),
+      ...around.waits.map((o) => waiting(o, ink.road)),
       // The offices at both sides of the first gate
       ...(G.offices ?? []).map((d) =>
         building({
@@ -420,13 +479,22 @@ function piecesOf(G) {
           ...{ style: plan.offices, back: true },
         }),
       ),
-      ...plan.zones.map((o) => zone(o, ink)),
+      // The front of a building looks to the street of the staff that comes to it.
+      ...plan.zones.map((o, i) =>
+        zone(
+          {
+            ...{ ...o, back: staff.streets.some((s) => s.zone === i && s.turn) },
+            park: staff.parks.find((p) => p.zone === i),
+          },
+          ink,
+        ),
+      ),
       ...G.blocks.map((b) => block(b, { tint: modeInk[b.mode], color: yard, inks: ink })),
       ...G.berths.map(ship),
       ...cranes,
     ],
     made = {
-      all,
+      ...{ all, around },
       on: all.filter((o) => !o.over),
       over: [...all.filter((o) => o.over), ...cranes.map((o) => o.air)],
       sorted: new Map(),
@@ -542,7 +610,8 @@ export function drawPlan(
   { px = 1, ratio = 1, up = [0, 0], texts = true, quick, album } = {},
 ) {
   const p = brush(g, { px, ratio, up, quick }),
-    { on, over, all, sorted } = piecesOf(G),
+    { on, over, all, sorted, around } = piecesOf(G),
+    { staff } = around,
     { width, height } = g.canvas ?? {},
     // Whether any of a piece, or of its shadow, is on the canvas
     seen = ({ box: [a, b, c, d], high }) => {
@@ -566,6 +635,7 @@ export function drawPlan(
   streets(p, G);
   if (G.rail) tracks(p, G);
   gateGround(p, G);
+  staffGround(p, staff, G.gate.fence);
   const near = all.filter(seen);
   for (const o of near) o.ground?.(p);
   for (const o of near) o.shade?.(p);
@@ -573,10 +643,10 @@ export function drawPlan(
   // The trees are a belt behind the terminal, seen from the quay.
   const eye = ({ box: [a, b, c, d] }) => -(a + c) * up[0] - (b + d) * up[1];
   album?.open();
-  if (up[1] <= 0) trees(p, G);
+  if (up[1] <= 0) trees(p, G, around);
   show(p.lean ? sorted.get(way.join()) : on);
   show(over.toSorted((a, b) => eye(a) - eye(b)));
-  if (up[1] > 0) trees(p, G);
+  if (up[1] > 0) trees(p, G, around);
   album?.close();
   if (!texts) return;
   names(p, G);
@@ -644,10 +714,13 @@ function names(p, G) {
     p.write(G.gates.length > 1 ? t("Puerta {n}", { n: i + 1 }) : t("Puerta"), x, portal, {
       ...{ ...plain, y: 9, size: 12, space: width + (i && 2 * aside), back: ink.gate },
     });
-  // By the shore, clear of the road of the port
-  for (const { x, pregate } of G.gates)
-    if (pregate)
-      p.write(t("Pre-gate"), x, pregate - 27, { ...plain, size: 12, space: 160, back: ink.gate });
+  // Beside its road, on the side of the lanes that leave, which has nothing over it
+  for (const o of controlsOf(G))
+    p.write(
+      o.index === undefined ? t("Pre-gate") : t("Pre-gate {n}", { n: o.index + 1 }),
+      ...besides(o, -10 - (o.h[0] ? 12 : 44) * px),
+      { ...plain, size: 12, back: ink.gate },
+    );
   if (G.exchange)
     p.write(t("Intercambio"), G.exchange.at(spots.tip / 2, 0).x, G.exchange.at(0, -30).z, {
       ...{ size: 11, color: ink.text, space: 60 },
