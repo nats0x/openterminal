@@ -6,6 +6,7 @@ import { outline } from "../src/model/front.js";
 import { draw, fits, key, maxCranes, preset, terminal, validate } from "../src/model/layout.js";
 import { compose, mirror, openGate, shapes } from "../src/model/shapes.js";
 import { models as ships } from "../src/model/shipmodels.js";
+import { dispatch, yardTour } from "../src/model/traffic.js";
 import { editor } from "../src/ui/editor.js";
 import { angled, fenced, gated } from "./outlines.js";
 
@@ -94,7 +95,7 @@ function open({ plan = preset(), common, own } = {}) {
       setItem: (k, v) => Object.assign(kept, { [k]: v }),
       removeItem: (k) => delete kept[k],
     }),
-    // A canvas that takes any call and any property. `hear` gets the ones of setTransform().
+    // A canvas that takes any call and any property. `hear` gets their names and values.
     drawn = (hear) => ({
       getContext: () =>
         new Proxy(
@@ -103,7 +104,7 @@ function open({ plan = preset(), common, own } = {}) {
             get:
               (_, name) =>
               (...values) => {
-                if (name === "setTransform") hear?.(values);
+                hear?.(name, values);
                 return { width: 0 };
               },
             set: () => true,
@@ -140,11 +141,19 @@ function open({ plan = preset(), common, own } = {}) {
     );
   for (const [name, value] of Object.entries(page))
     Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
-  Object.assign(part("#planMarks"), drawn());
+  // The dots where a truck stands on its way, in pixels. Each drawing of the marks begins with that call.
+  let stops = [];
+  Object.assign(
+    part("#planMarks"),
+    drawn((name, [x, y, r]) => {
+      if (name === "setTransform") stops = [];
+      if (name === "arc" && r === 5.5) stops.push([x, y].map(Math.round));
+    }),
+  );
   part("#gallery").hidden = true;
   const canvas = Object.assign(part("#plan"), {
-    ...drawn((values) => {
-      if (++calls === 2) sight = values;
+    ...drawn((name, values) => {
+      if (name === "setTransform" && ++calls === 2) sight = values;
     }),
     getBoundingClientRect: () => ({ left: 0, top: 0 }),
     setPointerCapture() {},
@@ -172,6 +181,7 @@ function open({ plan = preset(), common, own } = {}) {
     said,
     point,
     sight: () => sight,
+    stops: () => stops,
     title: () => find("h3", "").textContent,
     button: (text) => find("button", text),
     // One of the drawings of the panel of a block
@@ -792,6 +802,32 @@ test("El panel dice en cuántas STS trabajan los dobles, y sigue diciéndolo al 
   part("#trucksInfo").textContent = "";
   press("Escape");
   assert.equal(info(), said);
+});
+test("Al elegir un bloque se dibuja el camino por la puerta que usan sus camiones", async () => {
+  const plan = gated["una con intercambio"](),
+    G = terminal(plan),
+    { stations } = dispatch(terminal(plan)),
+    gateOf = (tour) => Math.round(tour.come.at(0)[0]),
+    // One whose trucks do not go through the nearest gate
+    own = stations.find((s) => gateOf(yardTour(G, s.block)) !== gateOf(yardTour(G, s.block, s))),
+    { drag, stops, sight } = open({ plan }),
+    centre = ({ x, z }) => [x, z],
+    seen = (tour) => {
+      const [a, b, c, d, left, top] = sight();
+      return tour.stops.map(([x, z]) =>
+        [x * a + z * c + left, x * b + z * d + top].map(Math.round),
+      );
+    };
+  drag(centre(plan.blocks[own.block.index]));
+  assert.deepEqual(stops(), seen(yardTour(G, own.block)), "la más cercana, mientras lo busca");
+  await until(() => String(stops()) === String(seen(yardTour(G, own.block, own))));
+  // The two blocks of the exchange have no trucks of the street.
+  for (const { b } of G.exchange.doors) {
+    drag(centre(plan.blocks[b.index]));
+    assert.deepEqual(stops(), []);
+  }
+  drag(centre(plan.blocks[own.block.index]));
+  assert.deepEqual(stops(), seen(yardTour(G, own.block, own)), "ya se sabe");
 });
 test("Con calles de un solo sentido, la copia de un bloque va al mismo sitio que sin ellas", async () => {
   const places = [];

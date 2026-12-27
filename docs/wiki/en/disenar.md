@@ -122,7 +122,7 @@ When a block or a vessel lacks a street, its panel has the button **Lay the miss
 
 You drag the gate like any other piece. It has one to six lanes each way.
 
-**Add another gate**, in the panel of the gate, opens one more on the fence, up to four. Each one has its own lanes, type and access road, and road trucks come in through the one nearest to their block. The exchange and the offices only go at the first one.
+**Add another gate**, in the panel of the gate, opens one more on the fence, up to four. Each one has its own lanes, type and access road, and road trucks come in through the one nearest to their block, or through another one if that one already has many. The exchange and the offices only go at the first one.
 
 A **pre-gate** is a first control outside the fence. An arch reads the plate and the container, the driver checks in at a kiosk and the truck goes on to the gate. Next to it there is a truck park for those that arrive ahead of their time. You can put up to 12 wherever they are in your terminal, in front of the gate, to one side or several hundred metres away, and the road finds its own way through them.
 

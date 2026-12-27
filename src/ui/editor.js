@@ -300,7 +300,7 @@ export function editor(layout, notice, close, common) {
     undone = [],
     done = [],
     told = -1, // which of the faults was the last one to be pressed on its chip
-    trucks = {}; // of a `plan`, what tellTrucks() has found: the `list` of its faults and a `text`
+    trucks = {}; // of a `plan`, what tellTrucks() has found: a `list` of faults, a `text` and `stations`
   // The page may load again in the middle of a drawing, so the browser keeps it.
   const draft = "ot3d.draft",
     applied = plan,
@@ -660,7 +660,7 @@ export function editor(layout, notice, close, common) {
   };
   const pictures = album();
   let settling = 0,
-    toured = {}; // the last way that has been drawn, with its G and the index of its block
+    toured = {}; // the last way that has been drawn, with its G, the index of its block and its station
   const corners = ([a, b, c, d]) => [
     [a, b],
     [c, b],
@@ -753,12 +753,15 @@ export function editor(layout, notice, close, common) {
     for (const i of G.gates.keys())
       if (passed?.gates.includes(i) || (/^gates?$/.test(kind) && i === index + 1))
         tour(tourOf(G, i));
-    // For a block, all the way of the trucks that go to it by road
+    // For a block, all the way of the trucks that go to it by road. Shuttles go to those of an exchange.
     if (kind === "blocks" && !drag) {
-      if (toured.G !== G || toured.index !== index) {
-        const own = G.blocks.find((b) => b.index === index && b.transfer !== "shuttle");
-        toured = { G, index, way: own?.open ? yardTour(G, own) : null };
-      }
+      const own = G.blocks.find((b) => b.index === index && b.transfer !== "shuttle"),
+        shut = !own?.open || G.exchange?.doors.some((o) => o.b === own),
+        known = trucks.plan === plan ? trucks.stations : [],
+        // A block with trucks at both ends has a station at each one.
+        station = known.find((s) => s.block.wx === own?.wx && s.block.wz === own.wz);
+      if (toured.G !== G || toured.index !== index || toured.station !== station)
+        toured = { G, index, station, way: shut ? null : yardTour(G, own, station) };
       if (toured.way) tour(toured.way);
     }
     for (const one of picked.list ?? [picked]) around(one, ink.mark, picked.list ? "26" : "38");
@@ -3291,11 +3294,13 @@ export function editor(layout, notice, close, common) {
   // seconds, so it goes a bit at a time, while nobody is drawing and only when there is something to tell.
   function tellTrucks() {
     const info = $("#trucksInfo"),
-      { double, duo, carrier } = plan,
-      asked = plan;
+      { double, duo, carrier, gates } = plan,
+      asked = plan,
+      // On the panel, or on the way of a block when there is more than one gate
+      shown = (info && (double || duo || carrier)) || (gates && picked.kind === "blocks");
     if (info && trucks.plan === plan) info.textContent = trucks.text;
-    if (trucks.plan === plan || !(doubtful() || (info && (double || duo || carrier)))) return;
-    trucks = { plan, list: [], text: "" };
+    if (trucks.plan === plan || !(doubtful() || shown)) return;
+    trucks = { plan, list: [], text: "", stations: [] };
     const steps = reckon();
     // It leaves half of each frame to the page.
     const go = () => {
@@ -3326,8 +3331,10 @@ export function editor(layout, notice, close, common) {
     const site = terminal(plan),
       traffic = yield* dispatching(site);
     trucks.text = [...carrierNotes(site, traffic), ...doubleNotes(site, traffic)].join(" ");
+    trucks.stations = traffic.stations;
     if (doubtful()) add(stalled(site, traffic));
     tellTrucks();
+    paint();
   }
   // What is already on the panel changes in its place: a new field would lose the focus, and a
   // new button the click that is half done. That is why the handlers of the panel read `target`.

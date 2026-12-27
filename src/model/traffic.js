@@ -1238,13 +1238,14 @@ export function stranded(G) {
       );
   return found;
 }
-// The way of a road truck to a block and back through the nearest gate that it can use, as tourOf(). Null
-// without a way
-export function yardTour(G, b) {
-  const far = (i) => Math.abs(b.wx - G.gates[i].x);
-  for (const gate of [...G.gates.keys()].sort((i, k) => far(i) - far(k))) {
+// The way of a road truck to a block and back, as tourOf(): that of its `station` of dispatch(), or without
+// one that of the nearest gate it can use. Null without a way
+export function yardTour(G, b, station) {
+  const far = (i) => Math.abs(b.wx - G.gates[i].x),
+    near = [...G.gates.keys()].sort((i, k) => far(i) - far(k));
+  for (const gate of station ? [station.gate] : near) {
     const g = G.gates[gate],
-      lane = g.lanes - 1,
+      lane = station?.lane ?? g.lanes - 1,
       stops = [...checks(g, lane), mouth(b, { u: b.x })],
       way = b.transfer ? dockWay(G, b, gate, lane) : { come: errand(G, b, gate, lane), leave: [] };
     if (way?.come) return { come: way.come, leave: way.leave, stops };

@@ -122,7 +122,7 @@ Cuando a un bloque o a un buque le falta una calle, su panel tiene el botón **P
 
 La puerta se arrastra como una pieza más. Tiene de uno a seis carriles por sentido.
 
-**Añadir otra puerta**, en el panel de la puerta, abre una más en la valla, hasta cuatro. Cada una tiene sus carriles, su tipo y su acceso por carretera, y los camiones de calle entran por la que les queda más cerca de su bloque. El intercambio y las oficinas van solo en la primera.
+**Añadir otra puerta**, en el panel de la puerta, abre una más en la valla, hasta cuatro. Cada una tiene sus carriles, su tipo y su acceso por carretera, y los camiones de calle entran por la que les queda más cerca de su bloque, o por otra si esa ya tiene muchos. El intercambio y las oficinas van solo en la primera.
 
 Un **pre-gate** es un primer control fuera de la valla. Un arco lee la matrícula y el contenedor, el conductor se identifica en un kiosco y el camión sigue hasta la puerta. Al lado hay un aparcamiento para los que llegan antes de su hora. Puedes poner hasta 12 donde estén en tu terminal, delante de la puerta, a un lado o a varios cientos de metros, y la carretera se traza sola para pasar por ellos.
 

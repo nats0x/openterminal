@@ -8,7 +8,7 @@ import { exchange, period, stalled, truckAt } from "../src/model/exchange.js";
 import { draw, preset, terminal, validate } from "../src/model/layout.js";
 import { chained, compose, mirror, shapes } from "../src/model/shapes.js";
 import { mended, moveStreet, seatStreet } from "../src/model/streets.js";
-import { craneTrucks, dispatch, stationTrucks, stranded } from "../src/model/traffic.js";
+import { craneTrucks, dispatch, stationTrucks, stranded, yardTour } from "../src/model/traffic.js";
 import { angled, gated } from "./outlines.js";
 
 const sample = () => draw(preset());
@@ -194,6 +194,32 @@ test("Avisa de las STS que se quedan paradas porque sus camiones no encuentran h
   const site = terminal(validate(other));
   assert.ok(stranded(site).length);
   assert.deepEqual(stalled(site, dispatch(site)), []);
+});
+test("El camino que se dibuja para un bloque es el que siguen sus camiones, vayan por la puerta que vayan", () => {
+  // Metres from a place to a line of points
+  const off = (line, { x, z }) =>
+    Math.min(
+      ...line.slice(1).map(([c, d], i) => {
+        const [a, b] = line[i],
+          long = (c - a) ** 2 + (d - b) ** 2 || 1,
+          u = Math.min(1, Math.max(0, ((x - a) * (c - a) + (z - b) * (d - b)) / long));
+        return Math.hypot(x - a - u * (c - a), z - b - u * (d - b));
+      }),
+    );
+  let further = 0;
+  for (const [name, make] of Object.entries(gated)) {
+    const G = terminal(make());
+    for (const s of dispatch(G).stations) {
+      const { come, leave } = yardTour(G, s.block, s),
+        [near] = yardTour(G, s.block).come;
+      if (Math.abs(near[0] - come[0][0]) > 40) further++;
+      for (let t = 0; t < s.total; t += 4) {
+        const d = off([...come, ...leave], s.at(t));
+        assert.ok(d < 12, `${name}, ${s.block.name}: a ${d.toFixed()} m del camino`);
+      }
+    }
+  }
+  assert.ok(further > 0, "alguno va por otra puerta que no es la más cercana");
 });
 test("Las calles sin sentido marcado siguen siendo de dos", () => {
   const plan = sample();
