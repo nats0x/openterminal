@@ -81,8 +81,9 @@ const shift = (aside) =>
 // What is outside the fence, at Z = `fence`: the Z of the road of the port, the shore and the city, the X of
 // the bridges and the pre-gates of the plan, with the `gates` whose trucks go through each one. `ways` has
 // what each gate adds to its own: the X of its bridge, its `stops`, which are the pre-gates in order, and its
-// `way`, as lists of places from one stop to the next, or null when its avenue is straight. `blocked` tells
-// that no way gets to its pre-gates. The ground goes from X = `from` to `to`, clear of the tracks.
+// `way`, as lists of places from one stop to the next, or null when its avenue is straight. If no way gets to
+// its pre-gates, `blocked` has the two between which it fails, by their index: before the first one is the
+// bridge, and after the last, the gate. The ground goes from X = `from` to `to`, clear of the tracks.
 export function circuits({ gate, gates = [], pregates = [] }, { from: x0, to: x1, fence }) {
   const nodes = pregates.map(({ x, out, turn = 0 }, index) => ({
       ...{ index, x, z: fence - out, h: headings[turn], gates: [] },
@@ -126,10 +127,10 @@ export function circuits({ gate, gates = [], pregates = [] }, { from: x0, to: x1
       if (!stops.length) return straightOn;
       const way = [];
       let from = { x: bridge, z: front + leaves, h: headings[0] };
-      for (const to of [...stops, goal(g)]) {
+      for (const [n, to] of [...stops, goal(g)].entries()) {
         const last = !stops.includes(to),
           leg = link(from, last ? to : along(to, -straight), inside);
-        if (!leg) return { ...straightOn, blocked: true };
+        if (!leg) return { ...straightOn, blocked: [stops[n - 1]?.index, to.index] };
         from = along(to, straight);
         way.push(last ? leg : [...leg, from]);
       }

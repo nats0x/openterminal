@@ -6,8 +6,9 @@ export default {
   "el pre-gate {n}": "pre-gate {n}",
   "La carretera de {a} pisa {b}": "The road of {a} goes over {b}",
   "Ninguna puerta usa {a}": "No gate uses {a}",
-  "La carretera de {a} no puede pasar por sus pre-gates":
-    "The road of {a} cannot get through its pre-gates",
+  "el puente": "the bridge",
+  "Los camiones no tienen sitio para girar entre {a} y {b}":
+    "Trucks have no room to turn between {a} and {b}",
   "la calle": "the street",
   "las vías": "the tracks",
   "Fuera de la terminal: {a}": "Outside the terminal: {a}",

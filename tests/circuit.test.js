@@ -188,7 +188,7 @@ const facing = [
 test("Si la carretera no puede llegar a un pre-gate, la puerta conserva su avenida recta", () => {
   const G = terminal(validate(with_(sample(), facing, [0, 1])));
   assert.equal(G.gate.way, null);
-  assert.equal(G.gate.blocked, true);
+  assert.deepEqual(G.gate.blocked, [0, 1]);
   assert.ok(dispatch(G).stations.length >= 4);
 });
 test("La carretera de un pre-gate no se arrima a las vías del tren", () => {
@@ -225,7 +225,7 @@ test("El diseñador dice qué falla en los pre-gates y en sus carreteras", () =>
   assert.deepEqual(said([[-140, 200]], [0]), []);
   assert.deepEqual(said([[-140, 200]]), ["pregates 0 avisa Ninguna puerta usa el pre-gate 1"]);
   assert.deepEqual(said(facing, [0, 1]), [
-    "gate  avisa La carretera de la puerta 1 no puede pasar por sus pre-gates",
+    "gate  avisa Los camiones no tienen sitio para girar entre el pre-gate 1 y el pre-gate 2",
   ]);
   for (const [list, vias, text] of [
     [[...facing.slice(0, 1), [-130, 210]], [[0]], "Se pisan: el pre-gate 2 y el pre-gate 1"],
@@ -265,6 +265,47 @@ test("Un pre-gate se pone a 75 m de la valla como poco, y uno guardado más cerc
   movePregate(piece, outside, -140, gate.fence - 20);
   assert.deepEqual(piece, { x: -140, out: 75 });
   assert.ok(validate(with_(sample(), [[-140, 14, 1]], [0])));
+});
+test("Sin sitio para girar, el único aviso dice entre qué dos puntos, e impide el plano si se pisa algo", () => {
+  const said = (list, via, change) => {
+      const plan = with_(sample(), list, via);
+      change?.(plan);
+      return problems(terminal(plan)).map((p) => [p.kind, p.stop, p.text]);
+    },
+    // Two in a row at one X, the nearest to the fence first
+    row = (x) => [160, 240].map((out) => [x, out]);
+  for (const [list, via, stop, from, to, change] of [
+    // In front of the gate and turned aside, or with the gate a little to one side
+    [[[0, 130, 1]], [0], true, "el pre-gate 1", "la puerta"],
+    [[[0, 130]], [0], true, "el pre-gate 1", "la puerta", (p) => (p.gate.x = 8)],
+    // In the wrong order, in front of the gate and to one side
+    [row(0), [0, 1], true, "el pre-gate 1", "el pre-gate 2"],
+    [row(-140), [0, 1], false, "el pre-gate 1", "el pre-gate 2"],
+  ])
+    assert.deepEqual(said(list, via, change), [
+      ["gate", stop, `Los camiones no tienen sitio para girar entre ${from} y ${to}`],
+    ]);
+  // With more gates, each one has its number.
+  const { x } = terminal(gated["la de ejemplo"]()).gates[1];
+  assert.deepEqual(
+    problems(terminal(with_(gated["la de ejemplo"](), [[x, 130, -1]], [], [0]))).map((p) => [
+      p.kind,
+      p.index,
+      p.text,
+    ]),
+    [["gates", 0, "Los camiones no tienen sitio para girar entre el pre-gate 1 y la puerta 2"]],
+  );
+});
+test("Una carretera que pasa por delante de los carriles de otra puerta lleva un aviso", () => {
+  const plan = with_(gated["una recta"](), [], [0, 1]);
+  plan.pregates = [
+    { x: -311, out: 219 },
+    { x: -479, out: 97 },
+  ];
+  assert.deepEqual(
+    problems(terminal(validate(plan))).map((p) => [p.kind, p.stop, p.text]),
+    [["gate", false, "La carretera de la puerta 1 pisa la puerta 2"]],
+  );
 });
 test("La carretera del puerto deja sitio también a un pre-gate que todavía no usa nadie", () => {
   for (const turn of [0, 1, -1]) {

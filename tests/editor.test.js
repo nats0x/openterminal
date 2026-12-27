@@ -1103,6 +1103,24 @@ test("«Añadir pre-gate» los deja en fila delante de su puerta, sin que los ca
     assert.equal(kept().pregates.length, 5, "cada uno es un paso");
   }
 });
+test("Un pre-gate recién añadido se gira y su puerta se corre a un lado sin que falte sitio", () => {
+  const plan = preset(),
+    { drag, kept, button, icon, press, write } = open({ plan }),
+    { x, portal } = terminal(plan).gates[0],
+    clean = (what) => assert.deepEqual(problems(terminal(kept())), [], what);
+  drag([x, portal]);
+  button("Añadir pre-gate").onclick();
+  for (const by of [8, 15, 20, -50]) {
+    write("Desde el centro", x + by);
+    clean(`a ${by} m`);
+  }
+  write("Desde el centro", x);
+  button("Pre-gate 1").onclick();
+  icon("Hacia la derecha").onclick();
+  clean("hacia la derecha");
+  press("g");
+  clean("hacia la izquierda");
+});
 test("Un pre-gate nuevo no se pone si su carretera pisa otro, y se dice", () => {
   const { tool, drag, kept, said } = open({ plan: gated["la de ejemplo"]() }),
     { fence } = terminal(gated["la de ejemplo"]()).gate;

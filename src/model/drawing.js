@@ -29,7 +29,7 @@ import { aside, otherTypes, soundGate, soundPregate } from "./gates.js";
 import { limits, misfits } from "./layout.js";
 import { soundBlock, soundFleet } from "./makers.js";
 import { boxIn } from "./motion.js";
-import { common, cornersOf, crossed, frameOf, inside } from "./polygon.js";
+import { common, cornersOf, crossed, frameOf, inside, sizeOf } from "./polygon.js";
 import { reach, yardCranes, yardTracks } from "./railyard.ts";
 
 export const modes = ["manual", "remote", "auto"];
@@ -463,11 +463,12 @@ export function problems(G) {
 function outside(G, say) {
   const { pregates, gates, half, rail, front, gate } = G,
     name = (i) => t("el pre-gate {n}", { n: i + 1 }),
+    gateName = (i) => (gates.length > 1 ? t("la puerta {n}", { n: i + 1 }) : t("la puerta")),
     // The road of a gate, with its straight avenue when it has no other one
     roadOf = (g) =>
       g.way ? groundOf(g, 10) : [cornersOf([g.x - 10, front, g.x + 10, gate.fence])],
     share = (a, b) => common(a, b).length > 2,
-    used = new Set([G.plan.gate, ...(G.plan.gates ?? [])].flatMap((g) => g.via ?? []));
+    vias = [G.plan.gate, ...(G.plan.gates ?? [])].map((g) => g.via ?? []);
   for (const [i, node] of pregates.entries()) {
     const shape = controlGround(node),
       a = name(i),
@@ -482,25 +483,29 @@ function outside(G, say) {
     for (const [k, other] of pregates.slice(0, i).entries())
       if (share(shape, controlGround(other))) fault(t("Se pisan: {a} y {b}", { a, b: name(k) }));
     for (const [k, g] of gates.entries()) {
-      const b = gates.length > 1 ? t("la puerta {n}", { n: k + 1 }) : t("la puerta");
+      const b = gateName(k),
+        own = vias[k].includes(i);
       if (share(shape, plazaOf(g))) fault(t("Se pisan: {a} y {b}", { a, b }));
       // The road of its own trucks is only a warning, so that the plans that had it still open.
-      const own = g.stops.includes(node);
-      if (own ? treads(g, node) : roadOf(g).some((o) => share(shape, o)))
+      if (own ? g.way && treads(g, node) : roadOf(g).some((o) => share(shape, o)))
         fault(t("La carretera de {a} pisa {b}", { a: b, b: a }), !own);
     }
-    if (!used.has(i))
+    if (!vias.some((via) => via.includes(i)))
       say({ kind: "pregates", index: i }, t("Ninguna puerta usa {a}", { a }), false);
   }
-  for (const [i, g] of gates.entries())
-    if (g.blocked)
-      say(
-        i ? { kind: "gates", index: i - 1 } : { kind: "gate" },
-        t("La carretera de {a} no puede pasar por sus pre-gates", {
-          a: gates.length > 1 ? t("la puerta {n}", { n: i + 1 }) : t("la puerta"),
-        }),
-        false,
-      );
+  for (const [i, g] of gates.entries()) {
+    const at = i ? { kind: "gates", index: i - 1 } : { kind: "gate" };
+    for (const [k, other] of gates.entries())
+      if (k !== i && groundOf(g, 10).some((o) => sizeOf(common(o, plazaOf(other))) > 1))
+        say(at, t("La carretera de {a} pisa {b}", { a: gateName(i), b: gateName(k) }), false);
+    if (!g.blocked) continue;
+    const [from, to] = g.blocked,
+      a = from === undefined ? t("el puente") : name(from),
+      b = to === undefined ? gateName(i) : name(to),
+      // Its trucks go straight on, which stops the plan if one of its own pre-gates is there.
+      over = vias[i].some((k) => share(controlGround(pregates[k]), roadOf(g)[0]));
+    say(at, t("Los camiones no tienen sitio para girar entre {a} y {b}", { a, b }), over);
+  }
 }
 // The quay of a ship of the plan, along a chain
 export const quayOf = (G, ship) => G.quays.find((q) => q.index === ship.quay);
