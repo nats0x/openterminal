@@ -132,7 +132,7 @@ export default {
   "La carretera de los camiones no llega hasta ahí.": "The road of the trucks does not get there.",
   "Pulsa fuera de la valla, donde paran los camiones":
     "Click outside the fence, where the trucks stop",
-  "Recorrido de los camiones": "Way of the trucks",
+  "Recorrido de los camiones": "Truck route",
   "Sentido de los camiones": "Way the trucks go",
   "Hacia la izquierda": "To the left",
   "Hacia el muelle": "To the quay",

@@ -128,11 +128,11 @@ You drag the gate like any other piece. It has one to six lanes each way.
 
 A **pre-gate** is a first control outside the fence. An arch reads the plate and the container, the driver checks in at a kiosk and the truck goes on to the gate. Next to it there is a truck park for those that arrive ahead of their time. You can put up to 12 wherever they are in your terminal, in front of the gate, to one side or several hundred metres away, and the road finds its own way through them.
 
-**Way of the trucks**, in the panel of each gate, says which pre-gates its trucks go through and in which order. Two gates can share the same one. With more than one gate, **Trucks leave** chooses the one they go out by, except at the one with the exchange, where they come in and go out by the same one.
+**Truck route**, in the panel of each gate, says which pre-gates its trucks go through and in which order. Two gates can share the same one. With more than one gate, **Trucks leave** chooses the one they go out by, except at the one with the exchange, where they come in and go out by the same one.
 
-When you choose a gate or a block, the plan draws the way of its trucks there and back.
+When you choose a gate or a block, the plan draws the route of its trucks there and back.
 
-![A gate chosen on the plan, with the two pre-gates that its trucks go through and their way drawn](../../../web/img/wiki/recorrido-en.jpg)
+![A gate chosen on the plan, with the two pre-gates that its trucks go through and their route drawn](../../../web/img/wiki/recorrido-en.jpg)
 
 **Type** sets what it is like: booths, an automatic portal without booths, a great canopy or an exchange with shuttles. The last one needs 85 × 117 m of ground on one side of the gate for the bays where trucks are loaded and unloaded, and the plan says so when there is no room. The shuttles take the containers to two blocks of the yard, which no longer get road trucks, along a road of their own that also needs free ground up to the last street.
 
