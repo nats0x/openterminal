@@ -900,6 +900,123 @@ td button {
   border-radius: 50%;
   background: var(--accent);
 }
+/* What does not fit between the orders of the TOS and the plan: a line that opens the warnings, by
+   cause, and a mark on each order */
+#warnings {
+  margin: 12px 0;
+}
+#warnings:not(:has(li)) {
+  display: none;
+}
+#warningsLine {
+  width: 100%;
+  justify-content: flex-start;
+  font-weight: 640;
+  text-align: left;
+  white-space: normal;
+}
+#warnings svg {
+  flex: none;
+}
+#warningsLine svg:first-child {
+  stroke: var(--accent);
+}
+#warningsLine svg:last-child {
+  margin-left: auto;
+}
+#warningsLine[aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
+}
+#warningList {
+  max-height: max(200px, calc(100dvh - 640px));
+  overflow: auto;
+  border-bottom: 1px solid var(--line);
+}
+#warningList h3 {
+  margin: 10px 0 4px;
+  color: var(--soft);
+  font-size: 14px;
+  font-weight: 600;
+}
+#warningList ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#warningList li {
+  border-top: 1px solid var(--line);
+}
+#warningList li > button {
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  padding: 7px 8px;
+  border-radius: 0;
+  background: none;
+  font-weight: 400;
+  text-align: left;
+  white-space: normal;
+}
+#warningList li > button:hover {
+  background: var(--sink);
+}
+#warningList li > button[aria-pressed="true"] {
+  background: var(--sink);
+  box-shadow: inset 4px 0 var(--accent);
+  color: var(--ink);
+}
+#warningList li > button b {
+  flex: none;
+}
+#warningList .tabs {
+  margin: 0;
+  padding: 4px 8px 12px;
+}
+#warningList .tabs:empty {
+  display: none;
+}
+#plannedOdd {
+  font-weight: 640;
+}
+#plannedOdd:empty {
+  display: none;
+}
+.kind.odd {
+  position: relative;
+}
+.kind.odd::after {
+  content: "!";
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  border: 2px solid var(--bg);
+  border-radius: 50%;
+  background: var(--accent);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+}
+.misfit::after {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+/* On a phone the bar has no room for one more thing in a row. */
+#menuButton {
+  position: relative;
+}
+#menuButton::after {
+  position: absolute;
+  top: 8px;
+  right: 2px;
+}
 .real #ships {
   padding: 8px 12px;
   white-space: nowrap;

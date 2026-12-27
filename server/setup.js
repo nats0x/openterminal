@@ -24,6 +24,7 @@ import {
   label,
   placesOf,
   rule,
+  settled,
   shipNames,
   slots,
   translator,
@@ -302,7 +303,8 @@ async function listCalls(
 let settings = state.settings(),
   turning = null, // stops the reading that is under way
   nudge = () => {}, // ends its wait for the next turn
-  names = null;
+  names = null,
+  left; // what settled() says of the same names
 const feed = { at: null, error: null, orders: null, calls: null };
 // Whether the TOS cannot be read and the last orders, of the hour `at`, have missed two turns. If
 // none has come, `at` is null and the first fault is enough.
@@ -341,9 +343,12 @@ function soundPlan() {
     return null;
   }
 }
-// To call when the plan or what is live changes: `names` is made from both.
+// To call when the plan or what is live changes: `names` and `left` are made from both.
 function dress() {
-  names = settings.live ? translator(settings.live.names ?? {}, known(ground())) : null;
+  const given = settings.live?.names ?? {},
+    own = settings.live && known(ground());
+  names = own ? translator(given, own) : null;
+  left = own ? settled(given, own) : undefined;
 }
 // The names of the plan for what comes in. Without setting up, everything stays as it came.
 export const named = {
@@ -355,6 +360,8 @@ export const named = {
   },
   // It changes the quay, the bollards and the cranes, but never the name of the ship.
   calls: (rows) => (names ? rows.map((c) => names.call(c)) : rows),
+  // The names that somebody left by hand, for the screens not to warn of them
+  settled: () => left,
 };
 // The columns chosen in the assistant, as templates for what comes from a folder or by HTTP.
 export const maps = () => chosen(settings.live ?? {});

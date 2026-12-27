@@ -26,7 +26,7 @@ El plano se guarda en el navegador de ese equipo. Se pierde si borras los datos 
 
 ## Una orden sale en la lista y no en el plano
 
-El nombre de su bloque no coincide con ninguno del plano. Mira cómo lo escribe el TOS y corrígelo en uno de los dos sitios.
+El nombre de su bloque no coincide con ninguno del plano. El [aviso](tos.md#avisos) de la lista dice cuál es. Mira cómo lo escribe el TOS y corrígelo en uno de los dos sitios.
 
 ![Un bloque del patio con su grúa, que lleva el nombre escrito en la viga](../../../web/img/orden.jpg)
 

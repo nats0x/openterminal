@@ -54,6 +54,33 @@ const aliases = {
   status: ["estado", "state", "jobstatus", "movestatus"],
   stage: ["fase", "step", "currentstage", "paso"],
   iso: ["isocode", "isotype", "tipoiso", "codigoiso", "sizetype", "typeiso", "iso6346"],
+  temperature: [
+    "temp",
+    "temperatura",
+    "temperaturec",
+    "temperaturac",
+    "setpoint",
+    "consigna",
+    "reefertemp",
+    "reefertemperature",
+    "temprequired",
+    "requiredtemp",
+  ],
+  hazard: [
+    "imdg",
+    "imdgclass",
+    "claseimdg",
+    "imoclass",
+    "claseimo",
+    "hazardclass",
+    "hazardous",
+    "dangerous",
+    "dangerousgoods",
+    "dg",
+    "dgclass",
+    "peligrosa",
+    "mercanciapeligrosa",
+  ],
   vessel: ["buque", "barco", "vesselname", "shipname", "nombrebuque"],
   vesselLengthM: ["loa", "loam", "eslora", "esloram", "vessellength"],
   quay: ["muelle", "quayname", "quayid", "berth", "pier"],
@@ -179,6 +206,19 @@ export function parseInput(input) {
   if (!headers.length || headers.length > 100) throw Error(t("Se esperan entre 1 y 100 columnas."));
   return { rows, headers, format, skipped, calls };
 }
+// The rows with «Sin indicar» where they only say one end of an order. A column that is empty in all
+// of them is another one, so then they stay as they are.
+export function filled(rows, map) {
+  const empty = (r, f) => !String(r[map[f]] ?? "").trim(),
+    ends = [
+      ["origin", "destination"],
+      ["destination", "origin"],
+    ].filter(([f]) => rows.some((r) => !empty(r, f)));
+  return rows.map((r) => {
+    const [f] = ends.find(([f, other]) => empty(r, f) && !empty(r, other)) ?? [];
+    return f ? { ...r, [map[f]]: "Sin indicar" } : r;
+  });
+}
 // The rows as orders: every field as text, "" when it is missing, the container without spaces or
 // dashes and the lengths in metres with a decimal point. `map` tells the header of each field.
 export function normalise({ rows, headers }, map = guess(headers)) {
@@ -188,7 +228,7 @@ export function normalise({ rows, headers }, map = guess(headers)) {
   if (new Set(used).size !== used.length) throw Error(t("Cada columna solo puede usarse una vez."));
   const ids = new Set();
   // One wrong row refuses the whole list, so server/tos.js passes them one by one.
-  return rows.map((r, i) => {
+  return filled(rows, map).map((r, i) => {
     const job = {};
     for (const f of fields) {
       const v = map[f] && Object.hasOwn(r, map[f]) ? (r[map[f]] ?? "") : "";
@@ -216,6 +256,6 @@ export function normalise({ rows, headers }, map = guess(headers)) {
     return job;
   });
 }
-export const example = `id;type;container;origin;destination;equipment;status;operator;vessel;vesselLengthM;quay;quayLengthM;bollardFrom;bollardTo;iso
-DEMO-01;Descarga;MSCU1234566;Barcelona Express;A03-008-03-04;STS-03;Asignada;MSC;Barcelona Express;228;Muelle 1;620;B02;B16;22G1
-DEMO-02;Carga;MSKU0004640;A04;Maersk Namsos;RTG-A04;Pendiente;MAERSK;Maersk Namsos;172;Muelle 1;620;B17;B27;45R1`;
+export const example = `id;type;container;origin;destination;equipment;status;operator;vessel;vesselLengthM;quay;quayLengthM;bollardFrom;bollardTo;iso;temperature;hazard
+DEMO-01;Descarga;MSCU1234566;Barcelona Express;A03-008-03-04;STS-03;Asignada;MSC;Barcelona Express;228;Muelle 1;620;B02;B16;22G1;;
+DEMO-02;Carga;MSKU0004640;A04;Maersk Namsos;RTG-A04;Pendiente;MAERSK;Maersk Namsos;172;Muelle 1;620;B17;B27;45R1;;`;

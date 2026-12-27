@@ -221,6 +221,16 @@ test("Una fila que no vale no deja fuera a las demás", () => {
     ],
   );
   assert.deepEqual([skipped.other, skipped.repeated], [1, 1]);
+  // One that only says an end is good, and one that says none is not.
+  const half = usable(
+    [row, { ...row, id: "2", destination: null }, { ...row, id: "3", origin: "", destination: "" }],
+    guess(Object.keys(row)),
+  );
+  assert.deepEqual(
+    half.jobs.map((j) => j.destination),
+    ["B", "Sin indicar"],
+  );
+  assert.equal(half.skipped.incomplete, 1);
 });
 
 // The bridge, which reads the database in memory unless `extra` says another
@@ -533,11 +543,15 @@ test("De la base a la pantalla con los nombres del plano", async (t) => {
   });
 
   await t.test("Otros nombres valen también para lo que ya había llegado", async () => {
-    await ok("names", { tables: { equipment: { "QC-3": "STS-01" } } });
+    const left = async () => (await server.get("/api/jobs")).data.settled;
+    await ok("names", { tables: { equipment: { "QC-3": "STS-01", "QC-9": "" } } });
     assert.equal((await server.jobs())[0].equipment, "STS-03", "sin guardar no cambia nada");
+    assert.deepEqual(await left(), {});
     await ok("start");
     assert.equal((await server.jobs()).find((j) => j.id === "1").equipment, "STS-01");
     assert.equal((await server.jobs()).find((j) => j.id === "1").destination, "A030804");
+    // The screens do not warn of what somebody has left as it comes.
+    assert.deepEqual(await left(), { equipment: ["QC-9"] });
   });
 
   await t.test("Otro plano no llega a las pantallas hasta guardar los cambios", async () => {

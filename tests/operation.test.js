@@ -257,6 +257,34 @@ test("Una lista de órdenes con un fallo se rechaza y se dice cuál es", () => {
   assert.deepEqual([job.container, job.vesselLengthM, job.origin], ["MSCU1234566", "228.5", "A01"]);
 });
 
+test("Una orden que solo dice un extremo se lee, y el otro sale como «Sin indicar»", () => {
+  const good = { container: "MSCU1234566", origin: "A01", destination: "B01" },
+    read = (...list) =>
+      normalise(parseInput(JSON.stringify(list.map((o, i) => ({ id: `${i}`, ...good, ...o })))));
+  assert.deepEqual(
+    read({}, { destination: " " }, { origin: "" }).map((j) => [j.origin, j.destination]),
+    [
+      ["A01", "B01"],
+      ["A01", "Sin indicar"],
+      ["Sin indicar", "B01"],
+    ],
+  );
+  // Without both there is nothing to show, and a column that is always empty is not the right one.
+  assert.throws(() => read({}, { origin: "", destination: "" }), /Registro 2 incompleto/);
+  assert.throws(() => read({ destination: "" }, { destination: "" }), /Registro 1 incompleto/);
+});
+
+test("La temperatura y la clase IMDG se reconocen con los nombres de columna de siempre", () => {
+  for (const [field, ...names] of [
+    ["temperature", "Temp", "Temperatura", "Temperature (C)", "Set point"],
+    ["hazard", "IMDG", "IMO Class", "Clase IMO", "Mercancía peligrosa"],
+  ])
+    for (const name of names)
+      assert.equal(guess(["Orden", "Contenedor", "Origen", "Destino", name])[field], name);
+  // The IMO number of a ship is not a class.
+  assert.equal(guess(["Orden", "Contenedor", "IMO"]).hazard, "");
+});
+
 test("Un archivo guardado en Windows conserva los acentos y uno de Excel se rechaza", () => {
   assert.equal(decode(Uint8Array.of(0x4c, 0xf3, 0x70)), "Lóp");
   assert.throws(() => decode(Uint8Array.of(0x50, 0x4b, 3, 4, 0, 0)), /No es un archivo de texto/);

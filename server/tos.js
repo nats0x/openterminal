@@ -1,7 +1,7 @@
 // Reads the database of a TOS. The bridge and the connector share it. It never writes: the
 // transaction is read-only where the database has them and is undone in SQL Server.
 import { Socket } from "node:net";
-import { fields, normalise, required } from "../src/model/adapter.js";
+import { fields, filled, normalise, required } from "../src/model/adapter.js";
 import { fault } from "../src/model/fault.js";
 import { engines } from "../src/model/sql.js";
 
@@ -269,7 +269,7 @@ export function usable(rows, map, headers = Object.keys(rows[0] ?? {})) {
     text = (r, f) => String((map[f] && r[map[f]]) ?? "").trim(),
     ids = new Set(),
     jobs = [],
-    good = rows.filter((r) => {
+    good = filled(rows, map).filter((r) => {
       // A row counts for its first fault. A new kind of fault needs its text in src/ui/setup.js.
       const wrong = required.some((f) => !text(r, f))
         ? "incomplete"

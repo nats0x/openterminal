@@ -12,14 +12,19 @@ import {
   parseInput,
   required,
 } from "../model/adapter.js";
+import { known, shipNames, translator } from "../model/names.js";
+import { sample } from "../model/sample.js";
 import { zone } from "../scene/stage.js";
 import { connected } from "./connector.js";
+import { fleet } from "./live.js";
 import { fill, filters } from "./moves.js";
+import { warnings } from "./warnings.js";
 // The orders of the TOS: the import panel, their list next to the simulated one and, with a
-// connector, what it brings every 2 s. `locate` shows an order in the scene, and `tos` makes the
-// ones of the TOS the ones to see as soon as they come. Returns two functions: `orders` gives the
-// present list, and `chosen` tells whether it is the one to see.
-export function integrate(locate, tos = false) {
+// connector, what it brings every 2 s. `locate` shows an order in the scene, `approach` and `ways`
+// are for its warnings, and `tos` makes the orders of the TOS the ones to see as soon as they come.
+// Returns three functions: `orders` gives the present list, `chosen` tells whether it is the one to
+// see, and `misfit` what does not fit between the order with an id and the plan.
+export function integrate(G, { locate, approach, ways }, tos = false) {
   // The same as the one of dom.js
   const $ = (q) => document.querySelector(q),
     labels = [
@@ -33,14 +38,20 @@ export function integrate(locate, tos = false) {
       t("Estado"),
       t("Fase"),
       t("Tamaño ISO"),
+      t("Temperatura"),
+      t("Mercancía peligrosa"),
     ];
   let input,
     rows = [],
     profile = {},
     source = "",
     revision = -1,
+    settled, // the names that somebody has left by hand in the assistant
+    berths, // what the warnings need to know of the calls, as text
     viaFile = false,
     wanted = tos; // the orders of the TOS are the ones to see
+  // The public demo has no TOS, so it brings some orders of its own when somebody wants to see them.
+  const tab = __DEMO__ ? t("TOS de ejemplo") : "TOS";
   const selectors = {};
   // What there is to say of the file, in red when it is wrong
   const msg = (s, bad = false) => {
@@ -65,6 +76,7 @@ export function integrate(locate, tos = false) {
     $("#tosKinds").hidden = !tos;
     $("#simInfo").hidden = tos;
     $("#tosInfo").hidden = !tos;
+    $("#warnings").hidden = !tos;
     $("#showTos").classList.toggle("active", tos);
     $("#showSim").classList.toggle("active", !tos);
     $("#jobs table").setAttribute(
@@ -79,6 +91,7 @@ export function integrate(locate, tos = false) {
     });
   let listed = [],
     sifted = [];
+  const warned = warnings(G, { approach, sift: again, ways });
   const byKind = filters($("#tosKinds"), () => {
     $("#importRows").replaceChildren();
     draw(batch);
@@ -89,30 +102,34 @@ export function integrate(locate, tos = false) {
     const body = $("#importRows"),
       drawn = body.rows.length;
     more.disconnect();
-    sifted = listed.filter((j) => !byKind.picked || (j.type ?? "") === byKind.picked);
+    sifted = warned.keep(listed);
+    sifted = sifted.filter((j) => !byKind.picked || (j.type ?? "") === byKind.picked);
     for (const j of sifted.slice(drawn, drawn + count)) {
       const row = body.insertRow();
-      fill(row, { ...j, note: j.id });
+      fill(row, { ...j, note: j.id, odd: warned.of(j.id) });
       // Its route in the scene
       row.onclick = () => locate(j);
     }
     if (body.rows.length < sifted.length) more.observe(body.rows[body.rows.length - 1]);
   }
+  // Draws the list again, with as many rows in sight as there were or `count`
+  function again(count = batch) {
+    $("#importRows").replaceChildren();
+    byKind.count(warned.keep(listed).map((j) => j.type ?? ""));
+    draw(count);
+  }
   // Note of the list, with where the orders come from
   const hint = () =>
     `${source}. ${t("Pulsa una orden para localizar el destino o el origen. Los movimientos del visor siguen siendo simulados.")}`;
   // Changes the whole list, with as many rows in sight as there were. The connector calls it at
-  // every change, and a file once.
-  function render(jobs, origin) {
+  // every change, with what the warnings need to know, and a file once.
+  function render(jobs, origin, facts) {
     source = origin;
     listed = jobs;
-    const body = $("#importRows"),
-      count = Math.max(batch, body.rows.length);
-    body.replaceChildren();
-    byKind.count(jobs.map((j) => j.type ?? ""));
-    draw(count);
+    warned.check(jobs, facts, viaFile);
+    again(Math.max(batch, $("#importRows").rows.length));
     $("#tosInfo").textContent = hint();
-    $("#showTos").textContent = `TOS (${jobs.length})`;
+    $("#showTos").textContent = `${tab} (${jobs.length})`;
     $("#showTos").disabled = !jobs.length;
     // Without orders, as when the connector starts again, the simulated ones are seen meanwhile.
     const before = wanted;
@@ -200,20 +217,33 @@ export function integrate(locate, tos = false) {
     }
     load(bytes);
   };
-  // The example goes the same way as a file
-  $("#demo").onclick = () => load(example);
-  // and can be downloaded as a template.
+  // The example goes the same way as a file. It is about this terminal, with some mistakes to see.
+  $("#demo").onclick = () => load(sample(G));
+  // The one to fill in has none.
   $("#template").onclick = () => save("OpenTerminal-JobOrders.csv", example);
   // The columns, for the QUAY_MAPPING of the connector
   $("#exportProfile").onclick = () => save("mapping.json", JSON.stringify(profile, null, 2));
   // The orders of the TOS,
-  $("#showTos").onclick = () => show(true);
+  $("#showTos").onclick = () => {
+    if (__DEMO__ && !listed.length)
+      apply(normalise(parseInput(sample(G))), t("Órdenes de ejemplo"));
+    show(true);
+  };
   // and the simulated ones
   $("#showSim").onclick = () => show(false);
-  // The orders of the file take the list, and the connector is not asked until it is taken away.
-  $("#apply").onclick = () => {
+  // The orders of a file take the list, with the names of the plan as the connector gives them.
+  function apply(rows, origin) {
+    const { job } = translator({}, known(G)),
+      ships = shipNames(rows.map((j) => j.vessel));
     viaFile = true;
-    render(rows, t("Archivo local"));
+    render(
+      rows.map((j) => job(j, ships)),
+      origin,
+    );
+  }
+  // The connector is not asked until the file is taken away.
+  $("#apply").onclick = () => {
+    apply(rows, t("Archivo local"));
     $("#tos").hidden = true;
     $("#jobs").hidden = false;
     show(true);
@@ -253,10 +283,13 @@ export function integrate(locate, tos = false) {
           at = Number(res.headers.get("x-quay-at")),
           time = new Date(at * 1000).toLocaleTimeString(locale, { timeZone: zone });
         if (viaFile) return;
-        if (data) {
-          revision = data.revision;
-          render(data.jobs, t("Conector"));
-        }
+        // The calls come on their own, and most of the times only the hours are new.
+        const { calls = [], listed: whole } = fleet ?? {},
+          before = berths;
+        berths = JSON.stringify([whole > 0, calls.map((c) => [c.name, c.quay, c.bollardFrom])]);
+        if (data) ({ revision, settled } = data);
+        if (data || (listed.length && berths !== before))
+          render(data ? data.jobs : listed, t("Conector"), { calls, listed: whole > 0, settled });
         const none = late ? t("No se puede leer el TOS.") : t("Conector: todavía sin órdenes");
         $("#apiStatus").textContent = at
           ? t("Conector: {n} órdenes, último envío {time}", { n: listed.length, time })
@@ -280,10 +313,15 @@ export function integrate(locate, tos = false) {
     poll();
     setInterval(poll, 2000);
   }
+  if (__DEMO__) {
+    $("#showTos").disabled = false;
+    $("#showTos").textContent = tab;
+  }
   return {
     // The present list, of the connector or of a file
     orders: () => listed,
     // Whether it is the one to see, even while it is empty
     chosen: () => wanted,
+    misfit: warned.of,
   };
 }

@@ -36,7 +36,7 @@ import { storage } from "./scene/containers.js";
 import { aimShadow, updateLighting } from "./scene/daylight.js";
 import { fenceZ } from "./scene/ground.js";
 import { cylinder, group, hex } from "./scene/kit.js";
-import { limits, updateLimits } from "./scene/limits.js";
+import { limits, mark, updateLimits } from "./scene/limits.js";
 import { ownColours } from "./scene/makers/colores.js";
 import { camera } from "./scene/obstacles.js";
 import { updateLane } from "./scene/operations.js";
@@ -1360,6 +1360,32 @@ function locations() {
     ...named(),
   ].sort((a, b) => b.name.length - a.name.length);
 }
+// Takes the camera to a block or a zone, with a line around it, in the part of the scene that the
+// list of orders leaves free. Without a name the line goes away and the camera stays. It says whether
+// the list covers what there is to see.
+function approach(name) {
+  const box = mark(name);
+  if (!box) return false;
+  endPlan();
+  release();
+  const free = $("#jobs").offsetLeft,
+    covered = free < 320,
+    taken = covered ? 0 : innerWidth - free,
+    // Metres of the scene in a pixel, for each metre of distance
+    pixel = (2 * Math.tan(T.MathUtils.degToRad(cam.fov / 2))) / innerHeight,
+    far = Math.max(110, (1.25 * box.long) / (pixel * (innerWidth - taken))),
+    // To the right of the camera, as far as the middle of the free part is from that of the screen
+    aside = V(62, 0, -28).setLength((far * pixel * taken) / 2);
+  glide(V(box.x, 4, box.z).add(aside), V(28, 85, 62).setLength(far));
+  return covered;
+}
+// Opens the drawing board with a block picked. The public demo does not lead there from a warning.
+function redraw(block) {
+  closePanels();
+  $("#editor").hidden = false;
+  markMenu();
+  refreshEditor(undefined, block);
+}
 // Draws the route of an order of the TOS, with a pin at each end that is on the plan, and shows its
 // data in place of the card. If neither is on the plan, it only says so.
 function locate(job) {
@@ -1390,6 +1416,7 @@ function locate(job) {
           ? t("Destino sin ubicar")
           : t("Origen sin ubicar")),
   );
+  text($("#plannedOdd"), misfit(job.id) ?? "");
   // A pin 13 m over each place that was found
   ends.forEach((place, i) => {
     if (!place) return;
@@ -1438,7 +1465,19 @@ try {
   kept = JSON.parse(sessionStorage.getItem(memory));
   sessionStorage.removeItem(memory);
 } catch {}
-const { orders, chosen: byTos } = integrate(locate, Boolean(kept?.tos));
+const {
+  orders,
+  chosen: byTos,
+  misfit,
+} = integrate(
+  G,
+  {
+    locate,
+    approach,
+    ways: __DEMO__ ? {} : { names: assistant && (() => assistant.enter(4)), plan: redraw },
+  },
+  Boolean(kept?.tos),
+);
 try {
   if (kept) comeBack(kept);
 } catch {} // another version wrote it

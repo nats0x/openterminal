@@ -21,6 +21,8 @@ const names = {
     more: {
       stage: t("Fase"),
       iso: t("Tamaño ISO"),
+      temperature: t("Temperatura"),
+      hazard: t("Mercancía peligrosa"),
       quay: t("Muelle"),
       bollardFrom: t("Bolardo inicial"),
       bollardTo: t("Bolardo final"),
