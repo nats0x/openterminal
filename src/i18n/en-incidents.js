@@ -53,6 +53,13 @@ export default {
   "Zona segura": "Area made safe",
   "Se retira el contenedor": "The container is removed",
   "Grúa revisada": "Crane inspected",
+  // A crane of the yard that knocks a container off a pile
+  "Accidente en una grúa de patio": "Accident at a yard crane",
+  "Hace falta un bloque que sirva a un muelle": "It needs a block that serves a quay",
+  "La carga golpea la pila": "The load hits the stack",
+  "Corriente cortada": "Power cut off",
+  "Contenedor enganchado": "Container hooked on",
+  "Contenedor apartado": "Container set aside",
   // Containers that fall overboard
   "Contenedores al mar": "Containers overboard",
   "Hace falta un muelle con barcos de hasta 33 m de manga":

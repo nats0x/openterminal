@@ -495,7 +495,7 @@ export const toppled = {
     };
   },
 };
-// Its cameras: from the street or along the lane, from beside the pile and from the trolley
+// Its cameras: from the street or along the lane, from over or beside the pile and from the trolley
 function viewsOf(work, b, bay, yard) {
   const shot = (eye, look) => {
     const at = ([u, w, y]) => {
@@ -514,7 +514,8 @@ function viewsOf(work, b, bay, yard) {
       ...{ key: "near", name: t("De cerca"), icon: "near" },
       at: () =>
         b.end
-          ? shot([-8, -11, 10], [16, 4.5, 3.2])
+          ? // Over the vehicles that come to the transfer area
+            shot([0, 1.5, 17], [14.5, 4.3, 2])
           : shot([bay.u + 21, -8.5, 7.5], [bay.u - 3, 5, 3.4]),
     },
     {
