@@ -170,6 +170,18 @@ function paint(w, h, fn) {
 }
 // A colour as CSS text, for canvases and styles
 const hex = (c) => `#${c.toString(16).padStart(6, "0")}`;
+// Paints a board with a text on W by H pixels of a canvas.
+function letter(ctx, W, H, text, bg, fg) {
+  ctx.fillStyle = hex(bg);
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = hex(fg);
+  ctx.font = "bold 66px Arial";
+  const size = Math.min(66, (66 * W * 0.92) / ctx.measureText(text).width);
+  ctx.font = `bold ${size}px Arial`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, W / 2, H / 2 + size * 0.05);
+}
 const boards = new Map();
 // Board of w by h metres with the text on both sides, facing +Z and -Z until `angle` turns it
 // around Y. It is painted the first time, and all the equal boards share their material.
@@ -177,19 +189,11 @@ function sign(text, x, y, z, w, h, bg = dark, fg = white, angle = 0, p) {
   // The canvas keeps the proportions of the board, so the lettering is never stretched.
   const wide = Math.round((96 * w) / h),
     id = [text, wide, bg, fg].join();
-  // Paints the sign on a canvas of W by H.
-  const write = (ctx, W, H) => {
-    ctx.fillStyle = hex(bg);
-    ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = hex(fg);
-    ctx.font = "bold 66px Arial";
-    const size = Math.min(66, (66 * W * 0.92) / ctx.measureText(text).width);
-    ctx.font = `bold ${size}px Arial`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(text, W / 2, H / 2 + size * 0.05);
-  };
-  if (!boards.has(id)) boards.set(id, paint(wide, 96, write));
+  if (!boards.has(id))
+    boards.set(
+      id,
+      paint(wide, 96, (...on) => letter(...on, text, bg, fg)),
+    );
   const o = box(x, y, z, w, h, 0.04, boards.get(id), p);
   o.rotation.y = angle;
   return o;
@@ -263,6 +267,7 @@ export {
   flush,
   group,
   hex,
+  letter,
   mat,
   orange,
   paint,

@@ -562,18 +562,41 @@ test("en la carretera de fachada se para en el carril por el que se llega", asyn
   assert.deepEqual(found.sort(), ["luz", "luz", "línea", "línea", "línea", "línea"]);
 });
 
-test("los carteles iguales se pintan una sola vez, y los de las RTG no entran en las sombras", async () => {
-  const { scene, sign } = await terminal(preset(), "stage", "kit", "rtg"),
+test("los carteles iguales se pintan una sola vez", async () => {
+  const { sign } = await terminal(preset(), "stage", "kit"),
     board = (text, w, bg) => sign(text, 0, 0, 0, w, 1, bg).material;
   assert.equal(board("A01", 5), board("A01", 5));
   // Another text, another shape and another colour
   for (const other of [board("A02", 5), board("A01", 6), board("A01", 5, 0x1767a8)])
     assert.notEqual(other, board("A01", 5));
-  // Two on each crane
-  const signs = scene.children.filter((o) => !o.isInstancedMesh && o.scale.z === 0.04);
-  assert.equal(signs.length, 34);
-  assert.equal(new Set(signs.map((o) => o.material)).size, 17);
-  assert.ok(signs.every((o) => !o.castShadow));
+});
+
+test("los nombres de las RTG se dibujan a la vez, cada grúa con el suyo en los dos extremos", async () => {
+  const { scene, machines } = await terminal(preset(), "stage", "rtg"),
+    boards = scene.children.filter((o) => o.geometry?.attributes.cell),
+    list = [...machines.keys()];
+  assert.equal(boards.length, 1);
+  const [{ geometry, instanceMatrix, count, castShadow }] = boards,
+    { cell } = geometry.attributes;
+  assert.equal(list.length, 17);
+  assert.equal(count, 34);
+  assert.ok(!castShadow);
+  const cells = Array.from({ length: count }, (_, i) => `${cell.getX(i)} ${cell.getY(i)}`);
+  assert.equal(new Set(cells).size, 17);
+  for (const [i, b] of list.entries()) {
+    assert.equal(cells[2 * i], cells[2 * i + 1]);
+    const state = { trolley: 0, height: 9, locked: false, moved: [], open: 1 };
+    for (const dx of [0, 12.5]) {
+      machines.get(b)({ ...state, dx });
+      const own = b.at(b.x + dx, 0);
+      for (const k of [2 * i, 2 * i + 1]) {
+        const [x, , z] = instanceMatrix.array.slice(16 * k + 12, 16 * k + 15);
+        // Along the block, both go with the crane.
+        const u = (x - own.x) * Math.cos(own.angle) - (z - own.z) * Math.sin(own.angle);
+        assert.ok(Math.abs(u) < 0.01, `${b.name} con ${dx}: a ${u} m`);
+      }
+    }
+  }
 });
 
 test("el cielo se pinta el último, y nada de lo que lo tapa se queda sin contar", async () => {

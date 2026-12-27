@@ -8,7 +8,7 @@ import { container, storage } from "./containers.js";
 import { label } from "./danger.js";
 import { portal, portalReel } from "./gantry.js";
 import { hoist } from "./hoist.js";
-import { bake, box, flush, sign, tinted, white } from "./kit.js";
+import { bake, box, flush, letter, paint, tinted, white } from "./kit.js";
 import { craneColour, painted } from "./makers/colores.js";
 import * as reels from "./makers/reels.js";
 import { craneOf } from "./makers/yard.js";
@@ -122,35 +122,63 @@ for (const { rows, auto, crane, list } of kinds.values()) {
   }
   scene.add(bodies, lights);
 }
-// For each block, what draws its crane in a state of the model. The body and the hoist are instances,
-// and each crane adds its two signs and up to two containers of its own.
+// The names of the blocks, all in one picture, and the boards of their cranes, two for each one and in
+// one draw call. The attribute `cell` has the place of the name of each board in the picture.
+const names = [...new Set(gantries.map((b) => b.name.trim()))],
+  [wide, tall] = [451, 96],
+  across = Math.ceil(Math.sqrt((names.length * tall) / wide)) || 1,
+  down = Math.ceil(names.length / across) || 1,
+  picture = paint(across * wide, down * tall, (g) => {
+    for (const [i, name] of names.entries()) {
+      g.save();
+      g.translate((i % across) * wide, Math.floor(i / across) * tall);
+      letter(g, wide, tall, name, 0x17303f, white);
+      g.restore();
+    }
+  }),
+  light = picture.onBeforeCompile,
+  face = new T.BoxGeometry(5.4, 1.15, 0.04),
+  { uv } = face.attributes,
+  boards = new T.InstancedMesh(face, picture, 2 * gantries.length);
+picture.onBeforeCompile = (shader) => {
+  light(shader);
+  shader.vertexShader = shader.vertexShader
+    .replace("#include <common>", "#include <common>\nattribute vec2 cell;")
+    .replace("#include <uv_vertex>", "#include <uv_vertex>\nvMapUv+=cell;");
+};
+picture.customProgramCacheKey = () => "names";
+for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / across, 1 + (uv.getY(i) - 1) / down);
+face.setAttribute(
+  "cell",
+  new T.InstancedBufferAttribute(
+    new Float32Array(
+      gantries.flatMap((b) => {
+        const i = names.indexOf(b.name.trim()),
+          own = [(i % across) / across, -Math.floor(i / across) / down];
+        return [...own, ...own];
+      }),
+    ),
+    2,
+  ),
+);
+// On the face of a beam, where their shadow does not show
+boards.receiveShadow = true;
+boards.frustumCulled = false;
+boards.instanceMatrix.setUsage(T.DynamicDrawUsage);
+scene.add(boards);
+// For each block, what draws its crane in a state of the model. The body, the hoist and the boards are
+// instances, and each crane adds up to two containers of its own.
 const machines = new Map(
   gantries.map((b, i) => {
     const { angle } = b.frame,
       [parts, index, wind] = meshes.get(b),
       crane = craneOf(b),
       [up, out] = crane?.sign ?? [16.75, 1.35];
-    // The name of the block at both ends of the crane: each sign and its place across the block
-    const signs = [
-      [6 + out, 0],
-      [-6.6 - 3 * b.rows - out, Math.PI],
-    ].map(([z, turn]) => {
-      const m = sign(
-        b.name.trim(),
-        0,
-        up,
-        0,
-        5.4,
-        1.15,
-        0x17303f,
-        white,
-        angle + (b.dir < 0 ? turn : turn + Math.PI),
-        scene,
-      );
-      // On the face of a beam, where its shadow does not show
-      m.castShadow = false;
-      return [m, b.lane - b.dir * z];
-    });
+    // The board at each end of the crane: its instance, its place across the block and its turn
+    const ends = [
+      [2 * i, b.lane - b.dir * (6 + out), 0],
+      [2 * i + 1, b.lane + b.dir * (6.6 + 3 * b.rows + out), Math.PI],
+    ];
     const bays = b.stops.map((dx) => b.bays.findIndex((x) => Math.abs(x - b.x - dx) < 1)),
       // A container for each bay where the crane stops, which it shows when it moves one there
       boxes = bays.map((bay, k) => {
@@ -179,11 +207,14 @@ const machines = new Map(
         m.instanceMatrix.needsUpdate = true;
       }
       wind?.(x, o.matrix);
-      for (const [s, v] of signs) {
+      for (const [n, v, turn] of ends) {
         const p = b.at(x, v);
-        s.position.x = p.x;
-        s.position.z = p.z;
+        o.position.set(p.x, up, p.z);
+        o.rotation.y = turned + turn;
+        o.updateMatrix();
+        boards.setMatrixAt(n, o.matrix);
       }
+      boards.instanceMatrix.needsUpdate = true;
       const head = b.at(x, b.lane + b.dir * trolley);
       // The cab looks at the lane: on the side of the stacks it would go into the legs.
       lift(head.x, head.z, height, locked, turned, { open, twin });
