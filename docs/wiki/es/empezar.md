@@ -29,6 +29,7 @@ El 3D lo dibuja tu ordenador. Si va a tirones, activa la aceleración gráfica d
 | **Berthing** | Ver qué barco atraca, dónde y a qué hora. Está en [Berthing](atraques.md) |
 | **Movimientos** | Ver el trabajo en curso y buscar en las últimas horas. Está en [Movimientos e histórico](movimientos.md) |
 | **Diseñar** | Cambiar el plano de la terminal. Está en [Diseño de la terminal](disenar.md) |
+| **Simulación** | Ver un incidente inventado y su línea de tiempo. Solo está en la demo. Está en [Simulación de incidentes](simulacion.md) |
 | **Ajustes** | Cámara, luz, etiquetas, señal GPS y límites de los bloques |
 
 **Poner en marcha** y la **Lista de barcos** solo están en la aplicación instalada.

@@ -29,6 +29,7 @@ Your computer draws the 3D. If it stutters, turn on graphics acceleration in the
 | **Berthing** | See which ship berths, where and when. See [Berthing](atraques.md) |
 | **Moves** | See the work in progress and search the last hours. See [Moves and history](movimientos.md) |
 | **Design** | Change the layout of the terminal. See [Terminal design](disenar.md) |
+| **Simulation** | See a made-up incident and its timeline. Only in the demo. See [Incident simulation](simulacion.md) |
 | **Settings** | Camera, light, labels, GPS signal and boundaries of the blocks |
 
 **Set up** and the **Vessel list** are only in the installed application.
