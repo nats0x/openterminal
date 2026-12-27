@@ -3,8 +3,8 @@
 import { randomBytes } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
-import { extname, join, relative } from "node:path";
-import { fileURLToPath } from "node:url";
+import { extname, isAbsolute, join, relative, sep } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   choose,
   maxOrders,
@@ -249,7 +249,9 @@ async function bodyOf(req, most) {
   if (body.length > most) throw Object.assign(Error(`Máximo ${most / 1e6} MB`), { status: 413 });
   return body;
 }
-const root = new URL(process.env.OPENTERMINAL_WEB || "../dist/", import.meta.url);
+// The folder of the page, as a path or as an address
+const web = process.env.OPENTERMINAL_WEB || "../dist/",
+  root = isAbsolute(web) ? pathToFileURL(web) : new URL(web, import.meta.url);
 const types = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
@@ -263,7 +265,7 @@ const assets = new Map(
     .filter((f) => f.isFile() && types[extname(f.name)])
     .map((f) => {
       const file = join(f.parentPath, f.name),
-        path = `/${relative(fileURLToPath(root), file)}`;
+        path = `/${relative(fileURLToPath(root), file).replaceAll(sep, "/")}`;
       return [path === "/index.html" ? "/" : path, [types[extname(f.name)], readFileSync(file)]];
     }),
 );
