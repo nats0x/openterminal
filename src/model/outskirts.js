@@ -265,13 +265,16 @@ export function outskirts(G) {
       !(cruise && x + 60 > cruise.box[0] - 10 && x - 60 < cruise.box[2] + 10),
     at = places.find(fits),
     marina = at === undefined ? null : { x: at, box: [at - 58, C, at + 58, C + 56] };
-  // The road goes at least past the avenue of the last gate.
-  const reached = [
+  // The road goes past the last avenue only when something there needs it, and then with room for its circle.
+  const reached = Math.max(
       ...[...road, ...byShore].map((p) => p.box[2]),
-      ...bridges.filter((x) => x !== gx).map((x) => x + 12),
       ...staff.mouths.map((x) => x + 8),
-    ],
-    turn = Math.min(last, Math.max(...reached) + circle + 4);
+    ),
+    avenue = Math.max(...bridges),
+    turn =
+      reached > avenue
+        ? Math.min(last, Math.max(reached + 4, avenue + 40) + circle)
+        : Number.POSITIVE_INFINITY;
   // Whether a place is on the way of some trucks, up to `by` metres from its edge, or where they wait
   const lines = G.gates
       .filter((g) => g.way)
@@ -295,11 +298,17 @@ export function outskirts(G) {
       lines.length || G.wing
         ? woodsOf(
             G,
-            (x, z) => onWay(x, z, 9) || onTrack(x, 9) || byGate(x, z) || onWing(G, x, z, 5),
+            (x, z) =>
+              onWay(x, z, 9) ||
+              onTrack(x, 9) ||
+              byGate(x, z) ||
+              onWing(G, x, z, 5) ||
+              // The rows of trees on both sides of a straight avenue
+              G.gates.some((g) => !g.way && Math.abs(x - g.x) < g.width / 2 + 46),
           )
         : [];
-  // `turn` is the X of the middle of the circle where the frontage road ends, on the right. On the left it
-  // goes on. `cruise` and `marina`, by the city, are null without room.
+  // `turn` is the X of the middle of the circle where the frontage road ends, on the right, or Infinity when
+  // it ends at the last avenue. On the left it goes on. `cruise` and `marina`, by the city, are null without room.
   return {
     ...{ road, shore: byShore, waits, onWay, byGate, woods, turn, cruise, marina, staff },
     ...inside(G, belt, staff),

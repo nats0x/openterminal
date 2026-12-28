@@ -265,7 +265,7 @@ const kinds = {
 export function plot({ kind, x, a, b, gates }) {
   box(x, 0.03, (a + b) / 2, 69.96, 0.08, b - a - 0.04, 0x9aa4a6);
   for (const d of [-1, 1]) box(x + d * 34, 0.12, (a + b) / 2, 2, 0.24, b - a, lawn);
-  for (let z = a + 5; z < b - 3; z += 9) tree(x + 32, z);
+  for (let z = a + 5; z < b - 3; z += 9) tree(x + 34, z);
   let from = x - 33;
   for (const g of [...gates.toSorted((p, q) => p.x - q.x), null]) {
     const to = g ? g.x - g.wide / 2 - 1.2 : x + 33;
@@ -308,8 +308,8 @@ export function gardens(x, a, b, cars, d) {
   }
 }
 // Rows of trees on both sides of the plaza of each gate, along its avenue and clear of its signs. A gate
-// with pre-gates has them only by the plaza. onWay(x, z) tells where their roads go.
-export function groves(gates, fence, front, onWay) {
+// with pre-gates has them only by the plaza. busy(x, z) tells where their roads, the tracks and the plots are.
+export function groves(gates, fence, front, busy) {
   // Whether x, z is off the ground that a gate opens on, and the gate that x is nearer to
   const off = (x, z, g) => {
       const t = Math.min(1, Math.max(0, (z - g.portal + 124) / 64));
@@ -322,7 +322,13 @@ export function groves(gates, fence, front, onWay) {
         const x = g.x + d * u;
         if (own(x) !== g) continue;
         for (let z = front + 16; z < fence - 14; z += 10)
-          if ((!g.way || z > fence - 76) && !onWay(x, z) && gates.every((o) => off(x, z, o)))
+          if (
+            (!g.way || z > fence - 76) &&
+            // Along the avenue there is a row already.
+            (r || z > g.portal - 134) &&
+            !busy(x, z) &&
+            gates.every((o) => off(x, z, o))
+          )
             tree(x, z, r % 3 === 1 ? "cypress" : "round");
       }
 }
