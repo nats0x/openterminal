@@ -141,9 +141,11 @@ const clearSide = (G, { id, x, z }) =>
 
 export const gale = {
   key: "wind",
-  title: () => t("Contenedores caídos por viento"),
+  title: () => t("El viento tira contenedores"),
   first: ({ G }) => piles(G).map((p) => p.id),
-  places({ G }) {
+  places({ G, traffic }) {
+    if (!traffic.cranes.some(Boolean))
+      return { list: [], why: t("Hace falta un muelle con grúas") };
     const list = piles(G).map(({ id, name }) => ({ id, name }));
     return list.length
       ? { list }

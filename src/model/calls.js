@@ -7,6 +7,7 @@ import { inDock } from "./front.js";
 import { channel, place, sail, shift, smooth, tugLength } from "./motion.js";
 import { pilotTrip } from "./pilot.js";
 import { proforma, week } from "./proforma.js";
+import { apart } from "./ripple.js";
 import { models } from "./shipmodels.js";
 import { callOf, cargoAt, clocks, cycleSeconds, jobAt, spanOf, splitAt } from "./sim.js";
 import { shipDesign } from "./stowage.js";
@@ -143,6 +144,36 @@ export function timesOf({ plan }, call) {
     { etb, stay } = plan[mod(call, n)],
     at = etb + week * Math.floor(call / n);
   return { etb: at, etd: at + stay };
+}
+// The plan of a berth and the list of its work when a call comes `late` seconds later, a multiple of
+// half an hour, and the ones after it wait until it has left. `slips` are the seconds that each one of
+// them comes later, from that call on.
+export function postponed(berth, call, late) {
+  const plan = berth.plan.map((p) => ({ ...p })),
+    list = berth.calls.list.map((c) => [...c]),
+    slips = [];
+  for (let k = 0, by = late; by > 0 && k < plan.length; k++) {
+    const { etd } = timesOf(berth, call + k),
+      next = timesOf(berth, call + k + 1).etb,
+      i = mod(call + k, plan.length);
+    plan[i].etb += by;
+    list[i][0] += by / cycleSeconds;
+    slips.push(by);
+    by = etd + by + Math.min(apart, next - etd) - next;
+  }
+  return { plan, list, slips };
+}
+// Gives a berth other times, those of postponed(), and returns what puts its own ones back.
+export function retime(port, index, plan, list) {
+  const { [index]: berth } = port.berths,
+    own = [berth.plan, berth.calls.list],
+    set = (times, work) => {
+      berth.plan = times;
+      berth.calls.list = work;
+      pilots.delete(port);
+    };
+  set(plan, list);
+  return () => set(...own);
 }
 // Last call that has berthed at a given time, even if it has already left.
 function lastCall({ plan }, t) {

@@ -104,8 +104,9 @@ export function things({ G, traffic }) {
 // Stops of all those that have to wait, by their names, when the ones of `first`, a list of
 // [name, stop], stop at the hour `at` or later, and nobody may go through `walls`, a list of
 // { list, from } with bodies and the hour since when they are there. free(list) tells that some bodies
-// are where nobody may wait. Null when somebody has no place where to wait.
-export function jam(world, { at, first, walls = [], free = () => false }) {
+// are where nobody may wait. `delay` are the seconds that they will wait. Null when somebody has no
+// place where to wait.
+export function jam(world, { at, first, walls = [], free = () => false, delay = 900 }) {
   const { traffic } = world,
     road = roadOf(traffic),
     { poser, calm } = things(world),
@@ -225,7 +226,7 @@ export function jam(world, { at, first, walls = [], free = () => false }) {
     if (id === undefined) {
       // The one that has less time to stop
       const [next] = [...limits].filter(([o]) => !stops.has(o)).sort((a, b) => a[1] - b[1]);
-      if (!next) return follow(traffic, stops, at + hours);
+      if (!next) return follow(traffic, stops, at + hours + delay - 900);
       const stop = (moves(next[0]) ? park : settle)(...next);
       if (!stop) return null;
       const { list, ...own } = stop;

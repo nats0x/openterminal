@@ -283,7 +283,7 @@ function response(world, { work, b, bay, stops, van, lies, off, over, go }) {
 
 export const toppled = {
   key: "pile",
-  title: () => t("Accidente en una grúa de patio"),
+  title: () => t("Cae un contenedor en el patio"),
   first(world, now) {
     const own = new Set(sites(world).map((s) => s.id));
     return busiest(world, now).filter((id) => own.has(id));

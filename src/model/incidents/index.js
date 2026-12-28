@@ -1,17 +1,23 @@
 // The incidents that can be simulated, in the order in which they are shown. Each one has
 //   key       its name in the code
 //   title()   its name on the screen
-//   places(world)  { list, why }: the places { id, name } where it can happen or, without any, what the
-//             terminal lacks
+//   asks      what its places are: "cranes" of the quay, of which several can be chosen, one "crane"
+//             or a "ship" that berths that day. Without it, any other thing
+//   lasts     the seconds that it can last, when they are to be chosen
+//   places(world, now)  { list, why }: the places { id, name } where it can happen or, without any, what
+//             the terminal lacks. The ships are those of the day that begins at `now`, with their hour `at`
 //   first(world, now)  the ids of those places, the ones that are seen better first
-//   make(world, id, now)  the incident at one of them, the first time that it can be from the hour
-//             `now` on, or null
+//   make(world, id, now, { ids, long })  the incident at one of them, the first time that it can be from
+//             the hour `now` on, or null. `ids` are all the cranes, with `id` first, and `long` how long
 // where `world` is { G, port, traffic }, the terminal, its ships and its traffic. An incident is a
 // function of the hour, so it is the same forwards and backwards:
 //   at, window  the hour at which it happens and those at which its line of time begins and ends
 //   stops, delay  what jam() gives, who waits and since when, and the seconds that all of them wait
 //   phases    [key, hour] of each one, from the beginning of the window
 //   ends      name of the last phase, when it is not that all goes on as always
+//   names     those of other phases, by their keys
+//   starts()  what it changes in the terminal while it is open. Gives what puts it back
+//   plan      { id, set }, the call of the berth plan that it delays and what berthing.js tries on it
 //   marks     [hour, words] of its milestones
 //   lane(i, t, own)  the lane of a crane at its own hours, or undefined when it goes on as always. With
 //             `yard`, the state of its yard crane, when that one does something else
@@ -46,9 +52,10 @@
 import { rammed } from "./bays.js";
 import { dropped } from "./drop.js";
 import { gale } from "./gale.js";
+import { late } from "./late.js";
 import { toppled } from "./pile.js";
 import { breakdown } from "./quay.js";
 import { overboard } from "./sea.js";
 import { runaway } from "./train.js";
 
-export const scenarios = [breakdown, dropped, toppled, rammed, runaway, gale, overboard];
+export const scenarios = [breakdown, late, dropped, toppled, rammed, runaway, gale, overboard];

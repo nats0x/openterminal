@@ -72,7 +72,7 @@ if (connected)
     }
   }, 5000);
 // What is only on this page and would be lost: a drawing, a replay until its end, the view of a
-// load, the assistant once the key is in, what somebody is trying in the berth plan and a file of
+// load, the assistant once the key is in, a simulation, what is being tried in the berth plan and a file of
 // orders, also while its columns are chosen.
 const busy = () =>
   !$("#editor").hidden ||
@@ -80,6 +80,7 @@ const busy = () =>
   !$("#cargo").hidden ||
   !($("#setup").hidden || $("#setup ol").hidden) ||
   !($("#berthing").hidden || $("#berthTry").hidden) ||
+  Boolean($("#incident")) ||
   !($("#tos").hidden || $("#fileForm").hidden) ||
   !$("#clearFile").hidden;
 // Whether the page is loading again on its own. Then main.js leaves it as it was.

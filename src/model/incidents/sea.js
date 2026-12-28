@@ -234,7 +234,8 @@ function along(line, from, most, pull) {
 
 export const overboard = {
   key: "sea",
-  title: () => t("Contenedores al mar"),
+  title: () => t("Caen contenedores al mar"),
+  asks: "crane",
   // The ones that can be seen sooner go first.
   first(world, now) {
     const hours = new Map(

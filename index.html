@@ -38,7 +38,7 @@
         <button data-panel="berthing" data-icon="berth" title="Qué barco atraca, dónde y cuándo">Berthing<small>Plan de atraques</small></button>
         <button data-panel="jobs" data-icon="list" title="Trabajos en curso e histórico">Movimientos<small>En curso e histórico</small></button>
         <button data-panel="editor" data-icon="edit" title="Plano de la terminal">Diseñar<small>Plano de la terminal</small></button>
-        <button data-demo id="simulate" data-icon="cone" title="Incidentes en la terminal, hacia delante y hacia atrás">Simulación<small>Incidentes y su línea de tiempo</small></button>
+        <button id="simulate" data-icon="cone" title="Prueba qué pasaría si algo sale mal">Simulación<small>Prueba qué pasaría</small></button>
         <button data-app data-panel="setup" data-icon="plug" title="Plano, conexión al TOS y nombres">Poner en marcha<small>Plano, TOS y nombres</small></button>
         <button data-panel="layers" data-icon="settings" title="Luz, cámara y etiquetas">Ajustes<small>Luz, cámara y etiquetas</small></button>
       </div>
@@ -66,26 +66,25 @@
         ></button>
       </div>
       <div id="detail">
-        <div class="strip"></div>
-        <b id="job"></b>
-        <p id="route"></p>
+        <p class="trip"><b id="from"></b><i data-icon="next"></i><b id="to"></b></p>
+        <ol class="strip"></ol>
+        <p id="job"></p>
         <p id="care"></p>
-        <p id="berth"></p>
-        <p id="unit"></p>
-        <details id="technical">
-          <summary>Estiba y velocidades</summary>
-          <p id="stow"></p>
-          <div id="speeds">
-            <div class="row">
-              <small id="stsName"></small><small id="grip"></small>
-            </div>
-            <div class="row"><span>Izado</span><span id="vHoist"></span></div>
-            <div class="row"><span>Carro</span><span id="vTrolley"></span></div>
-          </div>
-        </details>
         <button id="follow" data-icon="target">
           <span>Seguir contenedor</span>
         </button>
+        <details id="technical">
+          <summary>Más datos</summary>
+          <dl>
+            <div><dt>Paso</dt><dd id="step"></dd></div>
+            <div><dt>Orden</dt><dd id="order"></dd></div>
+            <div><dt>Barco</dt><dd id="berth"></dd></div>
+            <div><dt>Estiba</dt><dd id="stow"></dd></div>
+            <div><dt id="stsName"></dt><dd id="grip"></dd></div>
+            <div><dt>Izado</dt><dd id="vHoist"></dd></div>
+            <div><dt>Carro</dt><dd id="vTrolley"></dd></div>
+          </dl>
+        </details>
       </div>
     </section>
     <div id="focus" hidden>
@@ -226,10 +225,6 @@
       </div>
       <div id="berthCall" hidden>
         <div class="row"><h3 id="berthName"></h3><span id="berthState"></span></div>
-        <div id="berthIf">
-          <label>¿Y si llega tarde? <output id="berthLateIs"></output><input type="range" id="berthLate" min="0" max="48" step="0.5" /></label>
-          <label>¿Y si se para una STS? <output id="berthDownIs"></output><input type="range" id="berthDown" min="0" max="24" step="0.5" /></label>
-        </div>
         <dl id="berthData"></dl>
         <div class="tabs" id="berthJump">
           <button id="berthCargo" class="primary" data-icon="cube">Ver la carga</button>

@@ -2,10 +2,64 @@
 export default {
   // The wall and the line of time
   "Simulación de incidentes": "Incident simulation",
-  "Elige un incidente inventado y míralo en la terminal, hacia delante y hacia atrás.":
-    "Choose a made-up incident and watch it in the terminal, forwards and backwards.",
+  "Prueba qué pasaría en la terminal. Es solo una prueba: no cambia nada.":
+    "Try what would happen in the terminal. It is only a test: nothing changes.",
+  "¿Qué pasa?": "What happens?",
+  "¿Cuándo?": "When?",
+  "¿Qué día?": "Which day?",
+  "¿Dónde?": "Where?",
+  "¿Qué grúas?": "Which cranes?",
+  "¿Qué grúa?": "Which crane?",
+  "¿Qué barco?": "Which vessel?",
+  "¿Cuánto tiempo?": "For how long?",
+  "¿Cuánto se retrasa?": "How late is it?",
+  Día: "Day",
+  Tiempo: "Time",
+  Ayer: "Yesterday",
+  Hoy: "Today",
+  Mañana: "Tomorrow",
+  Todas: "All",
+  "Donde mejor se vea": "Where it is seen best",
+  "Ese día no llega ningún barco. Prueba con otro día.":
+    "No vessel arrives that day. Try another day.",
+  "A esa hora no hay ningún barco trabajando. Prueba con otra hora.":
+    "No vessel is being worked at that hour. Try another hour.",
+  "{day} a las {time}.": "{day} at {time}.",
+  "Llega {time} tarde.": "It arrives {time} late.",
+  "Dura {time}.": "It lasts {time}.",
+  "Ver qué pasa": "See what happens",
+  Cambiar: "Change",
+  "Cambiar la simulación": "Change the simulation",
+  Plan: "Plan",
+  "Ver en el plan de atraques": "See it in the berth plan",
+  "A esa hora no podía ser. Pasa a las {time}.":
+    "It could not be at that hour. It happens at {time}.",
+  "Aquí no se puede ver. Prueba en otro sitio o a otra hora.":
+    "It cannot be shown here. Try another place or another hour.",
+  // What can happen
+  "Se paran grúas": "Cranes stop",
+  "Un barco llega tarde": "A vessel arrives late",
+  "Cae un contenedor en el muelle": "A container falls on the quay",
+  "Cae un contenedor en el patio": "A container falls in the yard",
+  "Chocan un shuttle y un camión": "A shuttle and a truck collide",
+  "Un tren no frena": "A train does not brake",
+  "El viento tira contenedores": "The wind blows containers down",
+  "Caen contenedores al mar": "Containers fall into the sea",
+  "Se paran {n} grúas": "{n} cranes stop",
+  "Movimientos por hora de los barcos": "Moves per hour of the vessels",
+  // A ship that comes late
+  "Muelle vacío": "Empty berth",
+  "Entra el barco": "The vessel comes in",
+  Atracado: "Berthed",
+  "Tenía que atracar {ship}": "{ship} was due to berth",
+  "Aparece el barco": "The vessel is in sight",
+  "Primer contenedor": "First container",
+  "h de retraso": "h delay",
+  "grúa esperando": "crane waiting",
+  "grúas esperando": "cranes waiting",
+  "barco más que sale tarde": "more vessel leaves late",
+  "barcos más que salen tarde": "more vessels leave late",
   "Salir de la simulación": "Leave the simulation",
-  "Elegir otro incidente": "Choose another incident",
   Dónde: "Where",
   Cámaras: "Cameras",
   "De día o de noche": "Day or night",
@@ -17,7 +71,6 @@ export default {
   "Hito anterior": "Previous milestone",
   "Hito siguiente": "Next milestone",
   "Sin el incidente": "Without the incident",
-  "Aquí no se puede ver. Prueba en otro sitio.": "It cannot be shown here. Try another place.",
   "Trabajo normal": "Normal work",
   Antes: "Before",
   Incidente: "Incident",
@@ -37,7 +90,6 @@ export default {
   "min de retraso": "min delay",
   "Movimientos por hora del barco": "Moves per hour of the vessel",
   // A crane of the quay that breaks down
-  "Grúa STS parada": "STS crane breakdown",
   "Hace falta un muelle con grúas": "It needs a quay with cranes",
   "La {crane} se para": "{crane} stops",
   "Sale mantenimiento": "Maintenance sets off",
@@ -46,7 +98,6 @@ export default {
   "Prueba con la carga": "Test with the load",
   "Vuelve a trabajar": "Back to work",
   // A container that falls under a crane of the quay
-  "Accidente bajo una STS": "Accident under an STS crane",
   "Cae un contenedor de la {crane}": "A container falls from {crane}",
   "Zona cerrada": "Area closed off",
   "Llegan los bomberos": "The fire brigade arrives",
@@ -54,14 +105,12 @@ export default {
   "Se retira el contenedor": "The container is removed",
   "Grúa revisada": "Crane inspected",
   // A crane of the yard that knocks a container off a pile
-  "Accidente en una grúa de patio": "Accident at a yard crane",
   "Hace falta un bloque que sirva a un muelle": "It needs a block that serves a quay",
   "La carga golpea la pila": "The load hits the stack",
   "Corriente cortada": "Power cut off",
   "Contenedor enganchado": "Container hooked on",
   "Contenedor apartado": "Container set aside",
   // A train that does not brake in time
-  "Tren que no para": "Runaway train",
   "Hace falta una terminal de tren con una calle al lado":
     "It needs a rail terminal next to a street",
   "El tren no frena a tiempo": "The train does not brake in time",
@@ -75,7 +124,6 @@ export default {
   "vagones descarrilados": "wagons derailed",
   "Movimientos por hora del tren": "Rail moves per hour",
   // A pile of empty containers that the wind throws down
-  "Contenedores caídos por viento": "Containers blown over",
   "Hace falta una zona de vacíos de cuatro alturas":
     "It needs a depot of empties stacked four high",
   "El viento pasa de {n} km/h": "The wind goes over {n} km/h",
@@ -89,7 +137,6 @@ export default {
   "km/h de viento": "km/h of wind",
   "Movimientos por hora de las grúas de muelle": "Quay crane moves per hour",
   // Containers that fall overboard
-  "Contenedores al mar": "Containers overboard",
   "Hace falta un muelle con barcos de hasta 33 m de manga":
     "It needs a quay with vessels up to 33 m wide",
   "Caen {n} contenedores al mar": "{n} containers fall into the sea",
@@ -104,7 +151,6 @@ export default {
   "contenedores en el agua": "containers in the water",
   "Desde el agua": "From the water",
   // A shuttle of an exchange that runs into a truck
-  "Choque de un shuttle con un camión": "Shuttle and truck collision",
   "Bahía {n}": "Bay {n}",
   "Hace falta una puerta con intercambio de shuttles": "It needs a gate with a shuttle exchange",
   "El shuttle golpea el remolque": "The shuttle hits the trailer",

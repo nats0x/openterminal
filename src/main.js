@@ -25,6 +25,7 @@ import {
   laneFeet,
   liftsOf,
   lines,
+  machineOf,
   mph,
   round,
   splitAt,
@@ -549,8 +550,13 @@ window.onkeydown = (e) => {
   closePanels();
   if (drawing) assistant?.back();
 };
-for (let i = 0; i < flows.length; i++) $(".strip").append(document.createElement("i"));
-const bars = all(".strip i");
+// The three machines that a container goes by, with how much of its part each one has done
+const legs = [6, 8, flows.length].map((end, i, ends) => {
+  const e = document.createElement("li"),
+    from = ends[i - 1] ?? 0;
+  $(".strip").append(e);
+  return { e, from, part: (phase) => Math.min(1, Math.max(0, (phase + 1 - from) / (end - from))) };
+});
 for (const b of all("#closeJobs,[data-close],#closeView")) // the event must not count as `keep`
   b.onclick = () => closePanels();
 const rows = [...lanes, ...stations],
@@ -918,24 +924,20 @@ function showCare({ plug: at, cold, imo }, now) {
 // The card of a container at rest, on a ship, on the train or on a road truck. On every frame while
 // it is selected, because it may be moving.
 function showInventory(item) {
-  const { position: p, n, area, tier, vessel, mate, feet = 40 } = item,
+  const { n, area, tier, vessel, mate, feet = 40 } = item,
     size = { n: sizeOf(feet, mate !== undefined) };
-  text(
-    $("#job"),
-    item.truck
-      ? item.leaves
-        ? t("Entrega, {n} pies", size)
-        : t("Recepción, {n} pies", size)
-      : vessel
-        ? t("A bordo, {n} pies", size)
-        : item.rail
-          ? t("Tren, {n} pies", size)
-          : t("En patio, {n} pies", size),
-  );
+  const what = item.truck
+    ? item.leaves
+      ? t("Entrega, {n} pies", size)
+      : t("Recepción, {n} pies", size)
+    : vessel
+      ? t("A bordo, {n} pies", size)
+      : item.rail
+        ? t("Tren, {n} pies", size)
+        : t("En patio, {n} pies", size);
+  text($("#job"), `${what}, ${lines[n % 8]}`);
   text($("#number"), unitText(n, mate));
-  text($("#route"), `${lines[n % 8]}, ${phrase(area)}`);
-  text($("#stage"), tier ? t("Nivel {tier}", { tier }) : "");
-  text($("#unit"), `X ${p.x.toFixed(1)}  Z ${p.z.toFixed(1)}`);
+  text($("#stage"), [phrase(area), tier && t("Nivel {tier}", { tier })].filter(Boolean).join(", "));
 }
 const rail = railPanel((manual) => {
   if (focus?.kind !== "rail") return;
@@ -1001,35 +1003,37 @@ const past = timeline({
     },
   }),
   log = history(past.replay);
-// The simulated incidents, that only the demo has. Their code comes when somebody opens them, and while
-// they are open `sim` takes part in every frame and nothing of the scene can be chosen.
+// The simulated incidents. Their code comes when somebody opens them, and while they are open `sim`
+// takes part in every frame and nothing of the scene can be chosen.
 let sim = null;
-if (__DEMO__)
-  $("#simulate").onclick = async () => {
-    toggleMenu(false);
-    try {
-      const { simulation } = await import("./ui/simulation.js");
-      if (sim) return;
-      past.live();
-      endPlan();
-      closePanels();
-      dropMarkers();
-      release();
-      unhover();
-      signals.visible = limits.visible = false;
-      sim = simulation({
-        leave() {
-          sim = null;
-          signals.visible = $("#signal").checked;
-          limits.visible = $("#limits").checked;
-          resize();
-        },
-      });
-    } catch (e) {
-      console.error(e);
-      notice(t("No se ha podido abrir la simulación. Prueba otra vez."));
-    }
-  };
+$("#simulate").onclick = async () => {
+  toggleMenu(false);
+  try {
+    const { simulation } = await import("./ui/simulation.js");
+    if (sim) return;
+    const at = clock.live ? serverNow() : clock.time; // the hour that was in sight goes first
+    past.live();
+    endPlan();
+    closePanels();
+    dropMarkers();
+    release();
+    unhover();
+    signals.visible = limits.visible = false;
+    sim = simulation({
+      at,
+      berths,
+      leave() {
+        sim = null;
+        signals.visible = $("#signal").checked;
+        limits.visible = $("#limits").checked;
+        resize();
+      },
+    });
+  } catch (e) {
+    console.error(e);
+    notice(t("No se ha podido abrir la simulación. Prueba otra vez."));
+  }
+};
 const stow = cargo();
 const berths = berthing(stow.open);
 // Part of the week that a crane has work, without the quarter of an hour at each end of a stay
@@ -1049,7 +1053,23 @@ text(
   lanes.forEach((l, i) => updateLane(l, i, t, selected));
 }
 // What a lane is doing, with the size of its container
-const jobText = ({ type, size, id }) => `${type}, ${t("{n} pies", { n: size })} / ${id}`;
+const jobText = ({ type, size }) => `${type}, ${t("{n} pies", { n: size })}`;
+// The same in plain words: which machine has the container and what it does with it
+function doing(l, { equipment, origin, destination }, load, phase) {
+  if (l.waiting) return t("Espera a que llegue el barco");
+  if (phase === flows.length - 1)
+    return load ? t("Ya está a bordo") : t("Ya está en {place}", { place: destination });
+  const names = { machine: equipment, place: load ? origin : destination };
+  if (phase < 6)
+    return load
+      ? t("{machine} lo saca de {place}", names)
+      : t("{machine} lo baja del barco", names);
+  if (phase < 8)
+    return load
+      ? t("{machine} lo lleva al muelle", names)
+      : t("{machine} lo lleva al patio", names);
+  return load ? t("{machine} lo sube al barco", names) : t("{machine} lo coloca en {place}", names);
+}
 // Place on board and tonnes of a job of jobAt(), with the bay of its crane. Tier 4 is 88. The rows
 // are always 04, 02 and 00, as on a ship centred at z = 25, so on most ships the view of the load
 // gives other ones. Only what is loaded has a VGM. `end` is that of bayText().
@@ -1168,15 +1188,24 @@ function animate(now) {
     const order = l.order,
       job = jobAt(l.track, l.calls);
     text($("#berth"), berthText(l.served));
-    text($("#job"), jobText(order));
+    text($("#job"), `${jobText(order)}, ${order.operator}`);
     text($("#number"), order.container);
-    text($("#route"), `${order.operator}, ${order.origin} → ${order.destination}`);
+    text($("#from"), order.origin);
+    text($("#to"), order.destination);
     // The front one of two that go one by one is on the side of the bow.
     const end = splitAt(l, l.track) ? Number(l.track % 1 > 0) : undefined;
     text($("#stow"), stowText(l.crane, job, laneFeet(l, l.track), end));
-    text($("#stage"), order.stage);
-    text($("#unit"), order.equipment);
-    bars.forEach((b, k) => b.classList.toggle("done", k <= phase));
+    text($("#stage"), doing(l, order, job.load, phase));
+    text($("#step"), order.stage);
+    text($("#order"), order.id);
+    const names = [`STS-${l.id}`, machineOf(l.carrier, l.id), `RTG-${l.block.name.trim()}`];
+    if (job.load) names.reverse();
+    for (const [k, { e, part }] of legs.entries()) {
+      text(e, names[k]);
+      const done = `${100 * part(phase)}%`;
+      if (e.style.getPropertyValue("--done") !== done) e.style.setProperty("--done", done);
+      e.classList.toggle("now", part(phase) > 0 && !(legs[k + 1]?.part(phase) > 0));
+    }
   }
   for (const f of fleets) f.commit();
   commitOutsiders();

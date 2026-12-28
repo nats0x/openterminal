@@ -2,8 +2,17 @@
 import { t } from "../../i18n/index.js";
 import { place } from "../motion.js";
 import { stsAt } from "../sim.js";
-import { busyPair, figures, lanesAt, quayEffect, quayOf, shipRate, shot } from "./common.js";
-import { jam } from "./jam.js";
+import {
+  busyPair,
+  figures,
+  lanesAt,
+  quayEffect,
+  quayOf,
+  shipRate,
+  shipThen,
+  shot,
+} from "./common.js";
+import { beat, jam } from "./jam.js";
 import { person } from "./people.js";
 import { flashing, fromQuay, spotsBy, walking } from "./response.js";
 
@@ -26,28 +35,49 @@ export function busiest(world, now) {
     .sort((a, b) => works(b) - works(a) || team(b).length - team(a).length || aside(a) - aside(b));
 }
 
+// The ships at work at an hour with their cranes, as [{ name, ids }]: those that begin within half an
+// hour and still have work for `after` seconds
+export function atWork(world, now, after = 3000) {
+  const ships = new Map();
+  for (const { id } of cranes(world)) {
+    const hour = busyPair(world, id, now, { at: 0, before: 900, after });
+    if (hour === null || hour > now + 1800) continue;
+    const { berth } = world.traffic.cranes[id];
+    if (!ships.has(berth))
+      ships.set(berth, { name: shipThen(world, berth, hour).ship.vessel, ids: [] });
+    ships.get(berth).ids.push(id);
+  }
+  return [...ships.values()];
+}
+
 export const breakdown = {
   key: "sts",
-  title: () => t("Grúa STS parada"),
-  delay: 900,
+  title: () => t("Se paran grúas"),
+  asks: "cranes",
+  lasts: [900, 1800, 3600, 7200],
   first: busiest,
   places(world) {
     const list = cranes(world);
     return list.length ? { list } : { list, why: t("Hace falta un muelle con grúas") };
   },
-  make(world, id, now) {
+  make(world, id, now, { ids = [id], long: delay = 900 } = {}) {
     const { G, traffic } = world,
-      { delay } = this,
       lane = traffic.cranes[id],
       crane = G.cranes[id],
       quay = quayOf(G, crane.ship);
     // On its way down to a shuttle, which waits for it on the ground. A truck would be under the load,
     // so with trucks it stops on the way up from one, once that has left.
-    const at = lane.hands ? 55 : 230;
+    const at = lane.hands ? 55 : 230,
+      // The other ones stop at that same moment of their own work, within five minutes.
+      cutOf = (i, hour) => {
+        const wait = (at - traffic.cranes[i].phase - hour) % beat;
+        return hour + (wait < 0 ? wait + beat : wait);
+      };
     let stops,
       tries = 0;
-    const T = busyPair(world, id, now, { at, before: 900, after: 3000 }, (hour) => {
-      stops = jam(world, { at: hour, first: [[`sts ${id}`, { cut: hour, soft: 0.6 }]] });
+    const T = busyPair(world, id, now, { at, before: 900, after: delay + 2100 }, (hour) => {
+      const first = ids.map((i) => [`sts ${i}`, { cut: cutOf(i, hour), soft: 0.6 }]);
+      stops = jam(world, { at: hour, first, delay });
       return stops || ++tries > 7;
     });
     if (!stops) return null;
@@ -99,8 +129,11 @@ export const breakdown = {
       const k = (time - tested) / 36;
       return { up: k > 0 && k < 1 ? 1.3 * Math.sin(Math.PI * k) ** 2 : 0 };
     };
-    const window = [T - 120, T + delay + 300],
+    const last = Math.max(...ids.map((i) => cutOf(i, T))) + delay, // when all of them work again
+      window = [T - 120, last + 300],
       effect = quayEffect(world, stops, delay, T),
+      ships = [...new Set(ids.map((i) => traffic.cranes[i].berth))],
+      rates = ships.map((b) => shipRate(world, b, stops, delay, window)),
       lanes = lanesAt(world, stops, delay, { [id]: trial });
     return {
       at: T,
@@ -116,7 +149,12 @@ export const breakdown = {
         ["normal", ends],
       ],
       marks: [
-        [T, t("La {crane} se para", { crane: craneName(id) })],
+        [
+          T,
+          ids.length > 1
+            ? t("Se paran {n} grúas", { n: ids.length })
+            : t("La {crane} se para", { crane: craneName(id) }),
+        ],
         [trip.from, t("Sale mantenimiento")],
         [arrives, t("Llega mantenimiento")],
         [fixed, t("Avería reparada")],
@@ -126,11 +164,18 @@ export const breakdown = {
       vehicles: [{ kind: "van", at: trip.at }],
       people: [first, second],
       props: cones.map(([x, z], k) => ({ kind: "cone", x, z, from: second.hours[k] + 1.5 })),
-      beacons: [{ crane: id, from: T, to: ends }],
+      beacons: ids.map((crane) => ({ crane, from: cutOf(crane, T), to: cutOf(crane, T) + delay })),
       lamps: flashing("van", trip, trip.from),
       effect: (time) => figures(effect(time)),
-      scope: t("Movimientos por hora del barco"),
-      rate: shipRate(world, lane.berth, stops, delay, window),
+      scope:
+        ships.length > 1
+          ? t("Movimientos por hora de los barcos")
+          : t("Movimientos por hora del barco"),
+      rate: (time) => rates.map((of) => of(time)).reduce(([a, b], [c, d]) => [a + c, b + d]),
+      plan: {
+        id: `${lane.berth}/${shipThen(world, lane.berth, T).call}`,
+        set: { down: delay * ids.filter((i) => traffic.cranes[i].berth === lane.berth).length },
+      },
       views: [
         {
           key: "wide",

@@ -114,7 +114,7 @@ const ways = ({ G }, yard, v) => {
 
 export const rammed = {
   key: "bay",
-  title: () => t("Choque de un shuttle con un camión"),
+  title: () => t("Chocan un shuttle y un camión"),
   first: ({ traffic }) => served(traffic).map(({ id }) => id),
   places({ traffic }) {
     const list = served(traffic).map(({ id, bay }) => ({

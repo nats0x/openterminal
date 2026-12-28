@@ -10,9 +10,6 @@ export default {
   Berthing: "Berthing",
   "Plan de atraques": "Berth plan",
   "Volver al plan": "Back to the plan",
-  "¿Y si llega tarde?": "What if it is late?",
-  "¿Y si se para una STS?": "What if an STS stops?",
-  ninguna: "none",
   "{n} barcos salen tarde: {time} de retraso en total":
     "{n} vessels leave late: {time} of delay in all",
   "Un barco sale tarde: {time} de retraso": "One vessel leaves late: {time} of delay",
@@ -25,9 +22,6 @@ export default {
   "En curso e histórico": "Current and history",
   "Trabajos en curso e histórico": "Current jobs and history",
   Diseñar: "Design",
-  "Incidentes y su línea de tiempo": "Incidents and their timeline",
-  "Incidentes en la terminal, hacia delante y hacia atrás":
-    "Incidents in the terminal, forwards and backwards",
   "No se ha podido abrir la simulación. Prueba otra vez.":
     "The simulation could not be opened. Try again.",
   "Plano de la terminal": "Terminal plan",
@@ -37,7 +31,6 @@ export default {
   "Trayecto previsto en el TOS": "Planned route in the TOS",
   "Salir del trayecto": "Leave the route",
   "Contraer o ampliar": "Collapse or expand",
-  "Estiba y velocidades": "Stowage and speeds",
   Izado: "Hoist",
   Carro: "Trolley",
   "Seguir contenedor": "Follow container",
@@ -64,6 +57,23 @@ export default {
   "En directo": "Live",
   "Momento que se ve en 3D": "Time seen in 3D",
   Velocidad: "Speed",
+  // The card of a container
+  "{machine} lo baja del barco": "{machine} takes it off the vessel",
+  "{machine} lo lleva al patio": "{machine} takes it to the yard",
+  "{machine} lo coloca en {place}": "{machine} puts it in {place}",
+  "{machine} lo saca de {place}": "{machine} takes it out of {place}",
+  "{machine} lo lleva al muelle": "{machine} takes it to the quay",
+  "{machine} lo sube al barco": "{machine} puts it aboard",
+  "Ya está en {place}": "It is already in {place}",
+  "Ya está a bordo": "It is already aboard",
+  "Espera a que llegue el barco": "Waiting for the vessel",
+  Paso: "Step",
+  Barco: "Vessel",
+  Estiba: "Stowage",
+  "Prueba qué pasaría": "Try what would happen",
+  "Prueba qué pasaría si algo sale mal": "Try what would happen if something goes wrong",
+  "Escalas de tu terminal.": "Calls of your terminal.",
+  "Escalas de ejemplo, las mismas del 3D.": "Example calls, the same as in 3D.",
   "Restablecer vista": "Reset view",
   Alejar: "Zoom out",
   Acercar: "Zoom in",
@@ -323,10 +333,6 @@ export default {
   Ahora: "Now",
   "Los barcos con borde rojo se pisan en el muelle.":
     "The vessels with a red border overlap at the quay.",
-  "Escalas de tu terminal. Arrastra un barco para ver qué pasa si llega tarde.":
-    "Calls of your terminal. Drag a vessel to see what happens if it is late.",
-  "Escalas de ejemplo, las mismas del 3D. Arrastra un barco para ver qué pasa si llega tarde.":
-    "Sample calls, the same as in 3D. Drag a vessel to see what happens if it is late.",
   "Atraca en {time}": "Berths in {time}",
   "Trabajando, sale en {time}": "Working, departs in {time}",
   "Zarpó {ago}": "Departed {ago}",

@@ -318,7 +318,8 @@ function onFoot(quay, team, at, c, fallen, round) {
 
 export const dropped = {
   key: "drop",
-  title: () => t("Accidente bajo una STS"),
+  title: () => t("Cae un contenedor en el muelle"),
+  asks: "crane",
   first: busiest,
   places(world) {
     const list = cranes(world);

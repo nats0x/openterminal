@@ -30,14 +30,14 @@ export const since = () => {
 // Hour of the terminal as the fields write it, and back. The second turn is for the hours next to
 // a change of the clocks.
 const wall = new Intl.DateTimeFormat("sv-SE", {
-    timeZone: zone,
-    dateStyle: "short",
-    timeStyle: "short",
-  }),
-  // UTC seconds as the text of a datetime-local field
-  local = (t) => wall.format(t * 1000).replace(" ", "T");
+  timeZone: zone,
+  dateStyle: "short",
+  timeStyle: "short",
+});
+// UTC seconds as the text of a datetime-local field
+export const local = (t) => wall.format(t * 1000).replace(" ", "T");
 // From the text of a field to UTC seconds
-function instant(text) {
+export function instant(text) {
   const utc = Date.parse(`${text}Z`),
     // Milliseconds that the terminal is ahead of UTC at t, also in ms
     off = (t) => Date.parse(`${local(t / 1000)}Z`) - Math.floor(t / 60000) * 60000;

@@ -312,19 +312,53 @@ section {
 #card.fold #detail {
   display: none;
 }
-.strip {
+/* From where to where, with an arrow between them */
+.trip {
+  display: grid;
+  grid-template-columns: minmax(0, auto) 20px minmax(0, auto);
+  gap: 10px;
+  align-items: center;
+  justify-content: start;
+  margin: 10px 0 0;
+  font-size: 19px;
+  font-stretch: 108%;
+  line-height: 1.15;
+}
+.trip b {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.trip i {
   display: flex;
-  gap: 3px;
-  margin: 12px 0;
+  color: var(--accent);
 }
-.strip i {
-  flex: 1;
-  height: 3px;
-  border-radius: 2px;
-  background: var(--line);
+.trip svg {
+  width: 20px;
+  height: 20px;
 }
-.strip i.done {
-  background: var(--accent);
+/* The three machines on the way, each one with its part of it */
+.strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin: 12px 0 10px;
+  padding: 0;
+  color: var(--soft);
+  font-size: 12.5px;
+  list-style: none;
+}
+.strip li {
+  overflow: hidden;
+  padding-top: 9px;
+  background:
+    linear-gradient(var(--accent) 0 0) 0 0 / var(--done, 0%) 4px no-repeat,
+    linear-gradient(var(--line) 0 0) 0 0 / 100% 4px no-repeat;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.strip .now {
+  color: var(--ink);
+  font-weight: 640;
 }
 #technical {
   margin-top: 10px;
@@ -332,8 +366,21 @@ section {
 summary {
   cursor: pointer;
 }
-#speeds {
-  margin-top: 8px;
+#technical dl {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 0;
+}
+#technical dl > div {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr);
+  gap: 8px;
+}
+#technical dt {
+  color: var(--soft);
+}
+#technical dd {
+  margin: 0;
 }
 #follow,
 #mainGate,
@@ -360,7 +407,7 @@ summary {
 #care[data-plug="3"]::before {
   background: #ffb020;
 }
-#card.static :is(.strip, #technical, #berth) {
+#card.static :is(.trip, .strip, #technical) {
   display: none;
 }
 #planned {
@@ -1284,9 +1331,6 @@ td button {
   color: #fff;
   font-weight: 600;
 }
-#berthing .call:hover {
-  cursor: grab;
-}
 #berthGrid :is(.ghost, .wait) {
   position: absolute;
   border: 1.5px dashed var(--soft);
@@ -1305,20 +1349,6 @@ td button {
 }
 #berthFixes small {
   margin-left: 8px;
-}
-#berthIf {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 8px 24px;
-  margin: 12px 0;
-}
-#berthIf output {
-  float: right;
-  font-weight: 600;
-}
-#berthIf input {
-  display: block;
-  width: 100%;
 }
 #berthLoose ul {
   margin: 4px 0 0;

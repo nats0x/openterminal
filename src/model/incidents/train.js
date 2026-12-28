@@ -84,7 +84,7 @@ export function lands(r, j, after) {
 
 export const runaway = {
   key: "train",
-  title: () => t("Tren que no para"),
+  title: () => t("Un tren no frena"),
   first: ({ G }, now) => sites(G, now),
   places({ G }) {
     const list = sites(G, 0)
