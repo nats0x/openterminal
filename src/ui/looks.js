@@ -28,13 +28,19 @@ export function looks() {
     hint = field.placeholder,
     hour = $("#timeHour"),
     list = $("#findList"),
-    shipList = $("#shipList"),
+    row = $("#ships"),
+    // With few ships there is a row of buttons and no list.
+    own = $("#shipList") ? null : make("div", ""),
+    shipList = own ?? $("#shipList"),
+    berths = all("#ships button:not(#shipCount)"),
+    tools = $(".tools"),
+    lenses = ["#minus", "#plus", "#full"].map((q) => $(q)),
+    lens = make("div", ""),
     canvas = $("body > canvas"),
     time = make("button", ""),
     ships = make("button", ""),
     count = make("span", ""),
     close = make("button", ""),
-    full = make("button", "", t("Pantalla completa")),
     found = make("div", ""),
     quick = make("div", ""),
     picker = make("nav", "");
@@ -44,25 +50,30 @@ export function looks() {
   // The hour is the button of the line of time.
   time.id = "lookTime";
   time.title = t("Ver lo que ha pasado");
+  time.setAttribute("aria-controls", "timeline");
   time.append(make("i", ""));
   time.onclick = () => open(body.dataset.open === "time" ? "" : "time");
   ships.id = "lookShips";
-  ships.title = t("Barcos");
+  ships.title = ships.ariaLabel = t("Barcos");
   ships.append(icon("ship"), count);
-  if (shipList) ships.popoverTargetElement = shipList;
-  ships.hidden = !shipList;
+  if (own) {
+    own.id = "shipList";
+    own.popover = "auto";
+    own.addEventListener("click", () => own.hidePopover());
+    row.append(own);
+  }
+  ships.popoverTargetElement = shipList;
   header.insertBefore(time, find);
   header.insertBefore(ships, find);
-  // Closes the card, and leaves what the camera follows.
+  // Closes the card. What the camera follows goes on, and then the capsule above says it.
   close.id = "lookClose";
   close.ariaLabel = t("Cerrar");
   close.append(icon("cross"));
-  close.onclick = () => ($("#focus").hidden ? $("#card").classList.add("fold") : home());
+  close.onclick = () => $("#card").classList.add("fold");
   $("#card > .row").append(close);
   $("#reset").append(make("span", "", t("Ver todo")));
-  full.id = "lookFull";
-  full.onclick = () => $("#full").click();
-  $("#guideOpen").after(full);
+  lens.id = "lookLens";
+  $("#guideOpen").before(lens);
   $("#findButton").dataset.short = t("Buscar");
   found.id = "found";
   quick.id = "quick";
@@ -72,10 +83,6 @@ export function looks() {
     body.dataset.open = name;
     time.setAttribute("aria-expanded", String(name === "time"));
     if (name) $("#menu").classList.remove("open");
-  }
-  function home() {
-    $("#focusExit").click();
-    body.classList.remove("moved");
   }
   // What the field offers besides the containers: the panels, and the ships that there are
   function offer() {
@@ -87,10 +94,10 @@ export function looks() {
           more: b.querySelector("small").textContent,
           sign: icon(b.dataset.icon),
         })),
-        ...all("#shipList button").map((b) => ({
+        ...berths.map((b) => ({
           b,
-          name: b.children[1].textContent.split(",")[0],
-          more: b.children[2].textContent,
+          name: b.title.split(",")[0],
+          more: own ? b.title.split(", ").at(-1) : b.lastChild.textContent,
           sign: icon("ship"),
         })),
       ].filter(({ name }) => plain(name).includes(q));
@@ -100,13 +107,24 @@ export function looks() {
         e.append(sign, make("b", "", name), make("small", "", more));
         e.onclick = () => {
           field.value = "";
-          e.blur();
+          document.activeElement.blur();
           b.click();
         };
         return e;
       }),
     );
   }
+  // The arrows go through what is offered, and pressing on it keeps the field open.
+  quick.onmousedown = (e) => e.preventDefault();
+  find.addEventListener("keydown", (e) => {
+    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (face !== 5 || e.defaultPrevented) return;
+    if (e.key === "Escape") document.activeElement.blur();
+    if (!step) return;
+    e.preventDefault();
+    const stops = [field, ...quick.children];
+    stops.at((stops.indexOf(document.activeElement) + step) % stops.length)?.focus();
+  });
   field.addEventListener("focus", () => face === 5 && offer());
   field.addEventListener("input", () => face === 5 && offer());
 
@@ -117,6 +135,8 @@ export function looks() {
     body.classList.toggle("slim", n > 0);
     open("");
     (n ? time : $("#timeline")).append(hour);
+    (n ? lens : tools).append(...lenses);
+    if (own) (n ? own : row).append(...berths);
     if (n === 5) {
       found.append(quick, list);
       find.append(found);
@@ -124,7 +144,7 @@ export function looks() {
       find.append(list);
       found.remove();
     }
-    field.placeholder = n === 5 ? t("Busca un contenedor o un barco") : hint;
+    field.placeholder = n === 5 ? t("Busca o elige qué hacer") : hint;
     [...picker.children].forEach((b, i) => b.setAttribute("aria-pressed", String(i === n)));
     const url = new URL(location.href);
     url.searchParams.set("ui", n);
@@ -154,8 +174,12 @@ export function looks() {
   canvas.addEventListener("pointermove", (e) => e.buttons && body.classList.add("moved"));
   addEventListener("keydown", (e) => {
     if (e.key === "Escape") open("");
-    else if (!typing(e) && /^(Arrow|Key[WASD])/.test(e.code)) body.classList.add("moved");
+    else if (!face || typing(e)) return;
+    else if (/^(Arrow|Key[WASD])/.test(e.code)) body.classList.add("moved");
+    else if (e.key === "+" || e.key === "-") lenses[e.key === "+" ? 1 : 0].click();
   });
+  for (const b of lenses.slice(0, 2))
+    b.addEventListener("click", () => body.classList.add("moved"));
   for (const b of all("[data-view]"))
     b.addEventListener("click", () => body.classList.add("moved"));
   $("#reset").addEventListener("click", () => body.classList.remove("moved"));
@@ -165,8 +189,8 @@ export function looks() {
   picker.id = "looks";
   picker.ariaLabel = t("Interfaces para elegir");
   faces.forEach(([name, about], i) => {
-    const b = make("button", "", i ? String(i) : t("Hoy"));
-    b.title = name;
+    const b = make("button", "", i ? String(i) : t("Ahora"));
+    b.title = b.ariaLabel = name;
     b.onclick = () => {
       wear(i);
       notice(`${name}. ${about}.`);
@@ -175,7 +199,7 @@ export function looks() {
   });
   body.append(picker);
   setInterval(
-    () => text(count, String(all('#shipList [data-state]:not([data-state="due"])').length)),
+    () => text(count, String(berths.filter((b) => b.dataset.state !== "due").length)),
     1000,
   );
   const asked = Number(new URLSearchParams(location.search).get("ui"));
