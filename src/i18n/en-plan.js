@@ -366,6 +366,7 @@ export default {
   Explanada: "Apron",
   Vacíos: "Empties",
   "Espera de camiones": "Truck waiting area",
+  Semirremolques: "Trailers",
   Edificio: "Building",
   Aparcamiento: "Parking",
   "Conexión reefer": "Reefer connection",

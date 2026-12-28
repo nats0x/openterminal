@@ -59,8 +59,6 @@ test("Ningún árbol está en la avenida ni donde se abre hacia los carriles de 
 });
 test("No hay dos árboles en el mismo sitio", () => {
   none(
-    trees.filter(([x, z], i) =>
-      trees.slice(i + 1).some(([u, w]) => Math.hypot(x - u, z - w) < 2),
-    ),
+    trees.filter(([x, z], i) => trees.slice(i + 1).some(([u, w]) => Math.hypot(x - u, z - w) < 2)),
   );
 });

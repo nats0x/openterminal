@@ -101,6 +101,11 @@ export function rotterdam() {
       zone(t("Taller de reefers"), "building", 526, -615, 90, 36, 13, "workshop"),
       zone(t("Combustible"), "building", 626, -615, 74, 36, 12, "fuel"),
       zone(t("Espera de camiones"), "apron", 724, -615, 90, 36, 4),
+      // Between the two streets of the land side
+      zone(`${t("Semirremolques")} 1`, "apron", 0, -504.5, 180, 17, 4),
+      zone(`${t("Aparcamiento")} 2`, "parking", 180, -504.5, 120, 17, 4),
+      zone(`${t("Semirremolques")} 2`, "apron", 370, -504.5, 200, 17, 4),
+      zone(`${t("Aparcamiento")} 3`, "parking", 590, -504.5, 160, 17, 4),
     ],
   };
 }

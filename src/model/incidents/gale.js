@@ -303,7 +303,14 @@ export const gale = {
       dust: boxes.flatMap((_, i) => thuds(fall, i, { from: T, floor, long, high: tier })),
       hides: { rest: [{ x, z, angle: 0, long: many * pitch, wide: 4 * row }] },
       rail: r
-        ? Object.assign(Object.create(r), { held: { hour: hourOf, train: (n) => n } })
+        ? Object.assign(Object.create(r), {
+            held: {
+              hour: hourOf,
+              cut: (j) => yard[j].cut,
+              real: (hour, j) => timeOf(yard[j], delay, hour),
+              train: (n) => n,
+            },
+          })
         : undefined,
       lamps: flashing("van", van, van.from),
       effect(time) {
