@@ -10,6 +10,18 @@ What has changed in OpenTerminal, with the latest first.
 
 The [demo](https://demo.openterminal.eu/?lang=en) opens with the layout of a real terminal of Rotterdam, taken from [OpenStreetMap](https://www.openstreetmap.org/copyright). The two quays, the 27 automatic blocks and the gate are where that map says, less than 25 m apart, except that the blocks begin 50 m nearer to the quay: its cranes are twice as wide as these ones, and that ground would look empty here. The tracks go behind the blocks, further to the left than the real ones, and the buildings behind them are nearer. The ships, the orders and the incidents are made up.
 
+### The port around the terminal
+
+![The port police beside a roundabout, and behind them the curved bridge that goes to the city](../../../web/img/wiki/puente-curvo.jpg)
+
+A curved bridge goes from the right side of the port to the city, and there is a checkpoint of the port police at each entrance. Across the tracks there is a port area with its warehouses, its silos and its slipway. The base of the tugs and the pilots now has a workshop, a pontoon, a helipad and moored boats. At the gate, the logo goes beside the name.
+
+### Trucks up to the train
+
+![A truck with its container under the rail crane, in the lanes that go beside the street](../../../web/img/wiki/camion-tren.jpg)
+
+The trucks go by a slip road into the [lanes of the rail cranes](disenar.md#limits), leave or pick up their container and go out at the other end.
+
 ### Six new gates
 
 ![The six gates: great arch, tensile sails, saw-tooth roof, tiled roof, bridge building and made of containers](../../../web/img/wiki/puertas.jpg)

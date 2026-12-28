@@ -238,6 +238,7 @@ Pulsa el aviso para ir a la pieza. Si hay más, cada pulsación pasa al siguient
 - En un muelle muy cargado de grúas puede quedar alguna parada, si sus camiones no encuentran hueco entre los demás.
 - Las vías no cruzan calles. Van de la puerta a un lado de la terminal o, con **Entre dos puntos**, de donde digas a donde digas.
 - Los trenes y sus grúas salen del largo que queda entre los topes y la curva. Con sitio de sobra los trenes llegan a 700 m, y si falta hay menos grúas.
+- Para que los camiones entren hasta el tren, dibuja una calle junto a las vías que pase por los dos extremos de sus grúas y llegue a la puerta. Los ramales salen solos.
 
 ## Guardar el plano
 
