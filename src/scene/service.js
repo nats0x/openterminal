@@ -2,7 +2,8 @@ import { serviceOf, serviceRoad } from "../model/coast.js";
 import { tugBase } from "../model/tugs.js";
 import { rect } from "./mason.js";
 import { G } from "./plan.js";
-import { build, green, servicePlots, works } from "./plots.js";
+import { build, green, works } from "./plots.js";
+import { tugYard } from "./tugyard.js";
 
 // The yard of the tugs and the pilots on the coast, and its road to the one in front of the port.
 const m = works,
@@ -25,11 +26,7 @@ export function service(lamp) {
     floor: 6,
   });
   // With the water to the east
-  for (const [draw, at] of [
-    [servicePlots.tugs, z + 3],
-    [servicePlots.pilots, z - 59],
-  ])
-    build(draw, { x: x1 - 36, z: at }, -Math.PI / 2);
+  build(tugYard, { x: (x0 + x1) / 2, z: (z0 + z1) / 2 }, -Math.PI / 2);
   // Pavement with a way in for each one
   const gates = [z - 66, z + 12];
   let from = z0;
