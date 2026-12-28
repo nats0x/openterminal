@@ -278,6 +278,10 @@
   bottom: var(--gap);
 }
 @media (min-width: 821px) {
+  /* Every button is one more of the bar, so all of them spread alike when it grows. */
+  .lowbar :is(#menu, #find:not(.open)) {
+    display: contents;
+  }
   .lowbar:is(.timed, :has(#timeline.past)) header {
     justify-content: space-between;
     width: min(900px, 100vw - 2 * var(--gap));
@@ -396,8 +400,18 @@
     gap: 6px;
     padding-right: 16px;
   }
-  /* Taken back, the way to the present is an icon so that the line has room. */
-  .lowbar #timeline.past #timeLive {
-    padding: 0 10px;
+  /* Taken back, the line goes under its buttons, with all the width for the finger. */
+  .lowbar:has(#timeline.past) {
+    --foot: 128px;
+  }
+  .lowbar #timeline.past {
+    flex-wrap: wrap;
+    height: 116px;
+  }
+  .lowbar #timeline.past .line {
+    flex: 1 0 100%;
+    order: 1;
+    height: 52px;
+    margin-left: 8px;
   }
 }
