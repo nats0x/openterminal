@@ -130,6 +130,22 @@ export function roadOf(traffic) {
       }
       return false;
     },
+    // Those that touch some bodies that stay where they are at any second, but for those of skip()
+    across(list, skip) {
+      const found = new Set();
+      for (const b of list) {
+        const [u, v] = [Math.floor(b[2] / cell), Math.floor(b[3] / cell)];
+        for (let i = u - 1; i < u + 2; i++)
+          for (let j = v - 1; j < v + 2; j++)
+            for (const id of squares.get(i * 8192 + j) ?? []) {
+              const o = places[id],
+                mover = movers[o.who];
+              if (!found.has(mover) && near(b, o) && !skip(mover) && meet([b], bodiesOf(o)))
+                found.add(mover);
+            }
+      }
+      return found;
+    },
     // Names of those that go by some bodies at some second, near enough to touch them or not
     passing(list) {
       const found = new Set();

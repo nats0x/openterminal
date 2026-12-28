@@ -120,11 +120,23 @@ export const runaway = {
     const { road, edge } = streetOf(G),
       ground = (u, v) => [r.end + r.dir * u, r.trackZ[0] + v],
       deep = r.trackZ[id] - r.trackZ[0],
+      // By the street from both sides, in its lane until 24 m before the turn, or straight from the last
+      // corner to it when that corner is nearer
       by = (u, rest) =>
-        [1, -1].map((d) => ({
-          ...{ on: [ground(u, 0)[0], road.at], h: [d, 0], off: road.width / 4 },
-          rest: [ground(u, edge - 2), ...rest.map(([x, v, soft]) => [...ground(x, v), soft])],
-        })),
+        [24, 0].flatMap((before) =>
+          [1, -1].map((d) => {
+            const [x] = ground(u, 0),
+              off = road.width / 4;
+            return {
+              ...{ on: [x - d * before, road.at], h: [d, 0], off },
+              rest: [
+                ...(before ? [[x - d * before, road.at + d * off]] : []),
+                ground(u, edge - 2),
+                ...rest.map(([x, v, soft]) => [...ground(x, v), soft]),
+              ],
+            };
+          }),
+        ),
       doors = (u, near) => [
         ...(r.yard && deep < -14
           ? by(5, [

@@ -58,7 +58,7 @@ const read = (id) => {
 // What there is to know of a terminal to stop it: poser(id), the pose of a vehicle as a function of an
 // hour of its own, and calm(id, h), whether a crane may wait at one
 export function things({ G, traffic }) {
-  // Those of a whole second are asked for many times.
+  // The same hours are asked for many times.
   const known = new Map(),
     poser = (id) => {
       if (known.has(id)) return known.get(id);
@@ -73,7 +73,6 @@ export function things({ G, traffic }) {
                 return s < 0 || s > st.total ? null : st.at(s);
               },
         pose = (h) => {
-          if (h % 1) return find(h);
           if (!list.has(h)) list.set(h, find(h));
           return list.get(h);
         };
@@ -171,18 +170,32 @@ export function jam(world, { at, first, walls = [], free = () => false, delay = 
     for (const least of [2, 1])
       for (let h = limit; h >= at; h--) if (calm(id, h) >= least) return { cut: h, soft: quiet };
   };
-  // The same for a vehicle, in a place where it is in nobody's way
+  // The same for a vehicle, in a place where it is in nobody's way or, without one, where the fewest of
+  // the others go by. Those, as `behind`, have to wait too.
   const park = (id, limit) => {
     const group = groupOf(id),
       pose = poser(id),
       others = [...standing].filter(([o]) => o !== id).map(([o, l]) => [o, stops.get(o).cut, l]),
-      // The one that stopped first also goes first, by the place where the other one still waits.
-      shut = (h, list) =>
-        others.some(([o, cut, l]) =>
-          cut < h
-            ? contact(o, wider(list, sway), cut, h + 3) !== undefined
-            : contact(id, wider(l, sway), h, cut + 3) !== undefined,
-        );
+      // The one that stopped first also goes first, by the place where the other one still waits. Those that go
+      // one behind the other are looked at second by second, while only one of the two has stopped or gone on.
+      shut = (h, soft, list) =>
+        others.some(([o, cut, l]) => {
+          const doubt =
+            cut < h
+              ? contact(o, wider(list, sway), cut, h + 3)
+              : contact(id, wider(l, sway), h, cut + 3);
+          if (doubt === undefined) return false;
+          const [own, other] = [{ cut: h, soft }, stops.get(o)],
+            ends = [own, other].flatMap((s) => [s.cut - s.soft, s.cut + s.soft]);
+          for (let t = Math.floor(Math.min(...ends)); t <= Math.max(...ends); t++)
+            for (const hour of [t, t + delay]) {
+              const p = pose(ownHour(own, delay, hour)),
+                q = poser(o)(ownHour(other, delay, hour));
+              if (!p || !q || Math.abs(p.x - q.x) + Math.abs(p.z - q.z) > 52) continue;
+              if (meet(wider(bodies(p), sway), bodies(q))) return true;
+            }
+          return false;
+        });
     let last = at - 1;
     // As far as it can go
     for (let h = at; h <= limit; h++) {
@@ -193,6 +206,21 @@ export function jam(world, { at, first, walls = [], free = () => false, delay = 
     }
     const mine = (mover) =>
       mover.group === group || known(mover, at).some((o) => stops.has(o) || limits.has(o));
+    // Whether it touches somebody who goes by while it brakes or sets off
+    const rolls = (h, soft, skip) => {
+      for (let s = -Math.ceil(soft); s <= soft; s++)
+        for (const hour of [h + s, h + delay + s]) {
+          const p = pose(ownHour({ cut: h, soft }, delay, hour));
+          let hit = false;
+          if (p)
+            road.each(hour, skip, (x, z, list) => {
+              if (Math.abs(p.x - x) + Math.abs(p.z - z) < 60) hit ||= meet(bodies(p), list());
+            });
+          if (hit) return true;
+        }
+      return false;
+    };
+    let best;
     for (let h = last; h >= at; h--) {
       const p = pose(h);
       if (!p) return { cut: h, soft: quiet };
@@ -204,21 +232,34 @@ export function jam(world, { at, first, walls = [], free = () => false, delay = 
       if (others.some(([, , l]) => meet(list, l)) || walls.some((w) => meet(list, w.list)))
         continue;
       if (free(list)) continue;
-      if (road.busy(bodies(p), mine) || shut(h, bodies(p))) continue;
-      return { cut: h, soft, list: bodies(p) };
+      const own = bodies(p),
+        behind = road.across(own, mine);
+      if (best && behind.size >= best.behind.size) continue;
+      // Those of the exchange do not wait for anybody on the road.
+      if ([...behind].some((mover) => mover.group === "exchange") || shut(h, soft, own)) continue;
+      if (rolls(h, soft, (mover) => mine(mover) || behind.has(mover))) continue;
+      best = { cut: h, soft, list: own, behind };
+      if (!behind.size) break;
     }
+    return best;
   };
 
-  for (const { list, from } of walls) {
-    const passing = road.passing(list);
-    for (const mover of road.movers) {
-      if (!passing.has(mover.id)) continue;
-      // The road repeats, so whoever gets there does it within a period.
+  // Tells some of the road to stop before they touch some bodies that are there from an hour on
+  const hold = (movers, list, from) => {
+    // The road repeats, so whoever gets there does it within a period.
+    for (const mover of movers)
       for (const id of new Set([0, 150, 300, 450, 600].flatMap((s) => known(mover, from + s)))) {
         const hour = contact(id, list, from, from + period);
         if (hour !== undefined) hurry(id, hour - 1);
       }
-    }
+  };
+  for (const { list, from } of walls) {
+    const passing = road.passing(list);
+    hold(
+      road.movers.filter((mover) => passing.has(mover.id)),
+      list,
+      from,
+    );
   }
   const pending = [...stops.keys()];
   for (let tries = 0; sound && tries < 400; tries++) {
@@ -229,8 +270,9 @@ export function jam(world, { at, first, walls = [], free = () => false, delay = 
       if (!next) return follow(traffic, stops, at + hours + delay - 900);
       const stop = (moves(next[0]) ? park : settle)(...next);
       if (!stop) return null;
-      const { list, ...own } = stop;
+      const { list, behind = [], ...own } = stop;
       stops.set(next[0], own);
+      hold(behind, list, own.cut);
       if (list) standing.set(next[0], list);
       pending.push(next[0]);
       continue;

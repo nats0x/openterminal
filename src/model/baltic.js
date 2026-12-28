@@ -35,6 +35,9 @@ const road = 16,
   pier = [-91, -385, -679],
   dock = [-244, -385, -548, -706, -882],
   rear = -1098, // the last street of the yard
+  // Z of the road along the pond, 26 m from its edge. The street of the tracks goes on from it, and a way
+  // only takes both when they are on the very same line.
+  pond = -1181.82287,
   tracks = 7;
 // Ships, each one with its stretch, its place there, its length, its cranes and its carrier, which has one of
 // about that length
@@ -43,7 +46,7 @@ const calls = [
   [4, 563, 172, 2, 0],
   [10, 200, 300, 4, 5],
   [10, 480, 199, 2, 0],
-  [12, 118, 172, 3, 1],
+  [12, 118, 194, 3, 1],
   [12, 424, 366, 5, 1],
 ];
 
@@ -142,12 +145,12 @@ export function baltic() {
       across(dock[4], -206, 95),
       across(rear, -206, 409),
       // Along the tracks, and up to them
-      across(-1182.6, -339, 150),
+      across(pond, -339, 150),
       along(-206, rear, -820),
       along(-206, -679, dock[0]),
       along(95, rear, dock[4]),
-      along(-223, -1182.6, rear),
-      along(-52, -1182.6, rear),
+      along(-223, pond, rear),
+      along(-52, pond, rear),
       street(2, 26, 252),
       street(289, 26, 244),
       lane(244, 167, 650),
@@ -158,8 +161,8 @@ export function baltic() {
     blocks,
     zones: [
       // Where the containers of the dock end, up to the last street
-      zone(t("Vacíos"), "empties", -100, -990, 50, 176, 12),
-      zone(`${t("Vacíos")} 2`, "empties", -160, -990, 50, 176, 12),
+      zone(t("Vacíos"), "empties", -130, -941, 110, 78, 12),
+      zone(`${t("Vacíos")} 2`, "empties", -130, -1039, 110, 78, 12),
       zone(t("Espera de camiones"), "apron", 147, -1004, 68, 148, 3),
       // Between that street and the tracks, from the left
       zone(t("Bomberos"), "building", -260, -1141, 50, 54, 14, "firehouse"),

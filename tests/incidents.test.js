@@ -15,6 +15,7 @@ import { gale } from "../src/model/incidents/gale.js";
 import { scenarios } from "../src/model/incidents/index.js";
 import { roadAt } from "../src/model/incidents/jam.js";
 import { toppled } from "../src/model/incidents/pile.js";
+import { breakdown } from "../src/model/incidents/quay.js";
 import { overboard } from "../src/model/incidents/sea.js";
 import { runaway } from "../src/model/incidents/train.js";
 import { axesOf, contacts, upright } from "../src/model/incidents/tumble.js";
@@ -177,7 +178,8 @@ each("Nada salta de un instante al siguiente", ({ world, incident }) => {
       }
     }
 });
-each("Ningún vehículo toca a otro en todo el incidente", ({ world, incident }) => {
+// That no vehicle of an incident touches another one, nor those that wait the ones that go by
+function apart({ world, incident }) {
   const { window, stops, delay, at, vehicles } = incident;
   for (let t = window[0]; t < window[1]; t += 1) {
     const road = roadAt(world, stops, delay, t);
@@ -201,6 +203,11 @@ each("Ningún vehículo toca a otro en todo el incidente", ({ world, incident })
         );
       }
   }
+}
+each("Ningún vehículo toca a otro en todo el incidente", apart);
+test("Quien espera tampoco toca al arrancar a los que pasan a su lado", () => {
+  const world = worldOf("demo");
+  apart({ world, incident: breakdown.make(world, 14, now) });
 });
 // That the wheels of the vehicles of an incident are always on the ground: that of the terminal or, beyond
 // its fence, that of the city
@@ -247,7 +254,7 @@ each("Los vehículos no pasan por debajo de la viga baja de una grúa", ({ world
 test("La reach stacker no se sale del muelle con el contenedor junto a una esquina", () => {
   let seen = 0;
   for (const [name, id] of [
-    ["demo", 6],
+    ["muelles", 6],
     ["automática", 25],
     ["dársena", 0],
     ["dársena", 6],
