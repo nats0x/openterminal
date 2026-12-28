@@ -118,6 +118,13 @@ body:not(.slim) :is(#lookTime, #lookShips, #lookClose, #lookLens, #reset span) {
 .slim :is(section, aside, #focus) button {
   border-radius: 18px;
 }
+.slim .trip svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .slim #lookClose {
   width: 40px;
   min-height: 40px;

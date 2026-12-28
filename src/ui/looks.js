@@ -1,8 +1,11 @@
 // Five other faces of the main view, to choose one of them. They are only in the demo, with ?ui=1 to
 // ?ui=5 in the address, and what they show and what it does is that of the usual one.
-import { t } from "../i18n/index.js";
+import words from "../i18n/en-looks.js";
+import { addWords, t } from "../i18n/index.js";
 import { $, all, icon, make, notice, text, typing } from "./dom.js";
 import "./looks.css";
+
+addWords(words);
 
 const faces = [
     [t("Actual"), t("La interfaz de ahora")],
@@ -122,6 +125,7 @@ export function looks() {
     if (e.key === "Escape") document.activeElement.blur();
     if (!step) return;
     e.preventDefault();
+    e.stopPropagation(); // they would move the camera too
     const stops = [field, ...quick.children];
     stops.at((stops.indexOf(document.activeElement) + step) % stops.length)?.focus();
   });
