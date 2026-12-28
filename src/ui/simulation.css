@@ -111,7 +111,7 @@
 #incident .feeds {
   display: grid;
   flex: 1;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   grid-auto-rows: minmax(110px, 1fr);
   gap: 10px;
   min-height: 0;
@@ -617,6 +617,9 @@
   font-variant-numeric: tabular-nums;
 }
 @media (max-width: 1240px) {
+  #incident .feeds {
+    grid-template-columns: repeat(2, 1fr);
+  }
   #incident .dock {
     grid-template-columns: minmax(0, 1fr) auto auto;
     gap: 8px 12px;
