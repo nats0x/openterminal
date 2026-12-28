@@ -129,4 +129,6 @@ Los logotipos de navieras y de operadores ferroviarios pertenecen a sus dueños 
 
 Los nombres, las esloras y los números IMO de muchos buques salen de las escalas del [Port de Barcelona](https://opendata.portdebarcelona.cat), con licencia [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.es), como se detalla en [docs/BUQUES.md](docs/BUQUES.md).
 
+El trazado de la terminal del Báltico, la que abre la demo, sale de [OpenStreetMap](https://www.openstreetmap.org/copyright), © colaboradores de OpenStreetMap. Los datos de `src/model/baltic.js` siguen con su licencia, la [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). OpenTerminal no tiene relación con quien opera esa terminal.
+
 Three.js y Papa Parse usan licencia MIT y la letra Archivo, la OFL. Las tres están en `public/`.

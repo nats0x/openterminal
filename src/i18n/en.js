@@ -178,6 +178,7 @@ export default {
   "Color de cada fabricante": "Manufacturer colours",
   "Posiciones externas": "External positions",
   "OpenTerminal, de": "OpenTerminal, by",
+  "Terminal del Báltico, con datos de": "Baltic terminal, with data from",
   "Hora de la terminal": "Terminal time",
 
   // What the camera follows and the card of a container

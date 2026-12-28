@@ -47,7 +47,7 @@ const calls = sources.flatMap((f) =>
 );
 
 // Names that are the same in every language.
-const names = ["open", "terminal", "nats0x"];
+const names = ["open", "terminal", "nats0x", "OpenStreetMap"];
 const html = read("index.html").replace(/<(script|style)\b[\s\S]*?<\/\1>|<!--[\s\S]*?-->/g, "");
 const statics = [
   ...found(html, ">([^<>]+)(?=<)"),

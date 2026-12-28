@@ -39,7 +39,7 @@ Con el plano inclinado se ve la altura de las pilas, las grúas y los edificios,
 
 ## Planos de ejemplo
 
-**Planos** abre una galería con una terminal en blanco, la de ejemplo, una automática, una con varios muelles y otra por cada forma de muelle. Al pulsar una cambia la terminal entera: tierra, calles, bloques, grúas y buques. Si no te convence, **Deshacer** devuelve la que tenías.
+**Planos** abre una galería con una terminal en blanco, la de ejemplo, una automática, la del Báltico que abre la demo, una con varios muelles y otra por cada forma de muelle. Al pulsar una cambia la terminal entera: tierra, calles, bloques, grúas y buques. Si no te convence, **Deshacer** devuelve la que tenías.
 
 ![La galería de planos para empezar](../../../web/img/wiki/planos.jpg)
 
@@ -108,6 +108,8 @@ Con **Según la eslora** el buque no sigue ningún modelo, y puedes darle cualqu
 
 Sin nada elegido, en el panel están el fondo de la terminal, el ancho de las calles nuevas y las máquinas que van del muelle al patio. **Rellenar el patio** pone calles y bloques iguales. En las terminales con varios muelles se eligen las filas de bloques que hay detrás de ellos, y con 0 los muelles de los lados llegan hasta la valla.
 
+Si un lado del patio llega más atrás que la valla de la puerta, elígelo en **Más fondo a un lado**. Salen dos datos más: dónde empieza, desde el centro de la terminal, y hasta dónde llega. Los bloques y las calles de ese lado pueden ocupar ese suelo, y la carretera del puerto pasa por detrás.
+
 Ahí también se elige el color de las grúas de muelle y el de las de patio, entre los más vistos en los puertos o cualquier otro. Con **Color de cada fabricante** puesto en Ajustes, cada grúa con marca lleva el de la suya.
 
 ## Calles
@@ -117,6 +119,8 @@ Con la herramienta **Calle** se ve debajo del puntero la que cabe en ese hueco, 
 ![Una calle nueva que va de cruce a cruce, antes de ponerla, sobre el plano en relieve](../../../web/img/wiki/calles.jpg)
 
 En su panel eliges si es de dos sentidos o de uno solo. Las de uno llevan flechas, y los camiones que iban en contra buscan otro camino. Si un bloque, las grúas de un buque o el intercambio se quedan sin camiones por eso, sale un aviso.
+
+En **Ángulo** pones los grados que se inclina, hasta 45 a cada lado. Una calle inclinada se mueve sola y se une a las que cruza.
 
 Cuando a un bloque o a un buque le falta una calle, su panel tiene el botón **Poner la calle que falta**.
 
@@ -166,6 +170,8 @@ Un edificio de gente sin paso libre hasta la carretera queda dentro de su valla,
 ## Medidas de un bloque
 
 El panel de un bloque lo dibuja a escala, visto desde un extremo, con su grúa y sus contenedores. Al pulsar una casilla, el bloque pasa a tener esas filas y esas alturas. Los TEU y los m² cambian a la vez.
+
+En **Ángulo** se gira, hasta 45 grados a cada lado, para ponerlo en línea con un muelle que no es recto. Sus cuadros blancos lo estiran a lo largo de su propio lado.
 
 ![El panel de un bloque, con su dibujo, su grúa y sus contenedores](../../../web/img/wiki/panel-bloque.jpg)
 
@@ -225,13 +231,13 @@ Pulsa el aviso para ir a la pieza. Si hay más, cada pulsación pasa al siguient
 | Vías de tren | 0 | 10 |
 | Grúas de tren, desde 4 vías | 1 | 4 |
 
-- Las calles y los bloques van a lo largo de la terminal o perpendiculares. Solo el muelle y su vial pueden ir en ángulo.
+- El muelle, las calles y los bloques pueden ir en ángulo. Los edificios, las vías y las puertas van rectos.
 - Las puertas van en el lado de tierra, en la misma valla, a 85 m o más de la calle a la que llegan.
 - Un muelle curvo se dibuja con varios tramos rectos.
 - El muelle va de un lado al otro de la terminal y no puede cruzarse consigo mismo.
 - En un muelle muy cargado de grúas puede quedar alguna parada, si sus camiones no encuentran hueco entre los demás.
-- Las vías no cruzan calles y van a un lado de todas las puertas.
-- Los trenes y sus grúas salen del largo que queda entre la puerta y la curva. Con sitio de sobra los trenes llegan a 700 m, y si falta hay menos grúas.
+- Las vías no cruzan calles. Van de la puerta a un lado de la terminal o, con **Entre dos puntos**, de donde digas a donde digas.
+- Los trenes y sus grúas salen del largo que queda entre los topes y la curva. Con sitio de sobra los trenes llegan a 700 m, y si falta hay menos grúas.
 
 ## Guardar el plano
 

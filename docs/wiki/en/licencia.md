@@ -20,6 +20,7 @@ The program is provided as is, without warranty of any kind. The author is not l
 ## Exclusions
 
 - The names and logos of shipping lines, rail operators and TOS vendors belong to their owners.
+- The layout of the Baltic terminal, the one that the demo opens with, uses data from [OpenStreetMap](https://www.openstreetmap.org/copyright), © OpenStreetMap contributors, under the ODbL.
 - Third-party components keep their own licences. Three.js and Papa Parse use the MIT licence.
 
 This page is a summary and the text that counts is the [LICENSE](https://github.com/nats0x/openterminal/blob/main/LICENSE) file, an MIT licence with attribution.

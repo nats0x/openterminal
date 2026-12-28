@@ -298,6 +298,7 @@ export default {
   "Caben {n} buques como mucho.": "There is room for {n} vessels at most.",
   "Plano de ejemplo": "Sample plan",
   "Terminal automática": "Automated terminal",
+  "Terminal del Báltico": "Baltic terminal",
   "Terminal con varios muelles": "Terminal with several quays",
   Control: "Control",
   Subestación: "Substation",

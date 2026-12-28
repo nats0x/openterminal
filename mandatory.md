@@ -249,7 +249,7 @@ Las pantallas son equipos modestos, muchos con gráfica integrada, y la demo la 
 - **Las rutas del asistente piden la clave de instalación** y las del visor la cabecera `X-Quay-Client`, que impide pedirlas desde otra página.
 - **Un CSV que se descarga no puede ejecutar fórmulas** (`toCsv` en `src/model/history.ts`).
 - **En el repositorio no entran datos de una terminal**, ni nombres de servidores, claves o capturas con datos reales. Los ficheros de `examples/` son inventados.
-- **La demo no representa a ninguna terminal real.**
+- **La demo copia el trazado de una terminal real del Báltico, con datos de OpenStreetMap** (`src/model/baltic.js`): muelles, bloques, calles, vías y edificios. No lleva el nombre ni el logotipo de quien la opera, y los barcos, las órdenes y los incidentes son inventados. La licencia ODbL obliga a citar a OpenStreetMap donde se vea, en Ajustes y en el README, y a que los datos sigan con ella. Un trazado nuevo sale de datos abiertos, nunca de lo que haya enseñado un cliente.
 
 ## 12. Estilo y comentarios
 

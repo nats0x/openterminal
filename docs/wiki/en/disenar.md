@@ -39,7 +39,7 @@ With the plan tilted you see how tall the stacks, the cranes and the buildings a
 
 ## Sample plans
 
-**Plans** opens a gallery with a blank terminal, the sample one, an automated one, one with several quays and one more for each shape of quay. Click one and the whole terminal changes: land, streets, blocks, cranes and ships. If you do not like it, **Undo** brings back the one you had.
+**Plans** opens a gallery with a blank terminal, the sample one, an automated one, the Baltic one that the demo opens with, one with several quays and one more for each shape of quay. Click one and the whole terminal changes: land, streets, blocks, cranes and ships. If you do not like it, **Undo** brings back the one you had.
 
 ![The gallery of plans to start with](../../../web/img/wiki/planos-en.jpg)
 
@@ -108,6 +108,8 @@ With **By its length** the vessel follows no model, and you can give it any leng
 
 With nothing chosen, the panel has the depth of the terminal, the width of new streets and the machines that go between the quay and the yard. **Fill the yard** lays out equal streets and blocks. In terminals with several quays you choose the rows of blocks behind them, and with 0 the quays at the sides go on to the fence.
 
+If one side of the yard goes further back than the fence of the gate, choose it in **Deeper on one side**. Two more figures show: where it begins, from the centre of the terminal, and how far back it goes. The blocks and the streets of that side can take that ground, and the port road goes behind it.
+
 There you also choose the colour of the quay cranes and that of the yard cranes, from the usual ones in ports or any other. With **Manufacturer colours** ticked in Settings, each branded crane has that of its maker.
 
 ## Streets
@@ -117,6 +119,8 @@ With the **Street** tool, the one that fits in the gap shows under the pointer, 
 ![A new street from crossing to crossing, before it is laid, on the raised plan](../../../web/img/wiki/calles-en.jpg)
 
 Its panel sets whether it is two-way or one-way. One-way streets have arrows, and the trucks that went against them find another route. If that leaves a block, the cranes of a vessel or the exchange without trucks, there is a warning.
+
+**Angle** sets how many degrees it leans, up to 45 each way. A street at an angle moves on its own and joins the ones that it crosses.
 
 When a block or a vessel lacks a street, its panel has the button **Lay the missing street**.
 
@@ -166,6 +170,8 @@ A building for people with no free way to the road stays inside its fence, with 
 ## Measurements of a block
 
 The panel of a block draws it to scale, seen from one end, with its crane and its containers. When you click a cell, the block takes that number of rows and tiers. The TEU and the m² change with it.
+
+**Angle** turns it, up to 45 degrees each way, to line it up with a quay that is not straight. Its white squares stretch it along its own sides.
 
 ![The panel of a block, with its drawing, its crane and its containers](../../../web/img/wiki/panel-bloque-en.jpg)
 
@@ -225,13 +231,13 @@ Click the warning to go to the piece. If there are more, each click goes on to t
 | Rail tracks | 0 | 10 |
 | Rail cranes, from 4 tracks up | 1 | 4 |
 
-- Streets and blocks go along the terminal or perpendicular to it. Only the quay and its road can be at an angle.
+- The quay, the streets and the blocks can be at an angle. Buildings, tracks and gates are square to the terminal.
 - The gates are on the land side, all on the same fence, 85 m or more from the street that they come to.
 - A curved quay is drawn with several straight stretches.
 - The quay goes from one side of the terminal to the other and cannot cross itself.
 - On a quay with many cranes one of them may stand idle, if its trucks find no slot among the others.
-- Tracks do not cross streets and stay on one side of all the gates.
-- Trains and their cranes depend on the length between the gate and the curve. With enough room trains reach 700 m, and if it is short there are fewer cranes.
+- Tracks do not cross streets. They go from the gate to one side of the terminal or, with **Between two points**, from wherever you say to wherever you say.
+- Trains and their cranes depend on the length between the buffers and the curve. With enough room trains reach 700 m, and if it is short there are fewer cranes.
 
 ## Saving the plan
 

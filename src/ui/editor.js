@@ -3,6 +3,7 @@
 import { locale, t } from "../i18n/index.js";
 import { phrase } from "../i18n/phrase.js";
 import { automated } from "../model/automated.js";
+import { baltic } from "../model/baltic.js";
 import { accesses, accessOf, kindOf, officeStyles, sizeOf, styles } from "../model/buildings.js";
 import {
   addPregate,
@@ -2299,6 +2300,7 @@ export function editor(layout, notice, close, common) {
     ],
     [t("Plano de ejemplo"), preset],
     [t("Terminal automática"), automated],
+    [t("Terminal del Báltico"), baltic],
     [t("Terminal con varios muelles"), waterside],
     ...Object.entries(shapes).map(([k, make]) => [t(shapeNames[k]), () => behind(make())]),
   ];
