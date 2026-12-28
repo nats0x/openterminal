@@ -8,7 +8,7 @@ OpenTerminal is a 3D container terminal simulator that opens in the browser. It 
 
 Go to [demo.openterminal.eu](https://demo.openterminal.eu/?lang=en) with a current browser, with nothing to sign up for or install.
 
-It opens a terminal with the layout of a real one of the Baltic: three quays round a dock, 21 quay cranes, 80 blocks and seven rail tracks, each thing where the map of [OpenStreetMap](https://www.openstreetmap.org/copyright) has it. The trucks of the terminal take the containers between the quay and the yard, which has automatic blocks on the pier and RTG cranes everywhere else. In **Design**, **Plans** has another ten to start from.
+It opens a terminal with the layout of a real one of the Baltic: three quays round a dock, 21 quay cranes, 80 blocks and seven rail tracks, placed after the map of [OpenStreetMap](https://www.openstreetmap.org/copyright). The trucks of the terminal take the containers between the quay and the yard, which has automatic blocks on the pier and RTG cranes everywhere else. In **Design**, **Plans** has another ten to start from.
 
 Your computer draws the 3D. If it stutters, turn on graphics acceleration in the browser.
 

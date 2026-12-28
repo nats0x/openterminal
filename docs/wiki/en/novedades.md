@@ -8,7 +8,7 @@ What has changed in OpenTerminal, with the latest first.
 
 ![The terminal from the air, with the pier, the dock and the quay at an angle](../../../web/img/wiki/baltico.jpg)
 
-The [demo](https://demo.openterminal.eu/?lang=en) opens with the layout of a real terminal of the Baltic, taken from [OpenStreetMap](https://www.openstreetmap.org/copyright): the quays, the 80 blocks, the streets, the tracks and the buildings are where that terminal has them. The ships, the orders and the incidents are made up.
+The [demo](https://demo.openterminal.eu/?lang=en) opens with the layout of a real terminal of the Baltic, taken from [OpenStreetMap](https://www.openstreetmap.org/copyright): the quays, the 80 blocks, the streets, the tracks and the buildings follow that map, with some metres of difference where the trucks need room and with the gate straight and further back. The ships, the orders and the incidents are made up.
 
 ### Timeline
 

@@ -8,7 +8,7 @@ Qué ha cambiado en OpenTerminal, con lo más reciente primero.
 
 ![La terminal desde el aire, con el espigón, la dársena y el muelle en ángulo](../../../web/img/wiki/baltico.jpg)
 
-La [demo](https://demo.openterminal.eu/) se abre con el trazado de una terminal real del Báltico, sacado de [OpenStreetMap](https://www.openstreetmap.org/copyright): los muelles, los 80 bloques, las calles, las vías y los edificios están donde los tiene ella. Los barcos, las órdenes y los incidentes son inventados.
+La [demo](https://demo.openterminal.eu/) se abre con el trazado de una terminal real del Báltico, sacado de [OpenStreetMap](https://www.openstreetmap.org/copyright): los muelles, los 80 bloques, las calles, las vías y los edificios siguen ese mapa, con unos metros de diferencia donde los camiones necesitan sitio y con la puerta recta y más atrás. Los barcos, las órdenes y los incidentes son inventados.
 
 ### Línea temporal
 
