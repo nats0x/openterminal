@@ -44,7 +44,7 @@ body:not(.slim) :is(#lookTime, #lookShips, #lookClose, #lookLens, #reset span) {
 .slim :is(header, aside:not(#editor, #setup), section:not(#cargoPanel), #focus, #toast, #guide) {
   border-radius: var(--round);
 }
-.slim :is(.wordmark, .pill, .fill, #clock, #rate, #expand, #shipCount) {
+.slim :is(.wordmark, header .pill, .fill, #clock, #rate, #expand, #shipCount) {
   display: none;
 }
 .slim header {
@@ -142,6 +142,7 @@ body:not(.slim) :is(#lookTime, #lookShips, #lookClose, #lookLens, #reset span) {
 #lookLens {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
   margin: 6px 0;
 }

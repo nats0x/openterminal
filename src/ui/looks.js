@@ -39,6 +39,9 @@ export function looks() {
     tools = $(".tools"),
     lenses = ["#minus", "#plus", "#full"].map((q) => $(q)),
     lens = make("div", ""),
+    // The link to a later version, that is beside the name
+    update = $("#update"),
+    beside = update.previousElementSibling,
     canvas = $("body > canvas"),
     time = make("button", ""),
     ships = make("button", ""),
@@ -140,6 +143,8 @@ export function looks() {
     open("");
     (n ? time : $("#timeline")).append(hour);
     (n ? lens : tools).append(...lenses);
+    if (n) lens.append(update);
+    else beside.after(update);
     if (own) (n ? own : row).append(...berths);
     if (n === 5) {
       found.append(quick, list);
