@@ -5,7 +5,7 @@ import { readLayout, terminal } from "../model/layout.js";
 import { dispatch } from "../model/traffic.js";
 import { plan, real } from "../ui/live.js";
 
-// The demo opens with the terminal of several quays, and the installed one with that of its connector.
+// The demo opens with the terminal of the Baltic, and the installed one with that of its connector.
 const layout = readLayout(__DEMO__ ? baltic() : plan),
   G = terminal(layout);
 // With real ships there are no simulated ones, and the cranes that worked them wait.

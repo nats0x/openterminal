@@ -13,7 +13,7 @@ import { waterside } from "../src/model/waterside.js";
 
 const now = Date.parse("2026-12-26T21:00:00Z") / 1000,
   day = 24 * 3600;
-// The terminal of the demo, or the one of a plan with real ships, which has no simulated ones
+// The terminal of several quays, or the one of a plan with real ships, which has no simulated ones
 function worldOf(real) {
   const G = terminal(readLayout(waterside()));
   if (real) for (const c of G.cranes) c.on = false;

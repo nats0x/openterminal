@@ -4,6 +4,7 @@ import { currentCall, shipAt, timesOf } from "../model/calls.js";
 import { railCrane, trains } from "../model/rail.ts";
 import { clocks, stsAt } from "../model/sim.js";
 import { craneTrucks } from "../model/traffic.js";
+import { waterside } from "../model/waterside.js";
 
 // Some scene modules write to elements of the viewer's page, and daylight.js reads the hour from
 // the one that this gives.
@@ -16,9 +17,9 @@ function stubs() {
   return host.querySelector("#lighting");
 }
 
-// Loads the scene for a plan, or for the one that the viewer would open when there is none, and
-// gives what moves and draws it. Once per page: the modules of the scene keep their state.
-export async function escena(plan) {
+// Loads the scene for a plan, without one that of the camera moves of tomas.js, and gives what moves and
+// draws it. Once per page: the modules of the scene keep their state.
+export async function escena(plan = waterside()) {
   globalThis.openterminalPlan = plan;
   const hourField = stubs();
   const { cam, ctrl, r, scene, skyLight, software, sun, V } = await import("../scene/stage.js");
