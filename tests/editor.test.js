@@ -1548,6 +1548,16 @@ test("Las filas que dice el panel son las del dibujo, también en un bloque con 
   write("Filas", 10);
   assert.deepEqual([value("Filas"), own(0), own(1), own(2)], [10, 10, 7, 7]);
 });
+test("Con AGV en el muelle, los que llegan al extremo de un bloque son AGV", () => {
+  const plan = draw(preset());
+  plan.carrier = { type: "agv", maker: "kalmar" };
+  const { drag, kept, button, icon } = open({ plan });
+  drag([plan.blocks[1].x, plan.blocks[1].z]);
+  button("Automático").onclick();
+  icon("AGV, a la izquierda").onclick();
+  assert.equal(kept().blocks[1].transfer.lo, "shuttle");
+  assert.equal(kept().carrier.type, "agv");
+});
 test("El manejo, el contenido y los extremos de un bloque se eligen con botones con dibujo", () => {
   const plan = draw(preset()),
     { drag, kept, button, icon, drawing } = open({ plan }),

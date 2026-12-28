@@ -2901,7 +2901,11 @@ export function editor(layout, notice, close, common) {
                     [
                       [undefined, t("Sin zona, {a}", { a: where }), comers.none],
                       ["trucks", t("Camiones de calle, {a}", { a: where }), comers.trucks],
-                      ["shuttle", `${carrierNames.shuttle}, ${where}`, comers.shuttle],
+                      [
+                        "shuttle",
+                        `${carrierNames[plan.carrier?.type ?? "shuttle"]}, ${where}`,
+                        comers.shuttle,
+                      ],
                     ],
                     b.transfer?.[k],
                     (p, v) => {
