@@ -1575,3 +1575,5 @@ addEventListener("pagehide", () => {
 checkUpdate();
 if (refused) notice(t("El plano guardado no se puede abrir y se ve otro. {why}", { why: refused }));
 learnt = guide({ canvas, ignored: apart, first: !real && !refused });
+if (__DEMO__ && new URLSearchParams(location.search).has("ui"))
+  import("./ui/looks.js").then(({ looks }) => looks());
