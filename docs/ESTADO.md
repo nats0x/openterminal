@@ -1,12 +1,12 @@
 # Estado del proyecto
 
-A 27 de diciembre de 2026. La web pública está en https://openterminal.eu.
+A 28 de diciembre de 2026. La web pública está en https://openterminal.eu.
 
 OpenTerminal está en **beta**.
 
 ## Qué hay
 
-Lo que se ha añadido cada día está en [Novedades](wiki/es/novedades.md). La última versión con etiqueta es la 1.3.0, del 27 de diciembre.
+Lo que se ha añadido cada día está en [Novedades](wiki/es/novedades.md). La última versión con etiqueta es la 1.4.0, del 28 de diciembre.
 
 - Editor de planos en relieve, con catálogo, distancias y doce planos para empezar.
 - Terminales de hasta 7 km, con muelles en cualquier ángulo, hasta cuatro puertas y bloques manuales, semiautomáticos y automáticos.
