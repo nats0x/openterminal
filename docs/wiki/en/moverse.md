@@ -12,7 +12,7 @@ On the keyboard, **W**, **A**, **S** and **D** take you forward, left, back and 
 
 **Q** and **E** turn the view to the left and to the right without leaving the spot, and **R** and **F** raise and lower it. While you drive the rail crane by hand, **R** and **F** hoist and lower its load.
 
-The buttons at the bottom right zoom in and out, go back to the general view and switch to full screen.
+The buttons at the bottom right zoom in and out, go back to the general view and switch to full screen. In the demo they are in **Settings**, except **See it all**, which shows once you move the camera.
 
 ## Machine and ship tracking
 
@@ -26,7 +26,7 @@ Click a crane, a ship, a truck, a shuttle, the train or the gate. The camera goe
 
 ## Container search
 
-Type the number, or part of it, in the search box at the top right. Pick one from the list and the camera goes to it, whether it is in the yard, on a ship or on a truck.
+Type the number, or part of it, in the search box at the top right, or in **Search** in the bar of the demo. Pick one from the list and the camera goes to it, whether it is in the yard, on a ship or on a truck.
 
 ## Container card
 
@@ -40,7 +40,7 @@ Each plug has a light: green with power, red without it and yellow if the contai
 
 ## Timeline
 
-The bar at the bottom shows the last 24 hours, with more or less work at each moment. **Live** runs at the current time.
+The bar at the bottom shows the last 24 hours, with more or less work at each moment. In the demo, **Replay** opens it. **Live** runs at the current time.
 
 Drag the handle back, or press any hour, and the terminal shows in 3D as it was then: the ships that were there, the cranes at work and the load that they moved. While you watch the past you can pause, or go at 4× or 12×. **Back to live** takes you to the current time, and it also goes back on its own when you catch up with it.
 

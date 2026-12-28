@@ -12,7 +12,7 @@ Con el teclado, **W**, **A**, **S** y **D** te llevan hacia delante, a la izquie
 
 **Q** y **E** giran la vista a la izquierda y a la derecha sin que te muevas del sitio, y **R** y **F** la suben y la bajan. Mientras llevas a mano la grúa del tren, **R** y **F** suben y bajan su carga.
 
-Abajo a la derecha están los botones para acercar, alejar, volver a la vista general y poner la pantalla completa.
+Abajo a la derecha están los botones para acercar, alejar, volver a la vista general y poner la pantalla completa. En la demo están en **Ajustes**, salvo **Ver todo**, que sale al mover la cámara.
 
 ## Seguimiento de máquinas y barcos
 
@@ -26,7 +26,7 @@ Pulsa una grúa, un barco, un camión, un shuttle, el tren o la puerta. La cáma
 
 ## Buscador de contenedores
 
-Escribe la matrícula, o parte de ella, en **Buscar contenedor**, arriba a la derecha. Elige uno de la lista y la cámara va a él, esté en el patio, en un barco o en un camión.
+Escribe la matrícula, o parte de ella, en **Buscar contenedor**, arriba a la derecha, o en **Buscar** en la barra de la demo. Elige uno de la lista y la cámara va a él, esté en el patio, en un barco o en un camión.
 
 ## Ficha del contenedor
 
@@ -40,7 +40,7 @@ Cada toma tiene una luz: verde con corriente, roja sin ella y amarilla si falta 
 
 ## Línea temporal
 
-La barra de abajo enseña las últimas 24 horas, con más o menos trabajo en cada momento. **En directo** va a la hora actual.
+La barra de abajo enseña las últimas 24 horas, con más o menos trabajo en cada momento. En la demo se abre con **Historial**. **En directo** va a la hora actual.
 
 Arrastra el tirador hacia atrás, o pulsa en cualquier hora, y la terminal se ve en 3D como estaba entonces: los barcos que había, las grúas que trabajaban y la carga que movían. Mientras miras el pasado puedes parar, o ir a 4× o 12×. **Volver al directo** te devuelve a la hora actual, y también se vuelve solo cuando lo alcanzas.
 

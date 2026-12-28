@@ -10,6 +10,12 @@ Qué ha cambiado en OpenTerminal, con lo más reciente primero.
 
 La [demo](https://demo.openterminal.eu/) se abre con el trazado de una terminal real de Róterdam, sacado de [OpenStreetMap](https://www.openstreetmap.org/copyright). Los dos muelles, los 27 bloques automáticos y la puerta están donde dice ese mapa, con menos de 25 m de diferencia, salvo que los bloques empiezan 50 m más cerca del muelle: sus grúas son el doble de anchas que estas, y aquí ese hueco quedaba vacío. Las vías van detrás de los bloques, más a la izquierda que las reales, y los edificios de detrás están más cerca. Los barcos, las órdenes y los incidentes son inventados.
 
+### Una sola barra en la demo
+
+![La demo con toda la pantalla para la terminal y una barra abajo, con la hora y un botón para cada cosa](../../../web/img/wiki/barra.jpg)
+
+La demo tiene toda la pantalla para la terminal y una barra abajo, con un dibujo y un nombre en cada botón. **Historial** abre la [línea temporal](moverse.md#linea-temporal), y la ficha solo sale cuando eliges un contenedor.
+
 ### El puerto alrededor de la terminal
 
 ![La policía portuaria junto a una rotonda, y detrás el puente curvo que lleva a la ciudad](../../../web/img/wiki/puente-curvo.jpg)

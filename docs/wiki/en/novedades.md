@@ -10,6 +10,12 @@ What has changed in OpenTerminal, with the latest first.
 
 The [demo](https://demo.openterminal.eu/?lang=en) opens with the layout of a real terminal of Rotterdam, taken from [OpenStreetMap](https://www.openstreetmap.org/copyright). The two quays, the 27 automatic blocks and the gate are where that map says, less than 25 m apart, except that the blocks begin 50 m nearer to the quay: its cranes are twice as wide as these ones, and that ground would look empty here. The tracks go behind the blocks, further to the left than the real ones, and the buildings behind them are nearer. The ships, the orders and the incidents are made up.
 
+### A single bar in the demo
+
+![The demo with the whole screen for the terminal and one bar at the bottom, with the hour and a button for each thing](../../../web/img/wiki/barra-en.jpg)
+
+The demo leaves the whole screen to the terminal, with one bar at the bottom and a drawing and a name on each button. **Replay** opens the [timeline](moverse.md#timeline), and the card only shows once you choose a container.
+
 ### The port around the terminal
 
 ![The port police beside a roundabout, and behind them the curved bridge that goes to the city](../../../web/img/wiki/puente-curvo.jpg)
