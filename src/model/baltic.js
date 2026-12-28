@@ -129,6 +129,8 @@ export function baltic() {
     version: 4,
     quay,
     front: front.map((s) => ({ ...s })),
+    // The yard cranes in white, to tell them from those of the quay
+    colours: { yard: "#e9edec" },
     road,
     side: 0,
     gate: { x: X(350), z: -1258, lanes: 4 },
