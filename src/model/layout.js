@@ -864,14 +864,26 @@ function site(b, index, plan, { h, v, o }) {
     x,
     wx: work.x,
     wz: work.z,
-    // The crane of a transfer area only goes to the bays next to its working one.
-    stops: end ? [1, -1].map((d) => bays[rtg + d] - x) : stopsOf(bays, rtg),
+    stops: end
+      ? farStops(bays, end, b.twin ? (end < 0 ? x1 : x0) : Infinity, cold?.face).map((u) => u - x)
+      : stopsOf(bays, rtg),
     queue: end ? 0 : Math.min(plan.queue, Math.floor((before * pitch + 5) / 23)),
     cx: center.x,
     cz: center.z,
     // Second value of `at` for the centre of row k. The rows count from the truck lane.
     rowZ: (k) => lane + b.dir * (6.5 + 3 * k),
   };
+}
+// Bays that the crane of a transfer area visits: those beside its working one, which is the second, and four
+// more up to `edge`, the end of its half, the nearest first. The last ones leave room for the other crane of
+// the block, that is 10 m to each side of its middle. With racks of reefers farther on it stays by its
+// vehicles, as somebody goes into them.
+function farStops(bays, end, edge, face) {
+  const list = end < 0 ? bays : [...bays].reverse(),
+    cold = (end < 0 ? face : face?.toReversed())?.[4] !== undefined,
+    last = cold ? 2 : list.findLastIndex((u) => Math.abs(u - edge) > 10.5),
+    stops = [1, 2, 3, 4].map((k) => 2 + Math.floor((Math.max(0, last - 2) * k) / 4));
+  return [...new Set([2, 0, ...stops])].map((k) => list[k]);
 }
 // Bays that the RTG visits between trucks, in metres from its working bay
 const stopsOf = (bays, rtg) =>

@@ -7,7 +7,7 @@ import { placeOn, pointOn, reaches } from "./drawing.js";
 import { heading } from "./front.js";
 import { apronZ, quayLane } from "./layout.js";
 import { place as inFrame, within } from "./motion.js";
-import { jobAt, turnsOf } from "./sim.js";
+import { cycleSeconds, jobAt, turnsOf } from "./sim.js";
 import { apart, gatePlaces, laneSizes, looseWay, splits } from "./sizes.js";
 import { whole } from "./steps.ts";
 import { timetable } from "./timetable.js";
@@ -903,6 +903,18 @@ function dockTrip(G, b, gate, lane, period, loose) {
       return plans[2].at(t - docked - stay, short);
     },
   };
+}
+// Blocks whose crane has no vehicles, each one with the seconds that it goes ahead of the hour, so that they
+// do not move together
+export function idleBlocks(G, { cranes, stations, exchange }) {
+  const working = new Set(
+    [...G.cranes.filter((_, i) => cranes[i]), ...stations, ...(exchange?.cranes ?? [])].map(
+      (s) => s.block,
+    ),
+  );
+  return new Map(
+    G.blocks.filter((b) => !working.has(b)).map((b, i) => [b, (i * 61) % cycleSeconds]),
+  );
 }
 
 // Four points along each vehicle, enough to detect any contact. A machine of `fleet` has a ninth

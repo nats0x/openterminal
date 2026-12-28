@@ -819,7 +819,7 @@ export function craneAt({ cranes, lap }, i, t) {
     [to, from] = [turn, turn + 1].map((n) => rowOf(n)),
     // Without time to be alone in a lap, it never moves on its own.
     spare = alone && turn * 150 + Math.min(149, Math.max(0, s - alone)),
-    idle = idleRtg(spare, block.stops),
+    idle = idleRtg(spare, block.stops, tripSeconds),
     take = s >= down + 7,
     // Of what it moves in this lap, first and then, and first in the next one
     [first, second, then] = [turn, turn + 1 - ring, turn + 1].map((n) => {
