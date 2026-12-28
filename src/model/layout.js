@@ -820,7 +820,12 @@ function site(b, index, plan, { h, v, o }) {
     // Of the bays of reefers: the way in which the machinery of each one looks, and their racks
     ...(cold && {
       face: cold.face,
-      racks: cold.racks.map((r) => ({ ...r, u: middle + r.u })),
+      racks: cold.racks.map((r) => {
+        // The crane of a transfer area takes its containers over the first ones, which are lower.
+        const u = middle + r.u,
+          under = end && (u - x) * (u - bays[rtg]) < 0;
+        return { ...r, u, tiers: under ? Math.min(b.tiers, 3) : b.tiers };
+      }),
     }),
     heading,
     way: b.turn ? [0, -heading] : [heading, 0], // of its trucks

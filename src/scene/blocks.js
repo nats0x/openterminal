@@ -82,7 +82,11 @@ for (const turn of [0, 1]) {
       const imo = b.cargo === "imo" ? classAt(b, i) : undefined,
         cold = isCold(b, i),
         // Up to where a crane with a transfer area may pile the bays that it goes over with a load
-        most = b.end ? ([3, 4, 4][b.end < 0 ? i : b.bays.length - 1 - i] ?? 6) : 6;
+        most = Math.min(
+          b.end ? ([3, 4, 4][b.end < 0 ? i : b.bays.length - 1 - i] ?? 6) : 6,
+          // and up to where the rack of the reefers has plugs
+          b.racks?.find((r) => r.bays.includes(i))?.tiers ?? 6,
+        );
       if (imo) {
         const p = b.at(x, b.lane + b.dir * 3.9);
         painted.push([p.x, p.z, p.angle + (b.dir < 0 ? 0 : Math.PI), imo]);

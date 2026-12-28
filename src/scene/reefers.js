@@ -2,7 +2,7 @@
 // every tier where somebody plugs them in and a lamp for every plug, which says whether it has power.
 import * as T from "three";
 import { within } from "../model/motion.js";
-import { plug, plugAt, visitAt, workerAt } from "../model/reefer.js";
+import { plug, plugAt, roofLamps, roofOf, visitAt, workerAt } from "../model/reefer.js";
 import { gantries } from "./blocks.js";
 import { crate } from "./containers.js";
 import { bake, beam, box, cube, cylinder, tinted } from "./kit.js";
@@ -14,11 +14,8 @@ const plate = 0xffffff, // takes the colour of the instance
   galva = 0xaab4b8,
   both = [-1, 1],
   tier = 2.64,
-  // Floor of the platform of a tier, and the ridge of the boards over the last one. The girders of an
-  // RTG go by at 15.9 m.
+  // Floor of the platform of a tier
   floorAt = (k) => k * tier + 0.16,
-  // Height of the roof of the rack of a block
-  topOf = (b) => Math.min(b.tiers * tier + 1.05, 15.1),
   // Metres between two rows
   pitch = (b) => b.step ?? 3;
 // What the lamp of each state of a plug looks like
@@ -33,14 +30,14 @@ tones[plug.out] = 0xffb020;
 const rowAt = (b, k) => -6.5 - pitch(b) * k,
   stairs = -3.45, // middle of the flights, which climb towards +X
   landing = -4.5; // middle of the way from the stairs to the first row
-function rack(b) {
-  const { rows, tiers } = b,
+function rack(b, tiers) {
+  const { rows } = b,
     step = pitch(b),
     edge = landing + 0.55,
     end = rowAt(b, rows - 0.5),
     mid = (edge + end) / 2,
     long = edge - end,
-    top = topOf(b);
+    top = roofOf({ tiers });
   box(0, 0.05, (end - 2.9) / 2, 2.7, 0.1, -2.9 - end, 0xb4bab5);
   // Frames of two columns, one between each row and the next and one by the stairs
   for (const z of [edge - 0.08, ...Array.from({ length: rows }, (_, i) => end + step * i)]) {
@@ -100,10 +97,10 @@ function rack(b) {
 }
 const tilt = 0.35;
 // Lights under the platforms
-function strips(b) {
-  for (let k = 1; k <= b.tiers; k++)
+function strips(b, tiers) {
+  for (let k = 1; k <= tiers; k++)
     for (let r = 0; r < b.rows; r++)
-      box(0, Math.min(floorAt(k), topOf(b)) - 0.18, rowAt(b, r), 0.12, 0.05, 1.5, lamps);
+      box(0, Math.min(floorAt(k), roofOf({ tiers })) - 0.18, rowAt(b, r), 0.12, 0.05, 1.5, lamps);
   return bake();
 }
 // Cable from the machinery on +X to its socket, from the floor of a tier and the middle of a row.
@@ -162,23 +159,25 @@ for (const b of stores)
     o.scale.set(1, 1, 1);
     o.updateMatrix();
     const frame = o.matrix.clone();
-    towers.push({ b, rack: i, frame, first: plugs.length });
+    towers.push({ b, rack: i, tiers: r.tiers, frame, first: plugs.length });
     for (const bay of r.bays) {
       // Side of the rack where the bay is, in its frame
       const d = (b.bays[bay] > r.u ? 1 : -1) * (b.dir < 0 ? 1 : -1);
       for (let row = 0; row < b.rows; row++)
-        for (let k = 0; k < b.tiers; k++) plugs.push({ b, frame, bay, row, tier: k, d });
+        for (let k = 0; k < r.tiers; k++)
+          plugs.push({ b, tiers: r.tiers, frame, bay, row, tier: k, d });
     }
     const middle = b.at(r.u, b.rowZ((b.rows - 1) / 2));
     addLight(middle.x, middle.z, 9, false, 0.2);
   }
 // Each kind of rack is one draw call, whatever blocks it stands in.
-const kinds = Map.groupBy(towers, ({ b }) => `${b.rows} ${b.tiers} ${pitch(b)}`);
+const kinds = Map.groupBy(towers, ({ b, tiers }) => `${b.rows} ${tiers} ${pitch(b)}`);
 for (const list of kinds.values()) {
-  const places = list.map((r) => r.frame),
-    m = copies(rack(list[0].b), tinted, places);
+  const [{ b, tiers }] = list,
+    places = list.map((r) => r.frame),
+    m = copies(rack(b, tiers), tinted, places);
   for (const i of places.keys()) m.setColorAt(i, color.setHex(0x3f7fb8));
-  copies(strips(list[0].b), lamps, places, false);
+  copies(strips(b, tiers), lamps, places, false);
 }
 // Lamps, unlit: one over each socket, one for each plug on the boards and one in front of each rack,
 // which is red while there is somebody in it.
@@ -186,13 +185,13 @@ const bright = new T.MeshBasicMaterial({ fog: false, toneMapped: false });
 // Place of the lamp next to each plug
 const socketAt = ({ b, row, tier: k, d }) => [d * 0.84, floorAt(k) + 1.56, rowAt(b, row) + d * 1.1],
   // Place of its lamp on the board of the roof
-  boardAt = ({ b, row, tier: k, d }) => [
+  boardAt = ({ b, tiers, row, tier: k, d }) => [
     d * 0.56,
-    topOf(b) + 0.17,
-    rowAt(b, row) + (k - (b.tiers - 1) / 2) * (2.6 / b.tiers),
+    roofOf({ tiers }) + 0.17,
+    rowAt(b, row) + (k - (tiers - 1) / 2) * (2.6 / tiers),
   ],
   // Place of the lamp at the front of the rack
-  frontAt = ({ b }) => [1.36, floorAt(b.tiers - 1) + 1.3, -2.98];
+  frontAt = ({ tiers }) => [1.36, floorAt(tiers - 1) + 1.3, -2.98];
 const lights =
   plugs.length &&
   copies(
@@ -201,7 +200,7 @@ const lights =
     [
       ...plugs.map((p) => spot(p.frame, ...socketAt(p), 0, 0, [0.2, 0.2, 0.34])),
       ...plugs.map((p) =>
-        spot(p.frame, ...boardAt(p), 0, -p.d * tilt, [0.86, 0.06, 1.9 / p.b.tiers]),
+        spot(p.frame, ...boardAt(p), 0, -p.d * tilt, [0.86, 0.06, 1.9 / p.tiers]),
       ),
       ...towers.map((r) => spot(r.frame, ...frontAt(r), 0, 0, [0.3, 0.42, 0.3])),
     ],
@@ -288,8 +287,8 @@ function stateOf({ b, bay, row, tier: k }, rack, t) {
 // What each plug says now, and after them whether there is somebody in each rack
 const states = new Uint8Array(plugs.length + towers.length).fill(255);
 // Writes the lamps and the cables of a rack that have changed
-function refresh({ b, rack, first }, i, t) {
-  const n = b.racks[rack].bays.length * b.rows * b.tiers;
+function refresh({ b, rack, tiers, first }, i, t) {
+  const n = b.racks[rack].bays.length * b.rows * tiers;
   for (let j = first; j < first + n; j++) {
     const s = stateOf(plugs[j], rack, t);
     if (s === states[j]) continue;
@@ -357,4 +356,4 @@ export function updateReefers(t) {
   people.instanceMatrix.needsUpdate = true;
 }
 // Racks as [b, u, height], for the camera that follows a machine
-export const rackTops = towers.map(({ b, rack: i }) => [b, b.racks[i].u, topOf(b) + 0.4]);
+export const rackTops = towers.map((r) => [r.b, r.b.racks[r.rack].u, roofOf(r) + roofLamps]);

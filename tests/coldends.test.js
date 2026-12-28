@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { draw, preset, terminal, validate } from "../src/model/layout.js";
-import { plug, plugAt } from "../src/model/reefer.js";
+import { plug, plugAt, roofLamps, roofOf } from "../src/model/reefer.js";
+import { laneRtg, stationRtg } from "../src/model/sim.js";
+import { dispatch } from "../src/model/traffic.js";
+import { waterside } from "../src/model/waterside.js";
 
 // The example terminal with rows of reefers at the ends of its first block
 const plan = (cold, more) => {
@@ -50,4 +53,33 @@ test("No caben más filas de reefer que bahías, y un bloque entero de reefer no
     assert.throws(() => validate(plan(cold)));
   assert.throws(() => validate(plan({ lo: 2 }, { cargo: "imo" })));
   assert.throws(() => validate(plan({ lo: 8, hi: 8 })), /filas de reefer/);
+});
+
+test("Ninguna grúa de patio pasa su contenedor por dentro de un rack de reefer", () => {
+  const G = terminal(validate(waterside())),
+    { cranes, stations } = dispatch(G),
+    // What moves the crane of each block, as a function of the hour
+    moves = [
+      ...cranes.flatMap((lane, i) => {
+        const b = G.cranes[i].block;
+        return lane ? [[b, (t) => laneRtg(t, b.stops, lane, b.reach)]] : [];
+      }),
+      ...stations.map(({ block: b, period, places }) => [
+        b,
+        (t) => stationRtg(t, period, b.stops, b.reach, places),
+      ]),
+    ].filter(([b]) => b.racks);
+  assert.ok(moves.length > 5);
+  for (const [b, at] of moves)
+    for (let t = 0; t < 3600; t += 0.25) {
+      const { dx, trolley, height, locked } = at(t);
+      // The racks begin 2.9 m from the lane, and a container is 2.44 m wide and 12.19 m long.
+      if (!locked || trolley < 1.68) continue;
+      for (const r of b.racks)
+        if (Math.abs(b.x + dx - r.u) < 6.1 + 1)
+          assert.ok(
+            height - 1.3 > roofOf(r) + roofLamps + 0.2,
+            `${b.name}: contenedor a ${(height - 1.3).toFixed(1)} m y rack de ${roofOf(r).toFixed(1)} m`,
+          );
+    }
 });

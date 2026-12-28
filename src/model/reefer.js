@@ -77,6 +77,9 @@ export function coldEnds(w, { lo = 0, hi = 0 }, pitch) {
   for (const r of racks) r.bays.sort((a, b) => a - b);
   return { bays, face, racks: racks.sort((a, b) => a.u - b.u) };
 }
+// Height of the roof of a rack. The girders of an RTG go by at 15.9 m.
+export const roofOf = ({ tiers }) => Math.min(tiers * 2.64 + 0.75, 15.1);
+export const roofLamps = 0.3; // metres of its boards and lamps, over the roof
 // Whether a bay of a block has reefers
 export const isCold = (b, bay) => b.face?.[bay] !== undefined;
 
@@ -107,6 +110,7 @@ export function coldYard({ name, x, z, w, d, h }) {
     racks = [{ u: long / 2, bays: [0] }];
     bays = [-aisle / 2];
   }
+  const tiers = Math.max(1, Math.min(5, Math.floor(h / 2.64)));
   return {
     name,
     cargo: "reefer",
@@ -116,9 +120,9 @@ export function coldYard({ name, x, z, w, d, h }) {
     stops: [],
     bays,
     face: bays.map((_, i) => (i % 2 ? -1 : 1)),
-    racks,
+    racks: racks.map((r) => ({ ...r, tiers })),
     rows,
-    tiers: Math.max(1, Math.min(5, Math.floor(h / 2.64))),
+    tiers,
     step,
     lane,
     dir: -1,
