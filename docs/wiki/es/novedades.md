@@ -22,6 +22,12 @@ Un puente curvo sale del lado derecho del puerto hacia la ciudad, y en cada acce
 
 Los camiones entran por un ramal a los [carriles de las grúas del tren](disenar.md#limites), dejan o recogen su contenedor y salen por el otro extremo.
 
+### Las grúas automáticas recorren todo el bloque
+
+![Grúas automáticas en mitad del patio, lejos de donde entregan los contenedores](../../../web/img/wiki/asc-fondo.jpg)
+
+En los bloques con dos grúas automáticas, cada una trabaja a lo largo de su mitad. Antes no pasaban de los primeros contenedores. En [Simulación](simulacion.md#incidentes) hay un incidente nuevo, **Se avería una grúa del patio**: la averiada se aparta a su extremo y la otra llega hasta el final del bloque para hacer su trabajo.
+
 ### Seis puertas nuevas
 
 ![Las seis puertas: gran arco, velas tensadas, dientes de sierra, tejado de teja, edificio puente y de contenedores](../../../web/img/wiki/puertas.jpg)

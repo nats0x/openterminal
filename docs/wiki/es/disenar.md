@@ -183,7 +183,7 @@ Cada bloque tiene su manejo, así que una terminal puede mezclar los tres:
 - **Semiautomático**: RTG sin cabina, llevada desde la sala de control.
 - **Automático**: grúa sobre raíles, con el bloque vallado.
 
-El camión carga al lado de la pila. Un bloque automático puede tener también zonas de transferencia en sus extremos, para los shuttles o AGV del muelle o para camiones de calle, y entonces los contenedores entran y salen por ahí. Donde estaba el carril de camiones caben tres filas más.
+El camión carga al lado de la pila. Un bloque automático puede tener también zonas de transferencia en sus extremos, para los shuttles o AGV del muelle o para camiones de calle, y entonces los contenedores entran y salen por ahí. Con una en cada extremo lleva dos grúas, y cada una trabaja en su mitad. Donde estaba el carril de camiones caben tres filas más.
 
 ## Contenido de los bloques
 

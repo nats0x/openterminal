@@ -80,6 +80,7 @@ for (const angle of [...new Set(G.blocks.map((b) => b.frame.angle))].sort((a, b)
     for (const [i, x] of b.bays.entries()) {
       const imo = b.cargo === "imo" ? classAt(b, i) : undefined,
         cold = isCold(b, i),
+        visited = b.stops.some((dx) => Math.abs(b.x + dx - x) < 1),
         // Up to where a crane with a transfer area may pile the bays that it goes over with a load
         most = Math.min(
           b.end ? ([3, 4, 4][b.end < 0 ? i : b.bays.length - 1 - i] ?? 6) : 6,
@@ -93,15 +94,15 @@ for (const angle of [...new Set(G.blocks.map((b) => b.frame.angle))].sort((a, b)
       // The rows in the place of the truck lane go before row 0. The bays of reefers have none.
       for (let k = cold ? 0 : -b.extra; k < b.rows; k++) {
         // The RTG handles the third tier of its working bay and of the first two rows it visits.
-        const work =
-            (i === b.rtgBay && k < 5) ||
-            (k >= 0 && k < 2 && b.stops.some((dx) => Math.abs(b.x + dx - x) < 1)),
+        const work = (i === b.rtgBay && k < 5) || (k >= 0 && k < 2 && visited),
           levels = work
             ? 2
             : Math.min(
                 // The crane puts those of 45 ft on the second row, over the bays beside it, and
                 // they cross the first one on their way.
                 (k === 0 || k === 1) && Math.abs(i - b.rtgBay) === 1 ? 3 - k : most,
+                // The empty hook goes along the rows in the place of the lane, and down beside them.
+                k < 0 ? (visited ? 4 : 5) : 6,
                 Math.max(1, Math.round(b.tiers * (0.35 + 0.65 * random()))),
               ),
           // Two of 20 ft take a place below those of 40, and those that the crane moves stand on

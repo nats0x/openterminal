@@ -41,6 +41,7 @@ export default {
   // What can happen
   "Se paran grúas": "Cranes stop",
   "Un barco llega tarde": "A vessel arrives late",
+  "Se avería una grúa del patio": "A yard crane breaks down",
   "Cae un contenedor en el muelle": "A container falls on the quay",
   "Cae un contenedor en el patio": "A container falls in the yard",
   "Chocan un shuttle y un camión": "A shuttle and a truck collide",
@@ -49,6 +50,13 @@ export default {
   "Caen contenedores al mar": "Containers fall into the sea",
   "Se paran {n} grúas": "{n} cranes stop",
   "Movimientos por hora de los barcos": "Moves per hour of the vessels",
+  // A yard crane that breaks down, in a block with two
+  "Hace falta un bloque con dos grúas, una de ellas sin camiones":
+    "It needs a block with two cranes, one of them without trucks",
+  "La grúa se para a mitad de camino": "The crane stops halfway",
+  "La llevan despacio a su extremo": "It is taken slowly to its end",
+  "La otra grúa hace su trabajo": "The other crane does its work",
+  "La otra grúa": "The other crane",
   // A ship that comes late
   "Muelle vacío": "Empty berth",
   "Entra el barco": "The vessel comes in",

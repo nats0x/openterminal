@@ -4,7 +4,7 @@
 import { t } from "../../i18n/index.js";
 import { noise } from "../noise.js";
 import { isCold } from "../reefer.js";
-import { laneRtg, stacked } from "../sim.js";
+import { laneRtg, nearOf, stacked } from "../sim.js";
 import { longOf } from "../sizes.js";
 import { box } from "../stowage.js";
 import { besideExit, intoTransfer, toYard, workOf } from "./block.js";
@@ -317,7 +317,7 @@ export const toppled = {
     const span = { at: second - clock + lane.phase, before: 900, after: 3600 },
       T = busyPair(world, id, now, span, (hour) => {
         // Each visit to a bay undoes the one before: it has to be one that brings it nearer to the lane.
-        const visits = (Math.floor((hour + clock) / 300) - bay.k) / b.stops.length;
+        const visits = (Math.floor((hour + clock) / 300) - bay.k) / nearOf(b.stops);
         if (visits % 2 !== 1) return false;
         begin = hour - second + begins;
         const first = [[name, { cut: begin + 66, soft: 0.5 }]];

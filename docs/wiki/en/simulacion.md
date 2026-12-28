@@ -23,6 +23,7 @@ If you open **Simulation** while you watch a past moment on the [timeline](mover
 | --- | --- |
 | **Cranes stop** | The quay cranes that you choose break down with a container on the hook, and their trucks wait until maintenance repairs them. Each one stops when it gets to that point of its work, five minutes after the first one at most. When the trucks that wait block the way of others, those and their cranes stop too |
 | **A vessel arrives late** | Its berth stays empty, with the cranes waiting, until it comes. The vessels that go after it on that place wait too |
+| **A yard crane breaks down** | In a block with two automatic cranes, one of them stops halfway. Both run on the same rails and cannot pass each other, so it is taken slowly to its end. Until maintenance repairs it, the other one goes over the whole block and sorts its containers too. The shuttles or AGVs of the broken one wait |
 | **A container falls on the quay** | A container comes loose and falls in the lane of the crane. The area is closed off, the fire brigade and an ambulance come, and a reach stacker takes it away |
 | **A container falls in the yard** | The load hits a stack and knocks a container down. Nobody enters the block until the power is cut off |
 | **A shuttle and a truck collide** | A shuttle hits the trailer of a truck in the exchange at the gate, which stops until both have left and maintenance has checked the shuttle |

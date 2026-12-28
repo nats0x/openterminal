@@ -2,7 +2,8 @@ import * as T from "three";
 import { reelTurn } from "../model/cable.js";
 import { classAt } from "../model/imo.js";
 import { isCold } from "../model/reefer.js";
-import { cycleSeconds, idleRtg } from "../model/sim.js";
+import { idleRtg } from "../model/sim.js";
+import { idleBlocks } from "../model/traffic.js";
 import { gantries } from "./blocks.js";
 import { container, storage } from "./containers.js";
 import { label } from "./danger.js";
@@ -12,9 +13,8 @@ import { bake, box, flush, letter, paint, tinted, white } from "./kit.js";
 import { craneColour, painted } from "./makers/colores.js";
 import * as reels from "./makers/reels.js";
 import { craneOf } from "./makers/yard.js";
-import { traffic, yard } from "./plan.js";
+import { G, traffic } from "./plan.js";
 import { lamps, scene } from "./stage.js";
-import { lanes } from "./sts.js";
 
 // Every container block has its yard crane: as wide as its rows, on tyres or, when it is
 // automatic, on rails. The ones without a driver on board have no cab, and those of a maker have
@@ -70,14 +70,14 @@ function winder(b, drums, index) {
     drop = reels.dropOf(reel),
     k = [...wired.keys()].indexOf(b);
   return (u, matrix) => {
-    // Seen from the crane the pit is always towards +X.
-    const { x, y, long } = reels.laid(drop, Math.abs(outlet(b) - u));
+    // Seen from the crane the pit is towards +X, unless it has gone past it to the other half of the block.
+    const { d, x, y, long } = reels.laid(drop, (outlet(b) - u) * -b.dir);
     at.position.set(reel.x, reel.y, z);
     at.rotation.z = reelTurn(long, reels.wound(reel), reel.side);
     at.scale.setScalar(1);
     at.updateMatrix();
     drums.setMatrixAt(index, at.matrix.premultiply(matrix));
-    at.position.set(x, y, z);
+    at.position.set(d < 0 ? x - long : x, y, z);
     at.rotation.z = 0;
     at.scale.set(long, 1, 1);
     at.updateMatrix();
@@ -228,15 +228,11 @@ const machines = new Map(
   }),
 );
 flush();
-const working = new Set(
-  [...lanes, ...traffic.stations, ...(yard?.cranes ?? [])].map((s) => s.block),
-);
-const idle = gantries.filter((b) => !working.has(b));
+const idle = [...idleBlocks(G, traffic)];
 // Runs on every frame, with t in seconds since 1970. The cranes without trucks keep tidying their
-// block, each one 61 s ahead of the one before so that they do not move together.
+// block.
 function updateIdle(t) {
-  for (const [i, b] of idle.entries())
-    machines.get(b)(idleRtg(t + ((i * 61) % cycleSeconds), b.stops));
+  for (const [b, ahead] of idle) machines.get(b)(idleRtg(t + ahead, b.stops));
 }
 
 export { machines, updateIdle };

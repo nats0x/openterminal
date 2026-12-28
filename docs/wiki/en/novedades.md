@@ -22,6 +22,12 @@ A curved bridge goes from the right side of the port to the city, and there is a
 
 The trucks go by a slip road into the [lanes of the rail cranes](disenar.md#limits), leave or pick up their container and go out at the other end.
 
+### Automatic cranes go over the whole block
+
+![Automatic cranes in the middle of the yard, far from where they hand over the containers](../../../web/img/wiki/asc-fondo.jpg)
+
+In the blocks with two automatic cranes, each one works along its half. Before, they did not go past the first containers. [Simulation](simulacion.md#incidents) has a new incident, **A yard crane breaks down**: the broken one is taken to its end, and the other one goes up to the far end of the block to do its work.
+
 ### Six new gates
 
 ![The six gates: great arch, tensile sails, saw-tooth roof, tiled roof, bridge building and made of containers](../../../web/img/wiki/puertas.jpg)

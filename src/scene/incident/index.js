@@ -12,6 +12,7 @@ import { land, sea } from "../makers/sts-parts.js";
 import { craneOf } from "../makers/yard.js";
 import { G, traffic } from "../plan.js";
 import { railway } from "../rail.js";
+import { machines } from "../rtg.js";
 import { scene } from "../stage.js";
 import { boats, tugs } from "../tugs.js";
 import { bars, trucks } from "../vehicles.js";
@@ -224,6 +225,7 @@ export function stage(incident) {
         [boats, hides.boats],
       ])
         for (const n of list ?? []) mesh.setMatrixAt(n, gone);
+      for (const { block, at } of incident.cranes ?? []) machines.get(block)(at(t));
       for (const b of sticks) stretch(b.id, b.at(t), b.wide);
       cargo?.frame(t, lanes);
       wet?.frame(t);

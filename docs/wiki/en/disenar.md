@@ -183,7 +183,7 @@ Each block has its own operation, so a terminal can mix all three:
 - **Semi-automatic**: RTG without a cab, driven from the control room.
 - **Automatic**: rail-mounted crane, with a fence around the block.
 
-The truck loads beside the stack. An automatic block can also have transfer areas at its ends, for the shuttles or AGVs of the quay or for road trucks, and then the containers come in and out there. Three more rows fit where the truck lane was.
+The truck loads beside the stack. An automatic block can also have transfer areas at its ends, for the shuttles or AGVs of the quay or for road trucks, and then the containers come in and out there. With one at each end it has two cranes, and each one works in its half. Three more rows fit where the truck lane was.
 
 ## Block contents
 

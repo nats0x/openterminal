@@ -527,8 +527,8 @@ railed("Las cifras del tren son las que salen al contar a mano", ({ world, incid
 each("Las cifras son las que salen al contar a mano", ({ world, incident, scenario }) => {
   const { traffic } = world,
     { stops, at, delay, effect, window } = incident,
-    // The yard crane that has the accident counts too.
-    own = scenario.key === "pile" ? 1 : 0;
+    // The yard crane that has the accident or the breakdown counts too.
+    own = ["pile", "asc"].includes(scenario.key) ? 1 : 0;
   // Times that the spreader lets go of a container until t, with the crane as it goes and as always
   const lifts = (i, t, usual) => {
     let n = 0,
