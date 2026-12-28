@@ -381,7 +381,7 @@ const updateSignals = signalList((u) => {
   if (u.lane) followTruck({ rig: u.rig, lane: lanes.indexOf(u.lane) }, u.name);
   else followUnit(u);
 });
-const extent = Math.max(layout.quay / 620, -fenceZ / 424);
+const extent = Math.max(layout.quay / 620, -fenceZ / 560);
 // Place of the camera and point where it looks for the present `view`, as six numbers in metres.
 // From above it needs the aspect of the camera, which resize() sets.
 function viewpoint() {
@@ -398,7 +398,7 @@ function viewpoint() {
   // Room to the east for the ships that turn into a quay at an angle.
   const more = G.berths.some((b) => b.frame.angle) ? 70 : 0,
     e = extent * (1 + (1.9 * more) / layout.quay);
-  return [200 * e + more, 200 * e, 437 * e, more, 0, -153 * e];
+  return [200 * e + more, 250 * e, 437 * e, more, 0, -153 * e];
 }
 // The whole terminal: the usual view, from above or from the water. It stops following, folds the
 // card and unmarks the ships. The first time, before any frame, it does not fly.

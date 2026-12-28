@@ -21,7 +21,7 @@ Si abres **Simulación** mientras miras un momento pasado en la [línea temporal
 
 | Incidente | Qué pasa |
 | --- | --- |
-| **Se paran grúas** | Las grúas de muelle que elijas se averían con un contenedor en el gancho y sus camiones esperan hasta que mantenimiento las repara. Cada una se para al llegar a ese punto de su trabajo, como mucho cinco minutos después de la primera |
+| **Se paran grúas** | Las grúas de muelle que elijas se averían con un contenedor en el gancho y sus camiones esperan hasta que mantenimiento las repara. Cada una se para al llegar a ese punto de su trabajo, como mucho cinco minutos después de la primera. Si los camiones que esperan cortan el paso a otros, se paran también esos y sus grúas |
 | **Un barco llega tarde** | Su muelle se queda vacío, con las grúas esperando, hasta que llega. Los barcos que van detrás en ese sitio esperan también |
 | **Cae un contenedor en el muelle** | Un contenedor se suelta y cae en la calle de la grúa. Se cierra la zona, acuden los bomberos y una ambulancia, y una reach stacker lo retira |
 | **Cae un contenedor en el patio** | La carga golpea una pila y tira un contenedor. Nadie entra en el bloque hasta que se corta la corriente |

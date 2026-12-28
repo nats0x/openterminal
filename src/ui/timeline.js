@@ -3,10 +3,10 @@
 import { locale, t } from "../i18n/index.js";
 import { maxWindow, movements } from "../model/history.ts";
 import { G, port, traffic } from "../scene/plan.js";
-import { zone } from "../scene/stage.js";
 import { clock, serverNow } from "./clock.js";
 import { $, icon, text } from "./dom.js";
 import { since } from "./history.js";
+import { zone } from "./live.js";
 
 const slice = 600, // seconds of each bar of the chart
   hour = 3600,

@@ -2,6 +2,38 @@
 
 Qué ha cambiado en OpenTerminal, con lo más reciente primero.
 
+## 28 de diciembre de 2026
+
+### Una terminal real en la demo
+
+![La terminal desde el aire, con el espigón, la dársena y el muelle en ángulo](../../../web/img/wiki/baltico.jpg)
+
+La [demo](https://demo.openterminal.eu/) se abre con el trazado de una terminal real del Báltico, sacado de [OpenStreetMap](https://www.openstreetmap.org/copyright): los muelles, los 80 bloques, las calles, las vías y los edificios están donde los tiene ella. Los barcos, las órdenes y los incidentes son inventados.
+
+### Línea temporal
+
+![La terminal como estaba horas antes, con la línea temporal debajo](../../../web/img/wiki/linea-temporal.jpg)
+
+La barra de abajo enseña las últimas 24 horas. Al arrastrarla hacia atrás, la terminal [se ve en 3D como estaba entonces](moverse.md#linea-temporal), y puedes parar o ir más rápido. En directo ya no hay velocidades: va a la hora real.
+
+### Simulación el día y a la hora que elijas
+
+![El menú de simulación, con las preguntas en orden y la prueba escrita abajo](../../../web/img/wiki/simulacion-menu.jpg)
+
+El [menú de simulación](simulacion.md#preparar-una-simulacion) pregunta qué pasa, cuándo, dónde y cuánto dura, y escribe la prueba en una frase. Puedes parar una grúa de muelle, varias o todas, y ver en 3D lo que tarda en llegar un barco con retraso.
+
+### Bloques y calles en ángulo
+
+![Un muelle en ángulo con sus calles y sus bloques en línea con él](../../../web/img/wiki/bloques-angulo.jpg)
+
+En [Diseñar](disenar.md#medidas-de-un-bloque), los bloques y las calles se inclinan hasta 45 grados a cada lado para seguir a un muelle que no es recto. Además, un lado del patio puede llegar [más atrás que la puerta](disenar.md#fondo-y-patio) y las vías van de donde digas a donde digas.
+
+### Ficha del contenedor
+
+![La ficha de un contenedor, con su origen, su destino y la máquina que lo lleva](../../../web/img/wiki/ficha.jpg)
+
+La [ficha](moverse.md#ficha-del-contenedor) dice de dónde sale el contenedor, a dónde va y qué máquina lo lleva ahora. Lo demás está en **Más datos**.
+
 ## 27 de diciembre de 2026
 
 ### Simulación de incidentes

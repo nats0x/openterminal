@@ -8,11 +8,13 @@ OpenTerminal está en **beta**.
 
 Lo que se ha añadido cada día está en [Novedades](wiki/es/novedades.md). La última versión con etiqueta es la 1.3.0, del 27 de diciembre.
 
-- Editor de planos en relieve, con catálogo, distancias y diez planos para empezar.
+- Editor de planos en relieve, con catálogo, distancias y once planos para empezar.
 - Terminales de hasta 7 km, con muelles en cualquier ángulo, hasta cuatro puertas y bloques manuales, semiautomáticos y automáticos.
 - Hasta doce pre-gates, con el recorrido de los camiones de cada puerta, y calles que llegan de cruce a cruce.
 - Treinta y un formatos de edificio, con su calle desde la carretera del puerto.
-- Simulación de siete incidentes en la demo, con su línea de tiempo.
+- Simulación de ocho incidentes el día y a la hora que se elijan, con su línea de tiempo.
+- Línea temporal para ver en 3D las últimas 24 horas.
+- Demo con el trazado de una terminal real del Báltico.
 - Treinta y seis modelos reales de portacontenedores, y los cascos y chimeneas de ocho navieras.
 - Camiones, shuttles o AGV entre el muelle y el patio, y puerta con intercambio.
 - Contenedores de 20, 40 y 45 pies mezclados en bloques, barcos, camiones y trenes.

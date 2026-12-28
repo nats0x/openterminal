@@ -3,6 +3,7 @@ import test from "node:test";
 import { baltic } from "../src/model/baltic.js";
 import { portCalls } from "../src/model/calls.js";
 import { problems } from "../src/model/drawing.js";
+import { breakdown } from "../src/model/incidents/quay.js";
 import { terminal, validate } from "../src/model/layout.js";
 import { outskirts } from "../src/model/outskirts.js";
 import { dispatch, stranded } from "../src/model/traffic.js";
@@ -78,4 +79,12 @@ test("Fuera de la valla hay carretera, vía y árboles, y nada pisa el patio gir
   const { road, shore, woods } = outskirts(G);
   assert.ok(road.length > 5 && shore.length > 5 && woods.length > 100);
   for (const [x, z] of woods) assert.ok(x < G.wing[0] || z < G.wing[1]);
+});
+
+test("Se puede parar cualquiera de sus grúas de muelle, aunque sus camiones no quepan sin estorbar", () => {
+  const port = portCalls(G, dispatch(G)),
+    world = { G, port, traffic: port.traffic },
+    now = Date.parse("2026-12-26T21:00:00Z") / 1000;
+  for (const i of G.cranes.keys())
+    if (G.cranes[i].on) assert.ok(breakdown.make(world, i, now), `STS ${i + 1}`);
 });

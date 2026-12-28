@@ -2,10 +2,10 @@ import { locale, t } from "../i18n/index.js";
 import { phrase } from "../i18n/phrase.js";
 import { density, kinds, maxWindow, movements, search, toCsv } from "../model/history.ts";
 import { G, port, traffic } from "../scene/plan.js";
-import { zone } from "../scene/stage.js";
 import { serverNow } from "./clock.js";
 import { connected } from "./connector.js";
 import { $, all, make, notice, text } from "./dom.js";
+import { zone } from "./live.js";
 import { kind, route, tone, unit } from "./moves.js";
 
 const shown = 300;

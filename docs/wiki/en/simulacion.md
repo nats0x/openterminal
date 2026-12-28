@@ -21,7 +21,7 @@ If you open **Simulation** while you watch a past moment on the [timeline](mover
 
 | Incident | What happens |
 | --- | --- |
-| **Cranes stop** | The quay cranes that you choose break down with a container on the hook, and their trucks wait until maintenance repairs them. Each one stops when it gets to that point of its work, five minutes after the first one at most |
+| **Cranes stop** | The quay cranes that you choose break down with a container on the hook, and their trucks wait until maintenance repairs them. Each one stops when it gets to that point of its work, five minutes after the first one at most. When the trucks that wait block the way of others, those and their cranes stop too |
 | **A vessel arrives late** | Its berth stays empty, with the cranes waiting, until it comes. The vessels that go after it on that place wait too |
 | **A container falls on the quay** | A container comes loose and falls in the lane of the crane. The area is closed off, the fire brigade and an ambulance come, and a reach stacker takes it away |
 | **A container falls in the yard** | The load hits a stack and knocks a container down. Nobody enters the block until the power is cut off |

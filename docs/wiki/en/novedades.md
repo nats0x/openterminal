@@ -2,6 +2,38 @@
 
 What has changed in OpenTerminal, with the latest first.
 
+## 28 December 2026
+
+### A real terminal in the demo
+
+![The terminal from the air, with the pier, the dock and the quay at an angle](../../../web/img/wiki/baltico.jpg)
+
+The [demo](https://demo.openterminal.eu/?lang=en) opens with the layout of a real terminal of the Baltic, taken from [OpenStreetMap](https://www.openstreetmap.org/copyright): the quays, the 80 blocks, the streets, the tracks and the buildings are where that terminal has them. The ships, the orders and the incidents are made up.
+
+### Timeline
+
+![The terminal as it was hours before, with the timeline below](../../../web/img/wiki/linea-temporal-en.jpg)
+
+The bar at the bottom shows the last 24 hours. Drag it back and the terminal [is seen in 3D as it was then](moverse.md#timeline), and you can pause or go faster. Live there are no speeds any more: it goes at the real hour.
+
+### Simulation on the day and at the hour you choose
+
+![The simulation menu, with the questions in order and the test in words below](../../../web/img/wiki/simulacion-menu-en.jpg)
+
+The [simulation menu](simulacion.md#set-up-a-simulation) asks what happens, when, where and for how long, and writes the test as a sentence. You can stop one quay crane, several or all of them, and see in 3D how long a late vessel takes to arrive.
+
+### Blocks and streets at an angle
+
+![A quay at an angle with its streets and its blocks in line with it](../../../web/img/wiki/bloques-angulo.jpg)
+
+In [Design](disenar.md#measurements-of-a-block), blocks and streets lean up to 45 degrees each way to follow a quay that is not straight. One side of the yard can also go [further back than the gate](disenar.md#depth-and-yard), and the tracks go from wherever you say to wherever you say.
+
+### Container card
+
+![The card of a container, with its origin, its destination and the machine that carries it](../../../web/img/wiki/ficha-en.jpg)
+
+The [card](moverse.md#container-card) says where the container comes from, where it goes and which machine has it now. The rest is under **More values**.
+
 ## 27 December 2026
 
 ### Incident simulation
