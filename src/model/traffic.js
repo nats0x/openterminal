@@ -11,6 +11,7 @@ import { cycleSeconds, jobAt, turnsOf } from "./sim.js";
 import { apart, gatePlaces, laneSizes, looseWay, splits } from "./sizes.js";
 import { whole } from "./steps.ts";
 import { timetable } from "./timetable.js";
+import { trainWays } from "./trainroad.js";
 export const spacing = 23;
 export const kingpin = 5, // trailer centre to kingpin
   wheelbase = 3.4, // of the tractor, whose rear axle carries the kingpin
@@ -1268,7 +1269,14 @@ export function* dispatching(G) {
   // What each crane moves, once it is known with which block
   for (const [i, lane] of cranes.entries())
     if (lane) lane.sizes = laneSizes(G.cranes[i], i, lane.carrier);
-  return { cranes, stations };
+  // Last, those of the trains, which find room among the others. undo() keeps the last ones that place()
+  // has put on the road to take them off it later.
+  if (G.rail?.yard)
+    G.rail.yard.trucks = yield* trainWays(G, stations, place, () => {
+      const own = latest;
+      return () => remove(own);
+    });
+  return { cranes, stations, train: G.rail?.yard?.trucks ?? [] };
 }
 // The `kind` and the `index` of a ship in the warnings. The one of the side quay is not in the plan, but
 // its quay is, after the main one.

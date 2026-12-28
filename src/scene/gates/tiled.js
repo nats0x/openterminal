@@ -1,11 +1,11 @@
 // Gate like the old market halls: a long roof of tiles on arches of brick, with a gable in the middle
 // that has a clock.
 import { gable, pitched, round, spire } from "../buildings/shapes.js";
-import { beam, box, placed, sign } from "../kit.js";
+import { beam, box, placed } from "../kit.js";
 import { pipe, prismZ, rod } from "../makers/parts.js";
 import { lamps } from "../stage.js";
 import { islandAt, lanes, lines, timber } from "./lanes.js";
-import { graphite, hatch, island, planter } from "./parts.js";
+import { graphite, hatch, island, nameBoard, planter } from "./parts.js";
 
 const brick = 0xa8684e,
   tile = 0xb4573c,
@@ -148,17 +148,10 @@ function middle() {
         0.12,
         graphite,
       );
-    sign(
-      "OpenTerminal",
-      0,
-      10.75,
-      e * (d / 2 + 0.06),
-      10.4,
-      1,
-      0x5b3327,
-      0xf4ead2,
-      e < 0 ? Math.PI : 0,
-    );
+    nameBoard(0, 10.75, e * (d / 2 + 0.06), 10.4, 1, {
+      angle: e < 0 ? Math.PI : 0,
+      ...{ back: 0x5b3327, ink: 0xf4ead2 },
+    });
   }
   // Small tower of copper on its ridge
   const y = top + 4.1;

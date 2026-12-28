@@ -5,6 +5,7 @@
 import { shuttleAt, truckAt } from "../exchange.js";
 import { laneRtg, stationRtg, stsAt } from "../sim.js";
 import { bodies, craneTrucks } from "../traffic.js";
+import { trainTrucks } from "../trainroad.js";
 import { ownHour } from "./hours.js";
 import { meet, period, roadOf, wider } from "./road.js";
 
@@ -235,8 +236,12 @@ export function jam(world, { at, first, walls = [], free = () => false, delay = 
       const own = bodies(p),
         behind = road.across(own, mine);
       if (best && behind.size >= best.behind.size) continue;
-      // Those of the exchange do not wait for anybody on the road.
-      if ([...behind].some((mover) => mover.group === "exchange") || shut(h, soft, own)) continue;
+      // Those of the exchange and of the trains do not wait for anybody on the road.
+      if (
+        [...behind].some(({ group }) => ["exchange", "train"].includes(group)) ||
+        shut(h, soft, own)
+      )
+        continue;
       if (rolls(h, soft, (mover) => mine(mover) || behind.has(mover))) continue;
       best = { cut: h, soft, list: own, behind };
       if (!behind.size) break;
@@ -254,6 +259,8 @@ export function jam(world, { at, first, walls = [], free = () => false, delay = 
       }
   };
   for (const { list, from } of walls) {
+    // Nor for a wall
+    if (road.across(list, (mover) => mover.group !== "train").size) return null;
     const passing = road.passing(list);
     hold(
       road.movers.filter((mover) => passing.has(mover.id)),
@@ -400,9 +407,11 @@ export function crowdOf({ traffic }, stops, delay, crew = []) {
     }
   };
 }
-// Where all those of the road are at t with the stops of jam(), as [name, bodies]
-export function roadAt({ traffic }, stops, delay, t) {
+// Where all those of the road are at t with the stops of jam(), as [name, bodies]. `rail` is the terminal of
+// trains as the incident leaves it.
+export function roadAt({ G, traffic }, stops, delay, t, rail = G?.rail) {
   const list = [
+    ...(traffic.train?.length ? trainTrucks(rail, t) : []).map((o) => [`train ${o.rig}`, o.pose]),
     ...traffic.cranes.flatMap((lane, i) => (lane ? laneAt(lane, i, stops, delay, t) : [])),
     ...traffic.stations.flatMap((st, j) =>
       stationAt(st, j, stops, delay, t).map((v) => [`turn ${j} ${v.turn}`, v.pose]),

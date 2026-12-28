@@ -60,8 +60,8 @@ export async function escena(plan = waterside()) {
     hourField.value = String((((hour % 24) + 24) % 24).toFixed(3));
     updateLighting(at);
     drift(water, at);
-    animateEntrance(at);
     railway?.update(at, null);
+    animateEntrance(at);
     updateIdle(at);
     updateShips(at);
     updateWake(vessels);

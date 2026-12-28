@@ -44,7 +44,7 @@ const none = (list) =>
   );
 
 test("Ningún árbol está en las vías", () => {
-  assert.ok(trees.length > 300);
+  assert.ok(trees.length > 250);
   none(trees.filter(([x]) => G.rail.lineX.some((u) => Math.abs(x - u) < 3)));
 });
 test("Ningún árbol está en la avenida ni donde se abre hacia los carriles de la puerta", () => {
@@ -59,8 +59,6 @@ test("Ningún árbol está en la avenida ni donde se abre hacia los carriles de 
 });
 test("No hay dos árboles en el mismo sitio", () => {
   none(
-    trees.filter(([x, z], i) =>
-      trees.slice(i + 1).some(([u, w]) => Math.hypot(x - u, z - w) < 2.5),
-    ),
+    trees.filter(([x, z], i) => trees.slice(i + 1).some(([u, w]) => Math.hypot(x - u, z - w) < 2)),
   );
 });

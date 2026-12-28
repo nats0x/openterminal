@@ -1113,8 +1113,8 @@ function animate(now) {
   past.frame();
   berths.frame();
   drift(water, t);
-  animateEntrance(own);
   rail.frame(t, dt);
+  animateEntrance(own);
   updateIdle(own);
   updateShips(t);
   updateReal(serverNow(), dt, Boolean(clock.window));

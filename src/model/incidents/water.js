@@ -2,7 +2,7 @@
 // pose of a craft is that of its mesh, with the bow at +X.
 
 import { shipsAt, tugsAt } from "../calls.js";
-import { coastOf } from "../coast.js";
+import { coastOf, serviceOf } from "../coast.js";
 import { place } from "../motion.js";
 import { ride, tugBase } from "../tugs.js";
 import { shipThen } from "./common.js";
@@ -44,6 +44,7 @@ function away([x, z], points) {
 export function waterOf(world, t) {
   const { G, port } = world,
     base = tugBase(G),
+    { mole, basin, quay } = serviceOf(G, base),
     land = coastOf(G),
     out = G.sea?.tip ?? 276,
     wide = (G.sea?.wide ?? Math.max(416, G.half + 106)) + 12,
@@ -52,6 +53,7 @@ export function waterOf(world, t) {
       ...G.parts.map((p) => p.points),
       rect(flat, -wide, out - 13, wide, out + 13),
       rect(flat, base.x - 13, base.z0 - 8, base.x + 38, base.z1 - 4),
+      ...[mole, basin, quay].map((b) => rect(flat, ...b)),
       ...port.berths.flatMap((_, i) => {
         const { ship, pose } = shipThen(world, i, t);
         if (!pose) return [];

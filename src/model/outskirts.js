@@ -5,6 +5,7 @@ import { spots } from "./gates.js";
 import { noise } from "./noise.js";
 import { common, cornersOf, frameOf } from "./polygon.js";
 import { staffOf } from "./staff.js";
+import { circle, viaductOf } from "./viaduct.js";
 import { beltOf, gatesTo, inside, meet } from "./ways.js";
 
 // In the order in which they come, so that two alike are far from each other
@@ -124,15 +125,18 @@ export const beltEntries = {
 export const roadHalf = 5.5; // of the frontage road
 export const pavement = 3; // on both sides of it
 const edge = roadHalf + pavement; // from its middle to the plots
-export const circle = 13; // radius of the place to turn at its end
+const beyond = 200; // metres of ground past the tracks from which the road goes on over them
 
 // Ground of a plot of the belt, from Z = a to b
 const plotAt = (x, a, b) => [x - 35, a, x + 35, b];
-// Metres on each side of the city, which is centred on `cx` and `wide` metres long
-export const cityOf = (G) => ({
-  cx: G.gate.bridge * 0.4,
-  wide: Math.max(1500, G.plan.quay * 1.9),
-});
+// Metres on each side of the city, which is centred on `cx` and `wide` metres long. It goes on past the end of
+// the viaduct, where the cruise ship moors.
+export function cityOf(G) {
+  const cx = G.gate.bridge * 0.4,
+    wide = Math.max(1500, G.plan.quay * 1.9),
+    more = Math.max(0, (viaductOf(G)?.x ?? -1e5) + 340 - cx - wide / 2);
+  return { cx: cx + more / 2, wide: wide + more };
+}
 // Whether a place is on the yard that goes further back than the fence, or less than so many metres from it
 export const onWing = ({ wing }, x, z, by) =>
   Boolean(wing) && x > wing[0] - by && x < wing[2] + by && z > wing[1] - by;
@@ -163,15 +167,21 @@ export function outskirts(G) {
   const road = [],
     byShore = [],
     belt = [],
-    // Where the road has to end on the right: the edge of the land, or the hill of the tunnel
-    last = (track && track[0] > gx ? track[0] - 4 : right) - circle - 6,
+    viaduct = viaductOf(G),
+    // Where the road has to end on the right: the circle of the viaduct, the edge of the land or, with little
+    // ground past them, the tracks
+    crossed = track && track[0] > gx && right - track[1] > beyond,
+    last =
+      viaduct?.turn ?? (track && track[0] > gx && !crossed ? track[0] - 4 : right) - circle - 6,
     ends = last - circle - 2;
   // Where a street of the staff may come out to the road, between the avenues
-  const avenues = bridges.toSorted((a, b) => a - b),
+  const stops = [...bridges, ...(crossed ? [(track[0] + track[1]) / 2] : [])].toSorted(
+      (a, b) => a - b,
+    ),
     staff = staffOf(
       G,
-      [left, ...avenues.map((x) => x + 10)].flatMap((a, i) => {
-        const b = (avenues[i] ?? last - circle + 10) - 10;
+      [left, ...stops.map((x) => x + 10)].flatMap((a, i) => {
+        const b = (stops[i] ?? last - circle + 10) - 10;
         return b - a < 30 ? [] : [[a + pavement, front - roadHalf, b - pavement, front + roadHalf]];
       }),
       waits.map((w) => w.shape),
@@ -250,11 +260,11 @@ export function outskirts(G) {
       });
     }
   }
-  // The ship keeps to the side of the open sea, past every bridge.
+  // The ship keeps to the side of the open sea, past every bridge and the viaduct.
   const { cx, wide } = cityOf(G),
     sides = [cx - wide / 2 + 20, cx + wide / 2 - 60],
     long = 118,
-    from = Math.max(...bridges) + 88 + long,
+    from = Math.max(Math.max(...bridges) + 88, (viaduct?.x ?? -1e5) + 40) + long,
     cruise =
       from + long < sides[1] ? { x: from, box: [from - long, C, from + long, C + 42] } : null,
     places = [gx - 118, gx - 190, gx + 118, gx - 270],
@@ -262,6 +272,7 @@ export function outskirts(G) {
       x - 60 > sides[0] &&
       x + 60 < sides[1] &&
       !near(x, 98) &&
+      !(viaduct && Math.abs(x - viaduct.x) < 80) &&
       !(cruise && x + 60 > cruise.box[0] - 10 && x - 60 < cruise.box[2] + 10),
     at = places.find(fits),
     marina = at === undefined ? null : { x: at, box: [at - 58, C, at + 58, C + 56] };
@@ -272,9 +283,10 @@ export function outskirts(G) {
     ),
     avenue = Math.max(...bridges),
     turn =
-      reached > avenue
+      viaduct?.turn ??
+      (reached > avenue
         ? Math.min(last, Math.max(reached + 4, avenue + 40) + circle)
-        : Number.POSITIVE_INFINITY;
+        : Number.POSITIVE_INFINITY);
   // Whether a place is on the way of some trucks, up to `by` metres from its edge, or where they wait
   const lines = G.gates
       .filter((g) => g.way)
@@ -310,7 +322,7 @@ export function outskirts(G) {
   // `turn` is the X of the middle of the circle where the frontage road ends, on the right, or Infinity when
   // it ends at the last avenue. On the left it goes on. `cruise` and `marina`, by the city, are null without room.
   return {
-    ...{ road, shore: byShore, waits, onWay, byGate, woods, turn, cruise, marina, staff },
+    ...{ road, shore: byShore, waits, onWay, byGate, woods, turn, viaduct, cruise, marina, staff },
     ...inside(G, belt, staff),
   };
 }

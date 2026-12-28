@@ -47,9 +47,10 @@ export function entrance({
     stop = new T.MeshBasicMaterial({ color: 0xff4031 });
   const bars = [];
   // The trucks that go under a barrier, with the moment when each one leaves its stop
-  const under = (list, leaves) =>
+  const under = (list, leaves, d = 1) =>
     list.map((s) => ({
       station: s,
+      due: s.due && ((t) => s.due(d, t)), // of those that do not come every time
       at: leaves(s) - s.phase,
       every: s.period * s.boxes,
       stay: 6.5 + 3 * (s.loose ? 1 : s.boxes),
@@ -131,6 +132,7 @@ export function entrance({
             bar.d > 0 ? s.gate === here && s.lane === bar.k : s.exit === here && s.out === bar.k,
           ),
           (s) => s.passes.find(([dir]) => dir === bar.d)[1],
+          bar.d,
         ),
       });
   }
@@ -230,9 +232,10 @@ export function entrance({
   const animate = (t) => {
     for (const { arm, lamp, own } of bars) {
       let open = 0;
-      for (const { at, every, stay } of own) {
+      for (const { at, every, stay, due } of own) {
         const u = t - at,
           v = u - Math.round(u / every) * every;
+        if (due && !due(t - v)) continue;
         open = Math.max(
           open,
           Math.min(1, Math.max(0, (v + 2.4) / 2)) * Math.min(1, Math.max(0, (stay - v) / 2)),

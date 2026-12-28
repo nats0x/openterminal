@@ -210,6 +210,9 @@ export const runaway = {
               ? ownHour({ cut: T + 3, soft }, delay, time)
               : time
             : hourOf(j, time),
+        // For the road trucks: when crane j stops, and when it does what it had to do at an hour
+        cut: (j) => cuts[j],
+        real: (hour, j) => timeOf(stopOf(j), waitOf(j), hour),
         train: (n, time) =>
           n.turn === turn
             ? {

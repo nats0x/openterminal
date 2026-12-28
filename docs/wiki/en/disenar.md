@@ -238,6 +238,7 @@ Click the warning to go to the piece. If there are more, each click goes on to t
 - On a quay with many cranes one of them may stand idle, if its trucks find no slot among the others.
 - Tracks do not cross streets. They go from the gate to one side of the terminal or, with **Between two points**, from wherever you say to wherever you say.
 - Trains and their cranes depend on the length between the buffers and the curve. With enough room trains reach 700 m, and if it is short there are fewer cranes.
+- For the trucks to get to the train, draw a street beside the tracks that goes by both ends of their cranes and reaches the gate. The slip roads come by themselves.
 
 ## Saving the plan
 

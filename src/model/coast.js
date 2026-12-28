@@ -43,7 +43,9 @@ const deep = 58, // metres of their yard inland
   inland = 24; // from the shore to the middle of the road
 // The yard of the harbour services, [x0, z0, x1, z1], on the coast next to the pontoons of the tugs and
 // the pilots, and the middle of the road that joins it with the one in front of the port, as points
-// from the yard to there. `base` is that of the tugs, whose jetty comes ashore at `z`.
+// from the yard to there. `base` is that of the tugs, whose jetty comes ashore at `z`. What it has in
+// the water, as more boxes: its `mole` to the north, the `basin` between it and the jetty, where the other
+// boats lie, and what stands out of its `quay` to the south.
 export function serviceOf(G, base) {
   const land = coastOf(G),
     z = base.z[1] - 52,
@@ -63,5 +65,11 @@ export function serviceOf(G, base) {
       k < 2 || k > n - 3 ? p : p.map((v, j) => (way[k - 1][j] + 2 * v + way[k + 1][j]) / 4),
     );
   way.unshift([along, box[3] - 5]);
-  return { box, way, z };
+  const south = box[1] + 24;
+  return {
+    ...{ box, way, z },
+    mole: [x1, box[1], x1 + 46, south],
+    basin: [x1, south, x1 + 58, z - 3],
+    quay: [x1, z + 3, x1 + 4, box[3]],
+  };
 }
