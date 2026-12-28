@@ -34,6 +34,8 @@ const icons = {
   redo: "M15 7l5 5-5 5M20 12H10a6 6 0 0 0-6 6",
   plus: "M4 12h16M12 4v16",
   minus: "M4 12h16",
+  play: "M8 5l11 7-11 7z",
+  pause: "M9 5v14M15 5v14",
   // Movements
   discharge: "M12 3v12M7 10l5 5 5-5M4 20h16",
   load: "M12 16V4M7 9l5-5 5 5M4 20h16",

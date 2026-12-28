@@ -134,25 +134,21 @@
         <ul id="cargoCranes"></ul>
       </section>
     </div>
-    <section id="replay" hidden>
-      <div class="row">
-        <b id="replayTitle">Histórico</b><span class="mono" id="replayTime"></span>
-        <button id="replayPlay">Pausa</button
-        ><button id="replayLive" class="primary">Volver al directo</button>
-      </div>
-      <canvas id="replayChart" height="22" aria-hidden="true"></canvas>
-      <input type="range" id="replayAt" step="1" aria-label="Momento del histórico" />
-    </section>
-    <div class="tools">
-      <select
-        id="speed"
-        title="Velocidad de la simulación"
-        aria-label="Velocidad de la simulación"
-      >
+    <section id="timeline" aria-label="Línea temporal">
+      <button id="timeLive" disabled><i></i><span>En directo</span></button>
+      <button id="timePlay" hidden></button>
+      <select id="speed" title="Velocidad" aria-label="Velocidad" hidden>
         <option value="1">1×</option>
         <option value="4">4×</option>
         <option value="12">12×</option>
       </select>
+      <div class="line">
+        <canvas id="timeChart" aria-hidden="true"></canvas>
+        <input type="range" id="timeAt" min="0" max="1000" step="any" value="1000" aria-label="Momento que se ve en 3D" />
+      </div>
+      <span id="timeHour" class="mono"></span>
+    </section>
+    <div class="tools">
       <button id="reset" data-icon="home" title="Restablecer vista"></button
       ><button id="minus" data-icon="minus" title="Alejar"></button
       ><button id="plus" data-icon="plus" title="Acercar"></button
@@ -236,10 +232,7 @@
         </div>
         <dl id="berthData"></dl>
         <div class="tabs" id="berthJump">
-          <button id="berthCargo" class="primary" data-icon="cube">Ver la carga</button
-          ><button id="berthIn">Ver la llegada en 3D</button
-          ><button id="berthWork">Ver trabajando</button
-          ><button id="berthOut">Ver la salida</button>
+          <button id="berthCargo" class="primary" data-icon="cube">Ver la carga</button>
         </div>
       </div>
     </aside>

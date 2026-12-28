@@ -77,6 +77,7 @@ import { railPanel } from "./ui/railpanel.js";
 import { setup } from "./ui/setup.js";
 import { kmh, signalList } from "./ui/signals.js";
 import { bollards, tag, tags } from "./ui/tags.js";
+import { timeline } from "./ui/timeline.js";
 import { checkUpdate } from "./ui/update.js";
 
 let inspected = null,
@@ -385,7 +386,7 @@ const extent = Math.max(layout.quay / 620, -fenceZ / 424);
 function viewpoint() {
   if (view === "above") {
     // Straight down, far enough to see the whole plot between the header and the lower bar
-    const h = (-G.shore + 90) / Math.max(0.5, 1 - 150 / innerHeight),
+    const h = (-G.shore + 90) / Math.max(0.5, 1 - 218 / innerHeight),
       w = layout.quay + (G.side ? 130 : 60),
       z = (G.shore + 60) / 2,
       tan = Math.tan((cam.fov * Math.PI) / 360);
@@ -990,21 +991,16 @@ for (const [id, name] of Object.entries(languages))
   $("#language").add(new Option(name, id, id === lang, id === lang));
 // It loads the page again.
 $("#language").onchange = (e) => setLanguage(e.target.value);
-// Speed of the scene. Out of a replay, 1× brings it back to the present hour.
-$("#speed").onchange = (e) => {
-  if (clock.window && !clock.scale) return; // paused: it is read when it goes on
-  clock.scale = Number(e.target.value);
-  clock.live = clock.scale === 1 && !clock.window;
-};
 // Another shared plan pasted in the address opens at once.
 addEventListener("hashchange", () => location.reload());
-const log = history({
-  // At the start of every replay, to leave the scene in sight
-  onReplay() {
-    closePanels();
-    dropMarkers(); // their past is not recorded
-  },
-});
+const past = timeline({
+    // As the scene leaves the present, to leave it in sight
+    onPast() {
+      closePanels();
+      dropMarkers(); // their past is not recorded
+    },
+  }),
+  log = history(past.replay);
 // The simulated incidents, that only the demo has. Their code comes when somebody opens them, and while
 // they are open `sim` takes part in every frame and nothing of the scene can be chosen.
 let sim = null;
@@ -1014,7 +1010,7 @@ if (__DEMO__)
     try {
       const { simulation } = await import("./ui/simulation.js");
       if (sim) return;
-      log.live();
+      past.live();
       endPlan();
       closePanels();
       dropMarkers();
@@ -1035,26 +1031,7 @@ if (__DEMO__)
     }
   };
 const stow = cargo();
-// From the berth plan to the scene, at the arrival, the work or the departure of a ship.
-const berths = berthing(stow.open, (call, moment) => {
-  const now = serverNow(),
-    { ship, etb, etd } = call,
-    { frame } = ship;
-  endPlan();
-  setView("home");
-  if (moment === "work" && etb < now && now < etd) {
-    if (!clock.live) log.live();
-    closePanels();
-  } else {
-    const at = { in: etb - 110, work: (etb + etd) / 2, out: etd - 20 }[moment];
-    log.replay(at, [at - 400, at + 900], t("Previsto: {visit}", { visit: call.visit }));
-  }
-  $("#card").classList.add("fold");
-  const p = place(frame, (ship.stern + ship.bow) / 2, 45),
-    away = place(frame, (ship.stern + ship.bow) / 2 + 58, 45 + ship.length * 1.25 + 60),
-    offset = V(away.x - p.x, 120, away.z - p.z);
-  glide(V(p.x, 10, p.z), offset.multiplyScalar(Math.max(1, 1.35 / cam.aspect)));
-});
+const berths = berthing(stow.open);
 // Part of the week that a crane has work, without the quarter of an hour at each end of a stay
 const share = ({ list, weekly }) => list.reduce((sum, [, count]) => sum + count, 0) / weekly;
 // The two of 20 ft that go one by one are two lifts of the same job.
@@ -1090,7 +1067,7 @@ let prev = 0,
 const covered = () => ["#editor", "#setup"].some((id) => !$(id).hidden);
 // One frame, with `now` in ms. Returns false when it draws nothing: before the time that pace() gives,
 // or 125 ms without a graphics card, and while a panel covers the screen. `t` is the hour of the
-// scene, which #speed and the replays change, and `time` the one of the server, in UTC seconds.
+// scene, which the line of time changes, and `time` the one of the server, in UTC seconds.
 function animate(now) {
   // Nothing moves behind the drawing board or the assistant, which cover the screen.
   if (now - prev < wait || (prev && covered())) return false;
@@ -1113,7 +1090,7 @@ function animate(now) {
     own = sim?.hour(t) ?? t; // of what a simulated incident stops with all the rest
   updateLighting(t);
   updateFeed(time);
-  log.frame();
+  past.frame();
   berths.frame();
   drift(water, t);
   animateEntrance(own);

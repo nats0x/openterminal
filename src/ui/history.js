@@ -3,7 +3,7 @@ import { phrase } from "../i18n/phrase.js";
 import { density, kinds, maxWindow, movements, search, toCsv } from "../model/history.ts";
 import { G, port, traffic } from "../scene/plan.js";
 import { zone } from "../scene/stage.js";
-import { clock, serverNow } from "./clock.js";
+import { serverNow } from "./clock.js";
 import { connected } from "./connector.js";
 import { $, all, make, notice, text } from "./dom.js";
 import { kind, route, tone, unit } from "./moves.js";
@@ -20,7 +20,7 @@ const stamp = new Intl.DateTimeFormat(locale, {
 const week = 7 * 24 * 3600;
 // When the plan of this browser was saved, in UTC seconds, or 0 if it never was. No simulated
 // movement is told from before it.
-const since = () => {
+export const since = () => {
   try {
     return Number(localStorage.getItem("ot3d.since")) || 0;
   } catch {
@@ -44,9 +44,9 @@ function instant(text) {
   return (utc - off(utc - off(utc))) / 1000;
 }
 
-// The panel of the history and the bar of the replay. Returns what main.js needs to start and stop
-// a replay, to open the panel and to run on every frame. `onReplay` runs as each replay starts.
-export function history({ onReplay }) {
+// The panel of the history. replay(at, window) shows a moment of a window in the scene, in UTC
+// seconds. Returns what main.js calls when the panel opens.
+export function history(replay) {
   let log = [],
     rows = [],
     range = [0, 0],
@@ -132,9 +132,9 @@ export function history({ onReplay }) {
       }
       row.title = t("Ver este momento en 3D");
       // Twelve seconds before, to see it happen
-      row.onclick = () => replay(e.t - 12);
+      row.onclick = () => replay(e.t - 12, range);
       // The same with the keyboard
-      row.onkeydown = (k) => k.key === "Enter" && replay(e.t - 12);
+      row.onkeydown = (k) => k.key === "Enter" && replay(e.t - 12, range);
     }
     // Movements of a kind in the whole window, whatever the filter says
     const count = (k) => log.filter((e) => e.kind === k).length;
@@ -188,29 +188,6 @@ export function history({ onReplay }) {
       }
     }
   }
-  // Moves the scene to a moment of a window, in UTC seconds, and plays on from there. With a title,
-  // the window belongs to the berth plan and has no log.
-  function replay(at, window = range, title = "") {
-    const time = Math.min(window[1] - 1, Math.max(window[0], at));
-    Object.assign(clock, { time, live: false, scale: Number($("#speed").value) || 1 });
-    clock.window = [...window];
-    text($("#replayTitle"), title || t("Histórico"));
-    $("#replayChart").hidden = Boolean(title);
-    $("#replay").hidden = false;
-    document.body.classList.add("replaying");
-    $("#replayAt").min = window[0];
-    $("#replayAt").max = window[1];
-    text($("#replayPlay"), t("Pausa"));
-    if (!title) draw($("#replayChart"), 22);
-    onReplay();
-  }
-  // Ends the replay: the scene goes back to the present, at its normal speed.
-  function live() {
-    Object.assign(clock, { live: true, scale: 1, window: null });
-    $("#speed").value = "1";
-    $("#replay").hidden = true;
-    document.body.classList.remove("replaying");
-  }
   // The end that somebody has just changed stays, and the other one follows it.
   const typed = ({ target }) => {
     const texts = [$("#logFrom"), $("#logTo")].map((e) => e.value);
@@ -233,7 +210,7 @@ export function history({ onReplay }) {
   $("#logQuery").oninput = show;
   $("#logKind").onchange = show;
   // All the window, from its start
-  $("#logReplay").onclick = () => replay(range[0]);
+  $("#logReplay").onclick = () => replay(range[0], range);
   // Downloads all that passes the filter, not only the 300 in sight. The address is freed later, so
   // that the download has already begun.
   $("#logCsv").onclick = () => {
@@ -243,38 +220,13 @@ export function history({ onReplay }) {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
-  // The next frame shows that moment, also in pause.
-  $("#replayAt").oninput = (e) => {
-    clock.time = Number(e.target.value);
-  };
-  // A pause is a scale of 0. It goes on at the speed of #speed and, after the end, from the start.
-  $("#replayPlay").onclick = () => {
-    if (!clock.scale && clock.time >= clock.window[1]) clock.time = clock.window[0]; // again
-    clock.scale = clock.scale ? 0 : Number($("#speed").value) || 1;
-    text($("#replayPlay"), clock.scale ? t("Pausa") : t("Seguir"));
-  };
-  $("#replayLive").onclick = live;
   return {
-    replay,
-    live,
     // When the panel opens. What was read less than an hour ago stays, and if not it reads the last
     // hour.
     open() {
       const now = serverNow();
       if (Math.abs(now - seen) < 3600) show();
       else load(now - 3600, now);
-    },
-    // On every frame. In a replay it writes the hour, moves the bar and, at the end of the window,
-    // pauses. In pause the bar is left to whoever has it.
-    frame() {
-      if (!clock.window || clock.incident) return;
-      if (clock.scale && clock.time >= clock.window[1]) {
-        clock.scale = 0;
-        text($("#replayPlay"), t("Seguir"));
-      }
-      text($("#replayTime"), stamp.format(clock.time * 1000));
-      if (document.activeElement !== $("#replayAt") || clock.scale)
-        $("#replayAt").value = clock.time;
     },
   };
 }
