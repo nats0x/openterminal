@@ -1,22 +1,38 @@
 # Simulación de incidentes
 
-En la [demo](https://demo.openterminal.eu/), **Simulación** abre siete incidentes inventados. Los ves en la propia terminal, hacia delante y hacia atrás, desde lo que los causa hasta que vuelve el trabajo. En la aplicación instalada no está, para que nadie los confunda con lo que manda tu TOS.
+**Simulación** prueba qué pasaría en la terminal si algo sale mal, el día y a la hora que elijas. Lo ves en 3D, hacia delante y hacia atrás, desde lo que lo causa hasta que vuelve el trabajo. Es una prueba: no cambia nada de tu terminal ni manda nada a tu TOS.
 
 ![Un tren se ha llevado la topera y los bomberos han cerrado la zona, con la línea de tiempo del incidente debajo](../../../web/img/wiki/simulacion.jpg)
+
+## Preparar una simulación
+
+El menú hace las preguntas en orden y ya trae una respuesta en cada una, así que puedes pulsar **Ver qué pasa** desde el principio.
+
+1. **¿Qué pasa?** Pulsa una imagen.
+2. **¿Cuándo?** Elige el día, desde ayer hasta dentro de seis, y mueve la barra hasta la hora. **Ahora** vuelve a la hora actual.
+3. **¿Dónde?** Según lo que pase, eliges las grúas, el barco o el sitio. Las grúas salen debajo del barco que están trabajando a esa hora, y puedes parar una, varias o todas.
+4. **¿Cuánto tiempo?** Lo que dura el parón, de 15 minutos a 2 horas, o lo que se retrasa el barco, de 1 a 12 horas.
+
+Abajo sale la prueba en una frase. Si a esa hora no puede ser, se pasa a la siguiente en que sí y te lo dice.
+
+Si abres **Simulación** mientras miras un momento pasado en la [línea temporal](moverse.md#linea-temporal), el menú empieza en esa hora.
 
 ## Incidentes
 
 | Incidente | Qué pasa |
 | --- | --- |
-| **Grúa STS parada** | Una grúa de muelle se avería con un contenedor en el gancho y sus camiones esperan hasta que mantenimiento la repara |
-| **Accidente bajo una STS** | Un contenedor se suelta y cae en la calle de la grúa. Se cierra la zona, acuden los bomberos y una ambulancia, y una reach stacker lo retira |
-| **Accidente en una grúa de patio** | La carga golpea una pila y tira un contenedor. Nadie entra en el bloque hasta que se corta la corriente |
-| **Tren que no para** | Un tren se lleva la topera y descarrila. Se cierra su vía y siguen las demás |
-| **Contenedores caídos por viento** | El viento pasa del límite, las grúas paran y suben las plumas, y una racha tira los vacíos de arriba |
-| **Contenedores al mar** | Varios contenedores caen de un buque. Se baliza el agua, se cierra una barrera anticontaminación y una grúa flotante los recupera |
-| **Choque de un shuttle con un camión** | Un shuttle golpea el remolque de un camión en el intercambio de la puerta, que se para hasta que los dos salen de allí y mantenimiento revisa el shuttle |
+| **Se paran grúas** | Las grúas de muelle que elijas se averían con un contenedor en el gancho y sus camiones esperan hasta que mantenimiento las repara. Cada una se para al llegar a ese punto de su trabajo, como mucho cinco minutos después de la primera |
+| **Un barco llega tarde** | Su muelle se queda vacío, con las grúas esperando, hasta que llega. Los barcos que van detrás en ese sitio esperan también |
+| **Cae un contenedor en el muelle** | Un contenedor se suelta y cae en la calle de la grúa. Se cierra la zona, acuden los bomberos y una ambulancia, y una reach stacker lo retira |
+| **Cae un contenedor en el patio** | La carga golpea una pila y tira un contenedor. Nadie entra en el bloque hasta que se corta la corriente |
+| **Chocan un shuttle y un camión** | Un shuttle golpea el remolque de un camión en el intercambio de la puerta, que se para hasta que los dos salen de allí y mantenimiento revisa el shuttle |
+| **Un tren no frena** | Un tren se lleva la topera y descarrila. Se cierra su vía y siguen las demás |
+| **El viento tira contenedores** | El viento pasa del límite, las grúas paran y suben las plumas, y una racha tira los vacíos de arriba |
+| **Caen contenedores al mar** | Varios contenedores caen de un buque. Se baliza el agua, se cierra una barrera anticontaminación y una grúa flotante los recupera |
 
-El desplegable junto al título cambia la grúa, el bloque o la vía donde pasa. Si has abierto un plano tuyo y le falta algo para un incidente, su imagen dice qué es.
+Si a tu terminal le falta algo para un incidente, su imagen dice qué es.
+
+En los dos primeros, **Plan** abre el [plan de atraques](atraques.md#retrasos-y-averias-en-el-plan) con ese retraso ya puesto. Con las escalas o los barcos reales de tu terminal van directos al plan, porque en 3D no hay a quién parar.
 
 ## Línea de tiempo
 
@@ -26,8 +42,9 @@ El desplegable junto al título cambia la grúa, el bloque o la vía donde pasa.
 | Ir al principio o al final | Arrastra la línea hasta el borde | `Inicio` y `Fin` |
 | Saltar al hito anterior o al siguiente | Pulsa el hito o los botones de los extremos | `RePág` y `AvPág` |
 | Reproducir hacia delante o hacia atrás | Los botones del centro | `L` y `J`. Si repites, va más rápido |
+| Ir más rápido | Los botones de velocidad: hasta 12× y, si dura horas, hasta 240× | `L` otra vez |
 | Parar y seguir | El botón de pausa | `Espacio` |
-| Elegir otro incidente | La flecha junto al título | `Esc` |
+| Probar otra cosa | **Cambiar**, junto al título | `Esc` |
 
 Arriba a la derecha están las cámaras de cada incidente y el botón que cambia de día a noche. También puedes mover la cámara a mano, como en el [resto de la terminal](moverse.md).
 

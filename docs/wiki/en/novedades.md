@@ -240,7 +240,7 @@ The terminal takes a third less time to get ready.
 
 ![The berth plan with each quay and its calls](../../../web/img/berthing-en.jpg)
 
-In [Berthing](atraques.md#delay-and-breakdown-simulation) you can delay a ship or stop an STS and see which ships it affects and which decisions reduce it.
+In [Berthing](atraques.md#delays-and-breakdowns-in-the-plan) you can delay a ship or stop an STS and see which ships it affects and which decisions reduce it.
 
 ### L and U shaped quays and piers
 

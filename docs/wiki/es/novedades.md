@@ -240,7 +240,7 @@ La terminal se prepara en un tercio menos de tiempo.
 
 ![El plan de atraques con cada muelle y sus escalas](../../../web/img/berthing.jpg)
 
-En [Berthing](atraques.md#simulacion-de-retrasos-y-averias) puedes retrasar un barco o parar una STS y ver a qué barcos afecta y qué decisiones lo reducen.
+En [Berthing](atraques.md#retrasos-y-averias-en-el-plan) puedes retrasar un barco o parar una STS y ver a qué barcos afecta y qué decisiones lo reducen.
 
 ### Muelles en L, en U y espigones
 

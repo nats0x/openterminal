@@ -15,9 +15,9 @@ El 3D lo dibuja tu ordenador. Si va a tirones, activa la aceleración gráfica d
 ## Primeros pasos
 
 1. Pulsa una grúa de muelle y mira cómo descarga.
-2. Acelera a 12× con el selector de abajo a la derecha.
+2. Arrastra hacia atrás la línea temporal, abajo, y mira lo que pasó hace unas horas.
 3. Pulsa un contenedor en movimiento y síguelo hasta su sitio.
-4. Abre **Berthing**, elige un barco y mira su llegada en 3D.
+4. Abre **Simulación**, elige una hora y pulsa **Ver qué pasa**.
 5. Entra en **Diseñar**, mueve un bloque y pulsa **Aplicar en 3D**.
 
 ![La cámara sigue a un contenedor camino del patio](../../../web/img/muelle.jpg)
@@ -29,7 +29,7 @@ El 3D lo dibuja tu ordenador. Si va a tirones, activa la aceleración gráfica d
 | **Berthing** | Ver qué barco atraca, dónde y a qué hora. Está en [Berthing](atraques.md) |
 | **Movimientos** | Ver el trabajo en curso y buscar en las últimas horas. Está en [Movimientos e histórico](movimientos.md) |
 | **Diseñar** | Cambiar el plano de la terminal. Está en [Diseño de la terminal](disenar.md) |
-| **Simulación** | Ver un incidente inventado y su línea de tiempo. Solo está en la demo. Está en [Simulación de incidentes](simulacion.md) |
+| **Simulación** | Probar qué pasaría si se para una grúa, llega tarde un barco o hay un accidente. Está en [Simulación de incidentes](simulacion.md) |
 | **Ajustes** | Cámara, luz, etiquetas, señal GPS y límites de los bloques |
 
 **Poner en marcha** y la **Lista de barcos** solo están en la aplicación instalada.

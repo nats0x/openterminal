@@ -30,7 +30,7 @@ Escribe la matrícula, o parte de ella, en **Buscar contenedor**, arriba a la de
 
 ## Ficha del contenedor
 
-Pulsa un contenedor para abrir su ficha, con la matrícula, la naviera y su sitio. Si está en movimiento, la ficha enseña también la orden, el origen, el destino y la fase, y la cámara lo sigue.
+Pulsa un contenedor para abrir su ficha, con la matrícula, la naviera y su sitio. Si está en movimiento, la ficha dice qué máquina lo lleva, de dónde sale y a dónde va, y por cuál de las tres máquinas de su camino anda. **Seguir contenedor** lleva la cámara con él y **Más datos** tiene la orden, el barco, su sitio a bordo y las velocidades de la grúa.
 
 En un reefer dice además si tiene corriente, y en una mercancía peligrosa, su clase IMO.
 
@@ -38,9 +38,13 @@ En un reefer dice además si tiene corriente, y en una mercancía peligrosa, su 
 
 Cada toma tiene una luz: verde con corriente, roja sin ella y amarilla si falta enchufar el contenedor.
 
-## Velocidad
+## Línea temporal
 
-El selector de abajo a la derecha acelera la simulación a 4× o 12×. A 1× va a la hora actual.
+La barra de abajo enseña las últimas 24 horas, con más o menos trabajo en cada momento. **En directo** va a la hora actual.
+
+Arrastra el tirador hacia atrás, o pulsa en cualquier hora, y la terminal se ve en 3D como estaba entonces: los barcos que había, las grúas que trabajaban y la carga que movían. Mientras miras el pasado puedes parar, o ir a 4× o 12×. **Volver al directo** te devuelve a la hora actual, y también se vuelve solo cuando lo alcanzas.
+
+Para ir más atrás, busca la hora en el [histórico](movimientos.md) y pulsa **Reproducir en 3D**. Lo que se ve es la operación simulada: las posiciones reales de los barcos no se guardan.
 
 ## Cámara, luz y etiquetas
 

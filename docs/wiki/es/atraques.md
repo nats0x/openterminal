@@ -27,8 +27,6 @@ Al pulsar un bloque sale su ficha:
 | Descarga y carga | Movimientos previstos de cada tipo |
 | Hechos | Movimientos hechos hasta ahora |
 
-Desde la ficha puedes ver en 3D la llegada, el trabajo o la salida de ese barco.
-
 ## Plan de estiba
 
 **Ver la carga**, en la ficha, enseña el barco en alta mar con el costado abierto. Se ven todos sus contenedores, en cubierta y en bodega: cuáles se descargan, cuáles se cargan y cuáles siguen a bordo.
@@ -47,14 +45,11 @@ Desde la ficha puedes ver en 3D la llegada, el trabajo o la salida de ese barco.
 
 La carga es de ejemplo. Suma los movimientos de la escala y respeta el orden: nada sale con otro contenedor encima, y la bodega se abre cuando su cubierta está libre. No tiene en cuenta pesos, estabilidad, puertos de destino ni mercancías peligrosas. Con las escalas de tu TOS todavía no está.
 
-## Simulación de retrasos y averías
+## Retrasos y averías en el plan
 
-Arrastra hacia abajo un barco que aún no ha atracado, o pulsa un bloque y usa sus dos controles:
+Los retrasos y las paradas de grúa se prueban en [Simulación](simulacion.md): elige **Un barco llega tarde** o **Se paran grúas** y pulsa **Plan** para ver cómo quedan los días siguientes.
 
-- **¿Y si llega tarde?** retrasa su llegada hasta 48 horas.
-- **¿Y si se para una STS?** le quita una grúa durante esas horas, desde ahora o desde que empiece a trabajar.
-
-El plan se rehace al momento. El hueco de puntos es donde estaba cada barco, las rayas son el tiempo que espera y la etiqueta negra, lo que se retrasa su salida. Arriba salen los barcos afectados, el retraso total y hasta tres decisiones que lo reducen, con lo que ahorra cada una. Púlsalas para aplicarlas y otra vez para quitarlas. **Volver al plan** lo deja como estaba.
+El plan sale ya cambiado. El hueco de puntos es donde estaba cada barco, las rayas son el tiempo que espera y la etiqueta negra, lo que se retrasa su salida. Arriba salen los barcos afectados, el retraso total y hasta tres decisiones que lo reducen, con lo que ahorra cada una. Púlsalas para aplicarlas y otra vez para quitarlas. **Volver al plan** lo deja como estaba.
 
 Así se calcula:
 
@@ -63,7 +58,7 @@ Así se calcula:
 - Cada grúa mantiene el ritmo que sale del plan: movimientos entre horas y grúas.
 - Una STS más solo ayuda mientras haya una libre en ese muelle.
 
-No cuenta mareas, prácticos, turnos ni el tiempo de mover una grúa. Es una prueba: no cambia el 3D ni tu TOS.
+No cuenta mareas, prácticos, turnos ni el tiempo de mover una grúa. Es una prueba: no cambia tu TOS.
 
 ## Escalas de tu terminal
 

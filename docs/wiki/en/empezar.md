@@ -15,9 +15,9 @@ Your computer draws the 3D. If it stutters, turn on graphics acceleration in the
 ## First steps
 
 1. Click a quay crane and watch it discharge.
-2. Speed up to 12× with the selector at the bottom right.
+2. Drag the timeline back, at the bottom, and watch what happened some hours ago.
 3. Click a container on the move and follow it to its slot.
-4. Open **Berthing**, choose a ship and see its arrival in 3D.
+4. Open **Simulation**, choose an hour and press **See what happens**.
 5. Go to **Design**, move a block and apply it in 3D.
 
 ![The camera follows a container on its way to the yard](../../../web/img/muelle-en.jpg)
@@ -29,7 +29,7 @@ Your computer draws the 3D. If it stutters, turn on graphics acceleration in the
 | **Berthing** | See which ship berths, where and when. See [Berthing](atraques.md) |
 | **Moves** | See the work in progress and search the last hours. See [Moves and history](movimientos.md) |
 | **Design** | Change the layout of the terminal. See [Terminal design](disenar.md) |
-| **Simulation** | See a made-up incident and its timeline. Only in the demo. See [Incident simulation](simulacion.md) |
+| **Simulation** | Try what would happen if a crane stops, a vessel is late or there is an accident. See [Incident simulation](simulacion.md) |
 | **Settings** | Camera, light, labels, GPS signal and boundaries of the blocks |
 
 **Set up** and the **Vessel list** are only in the installed application.

@@ -30,7 +30,7 @@ Type the number, or part of it, in the search box at the top right. Pick one fro
 
 ## Container card
 
-Click a container to open its card, with its number, shipping line and place. If it is on the move, the card also shows the order, origin, destination and stage, and the camera follows it.
+Click a container to open its card, with its number, shipping line and place. If it is on the move, the card says which machine has it, where it comes from and where it goes, and which of the three machines on its way it has got to. **Follow container** takes the camera with it and **More values** has the order, the ship, its place on board and the speeds of the crane.
 
 For a reefer it also says whether it has power, and for dangerous goods, their IMO class.
 
@@ -38,9 +38,13 @@ For a reefer it also says whether it has power, and for dangerous goods, their I
 
 Each plug has a light: green with power, red without it and yellow if the container still has to be plugged in.
 
-## Speed
+## Timeline
 
-The selector at the bottom right speeds the simulation up to 4× or 12×. At 1× it runs at the current time.
+The bar at the bottom shows the last 24 hours, with more or less work at each moment. **Live** runs at the current time.
+
+Drag the handle back, or press any hour, and the terminal shows in 3D as it was then: the ships that were there, the cranes at work and the load that they moved. While you watch the past you can pause, or go at 4× or 12×. **Back to live** takes you to the current time, and it also goes back on its own when you catch up with it.
+
+To go further back, look for the hour in the [history](movimientos.md) and press **Replay in 3D**. What you see is the simulated operation: the real positions of the ships are not kept.
 
 ## Camera, light and labels
 

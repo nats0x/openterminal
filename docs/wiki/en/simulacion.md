@@ -1,22 +1,38 @@
 # Incident simulation
 
-In the [demo](https://demo.openterminal.eu/), **Simulation** opens seven made-up incidents. You watch them in the terminal itself, forwards and backwards, from what causes them until work resumes. The installed application does not have it, so that nobody takes them for what your TOS sends.
+**Simulation** tries what would happen in the terminal if something goes wrong, on the day and at the hour that you choose. You watch it in 3D, forwards and backwards, from what causes it until work resumes. It is a test: it changes nothing in your terminal and sends nothing to your TOS.
 
 ![A train has gone through the buffers and the fire brigade has closed off the area, with the timeline of the incident below](../../../web/img/wiki/simulacion-en.jpg)
+
+## Set up a simulation
+
+The menu asks its questions in order and already has an answer for each one, so you can press **See what happens** from the start.
+
+1. **What happens?** Press a picture.
+2. **When?** Choose the day, from yesterday to six days ahead, and move the bar to the hour. **Now** goes back to the current time.
+3. **Where?** Depending on what happens, you choose the cranes, the vessel or the place. The cranes are listed under the vessel that they are working at that hour, and you can stop one, several or all of them.
+4. **For how long?** How long the stop lasts, from 15 minutes to 2 hours, or how late the vessel is, from 1 to 12 hours.
+
+At the bottom is the test in one sentence. If it cannot be at that hour, it goes to the next one when it can and tells you.
+
+If you open **Simulation** while you watch a past moment on the [timeline](moverse.md#timeline), the menu starts at that hour.
 
 ## Incidents
 
 | Incident | What happens |
 | --- | --- |
-| **STS crane breakdown** | A quay crane breaks down with a container on its hook, and its trucks wait until maintenance repairs it |
-| **Accident under an STS crane** | A container comes loose and falls in the lane of the crane. The area is closed off, the fire brigade and an ambulance come, and a reach stacker takes it away |
-| **Accident at a yard crane** | The load hits a stack and knocks a container down. Nobody enters the block until the power is cut off |
-| **Runaway train** | A train goes through the buffers and derails. Its track is closed and the others keep working |
-| **Containers blown over** | The wind goes over the limit, the cranes stop and raise their booms, and a gust throws down the empties at the top |
-| **Containers overboard** | Several containers fall from a vessel. The water is marked with buoys, an oil boom is closed and a floating crane recovers them |
-| **Shuttle runs into a truck** | A shuttle hits the trailer of a truck in the exchange at the gate, which stops until both have left and maintenance has checked the shuttle |
+| **Cranes stop** | The quay cranes that you choose break down with a container on the hook, and their trucks wait until maintenance repairs them. Each one stops when it gets to that point of its work, five minutes after the first one at most |
+| **A vessel arrives late** | Its berth stays empty, with the cranes waiting, until it comes. The vessels that go after it on that place wait too |
+| **A container falls on the quay** | A container comes loose and falls in the lane of the crane. The area is closed off, the fire brigade and an ambulance come, and a reach stacker takes it away |
+| **A container falls in the yard** | The load hits a stack and knocks a container down. Nobody enters the block until the power is cut off |
+| **A shuttle and a truck collide** | A shuttle hits the trailer of a truck in the exchange at the gate, which stops until both have left and maintenance has checked the shuttle |
+| **A train does not brake** | A train goes through the buffers and derails. Its track is closed and the others keep working |
+| **The wind blows containers down** | The wind goes over the limit, the cranes stop and raise their booms, and a gust throws down the empties at the top |
+| **Containers fall into the sea** | Several containers fall from a vessel. The water is marked with buoys, an oil boom is closed and a floating crane recovers them |
 
-The list next to the title changes the crane, the block or the track where it happens. If you have opened a plan of your own and it lacks something for an incident, its picture says what.
+If your terminal lacks something for an incident, its picture says what.
+
+In the first two, **Plan** opens the [berth plan](atraques.md#delays-and-breakdowns-in-the-plan) with that delay already in it. With the calls or the real vessels of your terminal they go straight to the plan, because in 3D there is nobody to stop.
 
 ## Timeline
 
@@ -26,8 +42,9 @@ The list next to the title changes the crane, the block or the track where it ha
 | Go to the start or the end | Drag the line to its edge | `Home` and `End` |
 | Jump to the previous or next milestone | Press the milestone or the buttons at both ends | `Page Up` and `Page Down` |
 | Play forwards or backwards | The buttons in the middle | `L` and `J`. Press again to go faster |
+| Go faster | The speed buttons: up to 12× and, if it lasts hours, up to 240× | `L` again |
 | Stop and go on | The pause button | `Space` |
-| Choose another incident | The arrow next to the title | `Esc` |
+| Try something else | **Change**, next to the title | `Esc` |
 
 At the top right are the cameras of each incident and the button that changes from day to night. You can also move the camera by hand, as in the [rest of the terminal](moverse.md).
 
