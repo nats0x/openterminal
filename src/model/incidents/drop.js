@@ -183,7 +183,11 @@ function answer(world, { quay, u, stops, T, fallen, s }) {
     },
     near = (own, others) => [...spotsBy(quay, u, own, -s), ...spotsBy(quay, u, others, s)];
   const van = fromQuay(world, {
-    ...{ ...base, kind: "van", near: near([19, 21, 23, 26, 30, 33], [19, 21]) },
+    ...{ ...base, kind: "van" },
+    // The container may lie some metres to one side of the crane. The van leaves room for the cones.
+    near: near([19, 21, 23, 26, 30, 33], [19, 21, 23]).filter(
+      (spot) => Math.abs(spot.u - fallen.u) > line + 4,
+    ),
     leaves: Math.ceil(T + 45),
     far: [150, 170, 190, 210, 130, 230, 110, 250, 280, 90, 310],
   });

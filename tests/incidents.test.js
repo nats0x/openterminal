@@ -617,7 +617,7 @@ test("Nadie atraviesa la guía del cable de la grúa", () => {
   // Cranes with the technician on each side of them
   for (const [name, ids] of [
     ["ejemplo", [0, 1]],
-    ["demo", [0, 6]],
+    ["demo", [0, 5]],
   ])
     for (const id of ids) {
       const world = worldOf(name),
@@ -637,6 +637,16 @@ test("Nadie atraviesa la guía del cable de la grúa", () => {
           );
         }
     }
+});
+test("La furgoneta deja sitio a los conos aunque el contenedor caiga a un lado de la grúa", () => {
+  const { G, ...rest } = worldOf("demo"),
+    id = 5,
+    { at, vehicles, props } = dropped.make({ G, ...rest }, id, now),
+    van = vehicles.find((v) => v.kind === "van").at(at + 400),
+    cones = props.filter((p) => p.kind === "cone");
+  // Room for whoever takes them away, between them and the front of the van
+  for (const { x, z } of cones)
+    assert.ok(!touching(discs("van", van), [x, z, x, z, x, z, x, z, 0.4]), `${x}, ${z}`);
 });
 test("Ninguna grúa de patio pasa por la cámara de cerca de la caída", () => {
   for (const name of ["ejemplo", "esquina"]) {

@@ -3,7 +3,7 @@ import { rect, svg, truck } from "./blockface.js";
 
 const steel = "#59666d",
   pale = "#eef2f1",
-  edge = 'stroke="#142d40" stroke-opacity=".35" stroke-width=".3"',
+  edge = 'stroke="#142d40" stroke-opacity=".5" stroke-width=".4"',
   posts = [-21, -7, 7, 21], // between the lanes
   path = (d, fill, more = edge) => `<path d="${d}" fill="${fill}" ${more}/>`,
   line = (d, color, wide) => path(d, "none", `stroke="${color}" stroke-width="${wide}"`),
@@ -40,7 +40,7 @@ const faces = {
     posts.map((x) =>
       path(
         `M${x - 7} -7Q${x - 1.4} -8.6 ${x} -16.5Q${x + 1.4} -8.6 ${x + 7} -7Q${x} -9.4 ${x - 7} -7z`,
-        "#fbfaf5",
+        "#c5d5d9",
       ),
     ),
     posts.map((x) => rect(x - 0.7, -17.6, 1.4, 1.3, "#f05222")),
@@ -66,7 +66,7 @@ const faces = {
     line("M0 -15.4V-13.6L1.5 -12.8", "#142d40", 0.5),
   ],
   bridge: () => [
-    posts.slice(1, 3).map((x) => line(`M${x - 3} -7L${x} 0L${x + 3} -7`, pale, 1.2)),
+    posts.slice(1, 3).map((x) => line(`M${x - 3} -7L${x} 0L${x + 3} -7`, "#9fb2bd", 1.2)),
     [-27, 21].map((x) => [
       rect(x, -16, 6, 16, "#cfd5d3", edge),
       rect(x + 2, -15, 2, 14, "#5f93a6"),

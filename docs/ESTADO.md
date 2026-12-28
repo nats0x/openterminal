@@ -11,6 +11,7 @@ Lo que se ha añadido cada día está en [Novedades](wiki/es/novedades.md). La �
 - Editor de planos en relieve, con catálogo, distancias y doce planos para empezar.
 - Terminales de hasta 7 km, con muelles en cualquier ángulo, hasta cuatro puertas y bloques manuales, semiautomáticos y automáticos.
 - Hasta doce pre-gates, con el recorrido de los camiones de cada puerta, y calles que llegan de cruce a cruce.
+- Diez tipos de puerta, elegidos con un dibujo de cada uno.
 - Treinta y un formatos de edificio, con su calle desde la carretera del puerto.
 - Simulación de ocho incidentes el día y a la hora que se elijan, con su línea de tiempo.
 - Línea temporal para ver en 3D las últimas 24 horas.
