@@ -71,6 +71,12 @@ for (const { x, portal, width, type } of G.gates) {
     canopy: [5, 7, 14, -20, 20],
     portal: [-1, 6, 8.5, -52, -36],
     exchange: [-1, 6, 8.5, -52, -36],
+    arch: [-5.5, 7.5, 9.1, -13, 13],
+    sails: [1, 7, 15, -17, 17],
+    sawtooth: [-2.5, 6.3, 11, -14, 14],
+    tiled: [-1.8, 6.5, 15.4, -13.5, 13.5],
+    bridge: [-1, 7, 15.8, -6.5, 6.5],
+    crates: [3, 6.3, 12.2, -7.7, 7.7],
   }[type] ?? [1, 6.5, 13.5, -15, 15];
   solids.push([x - width / 2 - out, low, portal + from, x + width / 2 + out, high, portal + to]);
 }

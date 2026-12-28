@@ -5,6 +5,7 @@ import { registerHooks } from "node:module";
 import test from "node:test";
 import * as T from "three";
 import { laneCargo } from "../src/model/calls.js";
+import { gateTypes } from "../src/model/gates.js";
 import { laneUnit } from "../src/model/history.ts";
 import { terminal } from "../src/model/layout.js";
 import { chassis } from "../src/model/sim.js";
@@ -16,13 +17,14 @@ const stands = {
   "scene/stage.js": `import * as T from "three"; export const scene = new T.Scene(), software = false,
     lamps = new T.MeshBasicMaterial(), V = (...v) => new T.Vector3(...v);`,
   "scene/containers.js": `import * as T from "three"; export const storage = { visible: true },
-    made = [], palettes = [0, 1, 2, 3, 4, 5, 6, 7], reefers = (i) => palettes[i],
+    crate = new T.BoxGeometry(), made = [], palettes = [0, 1, 2, 3, 4, 5, 6, 7], reefers = (i) => palettes[i],
     resize = () => {}, container = (x, y, z, i, parent) => parent.add(new T.Mesh()).children.at(-1),
     skins = (i, n) => {
       const skin = { n, map: { dispose() {} }, dispose: () => made.splice(made.indexOf(skin), 1) };
       made.push(skin);
       return skin;
     };`,
+  "scene/surroundings.js": "export const windows = [];",
   "scene/rtg.js": "export const machines = { get: () => () => {} };",
   "scene/vehicles.js": "export const trucks = { set() {} };",
 };
@@ -230,7 +232,10 @@ test("La barrera de un pre-gate sube cuando el conductor ya se ha identificado",
   delete globalThis.document;
 });
 test("Un pre-gate de lado y para dos puertas abre a los camiones de las dos", () => {
-  const ink = new Proxy({}, { get: () => () => ({ width: 99 }), set: () => true });
+  const ink = new Proxy(
+    {},
+    { get: () => () => ({ width: 99, addColorStop() {} }), set: () => true },
+  );
   globalThis.document = { createElement: () => ({ getContext: () => ink }) };
   const skip = () => {},
     plan = gated["la de ejemplo"]();
@@ -261,16 +266,20 @@ test("Un pre-gate de lado y para dos puertas abre a los camiones de las dos", ()
   delete globalThis.document;
 });
 
-test("Las puertas sin cabinas y con marquesina tienen una barrera por carril, que sube igual", () => {
+test("Las puertas de cada tipo tienen una barrera por carril, que sube igual que en las cabinas", () => {
   // The panels of lights are painted on a canvas.
-  const ink = new Proxy({}, { get: () => () => ({ width: 99 }), set: () => true });
+  const ink = new Proxy(
+    {},
+    { get: () => () => ({ width: 99, addColorStop() {} }), set: () => true },
+  );
   globalThis.document = { createElement: () => ({ getContext: () => ink }) };
   const skip = () => {},
     { stations } = traffic,
     { lane, phase, passes } = stations[0],
     [dir, at] = passes[0],
-    painted = { sign: skip, arrow: skip, surface: skip, strip: skip };
-  for (const type of ["portal", "canopy", "exchange"])
+    painted = { sign: skip, arrow: skip, surface: skip, strip: skip },
+    kiosks = ["portal", "exchange"];
+  for (const type of gateTypes.filter((v) => v !== "booths"))
     for (const lanes of [1, 2, 3, 4]) {
       const before = scene.children.length,
         gate = { ...G.gate, lanes, width: 20 + 20 * lanes },
@@ -289,7 +298,7 @@ test("Las puertas sin cabinas y con marquesina tienen una barrera por carril, qu
       // Its cabinet stands on the side of the driver and the bar covers the lane.
       for (const { position, rotation } of arms) {
         const way = rotation.y ? 1 : -1,
-          middle = position.x - way * (type === "canopy" ? 2.9 : 2.95);
+          middle = position.x - way * (kiosks.includes(type) ? 2.95 : 2.9);
         assert.ok(
           [...Array(lanes).keys()].some((k) => Math.abs(gate.lane(way, k) - middle) < 0.01),
         );

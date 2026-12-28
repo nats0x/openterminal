@@ -13,8 +13,9 @@ const road = 16,
   corner = -194,
   quay = right - left,
   X = (x) => x - (left + right) / 2, // from the map to the plan, which has X = 0 in the middle
-  // Z of the ends of the blocks, and of the two streets of the road trucks behind them
-  [low, high] = [-117, -468],
+  // Z of the ends of the blocks, and of the two streets of the road trucks behind them. On the map they begin
+  // 50 m further from the quay, but its cranes are twice as wide and there it would look empty.
+  [low, high] = [-67, -468],
   rear = high - 9 - road / 2,
   loop = -498 - 26, // in line with that of the shore by the offices
   back = loop - 120, // and of the one behind the tracks

@@ -238,25 +238,49 @@ for (const [group, list] of Object.entries(pieces))
 
 const place = new T.Matrix4(),
   tone = new T.Color();
+// Triangles of all that `draw` puts in the scene
+function drawn(draw) {
+  const list = [];
+  scene.clear();
+  draw();
+  flush();
+  finish();
+  for (const m of scene.children) {
+    if (!m.isMesh) continue;
+    const plain = m.material.color && !m.geometry.attributes.color;
+    for (let i = 0; i < (m.count ?? 1); i++) {
+      if (m.isInstancedMesh) m.getMatrixAt(i, place);
+      else place.identity();
+      if (m.instanceColor) m.getColorAt(i, tone);
+      else tone.set(0xffffff);
+      list.push(
+        ...facets(m.geometry, place, plain ? tone.clone().multiply(m.material.color) : null),
+      );
+    }
+  }
+  return list;
+}
 for (const style of styles)
   test(`No hay caras de distinto color en el mismo plano en un edificio «${style}»`, () => {
-    const [w, d, h] = sizeOf(style),
-      list = [];
-    scene.clear();
-    building(style, { name: "Edificio", x: 0, z: 0, w, d, h });
-    flush();
-    finish();
-    for (const m of scene.children) {
-      const plain = m.material.color && !m.geometry.attributes.color;
-      for (let i = 0; i < (m.count ?? 1); i++) {
-        if (m.isInstancedMesh) m.getMatrixAt(i, place);
-        else place.identity();
-        if (m.instanceColor) m.getColorAt(i, tone);
-        else tone.set(0xffffff);
-        list.push(
-          ...facets(m.geometry, place, plain ? tone.clone().multiply(m.material.color) : null),
-        );
-      }
-    }
-    steady(style, list);
+    const [w, d, h] = sizeOf(style);
+    steady(
+      style,
+      drawn(() => building(style, { name: "Edificio", x: 0, z: 0, w, d, h })),
+    );
+  });
+const lane = (d, k) => -d * (10 + 10 * k);
+for (const type of ["arch", "sails", "sawtooth", "tiled", "bridge", "crates"])
+  test(`No hay caras de distinto color en el mismo plano en la puerta «${type}»`, async () => {
+    const { [type]: gate } = await from(`gates/${type}`),
+      skip = () => {};
+    steady(
+      type,
+      drawn(() =>
+        gate({
+          gate: { x: 0, portal: 0, width: 60, lanes: 2, lane },
+          arrow: skip,
+          stop: new T.MeshBasicMaterial(),
+        }),
+      ),
+    );
   });

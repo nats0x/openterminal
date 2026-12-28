@@ -138,7 +138,7 @@ Al elegir una puerta o un bloque, el plano dibuja el camino que hacen sus camion
 
 ![Una puerta elegida en el plano, con los dos pre-gates por los que pasan sus camiones y el camino dibujado](../../../web/img/wiki/recorrido.jpg)
 
-En **Tipo** se elige cómo es: cabinas, pórtico automático sin cabinas, gran marquesina o intercambio con shuttles. Este último necesita a un lado de la puerta un terreno de 85 × 117 m para los muelles donde los camiones se cargan y descargan, y el plano avisa si no cabe. Los shuttles llevan los contenedores a dos bloques del patio, que dejan de recibir camiones, por una calle propia que también necesita sitio libre hasta la última calle.
+En **Tipo** se elige cómo es, con un dibujo de cada una: cabinas, pórtico automático sin cabinas, gran marquesina, gran arco, velas tensadas, dientes de sierra, tejado de teja, edificio puente, de contenedores o intercambio con shuttles. Este último necesita a un lado de la puerta un terreno de 85 × 117 m para los muelles donde los camiones se cargan y descargan, y el plano avisa si no cabe. Los shuttles llevan los contenedores a dos bloques del patio, que dejan de recibir camiones, por una calle propia que también necesita sitio libre hasta la última calle.
 
 **Oficinas**, en el panel de la puerta, cambia el edificio que hay junto a ella.
 

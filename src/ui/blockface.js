@@ -19,9 +19,9 @@ const tier = 2.64,
 const edge = (w) => `stroke="#142d40" stroke-opacity=".5" stroke-width="${w}"`;
 const num = (v) => +v.toFixed(2);
 // An element with its attributes, from the corner on the left and at the top
-const rect = (x, y, w, h, fill, more = "") =>
+export const rect = (x, y, w, h, fill, more = "") =>
   `<rect x="${num(x)}" y="${num(y)}" width="${num(w)}" height="${num(h)}" fill="${fill}" ${more}/>`;
-const svg = ([x, y, w, h], ...parts) =>
+export const svg = ([x, y, w, h], ...parts) =>
   `<svg viewBox="${[x, y, w, h].map(num).join(" ")}" aria-hidden="true">${parts.flat(9).filter(Boolean).join("")}</svg>`;
 // A container seen from its end, with its floor y metres up: the machinery of a reefer, or the sign of
 // dangerous goods. `more` goes in its element.
@@ -39,7 +39,7 @@ function crate(x, y, color, cargo, more = "") {
   ].map((v) => v || "");
 }
 // The front of a truck, around x, with the container that it brings
-const truck = (x, color) => [
+export const truck = (x, color) => [
   rect(x - 1.22, -4.2, 2.44, 2.6, color),
   rect(x - 1.25, -3.5, 2.5, 2.8, "#f0f2f1"),
   rect(x - 1, -3.2, 2, 1.1, "#2d3b44"),

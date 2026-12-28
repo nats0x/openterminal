@@ -24,7 +24,7 @@ import {
 const [L, B, H] = [12.2, 2.5, 2.85]; // a container of 40 ft and the height of a floor of them
 // Container turned into rooms, on y, along u of a frame at u, v turned by `angle`. `glazed` says
 // which of its walls are of glass: the ends at -u and +u and the sides at +v and -v.
-function room(u, y, v, angle, c, key, glazed) {
+export function room(u, y, v, angle, c, key, glazed) {
   within(u, v, angle, () => {
     const mid = y + H / 2,
       [l, b] = [L / 2 - 0.05, B / 2 - 0.02];

@@ -8,7 +8,13 @@ What has changed in OpenTerminal, with the latest first.
 
 ![The terminal from the air, with its two quays in an L and the blocks in a row behind](../../../web/img/wiki/roterdam.jpg)
 
-The [demo](https://demo.openterminal.eu/?lang=en) opens with the layout of a real terminal of Rotterdam, taken from [OpenStreetMap](https://www.openstreetmap.org/copyright). The two quays, the 27 automatic blocks and the gate are where that map says, less than 25 m apart. The tracks go behind the blocks, further to the left than the real ones, and the buildings behind them are nearer. The ships, the orders and the incidents are made up.
+The [demo](https://demo.openterminal.eu/?lang=en) opens with the layout of a real terminal of Rotterdam, taken from [OpenStreetMap](https://www.openstreetmap.org/copyright). The two quays, the 27 automatic blocks and the gate are where that map says, less than 25 m apart, except that the blocks begin 50 m nearer to the quay: its cranes are twice as wide as these ones, and that ground would look empty here. The tracks go behind the blocks, further to the left than the real ones, and the buildings behind them are nearer. The ships, the orders and the incidents are made up.
+
+### Six new gates
+
+![The six gates: great arch, tensile sails, saw-tooth roof, tiled roof, bridge building and made of containers](../../../web/img/wiki/puertas.jpg)
+
+The gate can have a great arch, tensile sails, a saw-tooth roof with solar panels, a tiled one with its clock, a building over the lanes, or be made of containers. You choose it [in its panel](disenar.md#gates-pre-gates-and-route), with a drawing of each one.
 
 ### Timeline
 

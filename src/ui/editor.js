@@ -94,6 +94,7 @@ import {
   silhouette,
   zoneInk,
 } from "./drawplan.js";
+import { gatePicture } from "./gateface.js";
 import { facing, gaps, levels, room } from "./planhelp.js";
 import { marker } from "./planmarks.js";
 import { album } from "./planpictures.js";
@@ -114,6 +115,12 @@ const gateNames = {
   booths: "Cabinas",
   portal: "Pórtico automático",
   canopy: "Gran marquesina",
+  arch: "Gran arco",
+  sails: "Velas tensadas",
+  sawtooth: "Dientes de sierra",
+  tiled: "Tejado de teja",
+  bridge: "Edificio puente",
+  crates: "De contenedores",
   exchange: "Intercambio con shuttles",
 };
 const styleNames = {
@@ -2577,11 +2584,14 @@ export function editor(layout, notice, close, common) {
           number(t("Carriles"), one.lanes, limits.lanes, (p, v) => (own(p).lanes = v)),
           number(t("Fondo (m)"), -G.gate.fence, drawLimits.depth, (p, v) => (p.gate.z = 62 - v)),
           number(t("Desde el centro (m)"), one.x, [-G.half, G.half], (p, v) => (own(p).x = v)),
-          select(
+          choice(
             t("Tipo"),
-            one.type ?? "booths",
-            (first ? gateTypes : otherTypes).map((v) => [v, t(gateNames[v])]),
-            (v) => change((p) => (own(p).type = v === "booths" ? undefined : v)),
+            tiles(
+              t("Tipo"),
+              (first ? gateTypes : otherTypes).map((v) => [v, t(gateNames[v]), gatePicture(v)]),
+              one.type ?? "booths",
+              (v) => change((p) => (own(p).type = v === "booths" ? undefined : v)),
+            ),
             true,
           ),
           first &&

@@ -216,6 +216,11 @@ function open({ plan = preset(), common, own } = {}) {
     // The control with that name, and what it has
     field: (text) => find("label", text).childNodes[1],
     value: (text) => find("label", text).childNodes[1].value,
+    // The names of the buttons with a drawing that choose something
+    tiles: (name) =>
+      all(part("#inspector"))
+        .find((n) => n.ariaLabel === name)
+        .childNodes.map((n) => n.textContent),
     // Writes a value in the control with that name.
     write: (text, value) => find("label", text).childNodes[1].onchange({ target: { value } }),
     // Ticks a box, or takes its mark away.
@@ -409,7 +414,7 @@ test("La puerta, sus oficinas y los edificios se eligen en su panel y no se pier
   write("Uso", "parking"); // only a building has a style
   assert.equal("style" in saved().zones[0], false);
   drag([plan.gate.x, terminal(plan).gate.portal]);
-  write("Tipo", "exchange");
+  button("Intercambio con shuttles").onclick();
   write("Oficinas", "terraces");
   press("Escape");
   const fields = [{ value: "4" }, { value: "4" }];
@@ -418,7 +423,7 @@ test("La puerta, sus oficinas y los edificios se eligen en su panel y no se pier
   });
   assert.deepEqual([saved().gate.type, saved().offices], ["exchange", "terraces"]);
   drag([plan.gate.x, terminal(saved()).gate.portal]);
-  write("Tipo", "booths"); // the one of always is not written
+  button("Cabinas").onclick(); // the one of always is not written
   assert.equal("type" in saved().gate, false);
 });
 
@@ -1116,7 +1121,7 @@ test("Si al acortar el muelle no caben todas las puertas, el aviso lo dice", () 
 });
 test("Otra puerta se añade desde el panel de la primera, se mueve por la valla y se quita", () => {
   const plan = compose(shapes.straight()),
-    { drag, kept, write, press, button, title, options, said } = open({ plan }),
+    { drag, kept, write, press, button, title, tiles, said } = open({ plan }),
     at = (k) => {
       const { x, portal } = terminal(kept() ?? plan).gates[k];
       return [x, portal];
@@ -1124,13 +1129,13 @@ test("Otra puerta se añade desde el panel de la primera, se mueve por la valla 
   drag(at(0));
   assert.equal(title(), "Puerta");
   assert.equal(button("Quitar"), undefined); // the only one
-  assert.equal(options("Tipo").length, 4);
+  assert.equal(tiles("Tipo").length, 10);
   button("Añadir otra puerta").onclick();
   assert.deepEqual(kept().gates, [{ x: 99, lanes: 2 }]);
   assert.equal(title(), "Puerta 2");
-  assert.equal(options("Tipo").length, 3); // only the first one has an exchange
+  assert.equal(tiles("Tipo").length, 9); // only the first one has an exchange
   write("Carriles", 3);
-  write("Tipo", "canopy");
+  button("Gran marquesina").onclick();
   write("Desde el centro", 60);
   assert.deepEqual(kept().gates, [{ x: 60, lanes: 3, type: "canopy" }]);
   // By hand, inland as well: the fence is the same for both
@@ -1438,11 +1443,11 @@ test("Los camiones de una puerta salen por la que se elija en su panel", () => {
   assert.equal("gates" in kept(), false);
 });
 test("En una puerta con intercambio no se elige por dónde salen sus camiones", () => {
-  const { drag, write, options } = open({ plan: gated["una con intercambio"]() }),
+  const { drag, button, options } = open({ plan: gated["una con intercambio"]() }),
     { x, portal } = terminal(gated["una con intercambio"]()).gate;
   drag([x, portal]);
   assert.throws(() => options("Salida de los camiones"));
-  write("Tipo", "portal");
+  button("Pórtico automático").onclick();
   assert.deepEqual(options("Salida de los camiones"), ["Por esta puerta", "Por la puerta 2"]);
 });
 test("El panel de un bloque sin calle dice lo que falta y la pone", () => {

@@ -3,7 +3,10 @@
 import { officeStyles } from "./buildings.js";
 
 // Without a type the gate has booths under a canopy.
-export const gateTypes = ["booths", "portal", "canopy", "exchange"];
+export const gateTypes = [
+  ...["booths", "portal", "canopy", "arch", "sails", "sawtooth", "tiled", "bridge", "crates"],
+  "exchange",
+];
 // Whether v is in a list, or missing
 const within = (list, v) => v === undefined || list.includes(v);
 // Whether a gate says well if it has a pre-gate

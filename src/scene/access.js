@@ -2,12 +2,25 @@ import * as T from "three";
 import { quayEnds } from "../model/front.js";
 import { guardRails } from "../model/guardrail.js";
 import { around } from "./around.js";
+import { finish } from "./buildings/site.js";
+import { arch } from "./gates/arch.js";
 import { booths } from "./gates/booths.js";
+import { bridge } from "./gates/bridge.js";
 import { canopy } from "./gates/canopy.js";
+import { crates } from "./gates/crates.js";
 import { offices } from "./gates/offices.js";
 import { portal } from "./gates/portal.js";
 import { pregate } from "./gates/pregate.js";
+import { sails } from "./gates/sails.js";
+import { sawtooth } from "./gates/sawtooth.js";
+import { tiled } from "./gates/tiled.js";
 import { addLight } from "./light.js";
+
+export const designs = {
+  booths,
+  ...{ portal, canopy, arch, sails, sawtooth, tiled, bridge, crates },
+  exchange: portal,
+};
 // The gates with their booths, the offices beside the first one and the fence. Trucks belong to the
 // yard stations.
 export function entrance({
@@ -107,7 +120,7 @@ export function entrance({
     }
     strip(gx - 2 * off, rearEdge - 1.2, R - 1.4, 0.5);
     strip(gx + R + 2.6, gate.rear - gate.rearWidth / 4, 0.5, gate.rearWidth / 2 - 1.4);
-    const draw = { portal, canopy, exchange: portal }[type] ?? booths,
+    const draw = designs[type ?? "booths"],
       here = G.gates.indexOf(gate);
     for (const bar of draw({ gate, box, beam, group, sign, arrow, strip, lamps, stop }))
       bars.push({
@@ -204,6 +217,7 @@ export function entrance({
   fence(-e, left ? deep : F, 0, west - (left ? deep : F));
   fence(e, left ? F : deep, 0, s - (left ? F : deep));
   if (G.side) fence(e, s, 45, 0);
+  finish(); // the glass of the gates that are buildings
   flush();
   // The bar of each lane and its stripes, in a draw call of their own because it turns
   for (const { arm, long = 7.1 } of bars) {

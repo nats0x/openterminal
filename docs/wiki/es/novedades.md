@@ -8,7 +8,13 @@ Qué ha cambiado en OpenTerminal, con lo más reciente primero.
 
 ![La terminal desde el aire, con los dos muelles en L y los bloques en fila detrás](../../../web/img/wiki/roterdam.jpg)
 
-La [demo](https://demo.openterminal.eu/) se abre con el trazado de una terminal real de Róterdam, sacado de [OpenStreetMap](https://www.openstreetmap.org/copyright). Los dos muelles, los 27 bloques automáticos y la puerta están donde dice ese mapa, con menos de 25 m de diferencia. Las vías van detrás de los bloques, más a la izquierda que las reales, y los edificios de detrás están más cerca. Los barcos, las órdenes y los incidentes son inventados.
+La [demo](https://demo.openterminal.eu/) se abre con el trazado de una terminal real de Róterdam, sacado de [OpenStreetMap](https://www.openstreetmap.org/copyright). Los dos muelles, los 27 bloques automáticos y la puerta están donde dice ese mapa, con menos de 25 m de diferencia, salvo que los bloques empiezan 50 m más cerca del muelle: sus grúas son el doble de anchas que estas, y aquí ese hueco quedaba vacío. Las vías van detrás de los bloques, más a la izquierda que las reales, y los edificios de detrás están más cerca. Los barcos, las órdenes y los incidentes son inventados.
+
+### Seis puertas nuevas
+
+![Las seis puertas: gran arco, velas tensadas, dientes de sierra, tejado de teja, edificio puente y de contenedores](../../../web/img/wiki/puertas.jpg)
+
+La puerta puede tener un gran arco, velas tensadas, un tejado en dientes de sierra con placas solares, uno de teja con su reloj, un edificio por encima de los carriles o estar hecha de contenedores. Se elige [en su panel](disenar.md#puertas-pre-gates-y-recorrido), con un dibujo de cada una.
 
 ### Línea temporal
 

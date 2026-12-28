@@ -157,6 +157,86 @@ export function zone(o, inks) {
 }
 
 // ---- Gate: what stands on its lanes, each at laneX
+// Its great roofs, as boxes from side `a` to side `b` of a gate at x, z. The posts of the lanes are 4.1 m
+// inside each side and every 10 m from there to the middle.
+const postsOf = ({ a, b, x }) => {
+  const list = [];
+  for (let u = a + 4.1; u < x - 5; u += 10) list.push(u, a + b - u);
+  return list;
+};
+const roofs = {
+  arch({ x, z, mid, piece }) {
+    piece([x - mid + 5.5, z - 13, x + mid - 5.5, z + 13], 7.7, 8.8, "#f1f4f3", "#cfdadd");
+    const [foot, tall] = [mid + 3.3, Math.min(44, 9 + 0.52 * mid)],
+      n = 18;
+    for (const e of [-1, 1])
+      for (let i = 0; i < n; i++) {
+        const [s, t] = [i, i + 1].map((k) => (2 * k) / n - 1),
+          [low, high] = [s, t].map((k) => tall * (1 - k * k)).sort((p, q) => p - q),
+          v = z + e * (15 - (12.6 * (low + high)) / 2 / tall);
+        piece(
+          [x + s * foot, v - 0.7, x + t * foot, v + 0.7],
+          Math.max(0, low - 1),
+          high,
+          "#d9482b",
+        );
+      }
+  },
+  sails(gate) {
+    for (const u of postsOf(gate))
+      for (const e of [-8.5, 8.5])
+        for (const [k, y0, y1] of [
+          [1, 7.3, 8.4],
+          [0.55, 8.4, 10],
+          [0.25, 10, 13],
+        ])
+          gate.piece(
+            [u - 5 * k, gate.z + e - 8.5 * k, u + 5 * k, gate.z + e + 8.5 * k],
+            ...[y0, y1, "#fbfaf5", "#dcdfda"],
+          );
+  },
+  sawtooth({ a, b, z, piece }) {
+    piece([a + 2.5, z - 14, b - 2.5, z + 14], 7.4, 8, "#d3dadb", "#f0a423");
+    for (let u = a + 2.5; u < b - 3; u += 5)
+      piece([u, z - 14, u + 2.6, z + 14], 8, 10.4, "#1c3f5c", "#cfd8d9");
+  },
+  tiled(gate) {
+    const { a, b, x, z, piece } = gate;
+    for (const u of postsOf(gate))
+      for (const e of [-10.5, 10.5])
+        piece([u - 0.9, z + e - 0.9, u + 0.9, z + e + 0.9], 0, 8.4, "#a8684e");
+    for (const [k, y] of [13.4, 9, 4.5].entries())
+      piece([a + 1.8, z - y, b - 1.8, z + y], 8.4 + 2.2 * k, 10.6 + 2.2 * k, "#b4573c", "#9c4a33");
+    piece([x - 6.6, z - 11.4, x + 6.6, z + 11.4], 8.6, 15.2, "#a8684e");
+    piece([x - 7.3, z - 12, x + 7.3, z + 12], 15.2, 17.2, "#b4573c", "#9c4a33");
+  },
+  bridge({ a, b, x, z, mid, piece }) {
+    for (const u of [a + 0.9, b - 5.9]) piece([u, z - 5.5, u + 5, z + 5.5], 0, 14.2, "#cfd5d3");
+    piece([a + 5.9, z - 6.5, b - 5.9, z + 6.5], 7.1, 11.6, "#eef2f1", "#7fb2c6");
+    const half = Math.min(22, (2 * mid - 11.8) * 0.28);
+    piece([x - half, z - 4.5, x + half, z + 4.5], 11.6, 15.6, "#eef2f1", "#2f5468");
+  },
+  crates(gate) {
+    const { a, b, z, piece } = gate,
+      hue = (...key) => paint[Math.floor(noise("contenedor", ...key) * 499) % 8];
+    for (const u of postsOf(gate))
+      for (const e of [-6.4, 6.4])
+        piece([u - 1.2, z + e - 1.3, u + 1.2, z + e + 1.3], 0, 6.3, hue(u, e));
+    const n = Math.ceil((b - a - 5.6) / 12.3),
+      from = (a + b - 12.3 * n) / 2;
+    for (let i = 0; i < n; i++) {
+      for (const e of [-6.4, 6.4])
+        piece(
+          [from + 12.3 * i, z + e - 1.25, from + 12.3 * (i + 1) - 0.1, z + e + 1.25],
+          6.3,
+          9.2,
+          hue(i, e),
+        );
+      if (i % 2 === 0)
+        piece([from + 12.3 * i + 1, z - 6, from + 12.3 * i + 11, z + 6], 9.2, 12, hue(i));
+    }
+  },
+};
 export function gateway({ x, portal, width, type }, laneX, color) {
   const [a, b] = [x - width / 2, x + width / 2],
     list = [],
@@ -186,6 +266,7 @@ export function gateway({ x, portal, width, type }, laneX, color) {
       piece([u - 0.8, portal - 1, u + 0.8, portal + 1], 0, 6, color);
   } else if (type === "canopy")
     piece([a - 5, portal - 19, b + 5, portal + 19], 7, 9, color, tone(color, 0.9));
+  else if (roofs[type]) roofs[type]({ a, b, x, z: portal, mid: (b - a) / 2, piece });
   else {
     // Booths on their islands, under one roof
     for (const u of laneX) piece([u + 3.8, portal - 9, u + 6.2, portal + 9], 0, 0.5, "#dcdcd4");

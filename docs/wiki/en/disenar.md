@@ -138,7 +138,7 @@ When you choose a gate or a block, the plan draws the route of its trucks there 
 
 ![A gate chosen on the plan, with the two pre-gates that its trucks go through and their route drawn](../../../web/img/wiki/recorrido-en.jpg)
 
-**Type** sets what it is like: booths, an automatic portal without booths, a great canopy or an exchange with shuttles. The last one needs 85 × 117 m of ground on one side of the gate for the bays where trucks are loaded and unloaded, and the plan says so when there is no room. The shuttles take the containers to two blocks of the yard, which no longer get road trucks, along a road of their own that also needs free ground up to the last street.
+**Type** sets what it is like, with a drawing of each one: booths, an automatic portal without booths, a great canopy, a great arch, tensile sails, a saw-tooth roof, a tiled roof, a bridge building, one made of containers or an exchange with shuttles. The last one needs 85 × 117 m of ground on one side of the gate for the bays where trucks are loaded and unloaded, and the plan says so when there is no room. The shuttles take the containers to two blocks of the yard, which no longer get road trucks, along a road of their own that also needs free ground up to the last street.
 
 **Offices**, in the panel of the gate, changes the building beside it.
 
