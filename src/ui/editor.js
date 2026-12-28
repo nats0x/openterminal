@@ -21,6 +21,7 @@ import { swatches } from "../model/colours.js";
 import {
   blockBox,
   blockDepth,
+  blockGround,
   boxOf,
   capacity,
   checkFront,
@@ -32,6 +33,7 @@ import {
   problems,
   roadBox,
   rowsIn,
+  streetGround,
   surfaces,
   zoneUses,
 } from "../model/drawing.js";
@@ -74,7 +76,7 @@ import {
 } from "../model/shapes.js";
 import { models as ships } from "../model/shipmodels.js";
 import { lines } from "../model/sim.js";
-import { mended, moveStreet, seatStreet } from "../model/streets.js";
+import { mended, moveStreet, placeIn, seatStreet, tiltOf, tiltStreet } from "../model/streets.js";
 import { carrierNotes, dispatching, doubleNotes, stranding, yardTour } from "../model/traffic.js";
 import { waterside } from "../model/waterside.js";
 import { cargoPicture, cranePicture, fromAbove, section } from "./blockface.js";
@@ -548,7 +550,17 @@ export function editor(layout, notice, close, common) {
   }
 
   // ---- View
-  const boxes = { blocks: blockBox, zones: boxOf };
+  const boxes = { blocks: (b) => blockGround(b).box, zones: boxOf };
+  // The points around a block or a street that is not square to the front, or null
+  const slope = (kind, one) =>
+      one?.angle ? { blocks: blockGround, roads: streetGround }[kind](one).shape : null,
+    // The frame of a block at an angle, from its middle
+    frameFor = ({ x, z, angle }) => ({ x, z, angle: (angle * Math.PI) / 180 }),
+    // Whether a point is on a block, on a zone or on a street, or `by` metres from a square one
+    over = (kind, one, x, z, by) => {
+      const shape = slope(kind, one);
+      return shape ? holds(shape, x, z) : inside(boxFor[kind](one), x, z, by);
+    };
   // Canvas in CSS pixels. While the panel is hidden it measures 0, and this gives a usual size.
   const size = () => [canvas.clientWidth || 720, canvas.clientHeight || 480];
   const eye = () => sight(view, size());
@@ -629,23 +641,16 @@ export function editor(layout, notice, close, common) {
   const handles = () => {
     const one = item();
     if (!one) return [];
-    if (picked.kind === "roads")
-      return one.x === undefined
-        ? [
-            ["from", one.from, one.z],
-            ["to", one.to, one.z],
-          ]
-        : [
-            ["from", one.x, one.from],
-            ["to", one.x, one.to],
-          ];
+    if (picked.kind === "roads") return ["from", "to"].map((e) => [e, ...placeIn(one, one[e])]);
     if (picked.kind === "front")
       return [0, one.length].map((u, i) => {
         const { x, z } = atFrame(one.frame, u, 0);
         return [i ? "end" : "start", x, z];
       });
     if (!boxes[picked.kind]) return [];
-    const [a, b, c, d] = boxes[picked.kind](one),
+    // Those of a block at an angle are on its own sides.
+    const own = one.angle && frameFor(one),
+      [a, b, c, d] = own ? blockBox({ ...one, x: 0, z: 0 }) : boxes[picked.kind](one),
       [mx, mz] = [(a + c) / 2, (b + d) / 2];
     return [
       ["w", a, mz],
@@ -656,7 +661,7 @@ export function editor(layout, notice, close, common) {
       ["ne", c, b],
       ["sw", a, d],
       ["se", c, d],
-    ];
+    ].map(([grip, x, z]) => (own ? [grip, ...onQuay(own, x, z)] : [grip, x, z]));
   };
   let pictures = album();
   let settling = 0,
@@ -706,7 +711,7 @@ export function editor(layout, notice, close, common) {
     }
     const one = plan[kind]?.[index],
       y = kind === "blocks" ? one?.tiers * 2.64 : kind === "zones" && one ? heightOf(one) : 0;
-    return one && boxFor[kind] && { points: corners(boxFor[kind](one)), y };
+    return one && boxFor[kind] && { points: slope(kind, one) ?? corners(boxFor[kind](one)), y };
   }
   // A canvas of the size of the page, in its own pixels, which leaves it empty
   function clear(which) {
@@ -941,9 +946,11 @@ export function editor(layout, notice, close, common) {
     },
     // A street of the plan, up to its ends. roadBox() also takes the crossings.
     roads: (r) =>
-      r.x === undefined
-        ? [r.from, r.z - r.width / 2, r.to, r.z + r.width / 2]
-        : [r.x - r.width / 2, r.from, r.x + r.width / 2, r.to],
+      r.angle
+        ? streetGround(r).box
+        : r.x === undefined
+          ? [r.from, r.z - r.width / 2, r.to, r.z + r.width / 2]
+          : [r.x - r.width / 2, r.from, r.x + r.width / 2, r.to],
   };
   // Metres in 9 pixels, which is as far as an edge is attracted
   const near = () => 9 / view.k;
@@ -1287,8 +1294,7 @@ export function editor(layout, notice, close, common) {
     if (y)
       for (const kind of ["blocks", "zones"]) {
         const index = plan[kind].findIndex(
-          (o) =>
-            y <= (kind === "blocks" ? o.tiers * 2.64 : heightOf(o)) && inside(boxes[kind](o), x, z),
+          (o) => y <= (kind === "blocks" ? o.tiers * 2.64 : heightOf(o)) && over(kind, o, x, z),
         );
         if (index >= 0) return { kind, index };
       }
@@ -1307,13 +1313,13 @@ export function editor(layout, notice, close, common) {
     if (gate >= 0) return gate ? { kind: "gates", index: gate - 1 } : { kind: "gate" };
     for (const kind of ["blocks", "zones"])
       for (let i = plan[kind].length - 1; i >= 0; i--)
-        if (inside(boxes[kind](plan[kind][i]), x, z)) return { kind, index: i };
+        if (over(kind, plan[kind][i], x, z)) return { kind, index: i };
     if (rail && z < rail.trackZ[0] + (rail.yard ? reach : 6) && z > rail.bottom - 6) {
       const [a, b] = [rail.end, rail.curve.x].sort((p, q) => p - q);
       if (x > a && x < b) return { kind: "rail" };
     }
     const by = Math.max(0, 5 / view.k);
-    const i = plan.roads.findIndex((r) => inside(boxFor.roads(r), x, z, by));
+    const i = plan.roads.findIndex((r) => over("roads", r, x, z, by));
     return i >= 0 ? { kind: "roads", index: i } : null;
   }
   // The grip of what is picked that is less than `by` pixels from the pointer
@@ -1634,9 +1640,32 @@ export function editor(layout, notice, close, common) {
     const to = (v, by) => (step ? round(v + by, step) : v + by);
     if (one.x !== undefined) one.x = to(one.x, dx);
     if (one.z !== undefined) one.z = to(one.z, dz);
-    if (one.from === undefined) return;
+    if (one.from === undefined || one.angle) return;
     const by = one.x === undefined ? dx : dz;
     [one.from, one.to] = [to(one.from, by), to(one.to, by)];
+  }
+  // Takes the grip of a street or of a block at an angle, which catches on nothing. The opposite side stays.
+  function pullOut(one, dx, dz, grip) {
+    if (one.from !== undefined) {
+      const [dirX, dirZ] = wayTo(one.angle / 90),
+        end = round(one[grip] + dx * dirX + dz * dirZ);
+      one[grip] = grip === "from" ? Math.min(end, one.to - 20) : Math.max(end, one.from + 20);
+      return;
+    }
+    const frame = frameFor(one),
+      by = within({ ...frame, x: 0, z: 0 }, dx, dz),
+      [a, b, c, d] = blockBox({ ...one, x: 0, z: 0 }),
+      wide = c - a + by.u * (grip.includes("e") - grip.includes("w")),
+      deep = d - b + by.v * (grip.includes("s") - grip.includes("n"));
+    one.w = clamp(round(one.turn ? deep : wide, 0.5), drawLimits.long);
+    one.rows = clamp(rowsIn(one.turn ? wide : deep), drawLimits.rows);
+    const [, , w, h] = blockBox({ ...one, x: 0, z: 0 }),
+      [x, z] = onQuay(
+        frame,
+        grip.includes("w") ? c - w : grip.includes("e") ? a + w : 0,
+        grip.includes("n") ? d - h : grip.includes("s") ? b + h : 0,
+      );
+    Object.assign(one, { x, z });
   }
   // Takes the grip of a street, a block or a zone dx, dz metres from where the drag began, within
   // the limits of each one. The opposite side stays.
@@ -1644,6 +1673,7 @@ export function editor(layout, notice, close, common) {
     const { kind, index } = picked,
       one = q[kind][index],
       { grip } = drag;
+    if (one.angle) return pullOut(one, dx, dz, grip);
     if (kind === "roads") {
       const others = one.x === undefined ? G.roads.v : G.roads.h,
         to = one[grip] + (one.x === undefined ? dx : dz),
@@ -2622,7 +2652,8 @@ export function editor(layout, notice, close, common) {
     // A street. The ones along the quay have z and no x.
     roads() {
       const r = item(),
-        flat = r.x === undefined;
+        { flat, tilt } = tiltOf(r),
+        [midX, midZ] = placeIn(r, (r.from + r.to) / 2);
       return [
         t("Calle"),
         aims(
@@ -2655,12 +2686,13 @@ export function editor(layout, notice, close, common) {
             mine((o, v) => (o.to = o.from + v)),
           ),
           flat
-            ? number(t("Hasta el muelle (m)"), -r.z, inland, (p, v) =>
-                moveStreet(p, picked.index, 0, -v - r.z, { step: 0 }),
+            ? number(t("Hasta el muelle (m)"), -midZ, inland, (p, v) =>
+                moveStreet(p, picked.index, 0, -v - midZ, { step: 0 }),
               )
-            : number(t("Desde el centro (m)"), r.x, [-G.half, G.half], (p, v) =>
-                moveStreet(p, picked.index, v - r.x, 0, { step: 0 }),
+            : number(t("Desde el centro (m)"), midX, [-G.half, G.half], (p, v) =>
+                moveStreet(p, picked.index, v - midX, 0, { step: 0 }),
               ),
+          number(t("Ángulo (°)"), tilt, drawLimits.skew, mine(tiltStreet), 0.1),
         ),
         facts([t("Superficie"), area((r.to - r.from) * r.width)]),
       ];
@@ -2742,6 +2774,13 @@ export function editor(layout, notice, close, common) {
           stepper(t("Largo (m)"), b.w, drawLimits.long, (o, v) => (o.w = v), {
             ...{ less: t("Una bahía menos"), more: t("Una bahía más"), by: bay, step: 0.5 },
           }),
+          number(
+            t("Ángulo (°)"),
+            b.angle ?? 0,
+            drawLimits.skew,
+            mine((o, v) => (o.angle = v || undefined)),
+            0.1,
+          ),
           choice(
             t("Posición"),
             aims(

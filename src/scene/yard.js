@@ -222,7 +222,8 @@ export function yardSystem({
     const wrap = (n, k) => ((n % k) + k) % k,
       // Truck that brings the container of a turn. A double takes two turns in a row.
       rigOf = (turn) => rigs[wrap(Math.floor(turn / boxes), rigs.length)],
-      along = block.frame.angle + (block.heading > 0 ? Math.PI : 0);
+      along = block.frame.angle + (block.heading > 0 ? Math.PI : 0),
+      [sine, cosine] = [Math.sin(block.frame.angle), Math.cos(block.frame.angle)];
     // Shows the container of a turn and returns its mesh. `details` is the same object while the
     // number is, also when the crane takes the container and another mesh shows it: main.js tells by
     // it whether the chosen one is still there.
@@ -296,7 +297,7 @@ export function yardSystem({
       for (const { turn, own, pose } of full) {
         const k = wrap(turn, loads.length),
           leaves = takes(turn),
-          near = Math.abs((block.turn ? pose.x : pose.z) - block.lane) < 0.5;
+          near = Math.abs(pose.x * sine + pose.z * cosine - block.lane) < 0.5;
         if (turn > cycle && near && !(turn % boxes)) station.waiting++;
         // The RTG has already taken the container off, or it has not put it on yet.
         if (leaves ? own < 24 : own >= 15) continue;

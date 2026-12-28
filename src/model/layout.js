@@ -9,6 +9,7 @@ import {
   pointOn,
   problems,
   reaches,
+  wayOf,
 } from "./drawing.js";
 import { pick } from "./fleet.js";
 import {
@@ -709,7 +710,8 @@ function sites(b, index, plan, roads) {
   return [-1, 1].map((d) => {
     const u = (d * w) / 2,
       side = d < 0 ? "lo" : "hi",
-      at = b.turn ? { z: b.z - u } : { x: b.x + u };
+      { x, z } = place({ x: b.x, z: b.z, angle: angleOf(b) }, u, 0),
+      at = b.angle ? { x, z } : b.turn ? { z: b.z - u } : { x: b.x + u };
     return site(
       {
         ...b,
@@ -725,6 +727,8 @@ function sites(b, index, plan, roads) {
     );
   });
 }
+// Radians from X to the bays of a block of the plan, towards the land
+const angleOf = ({ turn, angle = 0 }) => (turn ? Math.PI / 2 : 0) + (angle * Math.PI) / 180;
 // A block in its own frame: u along the bays and v across the rows, with the truck lane at
 // v = lane. A turned block has u towards the gate.
 function site(b, index, plan, { h, v, o }) {
@@ -736,7 +740,11 @@ function site(b, index, plan, { h, v, o }) {
     // forwards and a truck backwards.
     heading = !end ? b.dir : transfer === "shuttle" ? -end : end;
   const deep = blockDepth(b.rows),
-    [cu, cv] = b.turn ? [-b.z, b.x] : [b.x, b.z],
+    angle = angleOf(b),
+    // All the blocks with one angle have the same frame.
+    frame = { x: 0, z: 0, angle },
+    own = b.angle && within(frame, b),
+    [cu, cv] = b.angle ? [own.x, own.z] : b.turn ? [-b.z, b.x] : [b.x, b.z],
     x0 = cu - b.w / 2,
     x1 = cu + b.w / 2,
     top = cv - deep / 2,
@@ -765,29 +773,47 @@ function site(b, index, plan, { h, v, o }) {
     bays = cold
       ? cold.bays.map((u) => middle + u)
       : Array.from({ length: n }, (_, i) => first + i * pitch),
-    angle = b.turn ? Math.PI / 2 : 0,
     // Pose in the terminal of a point of that frame, for all that stands or moves in the block
-    at = (u, w) => (b.turn ? { x: w, z: -u, angle } : { x: u, z: w, angle });
+    at = (u, w) =>
+      b.angle ? place(frame, u, w) : b.turn ? { x: w, z: -u, angle } : { x: u, z: w, angle },
+    // Unit vector along it
+    course = b.angle ? [Math.cos(angle), -Math.sin(angle)] : b.turn ? [0, -1] : [1, 0];
   const rtg = working(n),
     // Where the crane gives and takes, and from there to its working bay
     x = end < 0 ? x0 + slot : end ? x1 - slot : bays[rtg],
     reach = bays[rtg] - x,
     // Bays between the crane and the end where its trucks come in
     before = b.dir > 0 ? rtg : n - 1 - rtg;
+  // Where the lane of a block at an angle meets a street, or null: how far along it, the `point` and the
+  // metres that the street takes of it
+  const meets = (road) => {
+    const [dx, dz] = wayOf(road),
+      sine = dx * course[1] - dz * course[0],
+      { x: px, z: pz } = at(0, lane),
+      [qx, qz] = pointOn(road, 0);
+    if (Math.abs(sine) < 0.3) return [];
+    const u = ((qx - px) * dz - (qz - pz) * dx) / -sine,
+      far = ((qx - px) * course[1] - (qz - pz) * course[0]) / -sine;
+    return reaches(road, far)
+      ? [{ road, u, point: pointOn(road, far), wide: road.width / Math.abs(sine) }]
+      : [];
+  };
   // Streets that the truck lane meets at both ends. The road of a quay at an angle takes more of it.
-  const streets = [
-      ...(b.turn ? h : v)
-        .filter((r) => reaches(r, lane))
-        .map((road) => ({ road, u: b.turn ? -road.at : road.at, wide: road.width })),
-      ...o.flatMap((road) => {
-        const k = b.turn ? 0 : 1,
-          along = (lane - (k ? road.z : road.x)) / road.way[k],
-          other = pointOn(road, along)[1 - k];
-        return Math.abs(road.way[k]) > 0.3 && reaches(road, along)
-          ? [{ road, u: b.turn ? -other : other, wide: road.width / Math.abs(road.way[k]) }]
-          : [];
-      }),
-    ],
+  const streets = b.angle
+      ? [...h, ...v, ...o].flatMap(meets)
+      : [
+          ...(b.turn ? h : v)
+            .filter((r) => reaches(r, lane))
+            .map((road) => ({ road, u: b.turn ? -road.at : road.at, wide: road.width })),
+          ...o.flatMap((road) => {
+            const k = b.turn ? 0 : 1,
+              along = (lane - (k ? road.z : road.x)) / road.way[k],
+              other = pointOn(road, along)[1 - k];
+            return Math.abs(road.way[k]) > 0.3 && reaches(road, along)
+              ? [{ road, u: b.turn ? -other : other, wide: road.width / Math.abs(road.way[k]) }]
+              : [];
+          }),
+        ],
     lo = streets
       .filter((s) => end < 1 && s.u < x0)
       .map(({ wide, ...s }) => ({ ...s, gap: x0 - s.u - wide / 2 }))
@@ -809,7 +835,7 @@ function site(b, index, plan, { h, v, o }) {
     twin: Boolean(b.twin), // whether another crane has the other half of the block
     extra: moreRows(b),
     reach,
-    frame: { x: 0, z: 0, angle },
+    frame,
     at,
     x0,
     x1,
@@ -828,7 +854,7 @@ function site(b, index, plan, { h, v, o }) {
       }),
     }),
     heading,
-    way: b.turn ? [0, -heading] : [heading, 0], // of its trucks
+    way: course.map((v) => v * heading + 0), // of its trucks
     lo,
     hi,
     entry: end ? (lo ?? hi) : b.dir > 0 ? lo : hi,
@@ -1088,7 +1114,7 @@ export function terminal(measured) {
     // Centre lines of the streets, and those of the truck lanes that run along the quay
     roadsZ: roads.h.map((r) => r.at).sort((a, b) => b - a),
     aisles: roads.v.map((r) => r.at).sort((a, b) => a - b),
-    rows: blocks.filter((b) => !b.turn).map(({ lane }) => ({ lane })),
+    rows: blocks.filter((b) => !b.turn && !b.angle).map(({ lane }) => ({ lane })),
     rear,
     rearWidth: last.width,
     gate,

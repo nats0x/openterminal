@@ -17,15 +17,19 @@ type Terminal = {
   R: number;
   gates: { rear: number }[]; // the street that each one comes to
   roads: { h: Street[]; v: Street[]; o: Street[] };
-  blocks: {
-    lane: number;
-    lo: End;
-    hi: End;
-    turn: number;
-    end: number; // other than 0 with a transfer area, which opens from `top` to `bottom`
-    top: number;
-    bottom: number;
-  }[];
+  blocks: Block[];
+};
+type Block = {
+  lane: number;
+  lo: End;
+  hi: End;
+  turn: number;
+  end: number; // other than 0 with a transfer area, which opens from `top` to `bottom`
+  top: number;
+  bottom: number;
+  angle?: number; // degrees, of one that is not square to the front
+  way: number[]; // of its trucks
+  at: (u: number, v: number) => { x: number; z: number };
 };
 const spacing = 30,
   kerb = 0.8; // the poles stand on the 1 m strip between road and block
@@ -54,21 +58,35 @@ export function roadLamps({ roads, blocks, gates }: Terminal): Lamp[] {
           ? (v - (turn ? (r.x ?? 0) : (r.z ?? 0)) - far * r.way[turn] * (turn ? -1 : 1)) /
             r.way[1 - turn]
           : v,
-      slant = (turn: number) => (r.way ? 1 / Math.abs(r.way[1 - turn]) : 1);
+      slant = (turn: number) => (r.way ? 1 / Math.abs(r.way[1 - turn]) : 1),
+      // The same two for a line of a block at an angle, `v` metres across it
+      skewed = (b: Block, v: number) => {
+        const [dx, dz] = r.way ?? (flat ? [1, 0] : [0, 1]),
+          [lx, lz] = b.way,
+          { x, z } = b.at(0, v),
+          [px, pz] = r.way ? [r.x ?? 0, r.z ?? 0] : flat ? [0, r.at] : [r.at, 0],
+          // Across the street, towards the side where a pole has its `far`
+          [nx, nz] = r.way || flat ? [-dz, dx] : [dz, dx],
+          sine = lx * nx + lz * nz,
+          k = (far - (x - px) * nx - (z - pz) * nz) / sine;
+        return { at: (x + k * lx - px) * dx + (z + k * lz - pz) * dz, slant: 1 / Math.abs(sine) };
+      };
     // Truck lanes and transfer areas that open on that side
     const mouths = blocks.filter((b) =>
-        r.way
+        r.way || b.angle
           ? [b.lo, b.hi].some((end) => end?.road === r)
           : b[(flat ? -d : d) > 0 ? "lo" : "hi"]?.road === r,
       ),
       lanes = mouths
         .filter((b) => !b.end)
-        .map((b) => ({ at: along(b.lane, b.turn), slant: slant(b.turn) })),
+        .map((b) =>
+          b.angle ? skewed(b, b.lane) : { at: along(b.lane, b.turn), slant: slant(b.turn) },
+        ),
       docks = mouths
         .filter((b) => b.end)
         .map((b) => {
           const [top, bottom] = [b.top, b.bottom]
-            .map((v) => along(v, b.turn))
+            .map((v) => (b.angle ? skewed(b, v).at : along(v, b.turn)))
             .sort((p, q) => p - q);
           return { top, bottom };
         }),

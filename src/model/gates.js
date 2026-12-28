@@ -126,8 +126,8 @@ export function exchangeBlocks({ road }, blocks) {
   const doors = blocks
       .flatMap((b) =>
         [b.lo, b.hi].flatMap((end) => {
-          // They do not go by the road of a quay at an angle.
-          if (!end || end.road.way) return [];
+          // They only go by square streets.
+          if (!end || end.road.way || b.angle) return [];
           const { x, z } = b.at(end.u, b.lane),
             s = Math.sign(b.x - end.u);
           return {

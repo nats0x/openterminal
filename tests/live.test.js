@@ -11,7 +11,11 @@ let loads = 0;
 Object.assign(globalThis, {
   __DEMO__: false,
   location: { protocol: "https:", search: "?lang=es", reload: () => loads++ },
-  document: { querySelector: part, querySelectorAll: () => [] },
+  // There is no simulation open.
+  document: {
+    querySelector: (q) => (q === "#incident" ? null : part(q)),
+    querySelectorAll: () => [],
+  },
   setInterval: (f, ms) => (every[ms] = f),
   fetch: async (url) =>
     url === "./"

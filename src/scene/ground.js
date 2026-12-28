@@ -190,8 +190,16 @@ function mouths(r, side) {
     [b.lo, b.hi].flatMap((end) => {
       if (end?.road !== r || !b.open) return [];
       const k = b.turn ? 0 : 1,
-        ends = (b.end ? [b.top, b.bottom] : [b.lane - 9, b.lane + 9])
-          .map((v) => (v - (r.way ? edge[k] : 0)) / way[k])
+        sides = b.end ? [b.top, b.bottom] : [b.lane - 9, b.lane + 9],
+        // Where a line along a block at an angle comes to that edge
+        met = (v) => {
+          const [a, c] = [b.x0, b.x1].map((u) => b.at(u, v)),
+            [p, q] = [a, c].map((o) => (o.x - edge[0]) * out[0] + (o.z - edge[1]) * out[1]),
+            f = p / (p - q);
+          return placeOn(r, [a.x + f * (c.x - a.x), a.z + f * (c.z - a.z)]);
+        },
+        ends = sides
+          .map((v) => (b.angle ? met(v) : (v - (r.way ? edge[k] : 0)) / way[k]))
           .sort((p, q) => p - q),
         { x, z } = b.at((b.x0 + b.x1) / 2, b.lane);
       return ((x - edge[0]) * out[0] + (z - edge[1]) * out[1]) * side > 0 ? [ends] : [];

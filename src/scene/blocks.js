@@ -19,9 +19,8 @@ const gantries = G.blocks,
   tagged = [],
   painted = [];
 // Everything on the ground of a block goes in its own frame, so a turned one is drawn turned.
-for (const turn of [0, 1]) {
-  const blocks = G.blocks.filter((b) => b.turn === turn);
-  if (!blocks.length) continue;
+for (const angle of [...new Set(G.blocks.map((b) => b.frame.angle))].sort((a, b) => a - b)) {
+  const blocks = G.blocks.filter((b) => b.frame.angle === angle);
   for (const b of blocks) {
     // The bays of reefers go in pairs, closer to each other.
     const color = { reefer: 0x2f7fd0, imo: 0xf07a1c }[b.cargo] ?? 0xcfd6d3;
@@ -71,8 +70,8 @@ for (const turn of [0, 1]) {
       }
     }
   }
-  const frame = turn ? group() : scene;
-  if (turn) frame.rotation.y = Math.PI / 2;
+  const frame = angle ? group() : scene;
+  if (angle) frame.rotation.y = angle;
   flush(frame);
   // Stacks. Two full tiers under the working bay keep every move on solid support.
   for (const b of blocks) {
@@ -195,7 +194,7 @@ for (const b of G.blocks) {
     front = b.dir < 0 ? b.bottom : b.top;
   line(b, back, 30, 56);
   const quay = edgeOf(G.parts, b.cx - 1, b.cx + 1);
-  if (!b.turn && front > quay + G.apronZ - R / 2 - 6) line(b, front - 0.6, 26, 44, 20);
+  if (!b.turn && !b.angle && front > quay + G.apronZ - R / 2 - 6) line(b, front - 0.6, 26, 44, 20);
 }
 // The crossings are away from the masts, so each one gets a pool of its own.
 for (const r of G.roads.h) for (const c of r.cross) addLight(c.at, r.at, 40, false, 0.75);

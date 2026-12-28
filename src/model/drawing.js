@@ -1,6 +1,6 @@
 // A drawn terminal: streets, blocks, zones, tracks and gate, each one where the user puts it.
-// Everything is square to the front, but for the quays, which go at any angle. Metres, with the land
-// on -Z and Z = 0 at the quay, or at the part of it furthest out.
+// Everything is square to the front, but for the quays, the streets and the blocks, which may go at any
+// angle. Metres, with the land on -Z and Z = 0 at the quay, or at the part of it furthest out.
 import { t } from "../i18n/index.js";
 import { phrase } from "../i18n/phrase.js";
 import { accesses, styles } from "./buildings.js";
@@ -28,7 +28,7 @@ import {
 import { aside, otherTypes, soundGate, soundPregate } from "./gates.js";
 import { limits, misfits } from "./layout.js";
 import { soundBlock, soundFleet } from "./makers.js";
-import { boxIn } from "./motion.js";
+import { boxIn, place } from "./motion.js";
 import { common, cornersOf, crossed, frameOf, inside, sizeOf } from "./polygon.js";
 import { reach, yardCranes, yardTracks } from "./railyard.ts";
 
@@ -45,6 +45,8 @@ export const drawLimits = {
   zone: [6, 800],
   height: [3, 40],
   items: 150,
+  skew: [-45, 45], // degrees that a block turns to the left, seen from above
+  slope: [-135, 45], // and those of a street from X: past -45 it goes along Z, towards the quay
   gates: 3, // besides the first one
 };
 // Truck lane, legs and the strip of the light masts, plus three metres per row
@@ -59,18 +61,21 @@ const overlap = ([a, b, c, d], [e, f, g, h], by = 0.3) =>
 // Whether a street gets to u, which is an X if it runs along X and a Z if it runs along Z
 export const reaches = (r, u) => u > r.from - slack && u < r.to + slack;
 
-// Streets with their crossings: `h`, the ones along X, `v`, the ones along Z, and `o`, the roads of the
-// quays that go at another angle. `lo` and `hi` are the ends of the paving, which covers the whole
+// Streets with their crossings: `h`, the ones along X, `v`, the ones along Z, and `o`, the ones at another
+// angle: a street of the plan with `angle`, in degrees from X towards the land, or the road of a quay. `lo` and `hi` are the ends of the paving, which covers the whole
 // crossing. The roads of the quays, which nobody draws, have the indexes -1, -2…
 export function network(plan, own) {
-  // A road of the plan, with x or with z, in one form for both: `at` and `axis`. Only one of a quay may
-  // go at another angle.
+  // A road of the plan, with x or with z, in one form for both: `at` and `axis`. One at another angle has
+  // both, the point that its `from` and its `to` count from.
   const line = (r, index) => {
     const { from, to, width, inland, way, ends, flow } = r,
       // The only way that trucks may go along it, 1 towards +X or +Z and -1 the other way
       more = flow ? { flow } : {};
-    if (way && index < 0)
-      return { axis: "o", x: r.x, z: r.z, way, from, to, width, index, ends, cross: [] };
+    if (r.angle || (way && index < 0))
+      return {
+        ...{ axis: "o", x: r.x, z: r.z, way: index < 0 ? way : heading(r.angle / 90) },
+        ...{ from, to, width, index, ends, ...more, cross: [] },
+      };
     return r.z === undefined
       ? { axis: "v", at: r.x, from, to, width, inland, index, ...more }
       : { axis: "h", at: r.z, from, to, width, ...(inland && { inland }), index, ...more };
@@ -145,10 +150,11 @@ export function elbowOf(r, { point: [x, z], road }) {
     });
   return [[x, z], first, [x + u, z + w], last];
 }
-// Point where the road of a quay at an angle meets another street, or null. With the road of the quay
+// Point where a street at an angle meets another one, or null. With the road of the quay
 // next to it that is the corner that they share. Two that go almost the same way do not meet.
 function meeting(r, c) {
-  if (Math.abs(r.index - c.index) === 1 && c.index < 0) return r.ends[c.index < r.index ? 1 : 0];
+  if (Math.abs(r.index - c.index) === 1 && Math.max(r.index, c.index) < 0)
+    return r.ends[c.index < r.index ? 1 : 0];
   const [dx, dz] = r.way,
     sine = side(r.way, wayOf(c));
   if (Math.abs(sine) < 0.17) return null;
@@ -166,6 +172,35 @@ export const boxOf = ({ x, z, w, d }) => [x - w / 2, z - d / 2, x + w / 2, z + d
 // and for a block, whose w goes along its bays. When it is turned, that is along Z.
 export const blockBox = ({ x, z, w, rows, turn }) =>
   boxOf(turn ? { x, z, w: blockDepth(rows), d: w } : { x, z, w, d: blockDepth(rows) });
+// Ground of a block or of a street at an angle, as part of its piece: the `shape` and the `box` around it
+const slanted = (shape) => ({ shape, box: frameOf(shape) });
+export const blockGround = (b) =>
+  b.angle
+    ? slanted(
+        cornersOf(blockBox({ ...b, x: 0, z: 0 })).map(([u, v]) => {
+          const { x, z } = place({ x: b.x, z: b.z, angle: (b.angle * Math.PI) / 180 }, u, v);
+          return [x, z];
+        }),
+      )
+    : { box: blockBox(b) };
+// The same for a street of network(), and for one of the plan at an angle, up to its ends
+export const streetGround = (r) =>
+  roadGround({ ...r, axis: "o", way: heading(r.angle / 90), lo: r.from, hi: r.to });
+export function roadGround(r) {
+  if (!r.way) return { box: roadBox(r) };
+  const [dx, dz] = r.way.map((v) => (v * r.width) / 2);
+  return slanted(
+    [
+      [r.lo, 1],
+      [r.hi, 1],
+      [r.hi, -1],
+      [r.lo, -1],
+    ].map(([u, s]) => {
+      const [x, z] = pointOn(r, u);
+      return [x - s * dz, z + s * dx];
+    }),
+  );
+}
 
 // Ground of the tracks: the straight along the yard, with its stacks, and the way inland from the
 // curve to the fence. The cranes of a big one reach further out, and it has a path behind the buffers.
@@ -284,17 +319,18 @@ export function pieces(G) {
       });
   for (const box of G.exchange?.boxes ?? [])
     out.push({ kind: "gate", name: t("la zona de intercambio"), box });
-  for (const r of [...G.roads.h, ...G.roads.v])
+  for (const r of [...G.roads.h, ...G.roads.v, ...G.roads.o])
     if (r.index >= 0)
       out.push({
         kind: "roads",
         index: r.index,
         axis: r.axis,
+        way: r.way,
         name: t("la calle"),
-        box: roadBox(r),
+        ...roadGround(r),
       });
   for (const [index, b] of plan.blocks.entries())
-    out.push({ kind: "blocks", index, name: b.name, box: blockBox(b) });
+    out.push({ kind: "blocks", index, name: b.name, ...blockGround(b) });
   for (const [index, z] of plan.zones.entries())
     out.push({ kind: "zones", index, name: z.name, box: boxOf(z) });
   if (rail)
@@ -307,7 +343,10 @@ export function meet(a, b) {
   if (!overlap(a.box, b.box)) return false;
   if (!a.shape && !b.shape) return true;
   const part = common(...[a, b].map((p) => p.shape ?? cornersOf(p.box)));
-  return part.length > 2 && overlap(frameOf(part), a.box);
+  if (part.length < 3 || !overlap(frameOf(part), a.box)) return false;
+  // Two at an angle that only touch may share a sliver, long and with no width.
+  const [x0, z0, x1, z1] = frameOf(part);
+  return !a.shape || !b.shape || sizeOf(part) > 0.3 * Math.hypot(x1 - x0, z1 - z0);
 }
 // Whether nothing of the plan stands on a box. `except` lists the kinds that may.
 export const clear = (G, box, except = []) =>
@@ -318,16 +357,26 @@ export const reached = (joints, xs) =>
   joints.some(({ u }) => u <= Math.min(...xs) - craneRoom) &&
   joints.some(({ u }) => u >= Math.max(...xs) + craneRoom);
 
-// Whether a box goes more than `by` metres past the edge of a chain of quays. Never without one
-export function overWater({ stretches: chain, line, land, half, gate }, [x0, z0, x1, z1], by) {
+// Whether a box, or a `shape` in it, goes more than `by` metres past the edge of a chain of quays. Never
+// without one
+export function overWater(
+  { stretches: chain, line, land, half, gate },
+  [x0, z0, x1, z1],
+  by,
+  shape = null,
+) {
   if (!chain) return false;
   // Its inner part has a corner of the quay in it, or crosses the edge, or is all of it on one side.
-  const inner = [x0 + by, z0 + by, x1 - by, z1 - by],
-    [a, b, c, d] = inner,
-    [x, z] = [(x0 + x1) / 2, (z0 + z1) / 2],
-    edges = cornersOf(inner).map((p, i, all) => [p, all[(i + 1) % 4]]);
+  const [x, z] = [(x0 + x1) / 2, (z0 + z1) / 2],
+    // A shape comes in from its corners.
+    inner =
+      shape?.map(([u, w]) => {
+        const k = 1 - (Math.SQRT2 * by) / Math.hypot(u - x, w - z);
+        return [x + k * (u - x), z + k * (w - z)];
+      }) ?? cornersOf([x0 + by, z0 + by, x1 - by, z1 - by]),
+    edges = inner.map((p, i, all) => [p, all[(i + 1) % all.length]]);
   for (const [i, p] of line.entries()) {
-    if (p[0] > a && p[0] < c && p[1] > b && p[1] < d) return true;
+    if (inside(inner, ...p)) return true;
     if (i && edges.some((e) => crossed(e, [line[i - 1], p]))) return true;
   }
   return Math.abs(x) < half && z > gate.fence && !inside(land, x, z);
@@ -337,6 +386,8 @@ export function overWater({ stretches: chain, line, land, half, gate }, [x0, z0,
 // there is a street missing, which mended() may lay.
 export function problems(G) {
   const { plan, gate, half } = G,
+    // Whether two streets at an angle go different ways
+    cross = (p, q) => p && q && Math.abs(side(p, q)) > 0.17,
     list = [],
     all = pieces(G);
   // Only the first problem with `stop` of each piece stays. Warnings, all of them.
@@ -348,7 +399,7 @@ export function problems(G) {
       say({ kind }, t("Caben {n} piezas de cada clase.", { n: drawLimits.items }), true);
   const site = [-half, gate.fence, half, 0];
   for (const a of all)
-    if (a.kind !== "quay" && overWater(G, a.box, slack))
+    if (a.kind !== "quay" && overWater(G, a.box, slack, a.shape))
       say(a, t("Encima del agua: {a}", { a: a.name }), true);
   for (const [i, a] of all.entries()) {
     if (!["quay", "gate"].includes(a.kind)) {
@@ -358,7 +409,8 @@ export function problems(G) {
     }
     for (const b of all.slice(i + 1)) {
       if (a.kind === b.kind && a.index === b.index) continue;
-      if (a.kind === "roads" && b.kind === "roads" && a.axis !== b.axis) continue;
+      if (a.kind === "roads" && b.kind === "roads" && (a.axis !== b.axis || cross(a.way, b.way)))
+        continue;
       if (a.kind === "quay" && b.kind === "quay") continue;
       // A street may reach the one of the quay, and stop there.
       if (a.kind === "quay" && b.kind === "roads" && b.axis !== a.axis) continue;
@@ -722,7 +774,9 @@ export function checkShape(p, fail = stop) {
   for (const r of p.roads)
     if (
       !real(r.from, r.to, r.x ?? r.z) ||
-      (r.x === undefined) === (r.z === undefined) ||
+      (r.angle === undefined
+        ? (r.x === undefined) === (r.z === undefined)
+        : !real(r.x, r.z) || !within(r.angle, L.slope) || !(r.angle % 90)) ||
       r.to - r.from < 5 ||
       !within(r.width, L.width) ||
       ![undefined, 1, -1].includes(r.flow)
@@ -738,6 +792,7 @@ export function checkShape(p, fail = stop) {
       !whole(b.tiers, L.tiers) ||
       ![1, -1].includes(b.dir) ||
       ![0, 1].includes(b.turn) ||
+      !(b.angle === undefined || within(b.angle, L.skew)) ||
       !modes.includes(b.mode) ||
       !soundBlock(b, b.mode)
     )

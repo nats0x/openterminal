@@ -37,9 +37,10 @@ function route({ h: along, v: across, o: slanted = [] }, extra, from, hIn, to, h
       [0, 1],
       [0, -1],
     ],
-    // The roads of the quays at an angle, with the places to stop on each one
+    // The streets at an angle, with the places to stop on each one
     lines = slanted.map((road) => ({
       way: road.way,
+      flow: road.flow,
       stops: [
         ...road.cross,
         ...extra.filter((p) => isOn(road, p)).map((point) => ({ at: placeOn(road, point), point })),
@@ -62,10 +63,10 @@ function route({ h: along, v: across, o: slanted = [] }, extra, from, hIn, to, h
     const to = Math.min(...ahead) * d;
     return h[0] ? [to, z] : [x, to];
   };
-  // The same along the roads of the quays at an angle that go through a point, both ways, as pairs of
+  // The same along the streets at an angle that go through a point, both ways, as pairs of
   // a heading and a place
   const onward = (x, z) =>
-    lines.flatMap(({ way, stops }) => {
+    lines.flatMap(({ way, flow, stops }) => {
       const here = stops.find(({ point: p }) => p[0] === x && p[1] === z);
       if (!here) return [];
       return [1, -1].map((d) => {
@@ -74,7 +75,7 @@ function route({ h: along, v: across, o: slanted = [] }, extra, from, hIn, to, h
           const far = (at - here.at) * d;
           if (far > 1e-6 && !(far >= best?.far)) best = { far, point };
         }
-        return [way.map((v) => d * v), best?.point];
+        return [way.map((v) => d * v), flow === -d ? undefined : best?.point];
       });
     });
   const open = [{ x: from[0], z: from[1], h: hIn, cost: 0, path: [] }],
@@ -103,7 +104,7 @@ function route({ h: along, v: across, o: slanted = [] }, extra, from, hIn, to, h
   }
   return null;
 }
-// Whether a point is on the middle of the road of a quay at an angle
+// Whether a point is on the middle of a street at an angle
 const isOn = (road, p) => {
   const u = placeOn(road, p),
     [x, z] = pointOn(road, u);
@@ -122,7 +123,8 @@ const lanesOf =
     return { ...l, off: Math.min(most, width / 4) };
   };
 // Where a block takes its trucks from and gives them back
-const mouth = (b, { u }) => {
+const mouth = (b, { u, point }) => {
+  if (point) return point;
   const { x, z } = b.at(u, b.lane);
   return [x, z];
 };

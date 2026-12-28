@@ -826,13 +826,16 @@ function slide(p, x, z) {
   for (const g of [...(p.gates ?? []), ...(p.pregates ?? [])]) g.x = x(g.x);
   p.rail.z = z(p.rail.z);
   for (const r of p.roads)
-    if (r.x === undefined) [r.z, r.from, r.to] = [z(r.z), x(r.from), x(r.to)];
+    if (r.angle) [r.x, r.z] = [x(r.x), z(r.z)];
+    else if (r.x === undefined) [r.z, r.from, r.to] = [z(r.z), x(r.from), x(r.to)];
     else [r.x, r.from, r.to] = [x(r.x), z(r.from), z(r.to)];
 }
 // Where the middle of the roads of the quays crosses the line of a street or, for the ones that go
 // along it, where they end. Each one with its road and how far along the street it is
-const crossings = (roads, { x, z }) =>
+const crossings = (roads, { x, z, angle }) =>
   roads.flatMap((road) => {
+    // One at an angle does not follow the quays when they change.
+    if (angle) return [];
     // Place in a point of what goes along the street, and of what goes across it
     const [k, u, v] = x === undefined ? [0, 1, z] : [1, 0, x],
       [p, q] = road.ends.toSorted((a, b) => a[u] - b[u]),
@@ -932,11 +935,20 @@ export function mirror(p) {
     (z) => z,
   );
   for (const r of p.roads) {
-    if (r.x !== undefined) continue;
-    [r.from, r.to] = [r.to, r.from];
+    if (r.angle < -45) {
+      // One that goes towards the quay still does.
+      r.angle = -180 - r.angle;
+      continue;
+    }
+    if (r.angle) {
+      r.angle *= -1;
+      [r.from, r.to] = [-r.to, -r.from];
+    } else if (r.x === undefined) [r.from, r.to] = [r.to, r.from];
+    else continue;
     if (r.flow) r.flow *= -1;
   }
   for (const b of p.blocks) {
+    if (b.angle) b.angle *= -1;
     if (b.turn) b.dir *= -1;
     else for (const k of ["cold", "transfer"]) if (b[k]) b[k] = { lo: b[k].hi, hi: b[k].lo };
   }

@@ -1,5 +1,6 @@
 // Which block of the plan a position of the TOS is in, with its bay, row and tier. Every TOS numbers
 // in its own way, so all of its orders together tell how it does it before a number is called wrong.
+import { within } from "./motion.js";
 import {
   aboard,
   findPlace,
@@ -49,12 +50,12 @@ export function once(make) {
 // Leaves in `lines` of each block the ones that are in line with it, itself included, from one end to
 // the other: following their bays or following their rows.
 function align(blocks, dim, across, along) {
-  const sorted = blocks.toSorted((a, b) => a.turn - b.turn || a[across] - b[across]),
+  const sorted = blocks.toSorted((a, b) => a.angle - b.angle || a[across] - b[across]),
     lines = [];
   for (const [i, b] of sorted.entries()) {
     const last = sorted[i - 1];
     // Blocks that somebody has drawn by hand may be some metres out of line.
-    if (last?.turn !== b.turn || b[across] - last[across] > 8) lines.push([]);
+    if (last?.angle !== b.angle || b[across] - last[across] > 8) lines.push([]);
     lines.at(-1).push(b);
   }
   for (const line of lines) {
@@ -66,7 +67,10 @@ function align(blocks, dim, across, along) {
 export function areasOf(G) {
   const cranes = Map.groupBy(G.blocks, (b) => b.name),
     blocks = G.plan.blocks.map((b) => {
-      const parts = cranes.get(b.name) ?? [];
+      const parts = cranes.get(b.name) ?? [],
+        angle = parts[0]?.frame.angle ?? 0,
+        // Its middle, along its bays and across its rows
+        at = b.angle ? within({ x: 0, z: 0, angle }, b) : b.turn ? { x: -b.z, z: b.x } : b;
       return {
         name: b.name.trim(),
         // An automatic one with its trucks at the ends has more rows where the rest have the lane.
@@ -77,9 +81,9 @@ export function areasOf(G) {
         most: Math.floor(b.w / 12.2) + 1,
         plugs: b.cargo === "reefer" || Boolean(b.cold?.lo || b.cold?.hi),
         imo: b.cargo === "imo",
-        turn: Number(Boolean(b.turn)),
-        u: b.turn ? -b.z : b.x,
-        v: b.turn ? b.x : b.z,
+        angle,
+        u: at.x,
+        v: at.z,
         lines: {},
       };
     });

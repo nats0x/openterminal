@@ -10,6 +10,7 @@ import {
   reaches,
   slack,
 } from "./drawing.js";
+import { heading } from "./front.js";
 import { farthest, terminal } from "./layout.js";
 import { place as atFrame } from "./motion.js";
 import { common, cornersOf, frameOf } from "./polygon.js";
@@ -120,6 +121,12 @@ export function seatStreet(G, point, width, near) {
 // Moves a street of a plan by dx, dz, to whole metres unless `step` is 0, and the ends of the ones that end
 // on it come along. With `held`, one that goes from a street to another one only moves sideways.
 export function moveStreet({ roads }, index, dx, dz, { step = 1, held = true } = {}) {
+  if (roads[index].angle) {
+    // One at an angle moves whole, and on its own.
+    const one = roads[index];
+    [one.x, one.z] = [one.x + dx, one.z + dz].map((v) => (step ? Math.round(v) : v));
+    return;
+  }
   const one = roads[index],
     axis = one.x === undefined ? "z" : "x",
     [along, aside] = axis === "z" ? [dx, dz] : [dz, dx],
@@ -138,6 +145,33 @@ export function moveStreet({ roads }, index, dx, dz, { step = 1, held = true } =
     if (on(r.from, was.at) && r.to - r.from - by >= shortest) r.from += by;
     if (on(r.to, was.at) && r.to + by - r.from >= shortest) r.to += by;
   }
+}
+
+// Degrees that a street of the plan is off the X or the Z that it goes along, and whether it is along X
+export const tiltOf = ({ x, angle = 0 }) =>
+  angle < -45
+    ? { flat: false, tilt: angle + 90 }
+    : { flat: Boolean(angle) || x === undefined, tilt: angle };
+// Turns a street of the plan round its middle, up to so many degrees off its axis
+export function tiltStreet(one, tilt) {
+  const { flat } = tiltOf(one),
+    half = (one.to - one.from) / 2,
+    [x, z] = placeIn(one, (one.from + one.to) / 2);
+  delete one.angle;
+  if (tilt) Object.assign(one, { x, z, angle: flat ? tilt : tilt - 90, from: -half, to: half });
+  else if (flat) {
+    delete one.x;
+    Object.assign(one, { z, from: x - half, to: x + half });
+  } else {
+    delete one.z;
+    Object.assign(one, { x, from: z - half, to: z + half });
+  }
+}
+// Point of the middle of a street of the plan, u metres along it
+export function placeIn({ x, z, angle }, u) {
+  if (!angle) return x === undefined ? [u, z] : [x, u];
+  const [dx, dz] = heading(angle / 90);
+  return [x + u * dx, z + u * dz];
 }
 
 // Points where a street is missing for a block, by its ends, or for the cranes of a ship, on both sides of
