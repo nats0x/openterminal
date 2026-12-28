@@ -825,6 +825,8 @@ function slide(p, x, z) {
   for (const o of [...p.blocks, ...p.zones, p.gate]) [o.x, o.z] = [x(o.x), z(o.z)];
   for (const g of [...(p.gates ?? []), ...(p.pregates ?? [])]) g.x = x(g.x);
   p.rail.z = z(p.rail.z);
+  if (p.rail.from !== undefined) for (const e of ["from", "to"]) p.rail[e] = x(p.rail[e]);
+  if (p.back) p.back = { x: x(p.back.x), z: z(p.back.z) };
   for (const r of p.roads)
     if (r.angle) [r.x, r.z] = [x(r.x), z(r.z)];
     else if (r.x === undefined) [r.z, r.from, r.to] = [z(r.z), x(r.from), x(r.to)];

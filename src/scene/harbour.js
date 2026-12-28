@@ -4,7 +4,7 @@ import { leaves } from "../model/circuit.js";
 import { serviceOf } from "../model/coast.js";
 import { quayEnds } from "../model/front.js";
 import { hillsOf } from "../model/hills.js";
-import { cityOf } from "../model/outskirts.js";
+import { cityOf, onWing } from "../model/outskirts.js";
 import { tugBase } from "../model/tugs.js";
 import { approach } from "./approach.js";
 import { around, onStreet } from "./around.js";
@@ -204,7 +204,7 @@ export function harbour({
   // A row of trees behind the plots and, where there are none, another two by the water and by the road
   for (let x = left + 12; x < right - 8; x += 11)
     if (!onTrack(x, 8)) {
-      if (!near(x, 6) && !around.onWay(x, F - 10)) tree(x, F - 10);
+      if (!near(x, 6) && !around.onWay(x, F - 10) && !onWing(G, x, F, 6)) tree(x, F - 10);
       if (!onAvenue(x, 24) && !around.shore.some((p) => Math.abs(x - p.x) < 34)) {
         tree(x, S + 12);
         if (Math.abs(x - around.turn) > 22) tree(x, front - 16);

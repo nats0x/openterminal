@@ -142,6 +142,16 @@ const smooth = (t: number) => {
   return u * u * u * (u * (6 * u - 15) + 10);
 };
 
+interface Ends {
+  gate: { x: number };
+  dir?: 1 | -1;
+  ends?: [number, number];
+}
+// Way of the tracks from their buffers, when the plan gives it
+export const headingOf = ({ dir, ends }: Ends) => (ends ? (ends[1] > ends[0] ? 1 : -1) : dir);
+// Side of the gate on which they are
+export const sideOf = ({ gate, ends }: Ends, dir: 1 | -1) =>
+  ends ? (ends[0] + ends[1] > 2 * gate.x ? 1 : -1) : dir;
 // Geometry of the yard, as railSite() gives it, or null when there is no room for its trains
 export function yardSite(
   tracks: number,
@@ -152,18 +162,19 @@ export function yardSite(
     gate: { x: number; width: number };
     side: boolean;
     dir?: 1 | -1;
+    ends?: [number, number];
     shore: number;
   },
 ): RailSite | null {
-  const { gate, edge, shore } = site,
+  const { gate, edge, shore, ends } = site,
     z0 = edge - 22.5,
     trackZ = Array.from({ length: tracks }, (_, k) => z0 - offset(k)),
     mains = [trackZ[half(tracks) - 1], trackZ[half(tracks)]],
     radius = [bend, bend - (mains[0] - mains[1])];
   // Metres from the buffers to the curve on one side of the gate
   const room = (d: number) => site.half - 10 - bend - (d * gate.x + gate.width / 2 + 14);
-  const dir = site.dir ?? (site.side || room(-1) >= room(1) ? -1 : 1),
-    straight = room(dir),
+  const dir = headingOf(site) ?? (site.side || room(-1) >= room(1) ? -1 : 1),
+    straight = ends ? dir * (ends[1] - ends[0]) : room(dir),
     ladder = straight - throat,
     widest = Math.max(trackZ[0] - mains[0], mains[1] - trackZ[tracks - 1]),
     // From the first wagon to the last one, clear of the first turnout and with the diesel behind
@@ -184,7 +195,7 @@ export function yardSite(
   while (add(1) || add(0));
   const loads = kinds.flatMap((k) => wagonKinds[k].loads),
     count = loads.length,
-    end = gate.x + dir * (gate.width / 2 + 14),
+    end = ends ? ends[0] : gate.x + dir * (gate.width / 2 + 14),
     curve = { x: end + dir * straight, z: mains[0] - bend },
     tunnel = shore + mouth;
   const paths = trackZ.map((z, k) => {
@@ -214,6 +225,7 @@ export function yardSite(
     tracks,
     wagons: kinds.length * n,
     dir,
+    side: sideOf(site, dir),
     end,
     curve,
     trackZ,

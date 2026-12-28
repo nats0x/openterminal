@@ -133,6 +133,9 @@ export const cityOf = (G) => ({
   cx: G.gate.bridge * 0.4,
   wide: Math.max(1500, G.plan.quay * 1.9),
 });
+// Whether a place is on the yard that goes further back than the fence, or less than so many metres from it
+export const onWing = ({ wing }, x, z, by) =>
+  Boolean(wing) && x > wing[0] - by && x < wing[2] + by && z > wing[1] - by;
 // What there is around a terminal: above all lists of plots, each with its `kind`, its middle x, z, its
 // `box`, [x0, z0, x1, z1], and its `gates`, with the x of each way in, how wide it is, the z of the edge of
 // the road and how `deep` it goes from the edge of the plot.
@@ -150,7 +153,12 @@ export function outskirts(G) {
       G.gates.some((g) => Math.abs(x - g.bridge) < g.width / 2 + (g === G.gate ? 40 : 40 + 31)),
     // The ways of the trucks with their verges, and where they wait beside the pre-gates
     ways = G.gates.flatMap((g) => groundOf(g, 13.5)),
-    waits = waitsOf(G, ways, [left, front + edge, right, G.gate.fence], onTrack),
+    waits = waitsOf(
+      G,
+      ways,
+      [left, front + edge, right, G.gate.fence],
+      (x, m) => onTrack(x, m) || onWing(G, x, 0, m),
+    ),
     full = [...ways, ...waits.map((w) => w.shape)];
   const road = [],
     byShore = [],
@@ -283,9 +291,13 @@ export function outskirts(G) {
       G.gates.some(
         (g) => Math.abs(x - g.x) < (z > g.portal - 128 ? g.width / 2 + 12 : g.way ? 0 : 16),
       ),
-    woods = lines.length
-      ? woodsOf(G, (x, z) => onWay(x, z, 9) || onTrack(x, 9) || byGate(x, z))
-      : [];
+    woods =
+      lines.length || G.wing
+        ? woodsOf(
+            G,
+            (x, z) => onWay(x, z, 9) || onTrack(x, 9) || byGate(x, z) || onWing(G, x, z, 5),
+          )
+        : [];
   // `turn` is the X of the middle of the circle where the frontage road ends, on the right. On the left it
   // goes on. `cruise` and `marina`, by the city, are null without room.
   return {

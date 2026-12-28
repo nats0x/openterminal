@@ -10,7 +10,7 @@ function ofGate(gate, { gates, R, exchange, rail }) {
     // The first gate is the one with the exchange, and the last one on their side, the one by the tracks.
     const beside =
       (gate === gates[0] && exchange?.d === d) ||
-      (rail?.dir === d && !rail.yard && gates.every((g) => d * (g.x - x) <= 0));
+      (rail?.side === d && !rail.yard && gates.every((g) => d * (g.x - x) <= 0));
     // Along the edge of the road, from the avenue to the booths and from there to the yard
     rails.push([
       [x + d * 10.5, P - 118],

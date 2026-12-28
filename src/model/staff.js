@@ -140,6 +140,7 @@ export function staffOf(G, roads, waits = []) {
           g.x + g.width / 2 + 4,
           F,
         ]),
+        ...(G.wing ? [G.wing] : []),
         ...(track ? [[Math.min(...track) - 5, -far, Math.max(...track) + 5, F]] : []),
       ].map((box) => ({ box })),
     ],

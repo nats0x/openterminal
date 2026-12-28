@@ -938,7 +938,10 @@ export function terminal(measured) {
     ),
     gx = plan.gate.x,
     portal = plan.gate.z,
-    fence = portal - 62;
+    fence = portal - 62,
+    { back } = plan,
+    // The yard that goes further back than the fence, on the side of `back.x` away from the gate
+    wing = back && (back.x > gx ? [back.x, back.z, half, fence] : [-half, back.z, back.x, fence]);
   // The road of a gate joins the last street in front of it. Without any along X, as behind quays at
   // an angle, it is as long as the shortest that a gate can have.
   const inland = [...roads.h].sort((a, b) => a.at - b.at),
@@ -955,15 +958,23 @@ export function terminal(measured) {
         gate: across(entries.map(({ x, lanes }) => ({ x, width: gateWidth(lanes) }))),
         side: plan.side > 0,
         dir: plan.rail.dir,
+        ends: plan.rail.from === undefined ? undefined : [plan.rail.from, plan.rail.to],
         shore,
         cranes: plan.rail.cranes,
       }),
     leaving = tracks(0),
     // The ground outside the fence that is free for the roads, along X
     outside = {
-      from: leaving?.dir === -1 ? Math.max(...leaving.lineX) + 5 : -half,
-      to: leaving?.dir === 1 ? Math.min(...leaving.lineX) - 5 : half,
+      from: Math.max(
+        leaving?.side === -1 ? Math.max(...leaving.lineX) + 5 : -half,
+        wing?.[0] === -half ? wing[2] : -half,
+      ),
+      to: Math.min(
+        leaving?.side === 1 ? Math.min(...leaving.lineX) - 5 : half,
+        wing?.[2] === half ? wing[0] : half,
+      ),
       fence,
+      deep: wing?.[1] ?? fence,
     },
     { front, shore, city, bridges, pregates, ways } = circuits(plan, outside),
     // The bridges with a control of their own
@@ -1029,7 +1040,7 @@ export function terminal(measured) {
             : []),
           [half, plan.side > 0 ? -plan.side : 0],
         ],
-    land = landOf(line, fence, lines ? undefined : half),
+    land = landOf(line, fence, lines ? undefined : half, wing),
     parts = partsOf(land),
     berths = moor(plan, quays, parts);
   // Cranes of a berth. `wanted` is what the plan says, and `on` ends up false without a block.
@@ -1100,6 +1111,7 @@ export function terminal(measured) {
     rail,
     line,
     land,
+    wing,
     parts,
     stretches: lines,
     quays,
@@ -1136,7 +1148,7 @@ export function terminal(measured) {
       .sort((a, b) => a.wz - b.wz || a.wx - b.wx),
     spare: free.filter((b) => b.transfer === "shuttle"), // transfer areas that no crane has yet
     // Total area behind the quay, in hectares.
-    area: (lines ? sizeOf(land) : plan.quay * -fence) / 1e4,
+    area: (lines || wing ? sizeOf(land) : plan.quay * -fence) / 1e4,
   };
   // The gate may have an exchange on one side: null when it does not fit on any of them.
   G.exchange =
@@ -1199,7 +1211,7 @@ export function terminal(measured) {
               d * (p.box[d < 0 ? 0 : 2] - gx) > 0,
           )
           .map((p) => p.box[1] - 3),
-        ...(rail?.dir === d && gates.every((g) => d * (g.x - gx) <= 0) ? [rail.bottom] : []),
+        ...(rail?.side === d && gates.every((g) => d * (g.x - gx) <= 0) ? [rail.bottom] : []),
       );
     // The first plot of the belt stands beyond the exchange. Without room for it the belt would begin
     // at the gate, over the bays, so there is none.

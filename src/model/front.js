@@ -43,14 +43,28 @@ export function widthOf(front) {
   return right - left;
 }
 // Land behind the quay, whose corners are `line`: from its ends to the sides of the terminal, `half`
-// metres from the middle or where the quay gets to, and down them to the fence
-export function landOf(line, fence, half) {
-  const [left, , right] = half ? [-half, 0, half] : frameOf(line);
+// metres from the middle or where the quay gets to, and down them to the fence. `wing` is the box of the
+// ground that goes further back on one of them.
+export function landOf(line, fence, half, wing) {
+  const [left, , right] = half ? [-half, 0, half] : frameOf(line),
+    [a, deep, b] = wing ?? [];
   return [
     ...line,
     [right, line.at(-1)[1]],
-    [right, fence],
-    [left, fence],
+    ...(b === right
+      ? [
+          [right, deep],
+          [a, deep],
+          [a, fence],
+        ]
+      : [[right, fence]]),
+    ...(a === left
+      ? [
+          [b, fence],
+          [b, deep],
+          [left, deep],
+        ]
+      : [[left, fence]]),
     [left, line[0][1]],
   ].filter(([x, z], i, all) => {
     const [u, w] = all.at(i - 1);

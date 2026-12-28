@@ -15,7 +15,7 @@ export function shoreMap({ land, gate }) {
   for (const [i, [x0, z0]] of land.entries()) {
     const [x1, z1] = land[(i + 1) % land.length];
     // Behind the fence there is more land.
-    if (z0 === gate.fence && z1 === gate.fence) continue;
+    if (Math.max(z0, z1) <= gate.fence) continue;
     const [dx, dz] = [x1 - x0, z1 - z0],
       long = dx * dx + dz * dz,
       // The first and the last square near enough, along X or along Z

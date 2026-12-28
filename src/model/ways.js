@@ -58,13 +58,16 @@ export function beltOf(G, d, gate = G.gate) {
     inland = G.inland(d, gate),
     street = gate.rear - gate.rearWidth / 2,
     a = fence + 8,
-    own = rail?.dir === d && !next ? rail : null;
+    own = rail?.side === d && !next ? rail : null;
   let b = inland - 3,
     lane = null;
   if (own?.yard) {
     // The rail yard has its service road.
-    const z = own.trackZ.at(-1) - 9.3;
-    lane = { z, from: own.end - d * 6, to: own.curve.x - d * 30, wide: 4.2, made: true };
+    const z = own.trackZ.at(-1) - 9.3,
+      ends = [own.end - own.dir * 6, own.curve.x - own.dir * 30],
+      // From the end that is nearer to the gate
+      [from, to] = own.dir === d ? ends : ends.reverse();
+    lane = { z, from, to, wide: 4.2, made: true };
   } else if (inland < street - 3.5) {
     const z = inland - 4.5,
       // Along the tracks it leaves the way out of the gate, which narrows towards the yard.

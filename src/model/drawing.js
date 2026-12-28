@@ -56,7 +56,7 @@ export const rowsIn = (depth) => Math.round((depth - 18.3) / 3);
 export const craneRoom = 58; // from a crane to the street where its trucks come in or go out
 export const slack = 0.5; // streets that end this close to another one meet it
 // Whether two boxes share more than `by` metres both ways, so that neighbours may touch
-const overlap = ([a, b, c, d], [e, f, g, h], by = 0.3) =>
+export const overlap = ([a, b, c, d], [e, f, g, h], by = 0.3) =>
   Math.min(c, g) - Math.max(a, e) > by && Math.min(d, h) - Math.max(b, f) > by;
 // Whether a street gets to u, which is an X if it runs along X and a Z if it runs along Z
 export const reaches = (r, u) => u > r.from - slack && u < r.to + slack;
@@ -397,14 +397,22 @@ export function problems(G) {
   for (const kind of ["roads", "blocks", "zones"])
     if (plan[kind].length > drawLimits.items)
       say({ kind }, t("Caben {n} piezas de cada clase.", { n: drawLimits.items }), true);
-  const site = [-half, gate.fence, half, 0];
+  const site = [-half, gate.fence, half, 0],
+    // Whether a piece goes further back than its ground, which on one side may be behind the fence
+    past = ({ box, shape }) => {
+      if (box[1] > site[1] - slack) return false;
+      if (!G.wing) return true;
+      const beyond = cornersOf([-1e5, -1e5, 1e5, site[1]]),
+        [a, b, c] = frameOf(common(shape ?? cornersOf(box), beyond));
+      return a < G.wing[0] - slack || b < G.wing[1] - slack || c > G.wing[2] + slack;
+    };
   for (const a of all)
     if (a.kind !== "quay" && overWater(G, a.box, slack, a.shape))
       say(a, t("Encima del agua: {a}", { a: a.name }), true);
   for (const [i, a] of all.entries()) {
     if (!["quay", "gate"].includes(a.kind)) {
-      const [x0, z0, x1, z1] = a.box;
-      if (x0 < site[0] - slack || z0 < site[1] - slack || x1 > site[2] + slack || z1 > slack)
+      const [x0, , x1, z1] = a.box;
+      if (x0 < site[0] - slack || past(a) || x1 > site[2] + slack || z1 > slack)
         say(a, t("Fuera de la terminal: {a}", { a: a.name }), true);
     }
     for (const b of all.slice(i + 1)) {
@@ -771,6 +779,13 @@ export function checkShape(p, fail = stop) {
   if (!whole(p.queue, [0, 3]) || !whole(p.rail.tracks, [0, yardTracks])) fail(wrong);
   if (p.rail.cranes !== undefined && !whole(p.rail.cranes, [1, yardCranes])) fail(wrong);
   if (p.rail.tracks && (!real(p.rail.z) || ![1, -1].includes(p.rail.dir))) fail(wrong);
+  if (![p.rail.from, p.rail.to].every((v) => v === undefined) && !real(p.rail.from, p.rail.to))
+    fail(wrong);
+  if (
+    p.back !== undefined &&
+    !(object(p.back) && real(p.back.x) && within(-p.back.z, L.depth) && p.back.z < p.gate.z - 62)
+  )
+    fail(wrong);
   for (const r of p.roads)
     if (
       !real(r.from, r.to, r.x ?? r.z) ||

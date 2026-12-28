@@ -80,8 +80,10 @@ const shift = (aside) =>
 
 // What is outside a fence at Z = `fence`, on the ground from X = `from` to `to`: the Z of the road of the
 // port, of the shore and of the city, the X of the bridges, the pre-gates with the `gates` whose trucks go
-// through each one, and in `ways` what each gate adds to its own.
-export function circuits({ gate, gates = [], pregates = [] }, { from: x0, to: x1, fence }) {
+// through each one, and in `ways` what each gate adds to its own. Beside that ground the yard may go as far
+// back as `deep`.
+export function circuits({ gate, gates = [], pregates = [] }, outside) {
+  const { from: x0, to: x1, fence, deep = fence } = outside;
   const nodes = pregates.map(({ x, out, turn = 0 }, index) => ({
       ...{ index, x, z: fence - out, h: headings[turn], gates: [] },
     })),
@@ -95,7 +97,7 @@ export function circuits({ gate, gates = [], pregates = [] }, { from: x0, to: x1
     keep = (x) => Math.min(x1 - 30, Math.max(x0 + 30, x));
   // The road of the port leaves room for all the pre-gates, also for the ones that nobody uses.
   let front = Math.min(
-    fence - port,
+    deep - port,
     ...nodes.map(({ z, h }) => z - (h[1] ? straight : wide + 1) - leaves),
   );
   for (const p of plans) {

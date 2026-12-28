@@ -1,6 +1,6 @@
 // Rail terminal: parallel tracks behind the yard, a curve and a viaduct to the
 // mainland. Every pose is a function of time, so any past moment can be replayed.
-import { mouth, type RailYard, yardFrom, yardSite } from "./railyard.ts";
+import { headingOf, mouth, type RailYard, sideOf, yardFrom, yardSite } from "./railyard.ts";
 import { firsts } from "./sim.js";
 
 export const wagonPitch = 14.6;
@@ -21,6 +21,7 @@ export interface RailSite {
   tracks: number;
   wagons: number;
   dir: 1 | -1; // from the buffers towards the curve, along X
+  side: 1 | -1; // of the gate on which they are
   end: number; // X of the buffers
   curve: { x: number; z: number };
   trackZ: number[];
@@ -52,7 +53,8 @@ interface GateLike {
 
 // Geometry of the rail terminal in metres of the world, or null without tracks or without room for
 // two wagons. `half` is half the width of the terminal, `edge` the Z from which the tracks are laid
-// inland and `shore` the Z of the water behind it, which the line crosses in a tunnel.
+// inland and `shore` the Z of the water behind it, which the line crosses in a tunnel. `ends` are the X of
+// the buffers and of the curve, which otherwise go from the gate to the side of the terminal.
 export function railSite(
   tracks: number,
   site: {
@@ -61,6 +63,7 @@ export function railSite(
     gate: GateLike;
     side: boolean;
     dir?: 1 | -1;
+    ends?: [number, number];
     shore: number;
     cranes?: number; // of a yard
   },
@@ -75,19 +78,20 @@ export function railSite(
   // Metres of straight track that fit on one side of the gate
   const room = (dir: number) => half - 10 - radius[0] - (dir * gate.x + gate.width / 2 + 8);
   // The side berth takes the right-hand edge of the plot.
-  const dir = site.dir ?? (site.side || room(-1) >= room(1) ? -1 : 1);
-  const wagons = Math.min(14, Math.floor((room(dir) - front - 4) / wagonPitch));
+  const dir = headingOf(site) ?? (site.side || room(-1) >= room(1) ? -1 : 1),
+    [end, cx] = site.ends ?? [gate.x + dir * (gate.width / 2 + 8), dir * (half - 10 - radius[0])];
+  const wagons = Math.min(14, Math.floor((dir * (cx - end) - front - 4) / wagonPitch));
   if (wagons < 2) return null;
   const trackZ = radius.map((_, k) => edge - 22.5 - trackGap * k);
   // Everything beyond the tracks moves back when there is a run-around track.
   const spur = tracks === 1 ? { z: trackZ[0] - trackGap, radius: radius[0] - trackGap } : null,
     back = spur ? spur.z : trackZ[tracks - 1];
-  const cx = dir * (half - 10 - radius[0]);
   return {
     tracks,
     wagons,
     dir,
-    end: gate.x + dir * (gate.width / 2 + 8),
+    side: sideOf(site, dir),
+    end,
     curve: { x: cx, z: trackZ[0] - radius[0] },
     trackZ,
     radius,

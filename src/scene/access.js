@@ -187,13 +187,22 @@ export function entrance({
   const cuts = G.gates.map(({ x, width }) => [x - width / 2, x + width / 2]);
   if (rail) cuts.push([Math.min(...rail.lineX) - 3.2, Math.max(...rail.lineX) + 3.2]);
   for (const x of around.staff.doors) cuts.push([x - 5.3, x + 5.3]);
-  let from = -e;
-  for (const [a, b] of [...cuts.sort((p, q) => p[0] - q[0]), [e, e]]) {
+  // Round the yard that goes further back, on one side
+  const [w0, deep, w1] = G.wing ?? [e, F, e],
+    left = w0 < -e,
+    [a0, a1] = left ? [w1, e] : [-e, G.wing ? w0 : e];
+  let from = a0;
+  for (const [a, b] of [...cuts.sort((p, q) => p[0] - q[0]), [a1, a1]]) {
     fence(from, F, a - from, 0);
     from = b;
   }
-  fence(-e, F, 0, west - F);
-  fence(e, F, 0, s - F);
+  if (G.wing) {
+    const x = left ? a0 : a1;
+    fence(x, deep, 0, F - deep);
+    fence(x, deep, (left ? -e : e) - x, 0);
+  }
+  fence(-e, left ? deep : F, 0, west - (left ? deep : F));
+  fence(e, left ? F : deep, 0, s - (left ? F : deep));
   if (G.side) fence(e, s, 45, 0);
   flush();
   // The bar of each lane and its stripes, in a draw call of their own because it turns

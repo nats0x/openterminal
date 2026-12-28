@@ -139,7 +139,7 @@ export function frontage({ lamp, strip, box, left, onTrack }) {
       for (const x of s > 0 ? around.staff.mouths : [])
         if (x > a && x < b) gaps.push([x - 3, x + 3]);
       // The level crossing. On the right the road ends before the tracks.
-      if (!k && rail?.dir === -1)
+      if (!k && rail?.side === -1)
         gaps.push([Math.min(...rail.lineX) - 5, Math.max(...rail.lineX) + 5]);
       let from = k ? a + pavement : a - 10;
       const end = after === undefined ? b : b - pavement;
@@ -157,7 +157,7 @@ export function frontage({ lamp, strip, box, left, onTrack }) {
     }
     for (let x = a + 12; x < b - 10; x += 9) if (!onTrack(x, 4)) strip(x, front, 4, 0.18);
     // Stop lines at the level crossing
-    if (!k && rail?.dir === -1)
+    if (!k && rail?.side === -1)
       for (const e of [0, 1])
         strip(
           (e ? Math.max(...rail.lineX) : Math.min(...rail.lineX)) + (e ? 8 : -8),
