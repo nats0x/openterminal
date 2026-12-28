@@ -94,7 +94,7 @@ The level in the stack, counted from the ground. On a ship, deck tiers start at 
 
 ### Transfer area
 
-The end of an automatic block where shuttles or trucks leave and collect the containers.
+The end of an automatic block where shuttles, AGVs or trucks leave and collect the containers.
 
 ### Apron
 

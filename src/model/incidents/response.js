@@ -59,10 +59,13 @@ export const flashing = (kind, vehicle, from, to = Infinity) =>
 export const roadway =
   ({ frame }, u) =>
   (list) =>
-    list.some((b) => {
-      const p = within(frame, { x: b[2], z: b[3] });
-      return p.z < -19 && p.z > -33 && Math.abs(p.x - u) < 280;
-    });
+    list.some((b) =>
+      // An AGV that comes from its block has only its front there.
+      [0, 2, 4, 6].some((i) => {
+        const p = within(frame, { x: b[i], z: b[i + 1] });
+        return p.z < -19 && p.z > -35 && Math.abs(p.x - u) < 280;
+      }),
+    );
 // The road at any hour with the stops of an incident and the vehicles of `crew`, as [kind, at]
 export const crowdWith = (world, stops, crew = [], delay = never) =>
   crowdOf(

@@ -6,9 +6,9 @@ Qué ha cambiado en OpenTerminal, con lo más reciente primero.
 
 ### Una terminal real en la demo
 
-![La terminal desde el aire, con el espigón, la dársena y el muelle en ángulo](../../../web/img/wiki/baltico.jpg)
+![La terminal desde el aire, con los dos muelles en L y los bloques en fila detrás](../../../web/img/wiki/roterdam.jpg)
 
-La [demo](https://demo.openterminal.eu/) se abre con el trazado de una terminal real del Báltico, sacado de [OpenStreetMap](https://www.openstreetmap.org/copyright): los muelles, los 80 bloques, las calles, las vías y los edificios siguen ese mapa, con unos metros de diferencia donde los camiones necesitan sitio y con la puerta recta y más atrás. Los barcos, las órdenes y los incidentes son inventados.
+La [demo](https://demo.openterminal.eu/) se abre con el trazado de una terminal real de Róterdam, sacado de [OpenStreetMap](https://www.openstreetmap.org/copyright). Los dos muelles, los 27 bloques automáticos y la puerta están donde dice ese mapa, con menos de 25 m de diferencia. Las vías van detrás de los bloques, más a la izquierda que las reales, y los edificios de detrás están más cerca. Los barcos, las órdenes y los incidentes son inventados.
 
 ### Línea temporal
 
@@ -26,7 +26,11 @@ El [menú de simulación](simulacion.md#preparar-una-simulacion) pregunta qué p
 
 ![Un muelle en ángulo con sus calles y sus bloques en línea con él](../../../web/img/wiki/bloques-angulo.jpg)
 
-En [Diseñar](disenar.md#medidas-de-un-bloque), los bloques y las calles se inclinan hasta 45 grados a cada lado para seguir a un muelle que no es recto. Además, un lado del patio puede llegar [más atrás que la puerta](disenar.md#fondo-y-patio) y las vías van de donde digas a donde digas.
+En [Diseñar](disenar.md#medidas-de-un-bloque), los bloques y las calles se inclinan hasta 45 grados a cada lado para seguir a un muelle que no es recto. Además, un lado del patio puede llegar [más atrás que la puerta](disenar.md#fondo-y-patio) y las vías van de donde digas a donde digas. En **Planos** tienes un ejemplo, la terminal del Báltico.
+
+### AGV hasta el extremo del bloque
+
+Los AGV entran ahora de frente en la [zona de transferencia](disenar.md#medidas-de-un-bloque) de los bloques automáticos, esperan debajo de la grúa y salen marcha atrás. Antes solo podían ir los shuttles.
 
 ### Ficha del contenedor
 

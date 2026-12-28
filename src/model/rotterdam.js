@@ -16,7 +16,7 @@ const road = 16,
   // Z of the ends of the blocks, and of the two streets of the road trucks behind them
   [low, high] = [-117, -468],
   rear = high - 9 - road / 2,
-  loop = rear - 40,
+  loop = -498 - 26, // in line with that of the shore by the offices
   back = loop - 120, // and of the one behind the tracks
   tracks = 4;
 // The quay from the left end: the shore by the offices, the short quay and the long one
@@ -76,11 +76,10 @@ export function rotterdam() {
     colours: { sts: "#58abd8", yard: "#58abd8" },
     ships,
     roads: [
-      across(rear, -150, 780),
-      across(loop, -150, 780),
-      along(780, back, rear),
-      across(back, 90, 780),
-      along(-150, loop, rear),
+      across(rear, corner + 26, 786),
+      across(loop, corner + 26, 786),
+      along(786, back, -26),
+      across(back, 90, 786),
     ],
     blocks,
     zones: [

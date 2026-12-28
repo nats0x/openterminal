@@ -39,7 +39,7 @@ Con el plano inclinado se ve la altura de las pilas, las grúas y los edificios,
 
 ## Planos de ejemplo
 
-**Planos** abre una galería con una terminal en blanco, la de ejemplo, una automática, la del Báltico que abre la demo, una con varios muelles y otra por cada forma de muelle. Al pulsar una cambia la terminal entera: tierra, calles, bloques, grúas y buques. Si no te convence, **Deshacer** devuelve la que tenías.
+**Planos** abre una galería con una terminal en blanco, la de ejemplo, una automática, la de Róterdam que abre la demo, la del Báltico, una con varios muelles y otra por cada forma de muelle. Al pulsar una cambia la terminal entera: tierra, calles, bloques, grúas y buques. Si no te convence, **Deshacer** devuelve la que tenías.
 
 ![La galería de planos para empezar](../../../web/img/wiki/planos.jpg)
 
@@ -183,7 +183,7 @@ Cada bloque tiene su manejo, así que una terminal puede mezclar los tres:
 - **Semiautomático**: RTG sin cabina, llevada desde la sala de control.
 - **Automático**: grúa sobre raíles, con el bloque vallado.
 
-El camión carga al lado de la pila. Un bloque automático puede tener también zonas de transferencia en sus extremos, para shuttles o para camiones de calle, y entonces los contenedores entran y salen por ahí. Donde estaba el carril de camiones caben tres filas más.
+El camión carga al lado de la pila. Un bloque automático puede tener también zonas de transferencia en sus extremos, para los shuttles o AGV del muelle o para camiones de calle, y entonces los contenedores entran y salen por ahí. Donde estaba el carril de camiones caben tres filas más.
 
 ## Contenido de los bloques
 

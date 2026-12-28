@@ -20,7 +20,7 @@ El programa se entrega tal cual, sin garantía de ningún tipo. El autor no resp
 ## Exclusiones
 
 - Los nombres y los logotipos de navieras, de operadores ferroviarios y de fabricantes de TOS son de sus dueños.
-- El trazado de la terminal del Báltico, la que abre la demo, usa datos de [OpenStreetMap](https://www.openstreetmap.org/copyright), © colaboradores de OpenStreetMap, con licencia ODbL.
+- Los trazados de la terminal de Róterdam, la que abre la demo, y de la del Báltico usan datos de [OpenStreetMap](https://www.openstreetmap.org/copyright), © colaboradores de OpenStreetMap, con licencia ODbL.
 - Los componentes de terceros conservan su propia licencia. Three.js y Papa Parse usan la MIT.
 
 Esta página es un resumen y el texto que vale es el del fichero [LICENSE](https://github.com/nats0x/openterminal/blob/main/LICENSE), una licencia MIT con mención al autor, escrita en inglés.

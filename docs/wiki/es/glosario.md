@@ -94,7 +94,7 @@ Nivel en la pila, contado desde el suelo. En el barco, los niveles de cubierta e
 
 ### Zona de transferencia
 
-Extremo de un bloque automático donde los shuttles o los camiones dejan y recogen los contenedores.
+Extremo de un bloque automático donde los shuttles, los AGV o los camiones dejan y recogen los contenedores.
 
 ### Explanada
 

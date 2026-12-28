@@ -39,7 +39,7 @@ With the plan tilted you see how tall the stacks, the cranes and the buildings a
 
 ## Sample plans
 
-**Plans** opens a gallery with a blank terminal, the sample one, an automated one, the Baltic one that the demo opens with, one with several quays and one more for each shape of quay. Click one and the whole terminal changes: land, streets, blocks, cranes and ships. If you do not like it, **Undo** brings back the one you had.
+**Plans** opens a gallery with a blank terminal, the sample one, an automated one, the Rotterdam one that the demo opens with, the Baltic one, one with several quays and one more for each shape of quay. Click one and the whole terminal changes: land, streets, blocks, cranes and ships. If you do not like it, **Undo** brings back the one you had.
 
 ![The gallery of plans to start with](../../../web/img/wiki/planos-en.jpg)
 
@@ -183,7 +183,7 @@ Each block has its own operation, so a terminal can mix all three:
 - **Semi-automatic**: RTG without a cab, driven from the control room.
 - **Automatic**: rail-mounted crane, with a fence around the block.
 
-The truck loads beside the stack. An automatic block can also have transfer areas at its ends, for shuttles or for road trucks, and then the containers come in and out there. Three more rows fit where the truck lane was.
+The truck loads beside the stack. An automatic block can also have transfer areas at its ends, for the shuttles or AGVs of the quay or for road trucks, and then the containers come in and out there. Three more rows fit where the truck lane was.
 
 ## Block contents
 

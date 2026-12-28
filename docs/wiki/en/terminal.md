@@ -35,7 +35,7 @@ The STS lowers its boom over the ship. The spreader takes the container by its f
 
 ## 3. It goes to the yard
 
-A truck follows the direction of the streets to the lane of its block and stops next to the yard crane. A shuttle leaves it in the transfer area, at the end of an automatic block.
+A truck follows the direction of the streets to the lane of its block and stops next to the yard crane. A shuttle leaves it in the transfer area, at the end of an automatic block, and an AGV waits there until the crane takes it off.
 
 ![A shuttle with a container between its legs, on the quay road](../../../web/img/wiki/shuttle.jpg)
 

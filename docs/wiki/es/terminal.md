@@ -35,7 +35,7 @@ La STS baja la pluma sobre el barco. El spreader coge el contenedor por las cuat
 
 ## 3. Va al patio
 
-Un camión sigue el sentido de las calles hasta el carril del bloque que le toca y se para junto a la grúa de patio. Un shuttle lo deja en la zona de transferencia, en el extremo de un bloque automático.
+Un camión sigue el sentido de las calles hasta el carril del bloque que le toca y se para junto a la grúa de patio. Un shuttle lo deja en la zona de transferencia, en el extremo de un bloque automático, y un AGV espera allí a que la grúa se lo quite de encima.
 
 ![Un shuttle con un contenedor entre sus patas, en la calle del muelle](../../../web/img/wiki/shuttle.jpg)
 

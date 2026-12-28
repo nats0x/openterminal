@@ -2,13 +2,13 @@
 
 OpenTerminal es un simulador 3D de terminales de contenedores que se abre en el navegador. Enseña muelle, patio, puerta y tren en la misma pantalla.
 
-![La terminal de la demo desde el aire, con sus tres muelles y la ciudad al fondo](../../../web/img/wiki/baltico.jpg)
+![La terminal de la demo desde el aire, con sus dos muelles en L y la ciudad al fondo](../../../web/img/wiki/roterdam.jpg)
 
 ## Abrir la demo
 
 Entra en [demo.openterminal.eu](https://demo.openterminal.eu/) con un navegador actual, sin registro ni nada que instalar.
 
-Se abre una terminal con el trazado de una real del Báltico: tres muelles alrededor de una dársena, 21 grúas de muelle, 80 bloques y siete vías de tren, colocados según el mapa de [OpenStreetMap](https://www.openstreetmap.org/copyright). Los camiones de la terminal llevan los contenedores entre el muelle y el patio, que tiene bloques automáticos en el espigón y RTG en el resto. En **Diseñar**, **Planos** tiene otras diez para empezar.
+Se abre una terminal con el trazado de una real de Róterdam: dos muelles en L, diez grúas de muelle, 27 bloques automáticos y cuatro vías de tren, colocados según el mapa de [OpenStreetMap](https://www.openstreetmap.org/copyright). Los AGV llevan los contenedores del muelle a un extremo de cada bloque, y los camiones de calle entran por el otro. En **Diseñar**, **Planos** tiene otras once para empezar.
 
 El 3D lo dibuja tu ordenador. Si va a tirones, activa la aceleración gráfica del navegador.
 

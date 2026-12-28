@@ -6,9 +6,9 @@ What has changed in OpenTerminal, with the latest first.
 
 ### A real terminal in the demo
 
-![The terminal from the air, with the pier, the dock and the quay at an angle](../../../web/img/wiki/baltico.jpg)
+![The terminal from the air, with its two quays in an L and the blocks in a row behind](../../../web/img/wiki/roterdam.jpg)
 
-The [demo](https://demo.openterminal.eu/?lang=en) opens with the layout of a real terminal of the Baltic, taken from [OpenStreetMap](https://www.openstreetmap.org/copyright): the quays, the 80 blocks, the streets, the tracks and the buildings follow that map, with some metres of difference where the trucks need room and with the gate straight and further back. The ships, the orders and the incidents are made up.
+The [demo](https://demo.openterminal.eu/?lang=en) opens with the layout of a real terminal of Rotterdam, taken from [OpenStreetMap](https://www.openstreetmap.org/copyright). The two quays, the 27 automatic blocks and the gate are where that map says, less than 25 m apart. The tracks go behind the blocks, further to the left than the real ones, and the buildings behind them are nearer. The ships, the orders and the incidents are made up.
 
 ### Timeline
 
@@ -26,7 +26,11 @@ The [simulation menu](simulacion.md#set-up-a-simulation) asks what happens, when
 
 ![A quay at an angle with its streets and its blocks in line with it](../../../web/img/wiki/bloques-angulo.jpg)
 
-In [Design](disenar.md#measurements-of-a-block), blocks and streets lean up to 45 degrees each way to follow a quay that is not straight. One side of the yard can also go [further back than the gate](disenar.md#depth-and-yard), and the tracks go from wherever you say to wherever you say.
+In [Design](disenar.md#measurements-of-a-block), blocks and streets lean up to 45 degrees each way to follow a quay that is not straight. One side of the yard can also go [further back than the gate](disenar.md#depth-and-yard), and the tracks go from wherever you say to wherever you say. **Plans** has an example, the Baltic terminal.
+
+### AGVs up to the end of the block
+
+AGVs now drive forwards into the [transfer area](disenar.md#measurements-of-a-block) of the automatic blocks, wait under the crane and come out in reverse. Only shuttles could do it before.
 
 ### Container card
 
