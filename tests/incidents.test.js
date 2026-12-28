@@ -206,7 +206,7 @@ function apart({ world, incident }) {
 }
 each("Ningún vehículo toca a otro en todo el incidente", apart);
 test("Quien espera tampoco toca al arrancar a los que pasan a su lado", () => {
-  const world = worldOf("demo");
+  const world = worldOf("muelles");
   apart({ world, incident: breakdown.make(world, 14, now) });
 });
 // That the wheels of the vehicles of an incident are always on the ground: that of the terminal or, beyond

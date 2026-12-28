@@ -6,6 +6,7 @@ import { place, within } from "../motion.js";
 import { cycleSeconds, laneFeet, stsAt } from "../sim.js";
 import { longOf } from "../sizes.js";
 import { box } from "../stowage.js";
+import { touching } from "../traffic.js";
 import { workOf } from "./block.js";
 import {
   busyPair,
@@ -204,6 +205,19 @@ function answer(world, { quay, u, stops, T, fallen, s }) {
   return moved && { van, engine, ambulance, safe, ...moved, crew };
 }
 
+// Whether some of those on foot touch somebody who waits on the road. Whoever gets into a vehicle or out of
+// it touches it.
+function brushed(world, stops, people) {
+  const still = waiting(world, stops).flat();
+  return people.some(({ from, to, at }) => {
+    for (let t = from + 6; t < to - 6; t += 2) {
+      const { x, z } = at(t);
+      if (still.some((b) => touching(b, [x, z, x, z, x, z, x, z, -0.8]))) return true;
+    }
+    return false;
+  });
+}
+
 // Those who work on foot: two of the van, who close the lane with cones and check the crane later, three
 // of the fire brigade and one of the ambulance. at(a, v) is a point of the zone, `a` metres from the
 // container towards the side of the van, and round() is that of walking(). Gives them, the cones and the
@@ -348,9 +362,24 @@ export const dropped = {
         ),
       under = wall(closed, [-12.6, v, -4.6]),
       // Better with room between the legs of the cranes and the road free for those who come
+      onRoad = roadway(quay, crane.x),
+      // Whether some bodies are among the cones, where they work on foot
+      amid = (list) =>
+        list.some((b) =>
+          [0, 2, 4, 6].some((i) => {
+            const p = within(frame, { x: b[i], z: b[i + 1] });
+            return p.z > -19 && Math.abs(p.x - crane.x) < 22;
+          }),
+        ),
+      open = [...under, ...wall(48, [-15.4])],
+      either = (list) => onRoad(list) || amid(list),
+      // And with nobody waiting among the cones
       ways = [
-        [[...under, ...wall(48, [-15.4])], roadway(quay, crane.x)],
-        [under, roadway(quay, crane.x)],
+        [open, either],
+        [under, either],
+        [under, amid],
+        [open, onRoad],
+        [under, onRoad],
         [under, undefined],
       ];
     let stops,
@@ -408,8 +437,9 @@ export const dropped = {
         1.7,
       ]),
       round = walking(world, stops, machines, (time) => (time < lifted ? lies : [])),
-      foot = onFoot(quay, { ...team, gone, fixed, packed }, at, c, fallen, round),
-      delay = 300 * Math.ceil((Math.max(foot.done, foot.away) + 20 - T) / 300),
+      foot = onFoot(quay, { ...team, gone, fixed, packed }, at, c, fallen, round);
+    if (brushed(world, stops, foot.people)) return null;
+    const delay = 300 * Math.ceil((Math.max(foot.done, foot.away) + 20 - T) / 300),
       ends = T + delay,
       window = [T - 120, ends + 300];
 
