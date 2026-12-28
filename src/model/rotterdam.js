@@ -89,6 +89,8 @@ export function rotterdam() {
       zone(t("Edificio del tren"), "building", 428, -615, 56, 32, 10, "modules"),
       zone(t("Aduana"), "building", 260, -695, 96, 72, 11, "customs"),
       zone(t("Almacén"), "building", 525, -695, 200, 74, 16, "store"),
+      // The map has nothing there.
+      zone(t("Vacíos"), "empties", 710, -692, 130, 60, 14),
     ],
   };
 }
