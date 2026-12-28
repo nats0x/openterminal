@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { automated } from "../src/model/automated.js";
+import { baltic } from "../src/model/baltic.js";
 import { portCalls } from "../src/model/calls.js";
 import { exchange, loadsAt } from "../src/model/exchange.js";
 import { rammed } from "../src/model/incidents/bays.js";
@@ -37,7 +38,8 @@ import { waterside } from "../src/model/waterside.js";
 
 const now = Date.parse("2026-12-26T21:00:00Z") / 1000,
   plans = {
-    demo: () => readLayout(waterside()),
+    demo: () => readLayout(baltic()),
+    muelles: () => readLayout(waterside()),
     ejemplo: () => readLayout(undefined),
     automática: () => readLayout(automated()),
     dársena: () => readLayout(compose(shapes.docks())),

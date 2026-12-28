@@ -941,7 +941,12 @@ export function terminal(measured) {
     fence = portal - 62,
     { back } = plan,
     // The yard that goes further back than the fence, on the side of `back.x` away from the gate
-    wing = back && (back.x > gx ? [back.x, back.z, half, fence] : [-half, back.z, back.x, fence]);
+    wing =
+      back?.z < fence
+        ? back.x > gx
+          ? [back.x, back.z, half, fence]
+          : [-half, back.z, back.x, fence]
+        : undefined;
   // The road of a gate joins the last street in front of it. Without any along X, as behind quays at
   // an angle, it is as long as the shortest that a gate can have.
   const inland = [...roads.h].sort((a, b) => a.at - b.at),

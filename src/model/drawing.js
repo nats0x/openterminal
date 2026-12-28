@@ -62,8 +62,8 @@ export const overlap = ([a, b, c, d], [e, f, g, h], by = 0.3) =>
 export const reaches = (r, u) => u > r.from - slack && u < r.to + slack;
 
 // Streets with their crossings: `h`, the ones along X, `v`, the ones along Z, and `o`, the ones at another
-// angle: a street of the plan with `angle`, in degrees from X towards the land, or the road of a quay. `lo` and `hi` are the ends of the paving, which covers the whole
-// crossing. The roads of the quays, which nobody draws, have the indexes -1, -2…
+// angle: a street of the plan with `angle`, in degrees from X towards the land, or the road of a quay. `lo`
+// and `hi` are the ends of the paving, which covers the whole crossing. The roads of the quays, which nobody draws, have the indexes -1, -2…
 export function network(plan, own) {
   // A road of the plan, with x or with z, in one form for both: `at` and `axis`. One at another angle has
   // both, the point that its `from` and its `to` count from.
@@ -781,10 +781,7 @@ export function checkShape(p, fail = stop) {
   if (p.rail.tracks && (!real(p.rail.z) || ![1, -1].includes(p.rail.dir))) fail(wrong);
   if (![p.rail.from, p.rail.to].every((v) => v === undefined) && !real(p.rail.from, p.rail.to))
     fail(wrong);
-  if (
-    p.back !== undefined &&
-    !(object(p.back) && real(p.back.x) && within(-p.back.z, L.depth) && p.back.z < p.gate.z - 62)
-  )
+  if (p.back !== undefined && !(object(p.back) && real(p.back.x) && within(-p.back.z, L.depth)))
     fail(wrong);
   for (const r of p.roads)
     if (

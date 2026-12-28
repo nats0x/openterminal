@@ -1829,3 +1829,81 @@ test("Una terminal de siete kilómetros se ve entera, se aleja y sus calles se m
   assert.deepEqual(said, []);
   validate(kept());
 });
+
+test("Un bloque girado se coge por donde se ve, se mueve, se estira y cambia de ángulo", () => {
+  const plan = { ...bare(), roads: [] };
+  plan.blocks = [
+    {
+      ...{ name: "B1", mode: "manual", x: 60, z: -150, w: 160, rows: 6, tiers: 4 },
+      ...{ dir: 1, turn: 0, angle: 30 },
+    },
+  ];
+  const { drag, kept, title, value, write } = open({ plan }),
+    // u metres along the block and v across it, from its middle
+    at = (u, v = 0, { x, z } = kept()?.blocks[0] ?? plan.blocks[0]) => [
+      x + u * Math.cos(Math.PI / 6) + v * Math.sin(Math.PI / 6),
+      z - u * Math.sin(Math.PI / 6) + v * Math.cos(Math.PI / 6),
+    ];
+  // Inside its box but not on it, there is nothing.
+  drag([-10, -190]);
+  assert.equal(title(), "Terminal");
+  drag(at(60));
+  assert.equal(title(), "Bloque");
+  assert.equal(value("Ángulo (°)"), 30);
+  drag(at(0), at(0, 0, { x: 70, z: -160 }));
+  assert.deepEqual(places(kept().blocks), [[70, -160]]);
+  // By the middle of its right side, along itself. The left side stays.
+  const left = at(-80);
+  drag(at(80), at(100));
+  const { w, angle } = kept().blocks[0];
+  assert.deepEqual([w, angle], [180, 30]);
+  assert.deepEqual(at(-90).map(Math.round), left.map(Math.round));
+  write("Ángulo (°)", "0");
+  assert.equal(kept().blocks[0].angle, undefined);
+});
+
+test("Una calle se inclina desde su panel sin perder el medio ni el largo, y vuelve a su eje", () => {
+  const plan = bare(),
+    { drag, kept, title, write } = open({
+      plan: { ...plan, roads: [{ x: 40, from: -200, to: -80, width: 16, flow: 1 }] },
+    });
+  drag([40, -120]);
+  assert.equal(title(), "Calle");
+  write("Ángulo (°)", 15);
+  assert.deepEqual(kept().roads, [
+    { x: 40, z: -140, angle: -75, from: -60, to: 60, width: 16, flow: 1 },
+  ]);
+  // Back to its axis, and to the plan as it was
+  write("Ángulo (°)", "0");
+  assert.equal(kept(), null);
+});
+
+test("Un lado de la terminal se hace más hondo desde su panel, y vuelve a la valla", () => {
+  const { kept, value, write } = open(),
+    fence = -Number(value("Fondo (m)"));
+  write("Más fondo a un lado", "1");
+  const { back, gate } = kept();
+  assert.ok(back.x > gate.x && back.z < fence);
+  write("Su fondo (m)", 700);
+  assert.equal(kept().back.z, -700);
+  // Back to the plan as it was, which needs no draft
+  write("Más fondo a un lado", "0");
+  assert.equal(kept(), null);
+});
+
+test("Las vías van de un lado de la puerta o entre dos puntos, que se mueven con ellas", () => {
+  const { drag, kept, title, write } = open(),
+    { rail } = terminal(draw(preset())),
+    at = [(rail.end + rail.curve.x) / 2, rail.trackZ[0]];
+  drag(at);
+  assert.equal(title(), "Vías de tren");
+  write("Lado", "0");
+  const { from, to } = kept().rail;
+  assert.deepEqual([from, to], [rail.end, rail.curve.x].map(Math.round));
+  write("Topes, desde el centro (m)", from - 10 * rail.dir);
+  assert.equal(kept().rail.from, from - 10 * rail.dir);
+  drag(at, [at[0] - 6, at[1]]);
+  assert.deepEqual([kept().rail.from, kept().rail.to], [from - 10 * rail.dir - 6, to - 6]);
+  write("Lado", "1");
+  assert.deepEqual([kept().rail.from, kept().rail.dir], [undefined, 1]);
+});

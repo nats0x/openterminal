@@ -39,7 +39,7 @@ import {
 } from "../model/drawing.js";
 import { exchanging, stalled } from "../model/exchange.js";
 import { frontLimits, heading as wayTo } from "../model/front.js";
-import { gateTypes, otherTypes } from "../model/gates.js";
+import { gateTypes, gateWidth, otherTypes } from "../model/gates.js";
 import {
   bestColumns,
   draw,
@@ -885,6 +885,7 @@ export function editor(layout, notice, close, common) {
       all: [
         ...inFront(rest, box),
         [-half, fence - 1, half, fence],
+        ...(G.wing ? [[G.wing[0], G.wing[1] - 1, G.wing[2], G.wing[1]]] : []),
         [-half - 1, fence, -half, 0],
         [half, fence, half + 1, 0],
       ],
@@ -1077,7 +1078,9 @@ export function editor(layout, notice, close, common) {
       all = pieces(G),
       slanted = all.filter((o) => o.shape),
       free = room([x, z], inFront(all, [x - 0.5, z - 0.5, x + 0.5, z + 0.5]), [
-        ...[-G.half, G.gate.fence, G.half, 0],
+        ...(G.wing && z < G.gate.fence
+          ? [...G.wing.slice(0, 3), 0]
+          : [-G.half, G.gate.fence, G.half, 0]),
       ]);
     if (!free) return null;
     const [across, deep] = [free[2] - free[0], free[3] - free[1]],
@@ -1604,8 +1607,11 @@ export function editor(layout, notice, close, common) {
       const x = one.x + dx,
         others = [...entriesOf(q), ...q.pregates.filter((o) => o !== one)].map((o) => o.x);
       movePregate(one, G.outside, x + pull([x], others), G.gate.fence - one.out + dz);
-    } else if (kind === "rail") q.rail.z = round(q.rail.z + dz);
-    else if (kind === "ships") {
+    } else if (kind === "rail") {
+      q.rail.z = round(q.rail.z + dz);
+      if (q.rail.from !== undefined)
+        for (const e of ["from", "to"]) q.rail[e] = round(q.rail[e] + dx);
+    } else if (kind === "ships") {
       const x = one.x,
         { angle } = q.front ? edges()[one.quay].frame : { angle: 0 },
         du = dx * Math.cos(angle) - dz * Math.sin(angle);
@@ -2402,6 +2408,32 @@ export function editor(layout, notice, close, common) {
       grid(
         number(t("Fondo (m)"), -G.gate.fence, drawLimits.depth, (p, v) => (p.gate.z = 62 - v), 10),
         number(t("Calles nuevas (m)"), plan.road, drawLimits.width, (p, v) => (p.road = v)),
+        select(
+          t("Más fondo a un lado"),
+          G.wing ? Math.sign(plan.back.x - plan.gate.x) : 0,
+          [
+            [0, t("A ninguno")],
+            [-1, t("Izquierda de la puerta")],
+            [1, t("Derecha de la puerta")],
+          ],
+          (v) =>
+            change((p) => {
+              const x = Math.round(p.gate.x + v * (gateWidth(p.gate.lanes) / 2 + 40));
+              p.back = +v ? { x, z: Math.round(G.gate.fence - 200) } : undefined;
+            }),
+        ),
+        G.wing &&
+          number(t("Desde el centro (m)"), plan.back.x, [-G.half, G.half], (p, x) => {
+            p.back = { ...p.back, x };
+          }),
+        G.wing &&
+          number(
+            t("Su fondo (m)"),
+            -plan.back.z,
+            [10 - G.gate.fence, drawLimits.depth[1]],
+            (p, v) => (p.back = { ...p.back, z: -v }),
+            10,
+          ),
       ),
       filler(),
       heading(t("Máquinas")),
@@ -2630,14 +2662,28 @@ export function editor(layout, notice, close, common) {
           number(t("Hasta el muelle (m)"), -rail.z, inland, (p, v) => (p.rail.z = -v)),
           select(
             t("Lado"),
-            rail.dir,
+            rail.from === undefined ? rail.dir : 0,
             [
               [-1, t("Izquierda de la puerta")],
               [1, t("Derecha de la puerta")],
-            ],
-            (v) => change((p) => (p.rail.dir = +v)),
+              G.rail && [0, t("Entre dos puntos")],
+            ].filter(Boolean),
+            (v) =>
+              change((p) => {
+                const { end, curve } = G.rail ?? {},
+                  [from, to] = +v ? [] : [end, curve.x].map(Math.round);
+                Object.assign(p.rail, { from, to, ...(+v && { dir: +v }) });
+              }),
             true,
           ),
+          ...(rail.from === undefined
+            ? []
+            : [
+                [t("Topes, desde el centro (m)"), "from"],
+                [t("Curva, desde el centro (m)"), "to"],
+              ].map(([text, e]) =>
+                number(text, rail[e], [-G.half, G.half], (p, v) => (p.rail[e] = v)),
+              )),
         ),
         G.rail &&
           facts(

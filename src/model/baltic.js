@@ -27,7 +27,7 @@ const road = 16,
     { dir: 1, length: 638, berth: true },
     { dir: 0, length: 57, berth: false },
     { dir: tilt / 90, length: 652, berth: true },
-    { dir: Math.atan2(202, 70) / (Math.PI / 2), length: 214, berth: false },
+    { dir: Math.atan2(202, 70) / (Math.PI / 2), length: 224, berth: false },
   ],
   quay = widthOf(front),
   X = (x) => x + 742 - quay / 2, // from the map to the plan, which has X = 0 in the middle
@@ -48,7 +48,7 @@ const calls = [
 ];
 
 // A new copy of the plan, drawn
-export function docks() {
+export function baltic() {
   const across = (z, from, to) => ({ z, from: X(from), to: X(to), width: road }),
     along = (x, from, to) => ({ x: X(x), from, to, width: road }),
     // The yard at an angle: u metres along its quay from the corner of the dock and v inland
@@ -150,7 +150,7 @@ export function docks() {
       along(-52, -1182.6, rear),
       street(2, 26, 252),
       street(289, 26, 244),
-      lane(244, 167, 649),
+      lane(244, 167, 650),
       street(167, 244, 661),
       street(545, 244, 661),
       lane(661, 167, 545),

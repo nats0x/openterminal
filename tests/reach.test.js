@@ -74,9 +74,10 @@ test("Al darle la vuelta al plano, ese lado cambia con él", () => {
   );
 });
 
-test("Un fondo que no llega a la valla, o sin medidas, no vale", () => {
-  for (const back of [{ x: 200, z: -100 }, { x: 200 }, 7]) {
-    const { plan } = winged();
+test("Un fondo que no llega a la valla no cuenta, y sin medidas no vale", () => {
+  const { plan, fence } = winged();
+  assert.ok(!terminal({ ...plan, back: { x: 200, z: fence + 50 } }).wing);
+  for (const back of [{ x: 200 }, { z: -900 }, 7]) {
     assert.throws(() => validate({ ...plan, back }));
   }
 });

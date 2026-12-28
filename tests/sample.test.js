@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { example, normalise, parseInput } from "../src/model/adapter.js";
+import { baltic } from "../src/model/baltic.js";
 import { preset, terminal } from "../src/model/layout.js";
 import { mismatches } from "../src/model/mismatch.js";
 import { known } from "../src/model/names.js";
@@ -11,7 +12,7 @@ import { blocksOf } from "./orders.js";
 const orders = (plan) => normalise(parseInput(sample(plan)));
 
 test("El ejemplo trae un error de cada clase y lo demás existe en la terminal", () => {
-  for (const plan of [terminal(preset()), terminal(waterside())]) {
+  for (const plan of [preset(), waterside(), baltic()].map(terminal)) {
     const jobs = orders(plan),
       found = mismatches(jobs, plan),
       wrong = new Set(found.flatMap((w) => w.jobs)),
