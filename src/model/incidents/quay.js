@@ -76,7 +76,10 @@ export const breakdown = {
     let stops,
       tries = 0;
     const T = busyPair(world, id, now, { at, before: 900, after: delay + 2100 }, (hour) => {
-      const first = ids.map((i) => [`sts ${i}`, { cut: cutOf(i, hour), soft: 0.6 }]);
+      const first = ids.map((i) => [
+        `sts ${i}`,
+        { cut: cutOf(i, hour), soft: 0.6, early: i !== id },
+      ]);
       stops = jam(world, { at: hour, first, delay });
       return stops || ++tries > 7;
     });

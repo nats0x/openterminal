@@ -87,4 +87,9 @@ test("Se puede parar cualquiera de sus grúas de muelle, aunque sus camiones no 
     now = Date.parse("2026-12-26T21:00:00Z") / 1000;
   for (const i of G.cranes.keys())
     if (G.cranes[i].on) assert.ok(breakdown.make(world, i, now), `STS ${i + 1}`);
+  // And all those of a ship
+  for (const ship of G.berths) {
+    const ids = [...G.cranes.keys()].filter((i) => G.cranes[i].ship === ship);
+    assert.ok(breakdown.make(world, ids[0], now, { ids }), ship.name);
+  }
 });
