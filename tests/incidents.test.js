@@ -614,24 +614,29 @@ only(
   },
 );
 test("Nadie atraviesa la guía del cable de la grúa", () => {
-  const world = worldOf("muelles"),
-    { G } = world;
   // Cranes with the technician on each side of them
-  for (const id of [0, 6]) {
-    const { at, window, people } = dropped.make(world, id, now),
-      { frame } = quayOf(G, G.cranes[id].ship),
-      guide = G.cranes[id].x - 11.82; // as reels.js gives it for those of Konecranes
-    for (let t = at; t < window[1]; t += 0.5)
-      for (const [i, o] of people.entries()) {
-        const p = o.at(t);
-        if (!p) continue;
-        const { x, z } = within(frame, p);
-        assert.ok(
-          Math.abs(x - guide) > 1 || Math.abs(z + 4.6) > 0.5,
-          `la persona ${i} la atraviesa a los ${t - at} s`,
-        );
-      }
-  }
+  for (const [name, ids] of [
+    ["ejemplo", [0, 1]],
+    ["demo", [0, 6]],
+  ])
+    for (const id of ids) {
+      const world = worldOf(name),
+        { G } = world,
+        { at, window, people } = dropped.make(world, id, now),
+        { frame } = quayOf(G, G.cranes[id].ship);
+      for (let t = at; t < window[1]; t += 0.5)
+        for (const [i, o] of people.entries()) {
+          const p = o.at(t);
+          if (!p) continue;
+          const { x, z } = within(frame, p),
+            // On one side or the other by its maker, as reels.js gives it
+            off = Math.abs(Math.abs(x - G.cranes[id].x) - 11.82);
+          assert.ok(
+            off > 1 || Math.abs(z + 4.6) > 0.5,
+            `${name} ${id}: la persona ${i} la atraviesa a los ${t - at} s`,
+          );
+        }
+    }
 });
 test("Ninguna grúa de patio pasa por la cámara de cerca de la caída", () => {
   for (const name of ["ejemplo", "esquina"]) {

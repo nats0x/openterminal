@@ -53,6 +53,7 @@ const ground = 0.1,
   checking = 200, // seconds that it takes to check the crane
   soft = 0.6, // and to stop it
   line = 11.3, // metres from the container to the cones, on both sides
+  guide = 11.82, // from the middle of the crane to the guide of its cable, as reels.js gives it
   aisle = -11.9, // V by which the people go, between the lane and the vehicles
   color = 0x2f6f9e;
 
@@ -237,7 +238,7 @@ function onFoot(quay, team, at, c, fallen, round) {
     // The stacker goes through the middle of the second line.
     lines = [
       [line, [-14.6, -12.5, -10.3, -6.9, -3.6]],
-      [-line, [-14.6, -12.4, -4.9, -3.3]],
+      [-line, [-14.6, -12.4, -5.7, -3.3]],
     ].map(([a, list]) => list.map((v) => at(a, v))),
     // Steps to put the cones of a line, or to take them away from the last one on
     puts = (list) => list.map((to, i) => ({ to, wait: 3, puts: i })),
@@ -436,7 +437,15 @@ export const dropped = {
         ...at(a * Math.cos(fallen.turned), fallen.v - a * c * Math.sin(fallen.turned)),
         1.7,
       ]),
-      round = walking(world, stops, machines, (time) => (time < lifted ? lies : [])),
+      // The guide of the cable at the foot of the crane, on one side or the other by its maker
+      guides = [-1, 1].map((d) => {
+        const { x, z } = place(frame, crane.x + d * guide, -4.6);
+        return [x, z, 1.15];
+      }),
+      round = walking(world, stops, machines, (time) => [
+        ...guides,
+        ...(time < lifted ? lies : []),
+      ]),
       foot = onFoot(quay, { ...team, gone, fixed, packed }, at, c, fallen, round);
     if (brushed(world, stops, foot.people)) return null;
     const delay = 300 * Math.ceil((Math.max(foot.done, foot.away) + 20 - T) / 300),
