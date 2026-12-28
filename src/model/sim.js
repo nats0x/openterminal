@@ -346,18 +346,20 @@ export function swapRow(w, from, to, high, top) {
 // Trip number `turn`, u seconds after it sets off. `stops` are the other bays, in metres from the
 // working one, and `top` the height of the hook at rest. Before and after it `away` is false, the
 // crane rests over the lane and `moved` still has the container of every stop. The trips take turns
-// among the bays from number `lo` to the one before `hi`.
-function shuffleAt(u, turn, stops, top, lo = 0, hi = stops.length) {
+// among the bays from number `lo` to the one before `hi`. In each one it moves the container `times` times,
+// `every` so many seconds.
+function shuffleAt(u, turn, stops, top, lo = 0, hi = stops.length, times = 1, every = works) {
   const n = hi - lo,
     own = wrap(turn, n),
     bay = lo + own,
-    // Odd visits to a bay undo the previous one.
-    side = (visits) => ((visits % 2) + 2) % 2,
-    odd = side((turn - own) / n),
     [ride, ramp] = rideOf(stops[bay]),
+    now = Math.max(0, Math.min(times - 1, Math.floor((u - ride) / every))),
+    // Odd moves in a bay undo the previous one.
+    side = (moves) => ((moves % 2) + 2) % 2,
+    odd = side((times * (turn - own)) / n + now),
     high = ride > 14 ? cruise : top,
-    home = ride + works,
-    w = u - ride + 14,
+    home = ride + (times - 1) * every + works,
+    w = u - ride - now * every + 14,
     { trolley, height: hook, locked } = swapRow(w, rowsMoved[odd], rowsMoved[1 - odd], high, top),
     // It goes up as it sets off, and comes down before it stops.
     height =
@@ -368,7 +370,8 @@ function shuffleAt(u, turn, stops, top, lo = 0, hi = stops.length) {
   const moved = stops.map((x, i) => {
     if (i === bay && locked) return { dx: x, row: trolley, y: height, held: true };
     const done =
-      i < lo || i >= hi ? 0 : Math.ceil((turn - i + lo) / n) + (i === bay && w >= 39 ? 1 : 0);
+      (i < lo || i >= hi ? 0 : times * Math.ceil((turn - i + lo) / n)) +
+      (i === bay ? now + (w >= 39 ? 1 : 0) : 0);
     return { dx: x, row: rowsMoved[side(done)], y: stacked, held: false };
   });
   return { dx, trolley, height, locked, moved, away: u > 0 && u < home + ride, ...rest };
@@ -500,11 +503,30 @@ export function stationRtg(e, period, stops, reach = 0, places = []) {
         locked: m.locked,
       };
 }
-// RTG without orders. It makes one trip in every cycle of 150 s, of `most` seconds or less, and rests
-// for what is left of it.
-export function idleRtg(t, stops, most = 148) {
+// RTG with nobody to serve for a while. It makes one short trip in every cycle of 150 s, and rests for what
+// is left of it.
+export function nearRtg(t, stops) {
   const turn = Math.floor(t / cycleSeconds);
-  return shuffleAt(t - turn * cycleSeconds, turn, stops, 11, 0, reachable(stops, most));
+  return shuffleAt(t - turn * cycleSeconds, turn, stops, 11, 0, reachable(stops, tripSeconds));
+}
+// RTG without orders. Of every 20 minutes, one with bays that are far spends 10 in one of them, and leaves all
+// as it was. The two cranes of a block take turns: `second` is the one that goes later, and while one is
+// far the other one stays by its end.
+export function idleRtg(t, stops, second = false) {
+  const near = reachable(stops, tripSeconds),
+    more = stops.length - near;
+  if (!more) return nearRtg(t, stops);
+  const half = 4 * cycleSeconds,
+    round = Math.floor(t / (2 * half)),
+    s = t - 2 * half * round,
+    [away, home] = second ? [s - half, s] : [s, s - half], // seconds in each part of the round
+    k = Math.max(0, Math.min(3, Math.floor(home / cycleSeconds))),
+    [ride] = rideOf(stops[near + wrap(round, more)]);
+  return either(
+    shuffleAt(home - k * cycleSeconds, 4 * round + k, stops, 11, 0, near),
+    shuffleAt(away, round, stops, 11, near, stops.length, 4, (half - 2 * ride - works) / 3),
+    near,
+  );
 }
 // The clock of the RTG is `delay` seconds behind: the drive from the quay to the block less 20 s,
 // and one cycle more with doubles.

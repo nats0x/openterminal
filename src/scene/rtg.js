@@ -1,6 +1,7 @@
 import * as T from "three";
 import { reelTurn } from "../model/cable.js";
 import { classAt } from "../model/imo.js";
+import { otherOf } from "../model/layout.js";
 import { isCold } from "../model/reefer.js";
 import { idleRtg } from "../model/sim.js";
 import { idleBlocks } from "../model/traffic.js";
@@ -179,15 +180,19 @@ const machines = new Map(
       [2 * i, b.lane - b.dir * (6 + out), 0],
       [2 * i + 1, b.lane + b.dir * (6.6 + 3 * b.rows + out), Math.PI],
     ];
-    const bays = b.stops.map((dx) => b.bays.findIndex((x) => Math.abs(x - b.x - dx) < 1)),
+    // Bays where it stops, each one with the crane that has it
+    const bays = b.stops.map((dx) => {
+        const at = (o) => o.bays.findIndex((x) => Math.abs(x - b.x - dx) < 1);
+        return at(b) < 0 && b.twin ? [otherOf(G, b), at(otherOf(G, b))] : [b, at(b)];
+      }),
       // A container for each bay where the crane stops, which it shows when it moves one there
-      boxes = bays.map((bay, k) => {
+      boxes = bays.map(([own, bay], k) => {
         const line = (i * 3 + k * 5) % 8,
-          cold = isCold(b, bay),
+          cold = isCold(own, bay),
           m = container(0, 0, 0, line, scene, undefined, undefined, cold);
         // The machinery of a reefer looks to its rack.
-        m.rotation.y = angle + (b.face?.[bay] > 0 ? Math.PI : 0);
-        if (b.cargo === "imo") label(m, classAt(b, bay));
+        m.rotation.y = angle + (own.face?.[bay] > 0 ? Math.PI : 0);
+        if (b.cargo === "imo") label(m, classAt(own, bay));
         return m;
       }),
       lift = hoist(15.6, b.mode === "manual", scene, crane);
@@ -232,7 +237,7 @@ const idle = [...idleBlocks(G, traffic)];
 // Runs on every frame, with t in seconds since 1970. The cranes without trucks keep tidying their
 // block.
 function updateIdle(t) {
-  for (const [b, ahead] of idle) machines.get(b)(idleRtg(t + ahead, b.stops));
+  for (const [b, ahead] of idle) machines.get(b)(idleRtg(t + ahead, b.stops, b.end > 0));
 }
 
 export { machines, updateIdle };

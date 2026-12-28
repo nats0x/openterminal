@@ -42,14 +42,15 @@ export function coldBays(w, heading, working) {
 }
 
 // Bays of a block w metres long, around u = 0, with `lo` bays of reefers at its first end, `hi` at the
-// other one and general cargo in between, a bay every `pitch` metres. The reefers go in pairs from the
+// other one and general cargo in between: as many bays as there are with one every `pitch` metres, `step`
+// metres from one to the next. The reefers go in pairs from the
 // inside out, so the odd one of an end is the last one. `face` has nothing for the general cargo.
-export function coldEnds(w, { lo = 0, hi = 0 }, pitch) {
+export function coldEnds(w, { lo = 0, hi = 0 }, pitch, step = pitch) {
   // Metres of n bays of reefers with their racks
   const deep = (n) =>
       n * long + Math.ceil(n / 2) * aisle + Math.max(0, Math.ceil(n / 2) - 1) * back,
     rest = Math.max(0, Math.floor((w - deep(lo) - deep(hi)) / pitch + 1e-6)),
-    half = (deep(lo) + rest * pitch + deep(hi)) / 2,
+    half = (deep(lo) + rest * step + deep(hi)) / 2,
     bays = [],
     face = [],
     racks = [];
@@ -72,7 +73,7 @@ export function coldEnds(w, { lo = 0, hi = 0 }, pitch) {
     }
   };
   line(lo, 1, 0);
-  for (let i = 0; i < rest; i++) bays[lo + i] = deep(lo) - half + (i + 0.5) * pitch;
+  for (let i = 0; i < rest; i++) bays[lo + i] = deep(lo) - half + (i + 0.5) * step;
   line(hi, -1, lo + rest + hi - 1);
   for (const r of racks) r.bays.sort((a, b) => a - b);
   return { bays, face, racks: racks.sort((a, b) => a.u - b.u) };

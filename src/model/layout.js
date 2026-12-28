@@ -38,7 +38,7 @@ import { place, within } from "./motion.js";
 import { common, cornersOf, sizeOf } from "./polygon.js";
 import { railSite } from "./rail.ts";
 import { yardFrom, yardInset } from "./railyard.ts";
-import { coldBays, coldEnds } from "./reefer.js";
+import { coldBays, coldEnds, isCold } from "./reefer.js";
 import { models } from "./shipmodels.js";
 import { bayNumber, bayRange, fittings } from "./stowage.js";
 
@@ -702,13 +702,13 @@ export function transferPlaces({ transfer, lane, dir, rows }) {
 const leastBays = 3; // for the crane of a transfer area
 
 // The cranes of a block of the plan, each one with its part of it. With a transfer area at both ends
-// there are two, and each one has half of the block.
+// there are two, and each one has about half of the bays, which go on from one to the other.
 function sites(b, index, plan, roads) {
   const { lo, hi } = b.transfer ?? {};
   if (!lo || !hi) return [site(b, index, plan, roads)];
-  const w = b.w / 2;
-  return [-1, 1].map((d) => {
-    const u = (d * w) / 2,
+  // The part at one end, w metres long, with a bay every `step` metres and as many as fit in `span`
+  const part = (d, w, step = pitch, span = w) => {
+    const u = (d * (b.w - w)) / 2,
       side = d < 0 ? "lo" : "hi",
       { x, z } = place({ x: b.x, z: b.z, angle: angleOf(b) }, u, 0),
       at = b.angle ? { x, z } : b.turn ? { z: b.z - u } : { x: b.x + u };
@@ -717,7 +717,7 @@ function sites(b, index, plan, roads) {
         ...b,
         ...at,
         w,
-        twin: true,
+        twin: { step, span },
         cold: b.cold && { [side]: b.cold[side] },
         transfer: { [side]: b.transfer[side] },
       },
@@ -725,8 +725,30 @@ function sites(b, index, plan, roads) {
       plan,
       roads,
     );
-  });
+  };
+  // Each half ends where its last whole bay does, so between both there may be room for one more. What is
+  // left after it goes a bit to every bay.
+  const half = b.w / 2,
+    [p, q] = [-1, 1].map((d) => part(d, half)),
+    [first, a, z, last] = [p.bays[0], p.bays.at(-1), q.bays[0], q.bays.at(-1)],
+    more = Math.floor((z - a) / pitch + 1e-6) - 1;
+  if (more < 0) return [p, q];
+  if (p.racks || q.racks) {
+    // The reefers stay beside their racks, and the bays between those of both ends have what is left.
+    const [m, n] = [p, q].map((o) => o.bays.filter((_, i) => !isCold(o, i)).length),
+      from = a + pitch / 2 - m * pitch,
+      step = m + n ? (z - pitch / 2 + n * pitch - from) / (m + more + n) : pitch,
+      edge = m + n ? from + (m + more) * step : (a + more * pitch + z) / 2;
+    return [part(-1, edge - p.x0, step, half + more * pitch), part(1, q.x1 - edge, step, half)];
+  }
+  const n = p.bays.length + more,
+    step = (last - first) / (n + q.bays.length - 1),
+    edge = first + (n - 0.5) * step;
+  return [part(-1, edge - p.x0, step), part(1, q.x1 - edge, step)];
 }
+// The other crane of the block of a crane, if there is one
+export const otherOf = ({ blocks }, b) =>
+  b.twin ? blocks.find((o) => o.index === b.index && o !== b) : undefined;
 // Radians from X to the bays of a block of the plan, towards the land
 const angleOf = ({ turn, angle = 0 }) => (turn ? Math.PI / 2 : 0) + (angle * Math.PI) / 180;
 // A block in its own frame: u along the bays and v across the rows, with the truck lane at
@@ -757,22 +779,23 @@ function site(b, index, plan, { h, v, o }) {
       const u = Math.max(1, Math.min(n - 3, Math.ceil(n * 0.6)));
       return b.dir > 0 ? u : n - 1 - u;
     },
-    room = end ? Math.max(leastBays * pitch, b.w - slot - toBay + pitch / 2) : b.w,
+    { step, span } = b.twin ?? { step: pitch, span: b.w },
+    room = end ? Math.max(leastBays * pitch, span - slot - toBay + pitch / 2) : b.w,
     cold =
       b.cargo === "reefer"
         ? coldBays(room, heading, working)
-        : (b.cold?.lo || b.cold?.hi) && coldEnds(room, b.cold, pitch),
+        : (b.cold?.lo || b.cold?.hi) && coldEnds(room, b.cold, pitch, step),
     n = cold ? cold.bays.length : Math.floor(room / pitch + 1e-6),
     // Middle of the bays. The first one is always at the same distance of a transfer area.
     middle = end
       ? (end < 0 ? x0 : x1) -
         end * (slot + toBay) -
-        (cold ? cold.bays.at(end < 0 ? 0 : -1) : (end * (n - 1) * pitch) / 2)
+        (cold ? cold.bays.at(end < 0 ? 0 : -1) : (end * (n - 1) * step) / 2)
       : cu,
-    first = middle - ((n - 1) * pitch) / 2,
+    first = middle - ((n - 1) * step) / 2,
     bays = cold
       ? cold.bays.map((u) => middle + u)
-      : Array.from({ length: n }, (_, i) => first + i * pitch),
+      : Array.from({ length: n }, (_, i) => first + i * step),
     // Pose in the terminal of a point of that frame, for all that stands or moves in the block
     at = (u, w) =>
       b.angle ? place(frame, u, w) : b.turn ? { x: w, z: -u, angle } : { x: u, z: w, angle },
@@ -832,7 +855,7 @@ function site(b, index, plan, { h, v, o }) {
     index,
     transfer,
     end,
-    twin: Boolean(b.twin), // whether another crane has the other half of the block
+    twin: Boolean(b.twin), // whether another crane has the rest of the block, that of otherOf()
     extra: moreRows(b),
     reach,
     frame,
@@ -875,8 +898,8 @@ function site(b, index, plan, { h, v, o }) {
   };
 }
 // Bays that the crane of a transfer area visits: those beside its working one, which is the second, and four
-// more up to `edge`, the end of its half, the nearest first. The last ones leave room for the other crane of
-// the block, that is 10 m to each side of its middle. With racks of reefers farther on it stays by its
+// more up to `edge`, the end of its part, the nearest first. The last ones leave room for the other crane of
+// the block, that is 10 m to each side of its middle, and shareBlocks() has more for both. With racks of reefers farther on it stays by its
 // vehicles, as somebody goes into them.
 function farStops(bays, end, edge, face) {
   const list = end < 0 ? bays : [...bays].reverse(),

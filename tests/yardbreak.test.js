@@ -86,11 +86,13 @@ test("La otra grúa llega a la última bahía del bloque, trabaja allí y vuelve
         if (m.held) visited.add(Math.abs(b.stops[k])).add(k);
     }
     assert.ok(visited.has(first), `${name}: no llega al final`);
-    assert.ok(visited.size >= 8, `${name}: pocas bahías`);
-    // Before it all, and when the broken one works again, it is in its own half.
+    // Each bay is there twice: with its number and with its distance.
+    assert.ok(visited.size >= 6, `${name}: pocas bahías`);
+    // Before it all, and when the broken one works again, it only goes to its own bays.
+    const most = Math.max(...mate.stops.map(Math.abs));
     for (const t of [incident.at - 60, incident.at, incident.at + incident.delay]) {
       const [, other] = both(t);
-      assert.ok(other.dx + mate.x > mate.x0 + 10, name);
+      assert.ok(Math.abs(other.dx) <= most, name);
     }
   }
 });
@@ -171,6 +173,6 @@ test("Antes de la avería la otra grúa hace lo de siempre", () => {
   for (const { world, incident, mate, both } of all) {
     const ahead = idleBlocks(world.G, world.traffic).get(mate);
     for (let t = incident.window[0]; t < incident.at; t += 7)
-      assert.deepEqual(both(t)[1], idleRtg(t + ahead, mate.stops));
+      assert.deepEqual(both(t)[1], idleRtg(t + ahead, mate.stops, mate.end > 0));
   }
 });

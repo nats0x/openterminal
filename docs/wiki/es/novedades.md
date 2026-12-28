@@ -32,7 +32,7 @@ Los camiones entran por un ramal a los [carriles de las grúas del tren](disenar
 
 ![Grúas automáticas en mitad del patio, lejos de donde entregan los contenedores](../../../web/img/wiki/asc-fondo.jpg)
 
-En los bloques con dos grúas automáticas, cada una trabaja a lo largo de su mitad. Antes no pasaban de los primeros contenedores. En [Simulación](simulacion.md#incidentes) hay un incidente nuevo, **Se avería una grúa del patio**: la averiada se aparta a su extremo y la otra llega hasta el final del bloque para hacer su trabajo.
+En los bloques con dos grúas automáticas, las pilas van seguidas de un extremo al otro. La que atiende a los barcos o a los camiones se queda cerca de ellos, y la otra trabaja en el resto del bloque. Si ninguna tiene vehículos, se turnan para ir al fondo. Antes no pasaban de los primeros contenedores. En [Simulación](simulacion.md#incidentes) hay un incidente nuevo, **Se avería una grúa del patio**: la averiada se aparta a su extremo y la otra llega hasta el final del bloque para hacer su trabajo.
 
 ### Seis puertas nuevas
 

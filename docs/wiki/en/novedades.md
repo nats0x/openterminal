@@ -32,7 +32,7 @@ The trucks go by a slip road into the [lanes of the rail cranes](disenar.md#limi
 
 ![Automatic cranes in the middle of the yard, far from where they hand over the containers](../../../web/img/wiki/asc-fondo.jpg)
 
-In the blocks with two automatic cranes, each one works along its half. Before, they did not go past the first containers. [Simulation](simulacion.md#incidents) has a new incident, **A yard crane breaks down**: the broken one is taken to its end, and the other one goes up to the far end of the block to do its work.
+In the blocks with two automatic cranes, the stacks go on from one end to the other. The crane that serves the ships or the trucks stays near them, and the other one works in the rest of the block. If neither has vehicles, they take turns to go to the far end. Before, they did not go past the first containers. [Simulation](simulacion.md#incidents) has a new incident, **A yard crane breaks down**: the broken one is taken to its end, and the other one goes up to the far end of the block to do its work.
 
 ### Six new gates
 

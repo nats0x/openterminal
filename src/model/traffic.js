@@ -5,7 +5,7 @@ import { fleet, ride, shuttleLoops } from "./carriers.js";
 import { checks, comes, goes } from "./circuit.js";
 import { placeOn, pointOn, reaches } from "./drawing.js";
 import { heading } from "./front.js";
-import { apronZ, quayLane } from "./layout.js";
+import { apronZ, otherOf, quayLane } from "./layout.js";
 import { place as inFrame, within } from "./motion.js";
 import { cycleSeconds, jobAt, turnsOf } from "./sim.js";
 import { apart, gatePlaces, laneSizes, looseWay, splits } from "./sizes.js";
@@ -905,8 +905,46 @@ function dockTrip(G, b, gate, lane, period, loose) {
     },
   };
 }
+// Shares each automatic block between its two cranes, which run on the same rails and cannot pass each
+// other. One with vehicles stays by them and leaves the rest of the block to the other one, and with none
+// they take turns, as idleRtg() has it, to go up to the end of the other. That of a ship has more work than
+// that of the trucks, and goes far when there is no ship. In a block with racks of reefers each one keeps to
+// its part, as somebody goes into them.
+function shareBlocks(G, cranes, stations) {
+  const ships = new Set(G.cranes.filter((_, i) => cranes[i]).map((c) => c.block)),
+    trucks = new Set(stations.map((s) => s.block)),
+    work = (o) => (trucks.has(o) ? 2 : ships.has(o) ? 1 : 0),
+    clear = 21; // metres between the middles of both cranes, which are 20.2 m long at most
+  for (const a of G.blocks) {
+    const b = a.end < 0 && otherOf(G, a);
+    if (!b || a.racks || b.racks) continue;
+    const pair = [a, b],
+      bays = pair.flatMap((p) => p.bays),
+      // Leaves a crane with its two first stops and up to five more that are at most so many metres away. The
+      // bays go to one and the other by turns, so they never move the same container.
+      reach = (o, most) => {
+        const far = bays
+            .filter((_, i) => i % 2 === (o === a ? 0 : 1))
+            .map((u) => u - o.x)
+            .filter((dx) => Math.abs(dx) > 45 && Math.abs(dx) <= most)
+            .sort((m, n) => Math.abs(m) - Math.abs(n)),
+          picks = Array.from({ length: 5 }, (_, k) => Math.round(((k + 1) * far.length) / 5) - 1);
+        o.stops = [...o.stops.slice(0, 2), ...far.filter((_, i) => picks.includes(i))];
+        return b.x - a.x - clear - Math.max(...o.stops.map(Math.abs)); // what is left for the other one
+      };
+    if (work(a) !== work(b)) {
+      const [busy, other] = work(a) > work(b) ? pair : [b, a],
+        left = reach(busy, ships.has(busy) ? 75 : 0);
+      reach(other, ships.has(other) ? Math.min(left, 256) : left); // as far as it has time for
+    } else if (!work(a)) {
+      const [left, right] = pair.map((o) => reach(o, 0));
+      reach(a, right);
+      reach(b, left);
+    }
+  }
+}
 // Blocks whose crane has no vehicles, each one with the seconds that it goes ahead of the hour, so that they
-// do not move together
+// do not move together. The two of a block go by the same clock.
 export function idleBlocks(G, { cranes, stations, exchange }) {
   const working = new Set(
     [...G.cranes.filter((_, i) => cranes[i]), ...stations, ...(exchange?.cranes ?? [])].map(
@@ -914,7 +952,7 @@ export function idleBlocks(G, { cranes, stations, exchange }) {
     ),
   );
   return new Map(
-    G.blocks.filter((b) => !working.has(b)).map((b, i) => [b, (i * 61) % cycleSeconds]),
+    G.blocks.filter((b) => !working.has(b)).map((b) => [b, (b.index * 437) % (8 * cycleSeconds)]),
   );
 }
 
@@ -1276,6 +1314,7 @@ export function* dispatching(G) {
       const own = latest;
       return () => remove(own);
     });
+  shareBlocks(G, cranes, stations);
   return { cranes, stations, train: G.rail?.yard?.trucks ?? [] };
 }
 // The `kind` and the `index` of a ship in the warnings. The one of the side quay is not in the plan, but

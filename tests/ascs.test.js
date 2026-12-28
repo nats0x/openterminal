@@ -1,4 +1,4 @@
-// The automatic yard cranes of the demo along their half of the block, with the stacks that the scene
+// The automatic yard cranes of the demo along their block, with the stacks that the scene
 // builds under them and without a browser
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
@@ -32,12 +32,15 @@ const { G, port, traffic } = await import("../src/scene/plan.js"),
   { takeover } = await import("../src/model/incidents/twin.js"),
   { readLayout, terminal } = await import("../src/model/layout.js"),
   { within } = await import("../src/model/motion.js"),
-  { clocks, idleRtg, laneRtg, stationRtg } = await import("../src/model/sim.js");
+  { clocks, idleRtg, laneRtg, stationRtg } = await import("../src/model/sim.js"),
+  { dispatch, idleBlocks } = await import("../src/model/traffic.js");
 await import("../src/scene/blocks.js");
 
 const start = Date.parse("2026-12-28T00:00:00Z") / 1000,
   other = terminal(readLayout(waterside())),
   cranes = G.blocks.filter((b) => b.end),
+  mate = (b) => G.blocks.find((p) => p.index === b.index && p !== b),
+  free = idleBlocks(G, traffic),
   // What moves the crane of a block, as a function of the hour
   motion = (b) => {
     const i = G.cranes.findIndex((c, k) => c.block === b && traffic.cranes[k]),
@@ -48,7 +51,7 @@ const start = Date.parse("2026-12-28T00:00:00Z") / 1000,
     }
     return s
       ? (t) => stationRtg(t + s.phase, s.period, b.stops, b.reach, s.places)
-      : (t) => idleRtg(t, b.stops);
+      : (t) => idleRtg(t + free.get(b), b.stops, b.end > 0);
   },
   // One of each kind, with a block of reefers at its ends among them
   kinds = [
@@ -64,38 +67,76 @@ const start = Date.parse("2026-12-28T00:00:00Z") / 1000,
     ),
   ];
 
-test("Cada grúa automática tiene bahías a las que ir en toda su mitad del bloque", () => {
-  for (const { blocks } of [G, other])
-    for (const b of blocks.filter((p) => p.end)) {
-      const far = b.stops.map(Math.abs).sort((p, q) => p - q),
-        last = Math.max(...b.bays.map((u) => Math.abs(u - b.x))),
-        // Somebody goes into the racks of a whole block of reefers.
-        whole = b.cargo !== "reefer";
-      if (whole) assert.ok(far.at(-1) > last - 13.5, `${b.name}: ${far.at(-1)} de ${last}`);
-      if (whole)
-        for (const [i, d] of far.entries())
-          assert.ok(d - (far[i - 1] ?? 0) < 45, `${b.name}: ${far.map(Math.round)}`);
-      for (const dx of b.stops)
-        assert.ok(
-          b.bays.some((u) => Math.abs(u - b.x - dx) < 1e-6),
-          b.name,
-        );
+dispatch(other); // which shares the blocks between their cranes
+// The two cranes of each block of a terminal
+const pairsOf = ({ blocks }) =>
+  blocks
+    .filter((b) => b.twin && b.end < 0)
+    .map((b) => [b, blocks.find((p) => p.index === b.index && p !== b)]);
+
+test("Las pilas de un bloque automático van seguidas, sin un hueco entre sus dos grúas", () => {
+  for (const g of [G, other])
+    for (const pair of pairsOf(g)) {
+      const bays = pair.flatMap((b) => b.bays),
+        steps = bays.slice(1).map((u, i) => u - bays[i]);
+      // The racks of the reefers take some metres more. With only reefers, one more bay and its rack need
+      // 27.4 m, and there may be a bit less.
+      const most = pair[0].cargo === "reefer" ? 27.4 : pair.some((b) => b.racks) ? 16.5 : 14;
+      assert.ok(
+        Math.min(...steps) > 12.4 && Math.max(...steps) < most,
+        `${pair[0].name}: ${steps}`,
+      );
+    }
+});
+
+test("En cada bloque sin reefers una grúa llega hasta donde está la otra", () => {
+  for (const g of [G, other])
+    for (const [a, b] of pairsOf(g)) {
+      if (a.racks || b.racks) continue;
+      const long = b.x - a.x,
+        far = [a, b].map((p) => Math.max(...p.stops.map(Math.abs))),
+        // The other one, by its vehicles or at the end of its two first bays
+        rest = Math.min(...far, 75);
+      // The bays go to one and the other by turns. That of a ship has time for some 250 m.
+      assert.ok(
+        Math.max(...far) > Math.min(long - rest - 21 - 28, 225),
+        `${a.name}: ${far.map(Math.round)} de ${Math.round(long)}`,
+      );
+      for (const p of [a, b])
+        for (const dx of p.stops)
+          assert.ok(
+            [...a.bays, ...b.bays].some((u) => Math.abs(u - p.x - dx) < 1e-6),
+            p.name,
+          );
     }
 });
 
 test("Dos grúas del mismo bloque nunca se tocan, vayan donde vayan", () => {
-  for (const { blocks } of [G, other])
-    for (const b of blocks.filter((p) => p.twin && p.end < 0)) {
-      const mate = blocks.find((p) => p.index === b.index && p !== b),
-        ends = (p) => [0, p.reach, ...p.stops].map((dx) => p.x + dx),
-        between = Math.min(...ends(mate)) - Math.max(...ends(b));
-      // Each one is 20.2 m long at most.
-      assert.ok(between > 20.9, `${b.name}: ${between.toFixed(1)} m`);
+  let turns = 0;
+  for (const [a, b] of pairsOf(G)) {
+    if (free.has(a) && free.has(b)) {
+      // They take turns to go far, so it depends on the hour.
+      const [p, q] = [a, b].map(motion);
+      turns++;
+      for (let t = start; t < start + 14400; t += 1) {
+        const between = b.x + q(t).dx - a.x - p(t).dx;
+        assert.ok(between > 20.9, `${a.name}: ${between.toFixed(1)} m en ${t - start}`);
+      }
+    } else {
+      // With vehicles an incident may delay only one of them, so not even then.
+      const ends = (p) => [0, p.reach, ...p.stops].map((dx) => p.x + dx),
+        between = Math.min(...ends(b)) - Math.max(...ends(a));
+      assert.ok(between > 20.9, `${a.name}: ${between.toFixed(1)} m`);
     }
+    // Nor do they have a container in the same place.
+    const bays = [a, b].flatMap((p) => p.stops.map((dx) => Math.round(p.x + dx)));
+    assert.equal(new Set(bays).size, bays.length, a.name);
+  }
+  assert.ok(turns > 5);
 });
 
 for (const [name, b] of kinds)
-  test(`La grúa de ${b.name.trim()} (${name}) recorre su mitad a 4 m/s y sin saltos`, () => {
+  test(`La grúa de ${b.name.trim()} (${name}) va a sus bahías a 4 m/s y sin saltos`, () => {
     const at = motion(b),
       dt = 0.25,
       seen = new Set();
@@ -114,10 +155,10 @@ for (const [name, b] of kinds)
       }
       a = m;
     }
-    const last = Math.max(...b.stops.map(Math.abs)),
-      far = Math.max(...[...seen].map((k) => Math.abs(b.stops[k])));
-    // With a truck every 150 s there is no time for the last bays.
-    assert.ok(far >= (name.startsWith("camiones") ? 130 : last), `${far} de ${last} m`);
+    // With a truck every 150 s there is no time for those that are more than 136 m away.
+    const most = name.startsWith("camiones") ? 136 : Infinity,
+      own = b.stops.filter((dx) => Math.abs(dx) < most);
+    assert.equal(seen.size, own.length, "va a todas");
   });
 
 // Height of the top of each stack of a block, by its place along and across it
@@ -147,7 +188,7 @@ function clears(b, tops, { dx, trolley, height, locked }, when) {
 test("El gancho y lo que lleva pasan por encima de las pilas, y lo que mueve se apoya", () => {
   let over = 0;
   for (const [name, b] of kinds) {
-    const tops = topsOf(b),
+    const tops = [b, mate(b)].flatMap(topsOf),
       at = motion(b);
     assert.ok(tops.length > 40, name);
     over = Math.max(over, ...tops.map(([, , y]) => y));

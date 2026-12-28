@@ -6,7 +6,7 @@ import { fleet, trail } from "./carriers.js";
 import { checks, comes, goes } from "./circuit.js";
 import { spots } from "./gates.js";
 import { smooth } from "./motion.js";
-import { chassis, idleRtg, stacked, tripSeconds } from "./sim.js";
+import { chassis, nearRtg, stacked, tripSeconds } from "./sim.js";
 import { exchangeFeet, grip, rest } from "./sizes.js";
 import { whole } from "./steps.ts";
 import { timetable } from "./timetable.js";
@@ -821,7 +821,7 @@ export function craneAt({ cranes, lap }, i, t) {
     [to, from] = [turn, turn + 1].map((n) => rowOf(n)),
     // Without time to be alone in a lap, it never moves on its own.
     spare = alone && turn * 150 + Math.min(149, Math.max(0, s - alone)),
-    idle = idleRtg(spare, block.stops, tripSeconds),
+    idle = nearRtg(spare, block.stops),
     take = s >= down + 7,
     // Of what it moves in this lap, first and then, and first in the next one
     [first, second, then] = [turn, turn + 1 - ring, turn + 1].map((n) => {

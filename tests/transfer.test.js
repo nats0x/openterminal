@@ -8,6 +8,7 @@ import {
   cargoAt,
   clocks,
   cycleSeconds,
+  idleRtg,
   laneRtg,
   splitAt,
   stationRtg,
@@ -17,6 +18,7 @@ import {
   bodies,
   craneTrucks,
   dispatch,
+  idleBlocks,
   stationTrucks,
   touching,
   trailerOf,
@@ -78,8 +80,9 @@ const both = (name, body) => {
     test(`${name}: ${machine}`, () => body(site(type), type));
 };
 
-test("Un bloque con las dos zonas tiene una grúa para cada una, cada cual con su mitad", () => {
-  const { G } = site();
+test("Un bloque con las dos zonas tiene una grúa para cada una, y no se tocan", () => {
+  const { G, traffic } = site(),
+    free = idleBlocks(G, traffic);
   assert.equal(G.blocks.length, 28);
   for (const index of G.plan.blocks.keys()) {
     const [quay, land] = G.blocks.filter((b) => b.index === index);
@@ -88,13 +91,16 @@ test("Un bloque con las dos zonas tiene una grúa para cada una, cada cual con s
     assert.ok(quay.x < quay.bays[0] - 14 && quay.x > quay.x0);
     assert.ok(land.x > land.bays.at(-1) + 14 && land.x < land.x1);
     assert.ok(land.bays[0] - quay.bays.at(-1) > 12.5);
-    // Both cranes at their furthest bays leave room between them.
-    const far = (b) => [0, b.reach, ...b.stops].map((dx) => b.x + dx);
-    assert.ok(Math.min(...far(land)) - Math.max(...far(quay)) > 18);
+    // Both cranes at their furthest bays leave room between them. Without vehicles they take turns to go.
+    const far = (b) => [0, b.reach, ...b.stops].map((dx) => b.x + dx),
+      at = (b, t) => b.x + idleRtg(t + free.get(b), b.stops, b.end > 0).dx;
+    if (free.has(quay) && free.has(land))
+      for (let t = 0; t < 12000; t += 2) assert.ok(at(land, t) - at(quay, t) > 20.9, `${t}`);
+    else assert.ok(Math.min(...far(land)) - Math.max(...far(quay)) > 20.9);
     for (const b of [quay, land])
       for (const dx of [b.reach, ...b.stops])
         assert.ok(
-          b.bays.some((u) => Math.abs(u - b.x - dx) < 1e-6),
+          [...quay.bays, ...land.bays].some((u) => Math.abs(u - b.x - dx) < 1e-6),
           "cada parada es una bahía",
         );
   }

@@ -1,5 +1,6 @@
 import { edgeOf } from "../model/front.js";
 import { classAt } from "../model/imo.js";
+import { otherOf } from "../model/layout.js";
 import { place } from "../model/motion.js";
 import { noise } from "../model/noise.js";
 import { isCold } from "../model/reefer.js";
@@ -80,7 +81,7 @@ for (const angle of [...new Set(G.blocks.map((b) => b.frame.angle))].sort((a, b)
     for (const [i, x] of b.bays.entries()) {
       const imo = b.cargo === "imo" ? classAt(b, i) : undefined,
         cold = isCold(b, i),
-        visited = b.stops.some((dx) => Math.abs(b.x + dx - x) < 1),
+        visited = [b, otherOf(G, b)].some((o) => o?.stops.some((dx) => Math.abs(o.x + dx - x) < 1)),
         // Up to where a crane with a transfer area may pile the bays that it goes over with a load
         most = Math.min(
           b.end ? ([3, 4, 4][b.end < 0 ? i : b.bays.length - 1 - i] ?? 6) : 6,

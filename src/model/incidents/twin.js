@@ -2,6 +2,7 @@
 // the same rails and cannot pass each other, so this one is taken slowly to its end. Then the other one goes
 // over the whole block, up to the last bay, and does its work until it is repaired.
 import { t } from "../../i18n/index.js";
+import { otherOf } from "../layout.js";
 import {
   cruise,
   idleRtg,
@@ -32,8 +33,10 @@ const works = 35, // seconds that a crane is in a bay
   crawl = 0.7; // m/s on its way there
 
 // The other crane of a block, when it has no vehicles of its own
-const mateOf = ({ G, traffic }, b) =>
-  [...idleBlocks(G, traffic).keys()].find((o) => o.index === b.index && o !== b);
+const mateOf = ({ G, traffic }, b) => {
+  const other = otherOf(G, b);
+  return idleBlocks(G, traffic).has(other) ? other : undefined;
+};
 // Blocks that serve a quay where it can happen, by the crane of that quay. That of the yard goes far enough
 // to be in the way of the other one.
 const sites = (world) =>
@@ -175,12 +178,16 @@ export const takeover = {
       };
     // The other one leaves its own work when it is at rest, and goes on with it later from where it was.
     const ahead = idleBlocks(G, traffic).get(other),
-      starts = Math.ceil((parked + 15 + ahead) / every) * every - ahead,
-      rest = idleRtg(starts + ahead, other.stops),
+      usually = (time) => idleRtg(time + ahead, other.stops, other.end > 0),
+      starts = Array.from(
+        { length: 6 },
+        (_, k) => (Math.ceil((parked + 15 + ahead) / every) + k) * every - ahead,
+      ).find((hour) => !usually(hour).away),
+      rest = usually(starts),
       round = tour(b, other, starts, fixed, rest, left),
       mate = (time) =>
         time < starts || time >= round.ends
-          ? idleRtg((time < starts ? time : time - round.ends + starts) + ahead, other.stops)
+          ? usually(time < starts ? time : time - round.ends + starts)
           : round.at(time),
       yard = (time) =>
         time < T || time >= ends ? usual(time) : { ...own(time), moved: round.moved(time) },
