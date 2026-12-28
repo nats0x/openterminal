@@ -12,7 +12,7 @@ const read = (v) => v && Number.parseInt(v.slice(1), 16),
 export const chosen = { sts, yard };
 // The colour of each kind of crane, with or without a maker
 export const craneColour = { sts: sts ?? orange, rtg: yard ?? orange, asc: yard ?? orange };
-const ours = { body: orange, second: 0x4a5358, hook: yellow },
+const ours = { body: orange, second: 0x687780, hook: yellow },
   // By kind of machine and maker: the plate, the machinery and, if it has one of its own, the spreader
   house = {
     rtg: {

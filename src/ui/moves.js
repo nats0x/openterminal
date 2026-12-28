@@ -128,44 +128,32 @@ export function fill(row, o) {
   if (focused) row.querySelector("button").focus();
   return true;
 }
-// One button for each kind of order, with how many there are. They filter the list.
-export function filters(box, pick) {
-  let picked = "";
-  const buttons = new Map();
+// Makes a list of the kinds of order, each with how many there are, to see only one of them.
+export function filters(list, pick) {
+  const options = new Map();
+  list.onchange = pick;
   return {
     // Kind that is chosen, or an empty text for all of them
     get picked() {
-      return picked;
+      return list.value;
     },
     // Call it with the kind of every order when the list changes. If the chosen one has none left
     // it goes back to all of them without calling `pick`, so filter the list afterwards.
     count(types) {
       const many = new Map([["", types.length]]);
-      for (const type of types) many.set(type, (many.get(type) ?? 0) + 1);
-      if (!many.has(picked)) picked = "";
-      const names = ["", ...Object.keys(looks), ...many.keys()];
-      for (const type of new Set(names)) {
-        let b = buttons.get(type);
-        if (!b && many.has(type)) {
-          b = make("button", "");
-          b.append(
-            ...(type ? [kind(type)] : []),
-            make("span", "", type ? phrase(type) : t("Todo")),
-            make("b", ""),
-          );
-          // Chooses its kind and tells whoever has the list
-          b.onclick = () => {
-            picked = type;
-            for (const [k, o] of buttons) o.ariaPressed = String(k === picked);
-            pick(picked);
-          };
-          buttons.set(type, b);
-          box.append(b);
+      for (const type of types) if (type) many.set(type, (many.get(type) ?? 0) + 1);
+      for (const [type, o] of options)
+        if (!many.has(type)) {
+          o.remove();
+          options.delete(type);
         }
-        if (!b) continue;
-        b.hidden = !many.has(type);
-        b.ariaPressed = String(type === picked);
-        text(b.lastChild, String(many.get(type) ?? 0));
+      for (const type of new Set(["", ...Object.keys(looks), ...many.keys()])) {
+        if (!many.has(type)) continue;
+        if (!options.has(type)) {
+          options.set(type, new Option("", type));
+          list.add(options.get(type));
+        }
+        text(options.get(type), `${type ? phrase(type) : t("Todo")} (${many.get(type)})`);
       }
     },
   };

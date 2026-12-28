@@ -7,18 +7,19 @@ import * as rooms from "./sts-rooms.js";
 
 const { back, land, pale, reach, sea } = sts,
   side = 9.8, // X of the legs
+  arm = 3.2, // X of the middle of both girders
   saddle = 27, // where the trestle stands on the boom
   apex = 39.4,
   red = 0xc4262b,
   head = { y: 50.6, z: -3 },
   level = 35.6, // floor of the house
   knee = 43.1, // top of the low trestle
-  // Section of the girder, wider above than below, as [x, y]
-  section = [
-    [-0.8, 31.9],
-    [0.8, 31.9],
-    [1.25, 34.3],
-    [-1.25, 34.3],
+  // Section of the girder on side d, wider above than below, as [x, y]
+  section = (d) => [
+    [d * arm - 0.42, 31.9],
+    [d * arm + 0.42, 31.9],
+    [d * arm + 0.6, 34.3],
+    [d * arm - 0.6, 34.3],
   ];
 // Its cable reel, over the beam of the portal, for reels.js
 const reel = { x: 9.5, y: 19.75, z: sts.cableZ, R: 2.7, c: 0xe3e8e8, hub: red, side: 1, back: -1 };
@@ -52,16 +53,19 @@ const roomsOf = ({ body }) => [
     ],
   },
 ];
-// Rails, walkways and lamps that go along the girder and the boom, from z0 to z1
+// Rails on the inner side of both girders, for the trolley between them, and the walkways outside, from
+// z0 to z1
 function along(z0, z1, c) {
   const mid = (z0 + z1) / 2;
   for (const d of [-1, 1]) {
-    box(d * 1.02, 32.05, mid, 0.55, 0.12, z1 - z0, c);
-    box(d * 1.2, 32.18, mid, 0.12, 0.14, z1 - z0, iron);
-    sts.gangway(d * 1.75, 33.9, z0, z1, d);
+    box(d * (arm - 0.68), 32.05, mid, 0.55, 0.12, z1 - z0, c);
+    box(d * (arm - 0.8), 32.18, mid, 0.12, 0.14, z1 - z0, iron);
+    sts.gangway(d * (arm + 1.1), 33.9, z0, z1, d);
   }
 }
-// Quay crane as Kalmar makes them: a girder and boom of one narrow box, legs joined by round tubes, a
+// Bar between both girders, over the trolley
+const tie = (z, c) => box(0, 33.95, z, 2 * arm - 0.9, 0.5, 0.5, c);
+// Quay crane as Kalmar makes them: two narrow girders with the trolley between them, legs joined by round tubes, a
 // deep portal beam with a board and the reel on it, a low trestle over the legs of the land side and
 // another on the boom, which spread the pull of the stays.
 function tower({ body, second, boom: beamed = body }) {
@@ -75,11 +79,11 @@ function tower({ body, second, boom: beamed = body }) {
         knot: z === sea ? 2.5 : 1.3,
         deep: 1.3,
       });
-      pipe(body, [d * 1.4, 35.2, z], [d * 5.5, 35.6, z], 0.16);
+      pipe(body, [d * (arm + 0.5), 35.0, z], [d * 6.6, 35.6, z], 0.16);
+      box(d * arm, 34.85, z, 1.3, 1.1, 1.5, body);
     }
     box(0, 3.55, z, 25.0, 1.15, 1.4, body);
     box(0, 36.2, z, 20.6, 1.7, 1.3, body);
-    box(0, 34.85, z, 2.9, 1.1, 1.5, body);
   }
   for (const d of [-1, 1]) {
     const x = d * side;
@@ -97,17 +101,19 @@ function tower({ body, second, boom: beamed = body }) {
     pipe(body, [d * (side - 0.4), 36.9, sea], [d * 1.3, 50.4, -3], 0.44);
     // The low trestle, with a tube to the mast, one to the end of the girder and one that goes over
     // the roof of the house to the beam of the water side
-    box(d * 1.7, (37 + knee) / 2, land, 0.5, knee - 37, 0.5, body);
-    pipe(body, [d * 1.7, knee, land], [d * 1.3, 50.2, -3.4], 0.3);
-    pipe(body, [d * 1.7, knee, land], [d * 1.0, 34.4, -28], 0.3);
-    pipe(body, [d * 1.7, knee, land], [d * 2.4, 37.0, sea - 0.5], 0.28);
-    box(d * 1.42, 33.4, 1.0, 0.4, 1.4, 1.7, beamed);
+    box(d * arm, (37 + knee) / 2, land, 0.5, knee - 37, 0.5, body);
+    pipe(body, [d * arm, knee, land], [d * 1.3, 50.2, -3.4], 0.3);
+    pipe(body, [d * arm, knee, land], [d * arm, 34.4, -28], 0.3);
+    pipe(body, [d * arm, knee, land], [d * arm, 37.0, sea - 0.5], 0.28);
+    // The girder of this side, up to its hinge
+    prismZ(beamed, back, -0.5, section(d));
+    box(d * arm, 32.4, 0, 0.84, 1, 1, beamed);
+    box(d * (arm + 0.78), 33.4, 1.0, 0.3, 1.4, 1.7, beamed);
+    sts.pin(d * (arm + 0.25), 1.7, 1.1);
   }
-  box(0, knee, land, 4.0, 0.5, 0.6, body);
-  prismZ(beamed, back, -0.5, section);
-  box(0, 32.4, 0, 1.6, 1, 1, beamed);
+  box(0, knee, land, 2 * arm + 0.6, 0.5, 0.6, body);
+  for (const z of [back + 0.3, -24.5, -9.5]) tie(z, beamed);
   along(back, 0.4, beamed);
-  sts.pin(0, 2.3, 1.1);
   sts.crown(50.8, -3.5, 4.2, body);
   const [house, electric] = roomsOf({ body });
   rooms.deck([-6.75, 6.75, -16.2, -8.8], level, body);
@@ -117,46 +123,50 @@ function tower({ body, second, boom: beamed = body }) {
   rooms.davit(house, -1, -0.7, 2.75, body);
   rooms.haul(house, [-1.5, -1.0, 1.0, 1.5], 1.85, [sea - 0.4], 37.05);
   rooms.lifting(house, 0.5, [50.4, -3.8], 0.8);
-  sts.festoon(-2.75, 33.7, back + 1, -3, 12);
-  sts.balcony(31.0, back + 0.3, 5.4, 3.2, -1);
+  sts.festoon(-(arm + 2.1), 33.7, back + 1, -3, 12);
+  sts.balcony(31.0, back + 0.3, 2 * arm + 1.6, 3.2, -1);
   // Reel on the portal beam, stairs and lift at the land side
   reels.stand(reel, 16.85, body);
   reels.guide(reel, [3.5, sea - 0.65]);
   sts.mastStairs([-(side - 0.4), 37.0, sea], [-1.5, 50.4, -3], 6);
   sts.stairTower(-side - 1.4, land + 0.4, 4.2, 33.9, 11);
-  floor(-side / 2 - 1.3, 33.9, land + 2.6, side - 1.4, 1.0);
+  floor(-(side + arm + 2.2) / 2, 33.9, land + 2.6, side - arm - 1.0, 1.0);
   sts.lift(side + 1.1, land - 0.4, 3.2, 36.0, 21);
   return bake();
 }
 // Its boom, down, with the trestle where the stays pull and the red bands of the tip
 function boom({ body, boom: c = body }) {
-  prismZ(c, 1.7, reach - 5.4, section);
   along(2, reach, c);
   for (const d of [-1, 1]) {
+    prismZ(c, 1.7, reach - 5.4, section(d));
     for (const e of [-4.6, 4.6])
-      beam([d * 1.1, 34.3, saddle + e], [d * 0.35, apex, saddle], 0.26, c);
-    beam([d * 1.1, 34.4, saddle - 13], [d * 0.35, apex, saddle], 0.17, c);
-    beam([d * 1.1, 34.4, saddle + 15], [d * 0.35, apex, saddle], 0.17, c);
+      beam([d * arm, 34.3, saddle + e], [d * 0.45, apex, saddle], 0.3, c);
+    beam([d * arm, 34.4, saddle - 13], [d * 0.45, apex, saddle], 0.19, c);
+    beam([d * arm, 34.4, saddle + 15], [d * 0.45, apex, saddle], 0.19, c);
+    for (let k = 0; k < 3; k++)
+      prismZ(
+        k % 2 ? pale : red,
+        reach - 1.9 - k * 1.8,
+        reach - 0.1 - k * 1.8,
+        section(d).map(([x, y]) => [d * arm + (x - d * arm) * 1.03, 33.1 + (y - 33.1) * 1.015]),
+      );
   }
+  for (const z of [4, saddle - 4.6, saddle + 4.6]) tie(z, c);
   box(0, apex, saddle, 1.5, 0.7, 0.9, c);
-  sts.balcony(33.2, reach + 0.6, 4.8, 2.2, 1);
-  for (let k = 0; k < 3; k++)
-    prismZ(
-      k % 2 ? pale : red,
-      reach - 1.9 - k * 1.8,
-      reach - 0.1 - k * 1.8,
-      section.map(([x, y]) => [x * 1.02, 33.1 + (y - 33.1) * 1.015]),
-    );
+  // The beam that closes the tip, with the number of the crane
+  box(0, 33.5, reach - 0.35, 2 * arm - 0.9, 1.5, 0.5, red);
+  sts.balcony(33.2, reach + 0.6, 2 * arm + 1.6, 2.2, 1);
   return bake();
 }
-// Its trolley, with y 0 at the rails: small and open, with the ropes, and the cab behind the load
+// Its trolley, with y 0 at the rails: it hangs from the wheels between both girders, small and open, with
+// the ropes, and the cab behind the load
 function trolley({ body, second }, manned = true) {
   for (const d of [-1, 1]) {
     for (const z of [-1.8, 1.8]) {
-      box(d * 1.3, 0.26, z, 0.36, 0.2, 0.36, iron, null, cylinder).rotation.z = Math.PI / 2;
-      box(d * 1.75, -0.4, z, 0.5, 1.4, 0.5, second);
+      box(d * (arm - 0.8), 0.26, z, 0.36, 0.2, 0.36, iron, null, cylinder).rotation.z = Math.PI / 2;
+      box(d * (arm - 1.2), -0.12, z, 0.34, 1.3, 0.5, second);
     }
-    box(d * 1.8, -0.5, 0, 0.32, 0.4, 4.4, second);
+    box(d * (arm - 1.2), 0.36, 0, 0.34, 0.34, 4.4, second);
     box(d * 3.4, -0.85, 0, 0.36, 0.4, 3.4, second);
     for (const e of [-0.4, 0.4]) sts.sheave(d * 1.3, -1.2, e);
   }
@@ -179,7 +189,7 @@ export const kalmarSts = {
   sheaves: -1.2,
   stays,
   rope: { ...stay(head, apex, saddle), from: 0.45, to: 0.15 },
-  half: 2.4,
+  half: arm + 1.6,
   tall: 55,
   sill: 4.13,
   portal: { x: side + 0.58, low: 14.55 },
@@ -193,18 +203,18 @@ export const kalmarSts = {
     [side + 0.6, 15.8, -4.9, 1.9, 0.95, 1],
     [-side - 0.6, 15.8, -4.9, 1.9, 0.95, -1],
   ],
-  tip: [33.1, reach - 0.12, 1.5, 0.75],
+  tip: [33.78, reach - 0.1, 1.7, 0.85],
   lamps: {
     tower: [
       ...[-28, -9].flatMap((z) => [
-        [0.45, 31.8, z],
-        [-0.45, 31.8, z],
+        [arm, 31.8, z],
+        [-arm, 31.8, z],
       ]),
       ...rooms.roomLamps(roomsOf({})),
     ],
     boom: [14, 28, 42].flatMap((z) => [
-      [0.45, 31.8, z],
-      [-0.45, 31.8, z],
+      [arm, 31.8, z],
+      [-arm, 31.8, z],
     ]),
   },
 };

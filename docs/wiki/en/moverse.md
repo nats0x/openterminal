@@ -12,7 +12,7 @@ On the keyboard, **W**, **A**, **S** and **D** take you forward, left, back and 
 
 **Q** and **E** turn the view to the left and to the right without leaving the spot, and **R** and **F** raise and lower it. While you drive the rail crane by hand, **R** and **F** hoist and lower its load.
 
-The buttons at the bottom right zoom in and out, go back to the general view and switch to full screen. In the demo they are in **Settings**, except **See it all**, which shows once you move the camera.
+The buttons at the bottom right zoom in and out, go back to the general view and switch to full screen. In the demo they are in **Settings**, next to **Camera**.
 
 ## Machine and ship tracking
 
@@ -40,17 +40,19 @@ Each plug has a light: green with power, red without it and yellow if the contai
 
 ## Timeline
 
-The bar at the bottom shows the last 24 hours, with more or less work at each moment. In the demo, **Replay** opens it. **Live** runs at the current time.
+The bar at the bottom shows the last 24 hours, with more or less work at each moment. **Live** runs at the current time.
 
-Drag the handle back, or press any hour, and the terminal shows in 3D as it was then: the ships that were there, the cranes at work and the load that they moved. While you watch the past you can pause, or go at 4× or 12×. **Back to live** takes you to the current time, and it also goes back on its own when you catch up with it.
+In the demo, **Replay** opens it, and over it there is a button for each of the last seven days. Press one and you see that day at the same hour, with a line that goes from midnight to midnight. **Today** goes back to the present.
 
-To go further back, look for the hour in the [history](movimientos.md) and press **Replay in 3D**. What you see is the simulated operation: the real positions of the ships are not kept.
+Drag the orange dot back, or press any hour, and the terminal shows in 3D as it was then: the ships that were there, the cranes at work and the load that they moved. While you watch the past you can pause, or go at 4× or 12×. **Back to live** takes you to the current time, and it also goes back on its own when you catch up with it.
+
+To go straight to a move, look for the hour in the [history](movimientos.md) and press **Replay in 3D**. What you see is the simulated operation: the real positions of the ships are not kept.
 
 ## Camera, light and labels
 
-In **Settings** you can see the terminal from above or from the water, choose the light and show the equipment labels. You can also hide the containers at rest. If the plan says who makes the cranes, **Manufacturer colours** paints them like theirs.
+In **Settings** you can go back to the **Overview**, see the terminal from above or from the water, choose the light and show the equipment labels. You can also hide the containers at rest. If the plan says who makes the cranes, **Manufacturer colours** paints them like theirs.
 
-**GPS signal** gives every machine a ring that beats with each position, an arrow for its heading and the trail of the last few seconds: blue if the signal is good, orange if it is low and red if it is lost, as happens for a while under the quay crane. **Machines with signal** opens the list with the speed and the load of each one. Click one and the camera follows it.
+**GPS signal** gives every machine a ring that beats with each position, an arrow for its heading and the trail of the last few seconds: blue if the signal is good, orange if it is low and red if it is lost, as happens for a while under the quay crane. With it on, **Machines with signal** opens the list with the speed and the load of each one. Click one and the camera follows it.
 
 **Boundaries of blocks and zones** marks the outline of each one on the ground: blue for reefers, orange for dangerous goods, purple for zones and white for the rest. The row where somebody is plugging in turns red with stripes.
 

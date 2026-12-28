@@ -14,7 +14,13 @@ La [demo](https://demo.openterminal.eu/) se abre con el trazado de una terminal 
 
 ![La demo con toda la pantalla para la terminal y una barra abajo, con la hora y un botón para cada cosa](../../../web/img/wiki/barra.jpg)
 
-La demo tiene toda la pantalla para la terminal y una barra abajo, con un dibujo y un nombre en cada botón. **Historial** abre la [línea temporal](moverse.md#linea-temporal), y la ficha solo sale cuando eliges un contenedor.
+La demo tiene toda la pantalla para la terminal y una barra abajo, con un dibujo y un nombre en cada botón. **Historial** abre la [línea temporal](moverse.md#linea-temporal), con un botón para cada uno de los últimos siete días, y la ficha solo sale cuando eliges un contenedor. **Movimientos** y **Ajustes** tienen menos botones: el tipo de orden y las horas se eligen en una lista.
+
+### Grúas de muelle con dos vigas
+
+![La pluma de una grúa de muelle vista desde el barco, con sus dos vigas y el carro entre ellas](../../../web/img/wiki/pluma.jpg)
+
+La grúa de Kalmar, que es la de la demo, lleva ahora dos vigas con un hueco en medio, y el carro corre entre ellas. Las ruedas de todas las máquinas tienen la llanta clara y el eje de color, para que se distingan del suelo.
 
 ### El puerto alrededor de la terminal
 

@@ -1,7 +1,7 @@
 // Parts that the quay cranes of all the makers share. The crane stands at the origin, with X along
 // the quay and the water on +Z, as src/model/boom.js has it.
 import * as T from "three";
-import { beam, box, cylinder } from "../kit.js";
+import { beam, box, cylinder, polished, yellow } from "../kit.js";
 import { black, floor, glass, handrail, iron, panel, pipe, prismX, stairs, zinc } from "./parts.js";
 
 export const sea = -2, // Z of the rails
@@ -25,8 +25,10 @@ export function bogies(x, z, c) {
     box(x + a, 1.28, z, 2.5, 0.36, 0.66, c);
     for (const b of [-0.76, 0.76]) {
       box(x + a + b, 0.92, z, 1.38, 0.5, 0.6, c);
-      for (const w of [-0.36, 0.36])
-        box(x + a + b + w, 0.5, z, 0.7, 0.34, 0.7, 0x9aa5aa, null, disc).rotation.x = Math.PI / 2;
+      for (const w of [-0.36, 0.36]) {
+        box(x + a + b + w, 0.5, z, 0.7, 0.5, 0.7, polished, null, disc).rotation.x = Math.PI / 2;
+        box(x + a + b + w, 0.5, z, 0.26, 0.58, 0.26, yellow, null, disc).rotation.x = Math.PI / 2;
+      }
     }
   }
   for (const d of [-1, 1]) {

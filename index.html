@@ -144,6 +144,7 @@
       <div class="line">
         <canvas id="timeChart" aria-hidden="true"></canvas>
         <input type="range" id="timeAt" min="0" max="1000" step="any" value="1000" aria-label="Momento que se ve en 3D" />
+        <span id="timeTip" aria-hidden="true" hidden></span>
       </div>
       <span id="timeHour" class="mono"></span>
     </section>
@@ -157,7 +158,7 @@
       <div class="row">
         <h2>Barcos</h2>
         <small id="fleetZone"></small>
-        <button data-close aria-label="Cerrar barcos">Cerrar ×</button>
+        <button data-close aria-label="Cerrar barcos">×</button>
       </div>
       <p id="fleetSource" role="status"></p>
       <div id="fleetRows"></div>
@@ -206,7 +207,7 @@
           ><button data-days="7" aria-pressed="false">7 días</button
           ><button data-app data-panel="fleet">Lista de barcos</button>
         </div>
-        <button data-close aria-label="Cerrar plan de atraques">Cerrar ×</button>
+        <button data-close aria-label="Cerrar plan de atraques">×</button>
       </div>
       <p id="berthNote"></p>
       <div id="berthTry" hidden>
@@ -234,28 +235,28 @@
     <aside id="history" hidden>
       <div class="row">
         <h2>Movimientos</h2>
-        <button data-close aria-label="Cerrar movimientos">Cerrar ×</button>
-      </div>
-      <div class="tabs">
-        <button data-panel="jobs">En curso</button
-        ><button data-panel="history" class="active">Histórico</button>
+        <div class="seg">
+          <button data-panel="jobs">En curso</button
+          ><button data-panel="history" class="active">Histórico</button>
+        </div>
+        <button data-close aria-label="Cerrar movimientos">×</button>
       </div>
       <div class="filters">
+        <select id="logSpan" aria-label="Horas que se ven">
+          <option value="1">Última hora</option>
+          <option value="8">8 horas</option>
+          <option value="24">24 horas</option>
+          <option value="">Elegir horas</option>
+        </select>
+        <select id="logKind" aria-label="Tipo de movimiento"><option value="">Todo</option></select>
+        <input type="search" id="logQuery" placeholder="Contenedor, grúa, bloque o buque" aria-label="Buscar en el histórico" />
+      </div>
+      <div class="filters" id="logHours" hidden>
         <label>Desde<input type="datetime-local" id="logFrom" /></label>
         <label>Hasta<input type="datetime-local" id="logTo" /></label>
-        <div class="tabs">
-          <button data-hours="1">Última hora</button><button data-hours="8">8 horas</button
-          ><button data-hours="24">24 horas</button>
-        </div>
       </div>
       <p id="logSummary"></p>
       <canvas id="logChart" height="34" aria-hidden="true"></canvas>
-      <div class="filters">
-        <input type="search" id="logQuery" placeholder="Contenedor, grúa, bloque o buque" aria-label="Buscar en el histórico" />
-        <select id="logKind" aria-label="Tipo de movimiento"><option value="">Todo</option></select>
-        <button id="logReplay" class="primary">Reproducir en 3D</button
-        ><button id="logCsv">Descargar CSV</button>
-      </div>
       <p id="logCount" role="status"></p>
       <div class="scroll">
         <table class="moves" aria-label="Movimientos de la franja">
@@ -263,17 +264,23 @@
           <tbody id="logRows"></tbody>
         </table>
       </div>
+      <div class="filters">
+        <button id="logReplay" class="primary">Reproducir en 3D</button
+        ><button id="logCsv">Descargar CSV</button>
+      </div>
     </aside>
     <aside id="jobs" hidden>
       <div class="row">
         <h2>Movimientos</h2>
-        <button id="closeJobs" aria-label="Cerrar movimientos">Cerrar ×</button>
+        <div class="seg">
+          <button data-panel="jobs" class="active">En curso</button
+          ><button data-panel="history">Histórico</button>
+        </div>
+        <select id="simKinds" aria-label="Tipo de movimiento"></select>
+        <select id="tosKinds" aria-label="Tipo de movimiento" hidden></select>
+        <button id="closeJobs" aria-label="Cerrar movimientos">×</button>
       </div>
-      <div class="tabs">
-        <button data-panel="jobs" class="active">En curso</button
-        ><button data-panel="history">Histórico</button>
-      </div>
-      <div class="tabs">
+      <div class="seg" id="sources">
         <button class="active" id="showSim">Escena 3D</button
         ><button disabled id="showTos">TOS (0)</button
         ><button data-app data-panel="tos">Importar</button>
@@ -283,8 +290,6 @@
         <button id="warningsLine" aria-expanded="false" aria-controls="warningList"></button>
         <div id="warningList" hidden></div>
       </div>
-      <div class="kinds" id="simKinds" role="group" aria-label="Tipo de movimiento"></div>
-      <div class="kinds" id="tosKinds" role="group" aria-label="Tipo de movimiento" hidden></div>
       <div class="scroll">
         <table class="moves" aria-label="Órdenes de trabajo simuladas">
           <thead>
@@ -307,23 +312,18 @@
         <h2>Ajustes</h2
         ><button aria-label="Cerrar ajustes" id="closeView">×</button>
       </div>
-      <small>Cámara</small>
-      <div class="row">
-        <button data-view="above">Desde arriba</button
-        ><button data-view="water">Desde el agua</button>
-      </div>
-      <button id="guideOpen">Cómo moverse</button>
-      <label
+      <label class="pick">Idioma <select id="language"></select></label
+      ><label class="pick"
         >Iluminación
         <select id="lighting">
-          <option value="">Automática, hora de la terminal</option>
+          <option value="">Automática</option>
           <option value="7">Amanecer</option>
           <option value="13">Día</option>
           <option value="19">Atardecer</option>
           <option value="23">Noche</option>
         </select></label
-      ><label>Idioma <select id="language"></select></label>
-      <small>Mostrar</small
+      >
+      <h3>Mostrar</h3
       ><label
         ><input id="names" type="checkbox" /> Identificadores de
         equipos</label
@@ -334,23 +334,30 @@
         ><input id="limits" type="checkbox" /> Límites de bloques y
         zonas</label
       ><label
-        ><input id="signal" type="checkbox" /> Señal GPS</label
-      ><button data-panel="signals">Máquinas con señal</button
-      ><label
         ><input id="paint" type="checkbox" /> Color de cada
         fabricante</label
+      ><label
+        ><input id="signal" type="checkbox" /> Señal GPS</label
+      ><button data-panel="signals">Máquinas con señal</button
       ><label data-app
           ><input id="sensors" type="checkbox" checked /> Posiciones
         externas</label
       >
       <p id="feed" data-app></p>
+      <div class="row" id="lens"><h3>Cámara</h3></div>
+      <div class="views">
+        <button data-view="home">Vista general</button
+        ><button data-view="above">Desde arriba</button
+        ><button data-view="water">Desde el agua</button>
+      </div>
+      <button id="guideOpen">Cómo moverse</button>
       <p id="credit">OpenTerminal, de <a href="https://github.com/nats0x" target="_blank" rel="noreferrer">nats0x</a></p>
       <p>Terminal de Róterdam, con datos de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a></p>
     </aside>
     <aside id="signals" hidden>
       <div class="row">
         <h2>Máquinas con señal</h2>
-        <button data-close aria-label="Cerrar máquinas con señal">Cerrar ×</button>
+        <button data-close aria-label="Cerrar máquinas con señal">×</button>
       </div>
       <ul id="signalRows"></ul>
       <p id="signalEmpty" hidden>Ninguna máquina manda su posición ahora.</p>

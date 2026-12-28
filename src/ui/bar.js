@@ -7,7 +7,8 @@ import "./bar.css";
 
 addWords(words);
 
-export function bar() {
+// `past` is the line of time.
+export function bar(past) {
   const { body } = document,
     header = $("header"),
     find = $("#find"),
@@ -17,30 +18,29 @@ export function bar() {
     shipList = own ?? $("#shipList"),
     berths = all("#ships button:not(#shipCount)"),
     lenses = ["#minus", "#plus", "#full"].map((q) => $(q)),
-    lens = make("div", ""),
     time = make("div", ""),
-    past = make("button", ""),
+    replay = make("button", ""),
     ships = make("button", ""),
     count = make("span", ""),
-    close = make("button", ""),
-    moved = () => body.classList.add("moved");
+    close = make("button", "");
 
   // The hour, and beside it what opens the line of time
   const open = (timed) => {
     body.classList.toggle("timed", timed);
-    past.setAttribute("aria-expanded", String(timed));
+    replay.setAttribute("aria-expanded", String(timed));
   };
   time.id = "barTime";
-  past.title = t("Ver lo que ha pasado");
-  past.setAttribute("aria-controls", "timeline");
-  past.append(icon("past"), t("Historial"));
-  past.onclick = () => {
+  replay.title = t("Ver lo que ha pasado");
+  replay.setAttribute("aria-controls", "timeline");
+  replay.append(icon("past"), t("Historial"));
+  replay.onclick = () => {
     open(!body.classList.contains("timed"));
     if (body.classList.contains("timed") && !$("#timeline").classList.contains("past"))
-      notice(t("Arrastra hacia atrás la raya naranja y verás lo que pasó"));
+      notice(t("Elige un día, o arrastra hacia atrás el punto naranja"));
   };
   open(false);
-  time.append(make("i", ""), $("#timeHour"), past);
+  time.append(make("i", ""), $("#timeHour"), replay);
+  $("#timeline").prepend(past.days());
 
   ships.id = "barShips";
   ships.title = ships.ariaLabel = t("Barcos");
@@ -67,24 +67,13 @@ export function bar() {
   close.onclick = () => $("#card").classList.add("fold");
   $("#card > .row").append(close);
 
-  // Zooming, the full screen and the link to a later version go to the settings.
-  lens.id = "barLens";
-  lens.append(...lenses, $("#update"));
-  $("#guideOpen").before(lens);
-
-  // The way back to the whole terminal only shows once the camera has left it.
-  $("#reset").append(make("span", "", t("Ver todo")));
-  const canvas = $("body > canvas");
-  canvas.addEventListener("wheel", moved, { passive: true });
-  canvas.addEventListener("pointermove", (e) => e.buttons && moved());
-  for (const b of [...lenses.slice(0, 2), ...all("[data-view]")])
-    b.addEventListener("click", moved);
-  for (const q of ["#reset", "#focusExit"])
-    $(q).addEventListener("click", () => body.classList.remove("moved"));
+  // Zooming and the full screen go to the settings, and the origin of the orders under them.
+  $("#lens").append(...lenses);
+  $("#credit").before($("#update"));
+  $("#simInfo").after($("#sources"));
   addEventListener("keydown", (e) => {
     if (e.key === "Escape") open(false);
     else if (typing(e)) return;
-    else if (/^(Arrow|Key[WASD])/.test(e.code)) moved();
     else if (e.key === "+" || e.key === "-") lenses[e.key === "+" ? 1 : 0].click();
   });
   body.classList.add("lowbar");

@@ -174,6 +174,17 @@ label {
   flex-wrap: wrap;
   margin: 12px 0;
 }
+/* Two or three choices in one piece */
+.seg {
+  display: inline-flex;
+  flex: none;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--sink);
+}
+aside .seg button:not(.active) {
+  background: none;
+}
 
 /* One bar on top: brand, views and panels */
 header {
@@ -510,11 +521,12 @@ summary {
   width: 100%;
   height: 100%;
 }
-/* Its track goes along the foot of the bars, so the handle ends where they do. */
+/* Its track goes along the foot of the bars, so the handle ends where they do. It is wider than the chart
+   by half the handle at each side. */
 #timeAt {
   position: absolute;
-  inset: 0;
-  width: 100%;
+  inset: 0 -11px;
+  width: calc(100% + 22px);
   height: calc(100% - 6px);
   margin: 0;
   appearance: none;
@@ -524,17 +536,35 @@ summary {
 }
 #timeAt::-webkit-slider-thumb {
   appearance: none;
-  width: 4px;
-  height: 34px;
-  border-radius: 2px;
-  background: var(--accent);
+  width: 22px;
+  height: 38px;
+  background:
+    radial-gradient(circle at 50% 50%, var(--accent) 8.5px, transparent 9px),
+    linear-gradient(var(--accent), var(--accent)) center / 4px 100% no-repeat;
+  cursor: grab;
 }
 #timeAt::-moz-range-thumb {
-  width: 4px;
-  height: 34px;
+  width: 22px;
+  height: 38px;
   border: 0;
-  border-radius: 2px;
-  background: var(--accent);
+  background:
+    radial-gradient(circle at 50% 50%, var(--accent) 8.5px, transparent 9px),
+    linear-gradient(var(--accent), var(--accent)) center / 4px 100% no-repeat;
+  cursor: grab;
+}
+/* The hour under the pointer */
+#timeTip {
+  position: absolute;
+  bottom: calc(100% + 2px);
+  z-index: 1;
+  padding: 2px 8px;
+  border-radius: 9px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  transform: translateX(-50%);
+  pointer-events: none;
 }
 #timeHour {
   flex: none;
@@ -687,15 +717,59 @@ aside {
   overflow: auto;
   padding: 16px;
 }
+/* The settings: a name at the left and its control at the right */
+#layers label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+  padding: 0;
+}
+#layers label:has([type="checkbox"]) {
+  flex-direction: row-reverse;
+  cursor: pointer;
+}
 #layers select {
+  flex: 0 1 168px;
+}
+#layers h3 {
+  margin: 16px 0 4px;
+  font-size: 16px;
+}
+#layers [type="checkbox"] {
+  appearance: none;
+  flex: none;
+  width: 42px;
+  height: 24px;
+  margin: 0;
+  border-radius: 12px;
+  background: radial-gradient(circle at 12px 50%, #fff 8.5px, transparent 9px) no-repeat var(--soft);
+  cursor: pointer;
+}
+#layers [type="checkbox"]:checked {
+  background-color: #0f8374;
+  background-position: 18px 0;
+}
+/* The list of the machines comes with their signal. */
+#layers:not(:has(#signal:checked)) [data-panel="signals"] {
+  display: none;
+}
+#layers .views {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+#layers .views button {
+  min-height: 44px;
+  padding: 0 4px;
+  font-size: 13px;
+  line-height: 1.2;
+  white-space: normal;
+}
+#guideOpen {
   width: 100%;
   margin-top: 6px;
-}
-#layers .row + .row {
-  margin-top: 8px;
-}
-#layers .row button:not(#closeView) {
-  flex: 1;
 }
 table {
   width: 100%;
@@ -733,30 +807,14 @@ td button {
 #jobs {
   width: min(780px, calc(100vw - 16px));
 }
+/* Its title, what is seen and the way out, in one line */
+:is(#jobs, #history) h2 {
+  flex: 1;
+}
+#sources {
+  margin-top: 10px;
+}
 /* Movements: an icon with the colour of its kind, and the rest at a glance */
-.kinds {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 12px 0 4px;
-}
-.kinds button {
-  gap: 7px;
-  padding: 0 11px 0 6px;
-  border: 1px solid var(--line);
-  border-radius: 99px;
-  background: none;
-}
-.kinds button:first-child {
-  padding-left: 12px;
-}
-.kinds button[aria-pressed="true"] b {
-  color: inherit;
-}
-.kinds b {
-  color: var(--soft);
-  font-variant-numeric: tabular-nums;
-}
 .kind {
   display: grid;
   flex: none;
@@ -770,15 +828,6 @@ td button {
 .kind svg {
   width: 19px;
   height: 19px;
-}
-.kinds .kind {
-  width: 24px;
-  height: 24px;
-  border-radius: 99px;
-}
-.kinds .kind svg {
-  width: 15px;
-  height: 15px;
 }
 .moves td {
   padding-block: 8px;
@@ -1391,9 +1440,6 @@ td button {
   display: grid;
   gap: 4px;
   padding: 0;
-}
-.filters .tabs {
-  margin: 0;
 }
 #logQuery {
   flex: 1 1 220px;
@@ -2792,9 +2838,23 @@ aside .zoom button:not([data-icon="down"], td button, [aria-pressed="true"]) {
   #history td:last-child {
     grid-column: 1 / -1;
   }
+  /* The title and the way out, and what is seen under them */
+  :is(#jobs, #history) > .row {
+    flex-wrap: wrap;
+  }
+  :is(#jobs, #history) h2 {
+    flex-basis: calc(100% - 60px);
+  }
+  :is(#jobs, #history) > .row :is(.seg, select) {
+    order: 1;
+  }
   #jobs tbody tr {
     grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1fr);
     align-items: center;
+  }
+  #jobs .unit button {
+    text-align: left;
+    white-space: normal;
   }
   #jobs td:nth-child(3) {
     grid-area: 2 / 2 / 3 / 4;

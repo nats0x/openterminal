@@ -1,10 +1,9 @@
 // Parts that the machines of all the makers share. Like box(), they wait in its batch for bake().
 import * as T from "three";
-import { bake, beam, box, cylinder } from "../kit.js";
+import { bake, beam, box, cylinder, rim, tyre } from "../kit.js";
 
 export const iron = 0x2b363d, // dark steel of bogies, sheaves and motors
   zinc = 0xaab4b8, // galvanised walkways and handrails
-  rubber = 0x14191d,
   panel = 0xdfe4e4,
   glass = 0x17394a,
   warning = 0xf2b51d,
@@ -182,11 +181,12 @@ const drumGeo = new T.CylinderGeometry(0.5, 0.5, 1, 18);
 const lay = (m, turn) => {
   m.rotation[turn] = Math.PI / 2;
 };
-// Wheel of radius r on an axle along Z
+// Wheel of radius r on an axle along Z, with its rim around a hub of the colour `hub`
 export function wheel(x, y, z, r, wide, hub) {
-  lay(box(x, y, z, 2 * r, wide, 2 * r, rubber, null, drumGeo), "x");
-  lay(box(x, y, z, 1.16 * r, wide + 0.05, 1.16 * r, hub, null, cylinder), "x");
-  lay(box(x, y, z, 0.45 * r, wide + 0.13, 0.45 * r, iron, null, cylinder), "x");
+  lay(box(x, y, z, 2 * r, wide, 2 * r, tyre, null, drumGeo), "x");
+  lay(box(x, y, z, 1.26 * r, wide + 0.05, 1.26 * r, rim, null, drumGeo), "x");
+  lay(box(x, y, z, 0.86 * r, wide + 0.08, 0.86 * r, hub, null, cylinder), "x");
+  lay(box(x, y, z, 0.4 * r, wide + 0.13, 0.4 * r, iron, null, cylinder), "x");
 }
 // Rope drum along X, or along Z with `turned`: the barrel and its two flanges
 export function drum(x, y, z, r, long, turned = false, c = iron) {

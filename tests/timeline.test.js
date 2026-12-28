@@ -2,6 +2,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+process.env.TZ = "Europe/Madrid"; // the hours of the terminal
+
 class Part extends EventTarget {
   hidden = false;
   value = "";
@@ -13,7 +15,13 @@ class Part extends EventTarget {
     contains: (name) => this.classes.has(name),
   };
   content = {}; // of a template, for the icons
-  replaceChildren() {}
+  children = [];
+  replaceChildren(...list) {
+    this.children = list;
+  }
+  prepend(e) {
+    this.children.unshift(e);
+  }
   getAttribute() {}
 }
 const parts = {},
@@ -93,5 +101,36 @@ test("Una hora de hace días se ve en su ventana y se para al acabar", () => {
   // And from its end it begins again.
   part("#timePlay").onclick();
   assert.deepEqual([clock.time, clock.scale], [from, 4]);
+  part("#timeLive").onclick();
+});
+test("Cada día tiene su botón: se ve a la misma hora, en una línea que va de medianoche a medianoche", () => {
+  const { children: days } = line.days(),
+    now = new Date(serverNow() * 1000),
+    // Midnight of so many days ago
+    midnight = (ago) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - ago) / 1000;
+  assert.equal(days.length, 7);
+  assert.deepEqual(
+    days.slice(-2).map((b) => b.textContent),
+    ["Ayer", "Hoy"],
+  );
+  const seen = () => days.findIndex((b) => b.ariaPressed === "true");
+  line.frame();
+  assert.equal(seen(), 6);
+  for (const ago of [1, 6]) {
+    days[6 - ago].onclick();
+    line.frame();
+    assert.equal(clock.live, false);
+    near(clock.window[0], midnight(ago));
+    near(clock.window[1], midnight(ago - 1));
+    const at = new Date(clock.time * 1000);
+    near(clock.time - midnight(ago), at.getHours() * 3600 + at.getMinutes() * 60 + at.getSeconds());
+    assert.ok(Math.abs(at.getHours() - now.getHours()) <= 1);
+    assert.equal(seen(), 6 - ago);
+  }
+  // Today goes to the present, and its line begins at midnight.
+  days[6].onclick();
+  assert.equal(clock.live, true);
+  pull(0);
+  near(clock.window[0], Math.min(midnight(0), serverNow() - 60));
   part("#timeLive").onclick();
 });

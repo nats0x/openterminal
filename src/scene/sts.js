@@ -20,6 +20,7 @@ import {
   hex,
   mat,
   paint,
+  polished,
   steel,
   strip,
   tinted,
@@ -203,9 +204,12 @@ function bogies(x, z) {
     box(x + a, 1.35, z, 2, 0.34, 0.6, steel);
     for (const b of [-0.75, 0.75]) {
       for (const e of [-0.3, 0.3]) box(x + a + b, 0.98, z + e, 1.36, 0.44, 0.12, dark);
-      for (const c of [-0.36, 0.36])
-        box(x + a + b + c, 0.5, z, 0.7, 0.4, 0.7, 0xa9b4b9, null, cylinder).rotation.x =
+      for (const c of [-0.36, 0.36]) {
+        box(x + a + b + c, 0.5, z, 0.7, 0.5, 0.7, polished, null, cylinder).rotation.x =
           Math.PI / 2;
+        box(x + a + b + c, 0.5, z, 0.26, 0.58, 0.26, yellow, null, cylinder).rotation.x =
+          Math.PI / 2;
+      }
     }
   }
   for (const d of [-1, 1]) {

@@ -8,15 +8,15 @@ Es la lista de órdenes que se están haciendo. El icono y su color dicen el tip
 
 ![Las órdenes en curso, con el icono de su tipo, su recorrido y la barra de lo que llevan hecho](../../../web/img/en-curso.jpg)
 
-Con los botones de arriba se ve un solo tipo. Pulsa una fila y la cámara va a ese contenedor o a esa grúa.
+La lista de arriba dice cuántas hay de cada tipo y deja ver uno solo. Pulsa una fila y la cámara va a ese contenedor o a esa grúa.
 
 En la aplicación instalada, la pestaña **TOS** enseña las órdenes que llegan de tu sistema. Al pulsar una se marca en el plano dónde está su destino o su origen. Si alguna no encaja con el plano, sale un [aviso](tos.md#avisos) sobre la lista.
 
-En la demo, **TOS de ejemplo** trae unas órdenes inventadas, con algunas mal a propósito para ver los avisos.
+En la demo, **TOS de ejemplo**, debajo de la tabla, trae unas órdenes inventadas, con algunas mal a propósito para ver los avisos.
 
 ## Histórico
 
-Elige una franja de hasta 24 horas dentro de la última semana. Los botones **Última hora**, **8 horas** y **24 horas** la ponen solos.
+Elige una franja de hasta 24 horas dentro de la última semana. La lista de arriba tiene **Última hora**, **8 horas** y **24 horas**, y con **Elegir horas** pones tú el principio y el final.
 
 ![El histórico, con el buscador y la tabla de movimientos](../../../web/img/historico.jpg)
 

@@ -14,7 +14,13 @@ The [demo](https://demo.openterminal.eu/?lang=en) opens with the layout of a rea
 
 ![The demo with the whole screen for the terminal and one bar at the bottom, with the hour and a button for each thing](../../../web/img/wiki/barra-en.jpg)
 
-The demo leaves the whole screen to the terminal, with one bar at the bottom and a drawing and a name on each button. **Replay** opens the [timeline](moverse.md#timeline), and the card only shows once you choose a container.
+The demo leaves the whole screen to the terminal, with one bar at the bottom and a drawing and a name on each button. **Replay** opens the [timeline](moverse.md#timeline), with a button for each of the last seven days, and the card only shows once you choose a container. **Moves** and **Settings** have fewer buttons: the kind of order and the hours are chosen from a list.
+
+### Quay cranes with two girders
+
+![The boom of a quay crane seen from the ship, with its two girders and the trolley between them](../../../web/img/wiki/pluma.jpg)
+
+The Kalmar crane, which is the one in the demo, now has two girders with a gap between them, and the trolley runs in it. The wheels of every machine have a light rim and a coloured hub, so that they stand out from the ground.
 
 ### The port around the terminal
 

@@ -4,7 +4,7 @@ import { density, kinds, maxWindow, movements, search, toCsv } from "../model/hi
 import { G, port, traffic } from "../scene/plan.js";
 import { serverNow } from "./clock.js";
 import { connected } from "./connector.js";
-import { $, all, make, notice, text } from "./dom.js";
+import { $, make, notice, text } from "./dom.js";
 import { zone } from "./live.js";
 import { kind, route, tone, unit } from "./moves.js";
 
@@ -201,12 +201,12 @@ export function history(replay) {
   };
   $("#logFrom").onchange = typed;
   $("#logTo").onchange = typed;
-  for (const b of all("[data-hours]"))
-    b.onclick = () => {
-      // The last hours, as many as the button says
-      const now = serverNow();
-      load(now - Number(b.dataset.hours) * 3600, now);
-    };
+  // The last hours, as many as the list says, or the ones that both fields say
+  $("#logSpan").onchange = ({ target: { value } }) => {
+    $("#logHours").hidden = Boolean(value);
+    const now = serverNow();
+    if (value) load(now - Number(value) * 3600, now);
+  };
   $("#logQuery").oninput = show;
   $("#logKind").onchange = show;
   // All the window, from its start
@@ -225,8 +225,10 @@ export function history(replay) {
     // hour.
     open() {
       const now = serverNow();
-      if (Math.abs(now - seen) < 3600) show();
-      else load(now - 3600, now);
+      if (Math.abs(now - seen) < 3600) return show();
+      $("#logSpan").value = "1";
+      $("#logHours").hidden = true;
+      load(now - 3600, now);
     },
   };
 }

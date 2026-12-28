@@ -13,7 +13,12 @@ const white = 0xe7eeed,
   dark = 0x203544,
   orange = 0xf05222,
   steel = 0x526576,
-  yellow = 0xffbd29;
+  yellow = 0xffbd29,
+  // Of the wheels: the rubber, the rim of one with a tyre, and one of steel for a rail. The last two are
+  // light, to stand out from the ground and from the frame that they hold.
+  tyre = 0x272e34,
+  rim = 0xe6ebec,
+  polished = 0xd6dde0;
 const cube = new T.BoxGeometry(),
   cylinder = new T.CylinderGeometry(0.5, 0.5, 1, 12),
   materials = new Map(),
@@ -272,12 +277,15 @@ export {
   orange,
   paint,
   placed,
+  polished,
   random,
+  rim,
   sign,
   steel,
   strip,
   surface,
   tinted,
+  tyre,
   white,
   yellow,
 };

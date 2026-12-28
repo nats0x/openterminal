@@ -8,12 +8,12 @@
   --foot: 0px; /* what the panels leave free below */
 }
 .lowbar:is(.timed, :has(#timeline.past)) {
-  --foot: 74px;
+  --foot: 128px;
 }
 .lowbar :is(header, aside:not(#editor, #setup), section:not(#cargoPanel), #focus, #toast, #guide) {
   border-radius: var(--round);
 }
-.lowbar :is(.wordmark, header .pill, .fill, #clock, #rate, #expand, #shipCount) {
+.lowbar :is(.wordmark, header .pill, .fill, #clock, #rate, #expand, #shipCount, .tools) {
   display: none;
 }
 .lowbar header {
@@ -83,6 +83,28 @@
 .lowbar :is(section, aside, #focus) button {
   border-radius: 18px;
 }
+.lowbar aside > .row > button[aria-label]:last-child {
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 22px;
+}
+/* Only the rows go up and down, between the title and what is under them. */
+.lowbar :is(#jobs, #history):not([hidden]) {
+  display: flex;
+  flex-direction: column;
+}
+.lowbar :is(#jobs, #history) > * {
+  flex: none;
+}
+.lowbar :is(#jobs, #history) .scroll {
+  flex: 0 1 auto;
+  min-height: 180px;
+  max-height: none;
+}
+.lowbar #sources {
+  align-self: start;
+}
 .lowbar .trip svg {
   fill: none;
   stroke: currentColor;
@@ -96,40 +118,35 @@
   padding: 0;
   margin-right: -6px;
 }
-.lowbar .tools {
-  display: none;
-  border-radius: var(--round);
+/* In the settings, zooming and the full screen beside the name of their part */
+#lens button {
+  width: 40px;
+  padding: 0;
 }
-.lowbar.moved .tools {
-  display: flex;
-}
-/* In the settings, zooming and the full screen, with their names */
-#barLens {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin: 6px 0;
-}
-#barLens button::after {
-  content: attr(title);
-}
-.lowbar #reset {
-  width: auto;
-  min-height: 44px;
-  padding: 0 16px 0 12px;
-  border-radius: 20px;
-}
-.lowbar:has(#focus:not([hidden])) .tools {
-  display: none;
+#lens h3 {
+  flex: 1;
 }
 /* The line of time opens from its button, and stays while the scene shows the past. */
 .lowbar #timeline {
   display: none;
-  flex-wrap: nowrap;
-  gap: 10px;
-  height: 62px;
-  padding: 6px 22px 6px 8px;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  height: auto;
+  padding: 8px 10px;
+}
+/* The days over it, and today at the end as in the line */
+#timeDays {
+  display: flex;
+  flex: 1 0 100%;
+  gap: 4px;
+}
+#timeDays button {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+}
+.lowbar #timeLive:disabled {
+  display: none;
 }
 .lowbar:is(.timed, :has(#timeline.past)) #timeline {
   display: flex;
@@ -137,8 +154,8 @@
 .lowbar #timeline .line {
   flex: 1;
   order: 0;
-  height: 100%;
-  margin: 0;
+  height: 56px;
+  margin: 0 14px;
 }
 .lowbar #timeline button {
   min-height: 44px;
@@ -187,6 +204,16 @@
 .lowbar #findButton::after {
   content: attr(data-short);
 }
+/* The warning of the orders goes on the corner, and leaves the name in its place. */
+.lowbar #menu button {
+  position: relative;
+}
+.lowbar #menu .misfit::after {
+  position: absolute;
+  top: 8px;
+  right: 14px;
+  margin: 0;
+}
 .lowbar #barShips::after {
   content: attr(title);
 }
@@ -209,22 +236,29 @@
 .lowbar #find {
   position: static;
 }
+/* The field opens over its button, and what it finds over the field. */
+.lowbar #find.open {
+  position: relative;
+}
 .lowbar #find.open input {
   position: absolute;
-  inset: 0;
-  z-index: 1;
+  inset: auto auto calc(100% + 14px) 50%;
   display: block;
-  width: 100%;
-  height: 100%;
-  padding: 0 24px;
-  border-radius: var(--round);
+  width: 300px;
+  max-width: none;
+  height: 48px;
+  padding: 0 18px;
+  border-radius: 24px;
   background: var(--bg);
-  font-size: 18px;
+  transform: translateX(-50%);
 }
 .lowbar #findList {
-  left: 0;
-  right: 0;
-  width: auto;
+  left: 50%;
+  right: auto;
+  width: 300px;
+  max-height: calc(100dvh - 156px);
+  overflow-y: auto;
+  transform: translateX(-50%);
 }
 .lowbar header {
   inset: auto 0 var(--gap);
@@ -255,7 +289,7 @@
 }
 .lowbar #findList {
   top: auto;
-  bottom: calc(100% + 8px);
+  bottom: calc(100% + 68px);
 }
 .lowbar #shipList {
   inset: auto 0 calc(var(--gap) + var(--line-tall)) 0;
@@ -274,9 +308,6 @@
   right: var(--gap);
   max-height: calc(100dvh - var(--line-tall) - 2 * var(--gap) - var(--foot));
 }
-.lowbar .tools {
-  bottom: var(--gap);
-}
 @media (min-width: 821px) {
   /* Every button is one more of the bar, so all of them spread alike when it grows. */
   .lowbar :is(#menu, #find:not(.open)) {
@@ -287,11 +318,7 @@
     width: min(900px, 100vw - 2 * var(--gap));
   }
 }
-/* Where the way back to the whole terminal does not fit beside the rest, it goes above. */
 @media (max-width: 1000px) {
-  .lowbar .tools {
-    bottom: calc(var(--gap) + var(--line-tall) + var(--foot));
-  }
   .lowbar .logo {
     display: none;
   }
@@ -374,12 +401,22 @@
   .lowbar #find {
     right: var(--gap);
   }
+  .lowbar:has(#find.open) :is(#barTime, #barShips) {
+    visibility: hidden;
+  }
   .lowbar #find.open {
-    left: var(--gap);
+    position: fixed;
+    width: min(300px, calc(100vw - 2 * var(--gap)));
+  }
+  .lowbar #find.open input {
+    inset: 0;
+    width: 100%;
+    transform: none;
   }
   .lowbar #findList {
     top: calc(100% + 8px);
     bottom: auto;
+    width: 100%;
   }
   .lowbar section:not(#timeline, #cargoPanel),
   .lowbar aside:not(#editor, #setup),
@@ -397,21 +434,20 @@
     width: max-content;
   }
   .lowbar #timeline {
-    gap: 6px;
-    padding-right: 16px;
+    gap: 4px 6px;
   }
-  /* Taken back, the line goes under its buttons, with all the width for the finger. */
-  .lowbar:has(#timeline.past) {
-    --foot: 128px;
+  #timeDays {
+    gap: 0;
   }
-  .lowbar #timeline.past {
-    flex-wrap: wrap;
-    height: 116px;
+  #timeDays button {
+    font-size: 13px;
   }
-  .lowbar #timeline.past .line {
-    flex: 1 0 100%;
+  /* The line goes under its buttons, with all the width for the finger. */
+  .lowbar #timeline .line {
+    flex: 1 0 calc(100% - 28px);
     order: 1;
-    height: 52px;
-    margin-left: 8px;
+  }
+  .lowbar:has(#timeline.past) {
+    --foot: 176px;
   }
 }

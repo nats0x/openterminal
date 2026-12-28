@@ -15,8 +15,6 @@ export default {
   "¿Cuánto se retrasa?": "How late is it?",
   Día: "Day",
   Tiempo: "Time",
-  Ayer: "Yesterday",
-  Hoy: "Today",
   Mañana: "Tomorrow",
   Todas: "All",
   "Donde mejor se vea": "Where it is seen best",

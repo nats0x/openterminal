@@ -430,7 +430,7 @@ setView("home");
 $("#focusExit").onclick = () => setView("home");
 for (const button of all("[data-view]"))
   button.onclick = () => {
-    // From above or from the water. The settings close to leave the scene in sight.
+    // The usual view, from above or from the water. The settings close to leave the scene in sight.
     closePanels();
     endPlan();
     setView(button.dataset.view);
@@ -457,6 +457,8 @@ $("#full").onclick = async () => {
     notice(t("Pantalla completa no disponible"));
   }
 };
+// Whether the card is open. Folded, it has a container that perhaps nobody has chosen.
+const opened = () => !$("#card").classList.contains("fold");
 // Folds the card, or opens it again
 $("#expand").onclick = () => $("#card").classList.toggle("fold");
 // Follows the container of the card, or stops following it
@@ -1146,6 +1148,8 @@ function animate(now) {
     s.point.hide = focus?.block !== s.block;
   }
   if (inspected && !trail(inspected)) drop();
+  // The lane that somebody has chosen, on the card or with the camera
+  const picked = opened() || ["box", "sts"].includes(focus?.kind) ? selected : -1;
   for (const [i, l] of lanes.entries()) {
     updateLane(sim?.lane(i, t, l) ?? l, i, t, selected);
     const phase = l.load.userData.phase,
@@ -1170,9 +1174,9 @@ function animate(now) {
       tell(l, { ...l.order, part: phase / 14 });
       for (const f of ["type", "status", "stage"]) l.order[f] = phrase(l.order[f]);
     }
-    l.row.classList.toggle("active", !focus?.block && selected === i);
-    l.tag.hide = view === "above" && innerWidth < 1000 && i !== selected;
-    l.tag.el.classList.toggle("selected", selected === i);
+    l.row.classList.toggle("active", !focus?.block && picked === i);
+    l.tag.hide = view === "above" && innerWidth < 1000 && i !== picked;
+    l.tag.el.classList.toggle("selected", picked === i);
     if (i !== selected) continue;
     const back = stsAt(clocks(t - 0.05, l).sts, l.calls, l);
     // Metres per minute, from two places 0.05 s apart
@@ -1231,7 +1235,10 @@ function animate(now) {
   const load = inspected || lanes[selected]?.load || { position: chosen };
   chosen.copy(load.position);
   outline.visible = highlight.visible =
-    !sim && $("#planned").hidden && Boolean(inspected || lanes[selected]);
+    !sim &&
+    $("#planned").hidden &&
+    (opened() || focus?.kind === "box") &&
+    Boolean(inspected || lanes[selected]);
   outline.rotation.y = highlight.rotation.y = turnOf(load);
   // As long as the container, or as both of a pair
   outline.scale.x = spanOf(load.userData ?? load);
@@ -1578,6 +1585,6 @@ learnt = guide({ canvas, ignored: apart, first: !real && !refused });
 // The demo has a main view of its own. If its code does not come, the usual one shows.
 if (__DEMO__)
   import("./ui/bar.js")
-    .then(({ bar }) => bar())
+    .then(({ bar }) => bar(past))
     .catch(console.error)
     .finally(() => document.body.classList.remove("bare"));

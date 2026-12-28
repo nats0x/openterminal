@@ -12,7 +12,7 @@ Con el teclado, **W**, **A**, **S** y **D** te llevan hacia delante, a la izquie
 
 **Q** y **E** giran la vista a la izquierda y a la derecha sin que te muevas del sitio, y **R** y **F** la suben y la bajan. Mientras llevas a mano la grúa del tren, **R** y **F** suben y bajan su carga.
 
-Abajo a la derecha están los botones para acercar, alejar, volver a la vista general y poner la pantalla completa. En la demo están en **Ajustes**, salvo **Ver todo**, que sale al mover la cámara.
+Abajo a la derecha están los botones para acercar, alejar, volver a la vista general y poner la pantalla completa. En la demo están en **Ajustes**, junto a **Cámara**.
 
 ## Seguimiento de máquinas y barcos
 
@@ -40,17 +40,19 @@ Cada toma tiene una luz: verde con corriente, roja sin ella y amarilla si falta 
 
 ## Línea temporal
 
-La barra de abajo enseña las últimas 24 horas, con más o menos trabajo en cada momento. En la demo se abre con **Historial**. **En directo** va a la hora actual.
+La barra de abajo enseña las últimas 24 horas, con más o menos trabajo en cada momento. **En directo** va a la hora actual.
 
-Arrastra el tirador hacia atrás, o pulsa en cualquier hora, y la terminal se ve en 3D como estaba entonces: los barcos que había, las grúas que trabajaban y la carga que movían. Mientras miras el pasado puedes parar, o ir a 4× o 12×. **Volver al directo** te devuelve a la hora actual, y también se vuelve solo cuando lo alcanzas.
+En la demo se abre con **Historial**, y encima tiene un botón para cada uno de los últimos siete días. Pulsa uno y ves ese día a la misma hora, con una línea que va de medianoche a medianoche. **Hoy** vuelve al presente.
 
-Para ir más atrás, busca la hora en el [histórico](movimientos.md) y pulsa **Reproducir en 3D**. Lo que se ve es la operación simulada: las posiciones reales de los barcos no se guardan.
+Arrastra el punto naranja hacia atrás, o pulsa en cualquier hora, y la terminal se ve en 3D como estaba entonces: los barcos que había, las grúas que trabajaban y la carga que movían. Mientras miras el pasado puedes parar, o ir a 4× o 12×. **Volver al directo** te devuelve a la hora actual, y también se vuelve solo cuando lo alcanzas.
+
+Para ir directo a un movimiento, busca la hora en el [histórico](movimientos.md) y pulsa **Reproducir en 3D**. Lo que se ve es la operación simulada: las posiciones reales de los barcos no se guardan.
 
 ## Cámara, luz y etiquetas
 
-En **Ajustes** puedes ver la terminal desde arriba o desde el agua, elegir la luz y poner los identificadores de los equipos. También puedes ocultar los contenedores en reposo. Si en el plano has puesto quién hace las grúas, **Color de cada fabricante** las pinta como las suyas.
+En **Ajustes** puedes volver a la **Vista general**, ver la terminal desde arriba o desde el agua, elegir la luz y poner los identificadores de los equipos. También puedes ocultar los contenedores en reposo. Si en el plano has puesto quién hace las grúas, **Color de cada fabricante** las pinta como las suyas.
 
-**Señal GPS** pone a cada máquina un anillo que late con cada posición, la flecha del rumbo y la estela de los últimos segundos: azul si la señal es buena, naranja si es baja y rojo si se ha perdido, como pasa un rato debajo de la grúa de muelle. **Máquinas con señal** abre la lista con la velocidad y la carga de cada una. Al pulsar una, la cámara la sigue.
+**Señal GPS** pone a cada máquina un anillo que late con cada posición, la flecha del rumbo y la estela de los últimos segundos: azul si la señal es buena, naranja si es baja y rojo si se ha perdido, como pasa un rato debajo de la grúa de muelle. Al ponerla sale **Máquinas con señal**, que abre la lista con la velocidad y la carga de cada una. Al pulsar una, la cámara la sigue.
 
 **Límites de bloques y zonas** marca en el suelo el contorno de cada uno: azul los reefers, naranja las mercancías peligrosas, morado las zonas y blanco el resto. La hilera donde alguien está enchufando sale en rojo y con rayas.
 

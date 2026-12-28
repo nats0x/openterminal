@@ -1,22 +1,24 @@
 // What the automatic cranes on rails share
 import * as T from "three";
-import { beam, box, cylinder } from "../kit.js";
+import { beam, box, cylinder, polished, yellow } from "../kit.js";
 import { black, floor, handrail, panel, pipe, prismZ, stairs, zinc } from "./parts.js";
 
 const disc = new T.CylinderGeometry(0.5, 0.5, 1, 10);
-// Bogie of four steel wheels on the rail, centred at x, z, with a buffer towards d. The axles do not show:
-// the side plates cover them.
+// Bogie of four steel wheels on the rail, centred at x, z, with a buffer towards d. The side
+// plates only cover the top of the wheels, and each one shows the cap of its axle.
 export function railBogie(x, z, c, d, buffer = c) {
-  for (const w of [-1.35, -0.55, 0.55, 1.35])
-    box(x + w, 0.52, z, 0.7, 0.18, 0.7, 0x9aa5aa, null, disc).rotation.x = Math.PI / 2;
+  for (const w of [-1.35, -0.55, 0.55, 1.35]) {
+    box(x + w, 0.52, z, 0.72, 0.44, 0.72, polished, null, disc).rotation.x = Math.PI / 2;
+    box(x + w, 0.52, z, 0.26, 0.52, 0.26, yellow, null, disc).rotation.x = Math.PI / 2;
+  }
   for (const k of [-0.95, 0.95])
     prismZ(c, z - 0.27, z + 0.27, [
-      [x + k - 0.85, 0.42],
-      [x + k + 0.85, 0.42],
-      [x + k + 0.8, 0.82],
+      [x + k - 0.85, 0.68],
+      [x + k + 0.85, 0.68],
+      [x + k + 0.8, 0.88],
       [x + k + 0.3, 1.18],
       [x + k - 0.3, 1.18],
-      [x + k - 0.8, 0.82],
+      [x + k - 0.8, 0.88],
     ]);
   prismZ(c, z - 0.34, z + 0.34, [
     [x - 1.25, 1.1],

@@ -1,10 +1,9 @@
 import * as T from "three";
-import { bake, beam, box, cylinder, yellow } from "./kit.js";
+import { bake, beam, box, cylinder, polished, rim, tyre, yellow } from "./kit.js";
 import { fall, guide } from "./makers/reels.js";
 
 const paint = 0xffffff, // replaced by the colour of each instance
   dark = 0x1f2f3b,
-  tyre = 0x12181d,
   steel = 0x76858d,
   cabinet = 0xe4e9ea,
   glass = 0x17394a;
@@ -43,14 +42,15 @@ export function portal(sides, onRails = false, reeled = false) {
       box(x, 2.02, z, 4.3, 0.55, 0.9, dark);
       if (onRails)
         for (const w of [-1.65, -0.55, 0.55, 1.65]) {
-          box(x + w, 0.72, z, 0.86, 0.34, 0.86, steel, null, cylinder).rotation.x = Math.PI / 2;
+          box(x + w, 0.72, z, 0.86, 0.34, 0.86, polished, null, cylinder).rotation.x = Math.PI / 2;
           box(x + w, 1.25, z, 0.5, 1.1, 0.7, dark);
         }
       else
         for (const w of [-1.25, 1.25]) {
           for (const e of [-0.42, 0.42])
             box(x + w, 0.95, z + e, 1.75, 0.6, 1.75, tyre, null, cylinder).rotation.x = Math.PI / 2;
-          box(x + w, 0.95, z, 0.85, 1.52, 0.85, yellow, null, cylinder).rotation.x = Math.PI / 2;
+          box(x + w, 0.95, z, 1.12, 1.48, 1.12, rim, null, cylinder).rotation.x = Math.PI / 2;
+          box(x + w, 0.95, z, 0.62, 1.52, 0.62, yellow, null, cylinder).rotation.x = Math.PI / 2;
           box(x + w, 1.55, z, 0.4, 0.9, 0.3, dark);
         }
       box(x + d * 2.35, 1.95, z, 0.45, 0.75, 1.15, yellow);

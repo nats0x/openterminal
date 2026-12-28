@@ -15,7 +15,7 @@ Your computer draws the 3D. If it stutters, turn on graphics acceleration in the
 ## First steps
 
 1. Click a quay crane and watch it discharge.
-2. Press **Replay**, drag the orange line back and watch what happened some hours ago.
+2. Press **Replay**, choose a day or drag the orange dot back and watch what happened some hours ago.
 3. Click a container on the move and follow it to its slot.
 4. Open **Simulation**, choose an hour and press **See what happens**.
 5. Go to **Design**, move a block and apply it in 3D.

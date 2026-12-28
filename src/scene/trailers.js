@@ -1,11 +1,10 @@
 import * as T from "three";
-import { bake, box, dark, steel, white, yellow } from "./kit.js";
+import { bake, box, dark, rim, steel, tyre, white, yellow } from "./kit.js";
 
 // Trailers for one container of 40 ft, or two of 20, seen in the frame of the load: the kingpin at
 // x = -5 and the container on y = 1.45. One of 45 ft goes past both ends. Pure white takes the
 // colour of each unit.
 const tint = 0xffffff,
-  tyre = 0x121c25,
   red = 0xd84232,
   top = 1.45;
 const round = new T.CylinderGeometry(0.5, 0.5, 1, 18);
@@ -15,8 +14,8 @@ export function wheel(x, z, wide, y = 0.66) {
   const s = Math.sign(z) || 1;
   for (const [out, d, w, c] of [
     [0, 1.15, wide, tyre],
-    [wide / 2, 0.66, 0.05, steel],
-    [wide / 2 + 0.03, 0.26, 0.08, dark],
+    [wide / 2, 0.72, 0.05, rim],
+    [wide / 2 + 0.03, 0.3, 0.08, dark],
   ])
     box(x, y, z + s * out, d, w, d, c, null, round).rotation.x = Math.PI / 2;
 }

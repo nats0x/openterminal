@@ -8,15 +8,15 @@ This is the list of orders being carried out. The icon and its colour tell the k
 
 ![The orders in progress, with the icon of their kind, their route and the bar of what is done](../../../web/img/en-curso-en.jpg)
 
-The buttons at the top leave only one kind. Click a row and the camera goes to that container or crane.
+The list at the top says how many there are of each kind and can leave only one. Click a row and the camera goes to that container or crane.
 
 In the installed application, the **TOS** tab shows the orders that come from your system. Click one to mark its destination or its origin on the layout. If any of them does not fit the plan, there is a [warning](tos.md#warnings) over the list.
 
-In the demo, **Sample TOS** brings some invented orders, with a few wrong on purpose to see the warnings.
+In the demo, **Sample TOS**, under the table, brings some invented orders, with a few wrong on purpose to see the warnings.
 
 ## History
 
-Choose a period of up to 24 hours within the last week. There are buttons for the last hour, 8 hours and 24 hours.
+Choose a period of up to 24 hours within the last week. The list at the top has **Last hour**, **8 hours** and **24 hours**, and with **Choose hours** you set the start and the end.
 
 ![The log, with its search box and the table of moves](../../../web/img/historico-en.jpg)
 

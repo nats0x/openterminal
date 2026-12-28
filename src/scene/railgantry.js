@@ -1,7 +1,7 @@
 import * as T from "three";
 import { reelTurn } from "../model/cable.js";
 import { reach } from "../model/railyard.ts";
-import { bake, beam, box, cylinder, dark, tinted } from "./kit.js";
+import { bake, beam, box, cylinder, dark, polished, tinted, yellow } from "./kit.js";
 import { craneColour } from "./makers/colores.js";
 import {
   black,
@@ -40,13 +40,13 @@ const disc = new T.CylinderGeometry(0.5, 0.5, 1, 14);
 // Two-wheel bogies under a corner, with a beam that shares the load among them
 function corner(x, z, d) {
   for (const k of [-1.9, -0.75, 0.75, 1.9]) {
-    box(x + k, 0.66, z, 0.8, 0.2, 0.8, 0x9aa5aa, null, disc).rotation.x = Math.PI / 2;
-    box(x + k, 0.66, z, 0.24, 0.62, 0.24, iron, null, cylinder).rotation.x = Math.PI / 2;
+    box(x + k, 0.66, z, 0.8, 0.44, 0.8, polished, null, disc).rotation.x = Math.PI / 2;
+    box(x + k, 0.66, z, 0.28, 0.52, 0.28, yellow, null, cylinder).rotation.x = Math.PI / 2;
   }
   for (const k of [-1.32, 1.32])
     prismZ(paint, z - 0.36, z + 0.36, [
-      [x + k - 1.05, 0.5],
-      [x + k + 1.05, 0.5],
+      [x + k - 1.05, 0.84],
+      [x + k + 1.05, 0.84],
       [x + k + 1.0, 0.98],
       [x + k + 0.35, 1.45],
       [x + k - 0.35, 1.45],
