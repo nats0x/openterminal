@@ -37,27 +37,19 @@ function stop(x, z, d) {
 // What every quay shares, in its own frame: X along the quay and the water on +Z.
 // Distances are measured from one end, at `start`, and grow towards d. deck, rails and
 // coping say where each part begins, and `to` how far from the end they stop, so that two berths
-// can meet at a corner. bollards has the distance to the first one or to all of them. Without a
-// `berth` there are no crane rails.
+// can meet at a corner. bollards has the distance to the first one or to all of them.
 export function quayside(
   start,
   d,
   length,
-  {
-    deck = 2,
-    rails = 3,
-    coping = 0.1,
-    to = { deck: 2, rails: 3, coping: 0.1 },
-    bollards,
-    berth = true,
-  },
+  { deck = 2, rails = 3, coping = 0.1, to = { deck: 2, rails: 3, coping: 0.1 }, bollards },
 ) {
   // X of a distance along the quay
   const at = (s) => start + d * s;
   // Box between two distances along the quay, centred at y, z, h tall and w wide
   const run = (from, to, y, z, h, w, c) => box(at((from + to) / 2), y, z, to - from, h, w, c);
   run(deck, length - to.deck, 0.01, -10, 0.04, 16, 0x5a666e);
-  if (berth && length - rails - to.rails > 30) {
+  if (length - rails - to.rails > 30) {
     const end = length - to.rails;
     channel(at(rails), at(end), cableZ);
     for (const z of [-2, -17]) {

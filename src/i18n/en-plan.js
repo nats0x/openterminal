@@ -300,6 +300,7 @@ export default {
   "Plano de ejemplo": "Sample plan",
   "Terminal automática": "Automated terminal",
   "Terminal del Báltico": "Baltic terminal",
+  "Terminal de Róterdam": "Rotterdam terminal",
   "Terminal con varios muelles": "Terminal with several quays",
   Control: "Control",
   Subestación: "Substation",

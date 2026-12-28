@@ -7,6 +7,7 @@ import { around } from "./around.js";
 import { box, cylinder, dark, flush, group, mat, steel, strip, yellow } from "./kit.js";
 import { G } from "./plan.js";
 import { craneLane, laneSides, quayside } from "./quay.js";
+import { shoreline } from "./rocks.js";
 import { scene } from "./stage.js";
 import { arrow } from "./surroundings.js";
 
@@ -87,8 +88,8 @@ function chain(list) {
       const by = turn(k ? i : j),
         // The strips of both take more of the corner the sharper it is.
         sharp = Math.tan((Math.abs(by) * Math.PI) / 4),
-        // Only one of the two gets to the corner.
-        second = Math.abs(dir) - Math.abs(runs[j]?.dir ?? 0) || (k ? 1 : -1);
+        // Only one of the two gets to the corner, and by a shore it is the quay.
+        second = runs[j]?.berth && (Math.abs(dir) - Math.abs(runs[j].dir) || (k ? 1 : -1));
       return by > 0
         ? {
             deck: (second > 0 ? 18 : 2) * sharp,
@@ -112,12 +113,19 @@ function chain(list) {
     const g = group();
     g.position.set(frame.x, 0, frame.z);
     g.rotation.y = frame.angle;
-    quayside(-before, 1, whole, { ...from, to, bollards: posts, berth });
-    if (berth) craneLane(from.lane - before, length + after - to.lane, shuttle);
+    if (berth) {
+      quayside(-before, 1, whole, { ...from, to, bollards: posts });
+      craneLane(from.lane - before, length + after - to.lane, shuttle);
+    } else {
+      // The rocks stay clear of the quays at its sides.
+      const [a, b] = [i - 1, i + 1].map((j) => (runs[j]?.berth ? 4 : 0));
+      shoreline(a - before, length + after - b);
+    }
     flush(g);
   }
   for (const [i, { berth, length, frame }] of runs.entries())
-    if (turn(i) > 0) turning(frame, length, (turn(i) * Math.PI) / 2, berth && runs[i + 1].berth);
+    if (turn(i) > 0 && (berth || runs[i + 1].berth))
+      turning(frame, length, (turn(i) * Math.PI) / 2, berth && runs[i + 1].berth);
 }
 
 // Road grid. Dashes and arrows are cut at every crossing, and the edge lines where a street or a

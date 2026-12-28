@@ -13,3 +13,13 @@ export function rock(x, y, z, size) {
     ...[c, a, b].map((v) => 6 * v),
   );
 }
+// Two rows of them along the edge of the ground from one end to the other, with X along it and the water
+// on +Z
+export function shoreline(from, to) {
+  const n = Math.max(1, Math.round((to - from) / 3.2));
+  for (let i = 0; i <= n; i++) {
+    const u = from + ((to - from) * i) / n;
+    rock(u, -0.5, 0.2, 4);
+    rock(u + 1.4, -1.9, 1.9, 4.6);
+  }
+}

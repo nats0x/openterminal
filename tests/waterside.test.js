@@ -8,6 +8,7 @@ import { fleets } from "../src/model/fleet.js";
 import { quayEnds, quayRoads } from "../src/model/front.js";
 import { terminal, validate } from "../src/model/layout.js";
 import { outskirts } from "../src/model/outskirts.js";
+import { rotterdam } from "../src/model/rotterdam.js";
 import { dispatch, stranded } from "../src/model/traffic.js";
 import { waterside } from "../src/model/waterside.js";
 
@@ -83,7 +84,7 @@ test("Un frente que empieza tierra adentro no tiene lateral que alargar", () => 
   );
 });
 test("Los barcos de los planos de ejemplo son buques de su naviera y de su tamaño", () => {
-  for (const { ships } of [waterside(), automated(), baltic()])
+  for (const { ships } of [waterside(), automated(), baltic(), rotterdam()])
     for (const { name, line, length } of ships) {
       const known = fleets[line].find((s) => s.name === name);
       assert.ok(known, name);

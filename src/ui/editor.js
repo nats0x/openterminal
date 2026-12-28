@@ -62,6 +62,7 @@ import { place as atFrame } from "../model/motion.js";
 import { inside as holds } from "../model/polygon.js";
 import { reach, yardCranes, yardTracks } from "../model/railyard.ts";
 import { isCold } from "../model/reefer.js";
+import { rotterdam } from "../model/rotterdam.js";
 import {
   chained,
   compose,
@@ -2300,6 +2301,7 @@ export function editor(layout, notice, close, common) {
     ],
     [t("Plano de ejemplo"), preset],
     [t("Terminal automática"), automated],
+    [t("Terminal de Róterdam"), rotterdam],
     [t("Terminal del Báltico"), baltic],
     [t("Terminal con varios muelles"), waterside],
     ...Object.entries(shapes).map(([k, make]) => [t(shapeNames[k]), () => behind(make())]),

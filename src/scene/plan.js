@@ -1,12 +1,12 @@
-import { baltic } from "../model/baltic.js";
 import { portCalls } from "../model/calls.js";
 import { exchange } from "../model/exchange.js";
 import { readLayout, terminal } from "../model/layout.js";
+import { rotterdam } from "../model/rotterdam.js";
 import { dispatch } from "../model/traffic.js";
 import { plan, real } from "../ui/live.js";
 
-// The demo opens with the terminal of the Baltic, and the installed one with that of its connector.
-const layout = readLayout(__DEMO__ ? baltic() : plan),
+// The demo opens with the terminal of Rotterdam, and the installed one with that of its connector.
+const layout = readLayout(__DEMO__ ? rotterdam() : plan),
   G = terminal(layout);
 // With real ships there are no simulated ones, and the cranes that worked them wait.
 if (real) for (const c of G.cranes) c.on = false;
