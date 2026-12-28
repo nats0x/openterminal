@@ -421,9 +421,11 @@ export const maxStations = 24;
 // aboard, and undefined when they go two at a time both ways.
 export function* craneLoops(G, c, double, loose) {
   if (c.block.transfer) {
+    const machine = fleet[G.plan.carrier.type],
+      loops = machine.type === "shuttle" ? shuttleLoops : dockLoops;
     for (const { first, last, side } of transferWays(G, c, c.block)) {
       const more = { home: last, mirror: side < 0, loose };
-      yield* shuttleLoops(first, [first[0], last[0]], fleet.shuttle, more);
+      yield* loops(first, [first[0], last[0]], machine, more);
     }
     return;
   }
@@ -560,7 +562,55 @@ export function* craneLoops(G, c, double, loose) {
     }
   }
 }
-// Ways of the shuttles of a crane to the transfer area of a block, the shortest first: the points of
+// Laps of the AGV of a crane to a transfer area, with the arguments of shuttleLoops(). One goes in
+// forwards, waits under the crane of the block for its container and comes back in reverse. The next one
+// needs both places free, so the spare time goes into a slower way.
+function* dockLoops(points, stops, kind, { home, mirror, loose }) {
+  const later = loose === 0 ? apart : 0,
+    sooner = loose === 1 ? apart + 7 : 0,
+    laps = [];
+  for (let share = 1; share > 0.3; share -= 0.05) {
+    const way = ride(points, stops, { ...kind, top: share * kind.top }, home);
+    if (!way) return;
+    const [S, Y] = way.stopAt,
+      out = way.travel(S, Y),
+      busy = way.travel(Y, S) + out + 36 + later,
+      trucks = 2 * Math.ceil((busy + sooner) / (2 * cycle)),
+      slack = trucks * cycle - busy;
+    // Up to 100 s of it fit at the quay
+    for (const stand of [0, 20, 40])
+      if (slack >= stand + sooner && slack <= stand + 100) laps.push({ way, out, trucks, stand });
+  }
+  laps.sort((a, b) => a.trucks - b.trucks || a.stand - b.stand);
+  for (const { way, out, trucks, stand } of laps) {
+    // Lap of an AGV that leaves the quay `late` and is so much `more` at the block
+    const lap = (late, more) => {
+        const { at } = way.schedule(way.stopAt[0], [0, 16 + stand + more]);
+        return (s) => at(s - late);
+      },
+      own = lap(later, 0),
+      other = later ? lap(0, later) : own;
+    yield {
+      trucks,
+      boxes: 1,
+      loose,
+      delay: out + later - 20,
+      start: 75,
+      carrier: kind.type,
+      low: kind.low,
+      laneZ: kind.laneZ,
+      length: way.length,
+      mirror,
+      // Pose of AGV k of the lane, s seconds into its lap, with the way its container looks as `box`
+      at(s, k) {
+        const p = (k % 2 ? other : own)(s);
+        p.box = p.angle + (mirror ? Math.PI : 0);
+        return p;
+      },
+    };
+  }
+}
+// Ways of the machines of a crane to the transfer area of a block, the shortest first: the points of
 // the `first` half and those of the `last` one. They leave the crane to one side or the other, go into
 // the block and come back in reverse, so they never turn round.
 function transferWays(G, { ship, x }, b) {
@@ -569,8 +619,7 @@ function transferWays(G, { ship, x }, b) {
     index = -1 - (quay.road ?? 0),
     road = [...G.roads.h, ...G.roads.v, ...G.roads.o].find((r) => r.index === index);
   if (!road || (G.side && frame.angle)) return [];
-  const kind = fleet.shuttle,
-    { off: most, near, laneZ } = kind,
+  const { off: most, near, laneZ } = fleet[G.plan.carrier.type],
     keep = lanesOf(G.roads, most),
     own = Math.min(most, G.off),
     door = mouth(b, b.entry),
@@ -950,7 +999,7 @@ export function stationTrucks(st, t) {
     });
   return out;
 }
-// Of some transfer areas, the few that the shuttles of a crane get to first
+// Of some transfer areas, the few that the machines of a crane get to first
 const nearest = (G, c, blocks) =>
   blocks
     .map((b) => ({ b, long: transferWays(G, c, b)[0]?.long ?? Infinity }))

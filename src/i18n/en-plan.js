@@ -17,7 +17,8 @@ export default {
   "{a} no tiene calle en su zona de transferencia": "{a} has no street at its transfer area",
   "{a} es corto para sus zonas de transferencia": "{a} is too short for its transfer areas",
   "{a} es corto para tantas filas de reefer": "{a} is too short for so many reefer rows",
-  "{a} necesita shuttles del muelle al patio": "{a} needs shuttles from the quay to the yard",
+  "{a} necesita shuttles o AGV del muelle al patio":
+    "{a} needs shuttles or AGVs from the quay to the yard",
   "{a} necesita 9 m hasta la calle de su extremo": "{a} needs 9 m to the street at its end",
   "Encima del agua: {a}": "Over the water: {a}",
   "El muelle llega hasta la valla": "The quay reaches the fence",

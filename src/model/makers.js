@@ -24,7 +24,8 @@ export const carriers = ["shuttle", "agv"];
 
 // Whether v is in a list, or missing
 const within = (list, v) => v === undefined || list.includes(v);
-// Who may come to an end of an automatic block for its containers: shuttles or road trucks
+// Who may come to an end of an automatic block for its containers: shuttles, or the AGV of the plan, or
+// road trucks
 export const transfers = ["shuttle", "trucks"];
 export const coldMost = 12; // bays of reefers at an end of a block
 // Whether a field with something for each end of a block is right, or missing

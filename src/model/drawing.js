@@ -446,8 +446,8 @@ export function problems(G) {
       );
     // An exchange has shuttles of its own for its blocks.
     const served = G.exchange?.doors.some((o) => o.b === b);
-    if (b.transfer === "shuttle" && plan.carrier?.type !== "shuttle" && !served)
-      say(own, t("{a} necesita shuttles del muelle al patio", { a: b.name }), false);
+    if (b.transfer === "shuttle" && !plan.carrier && !served)
+      say(own, t("{a} necesita shuttles o AGV del muelle al patio", { a: b.name }), false);
     for (const end of [b.lo, b.hi])
       if (end && end.gap < 8)
         say(own, t("{a} necesita 9 m hasta la calle de su extremo", { a: b.name }), true);

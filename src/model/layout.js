@@ -1060,9 +1060,11 @@ export function terminal(measured) {
     }));
   const cranes = berths.flatMap(cranesOf);
   // Each crane works with its nearest free block.
-  // The transfer area for shuttles is only for them, and the one for road trucks for the gate.
-  const shuttles = plan.carrier?.type === "shuttle",
-    free = blocks.filter((b) => b.open && (!b.transfer || (b.transfer === "shuttle" && shuttles))),
+  // The transfer area for shuttles is only for them, or for the AGV, and the one for road trucks for the
+  // gate.
+  const free = blocks.filter(
+      (b) => b.open && (!b.transfer || (b.transfer === "shuttle" && plan.carrier)),
+    ),
     // The crane takes the free block with the least cost, or stops when there is none.
     assign = (c, cost) => {
       free.sort((a, b) => cost(a) - cost(b));

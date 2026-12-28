@@ -1154,9 +1154,9 @@ export function editor(layout, notice, close, common) {
     }, false);
     gather(list.map((_, k) => ({ kind, index: from + k })));
   }
-  // Shuttles between the quay and the yard, without which nobody would come to a transfer area
+  // Shuttles between the quay and the yard when it has nothing else, or nobody would come to a transfer area
   function withShuttles(p) {
-    if (p.carrier?.type === "shuttle") return;
+    if (p.carrier) return;
     p.carrier = { type: "shuttle", maker: "kalmar" };
     p.double = false;
   }

@@ -63,13 +63,19 @@ const yard = (changes = {}) => ({
   zones: [],
   ...changes,
 });
-let ready;
-const site = () => {
-  if (!ready) {
-    const G = terminal(validate(yard()));
-    ready = { G, traffic: dispatch(G) };
+const ready = {},
+  machines = { shuttle: "shuttles", agv: "AGV" };
+const site = (type = "shuttle") => {
+  if (!ready[type]) {
+    const G = terminal(validate(yard({ carrier: { type, maker: "kalmar" } })));
+    ready[type] = { G, traffic: dispatch(G) };
   }
-  return ready;
+  return ready[type];
+};
+// The same test with each of the machines that may come from the quay
+const both = (name, body) => {
+  for (const [type, machine] of Object.entries(machines))
+    test(`${name}: ${machine}`, () => body(site(type), type));
 };
 
 test("Un bloque con las dos zonas tiene una grúa para cada una, cada cual con su mitad", () => {
@@ -102,21 +108,23 @@ test("Sin carril de camiones por dentro caben más filas en el mismo sitio", () 
   assert.ok(with_ > without);
 });
 
-test("Las grúas de muelle llevan lo suyo a la zona de los shuttles y la puerta a la de camiones", () => {
-  const { G, traffic } = site();
-  for (const [i, c] of G.cranes.entries()) {
-    assert.ok(traffic.cranes[i], `STS ${i + 1}`);
-    assert.equal(c.block.transfer, "shuttle");
-  }
-  assert.equal(new Set(G.cranes.map((c) => c.block)).size, G.cranes.length);
-  // They go straight to it, without a turn around the yard.
-  for (const l of traffic.cranes) assert.ok(Math.abs(l.length) < 200, String(l.length));
-  assert.ok(traffic.stations.length >= 6, String(traffic.stations.length));
-  assert.ok(traffic.stations.every((s) => s.block.transfer === "trucks"));
-});
+both(
+  "Las grúas de muelle llevan lo suyo a su zona y la puerta a la de camiones",
+  ({ G, traffic }, type) => {
+    for (const [i, c] of G.cranes.entries()) {
+      assert.ok(traffic.cranes[i], `STS ${i + 1}`);
+      assert.equal(traffic.cranes[i].carrier, type);
+      assert.equal(c.block.transfer, "shuttle");
+    }
+    assert.equal(new Set(G.cranes.map((c) => c.block)).size, G.cranes.length);
+    // They go straight to it, without a turn around the yard.
+    for (const l of traffic.cranes) assert.ok(Math.abs(l.length) < 200, String(l.length));
+    assert.ok(traffic.stations.length >= 6, String(traffic.stations.length));
+    assert.ok(traffic.stations.every((s) => s.block.transfer === "trucks"));
+  },
+);
 
-test("Nadie se toca, ni pisa una pata de una grúa de patio", () => {
-  const { G, traffic } = site();
+both("Nadie se toca, ni pisa una pata de una grúa de patio", ({ G, traffic }) => {
   for (let t = 0; t < 600; t += 0.5) {
     const own = traffic.cranes.flatMap((lane) => craneTrucks(lane, t)),
       road = traffic.stations.flatMap((s) => stationTrucks(s, t).map((v) => v.pose)),
@@ -187,21 +195,44 @@ test("Los camiones entran marcha atrás, quedan rectos bajo la grúa y nada da u
   }
 });
 
-test("Los shuttles entran de frente y salen marcha atrás, sin resbalar ni darse la vuelta de golpe", () => {
-  const { traffic } = site();
-  const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-  for (const lane of traffic.cranes) {
-    let last = craneTrucks(lane, 0);
-    for (let t = 0.25; t < 2 * lane.trucks * lane.every; t += 0.25) {
-      const poses = craneTrucks(lane, t);
-      for (const [k, p] of poses.entries()) {
-        const q = last[k],
-          far = Math.hypot(p.x - q.x, p.z - q.z);
-        assert.ok(far < 2.4, `${t} s: ${far}`);
-        assert.ok(Math.abs(wrap(p.angle - q.angle)) < 0.4, `${t} s: gira ${p.angle - q.angle}`);
-        assert.ok(Math.abs(Math.abs(p.run - q.run) - far) < 0.06, `${t} s: rueda ${p.run - q.run}`);
+both(
+  "Entran de frente y salen marcha atrás, sin resbalar ni darse la vuelta de golpe",
+  ({ traffic }) => {
+    const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+    for (const lane of traffic.cranes) {
+      let last = craneTrucks(lane, 0);
+      for (let t = 0.25; t < 2 * lane.trucks * (lane.every ?? cycleSeconds); t += 0.25) {
+        const poses = craneTrucks(lane, t);
+        for (const [k, p] of poses.entries()) {
+          const q = last[k],
+            far = Math.hypot(p.x - q.x, p.z - q.z);
+          assert.ok(far < 2.4, `${t} s: ${far}`);
+          assert.ok(Math.abs(wrap(p.angle - q.angle)) < 0.4, `${t} s: gira ${p.angle - q.angle}`);
+          assert.ok(
+            Math.abs(Math.abs(p.run - q.run) - far) < 0.06,
+            `${t} s: rueda ${p.run - q.run}`,
+          );
+        }
+        last = poses;
       }
-      last = poses;
+    }
+  },
+);
+
+test("Un AGV espera su contenedor debajo de cada grúa, y el siguiente encuentra el sitio libre", () => {
+  const { G, traffic } = site("agv");
+  for (const [i, lane] of traffic.cranes.entries()) {
+    const { block: b, ship, x } = G.cranes[i],
+      ends = [place(ship.frame, x, lane.laneZ), b.at(b.x, b.lane)];
+    for (const spot of ends) {
+      const here = Array(lane.trucks).fill(0);
+      for (let t = 0; t < lane.trucks * cycleSeconds; t += 0.5) {
+        const near = craneTrucks(lane, t).map((p) => Math.hypot(p.x - spot.x, p.z - spot.z) < 0.1);
+        assert.ok(near.filter(Boolean).length < 2);
+        for (const [k, there] of near.entries()) if (there) here[k] += 0.5;
+      }
+      for (const seconds of here)
+        assert.ok(seconds >= 15 && seconds < 130, `STS ${i + 1}: ${seconds} s`);
     }
   }
 });
@@ -234,8 +265,7 @@ test("Mientras la grúa cambia el contenedor, el shuttle espera a más de 8 m de
   }
 });
 
-test("Cada contenedor está en un sitio y pasa de uno a otro sin saltos", () => {
-  const { G, traffic } = site();
+both("Cada contenedor está en un sitio y pasa de uno a otro sin saltos", ({ G, traffic }) => {
   for (const [i, c] of G.cranes.entries()) {
     const lane = traffic.cranes[i];
     // Where the container of a cycle is in the world
