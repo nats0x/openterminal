@@ -23,6 +23,7 @@ Si abres **Simulación** mientras miras un momento pasado en la [línea temporal
 | --- | --- |
 | **Se paran grúas** | Las grúas de muelle que elijas se averían con un contenedor en el gancho y sus camiones esperan hasta que mantenimiento las repara. Cada una se para al llegar a ese punto de su trabajo, como mucho cinco minutos después de la primera. Si los camiones que esperan cortan el paso a otros, se paran también esos y sus grúas |
 | **Un barco llega tarde** | Su muelle se queda vacío, con las grúas esperando, hasta que llega. Los barcos que van detrás en ese sitio esperan también |
+| **Se avería una grúa del patio** | En un bloque con dos grúas automáticas, una se para a mitad de camino. Las dos van por los mismos raíles y no pueden pasarse, así que se la llevan despacio a su extremo. Hasta que mantenimiento la repara, la otra recorre el bloque entero y ordena también sus contenedores. Los shuttles o AGV de la averiada esperan |
 | **Cae un contenedor en el muelle** | Un contenedor se suelta y cae en la calle de la grúa. Se cierra la zona, acuden los bomberos y una ambulancia, y una reach stacker lo retira |
 | **Cae un contenedor en el patio** | La carga golpea una pila y tira un contenedor. Nadie entra en el bloque hasta que se corta la corriente |
 | **Chocan un shuttle y un camión** | Un shuttle golpea el remolque de un camión en el intercambio de la puerta, que se para hasta que los dos salen de allí y mantenimiento revisa el shuttle |

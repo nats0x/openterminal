@@ -27,8 +27,9 @@ const data = new Uint8ClampedArray(2 ** 24),
     { get: () => () => ({ width: 99, data, addColorStop() {} }), set: () => true },
   );
 globalThis.document = { createElement: () => ({ getContext: () => ink }) };
-const { G, traffic } = await import("../src/scene/plan.js"),
+const { G, port, traffic } = await import("../src/scene/plan.js"),
   { storage } = await import("../src/scene/containers.js"),
+  { takeover } = await import("../src/model/incidents/twin.js"),
   { readLayout, terminal } = await import("../src/model/layout.js"),
   { within } = await import("../src/model/motion.js"),
   { clocks, idleRtg, laneRtg, stationRtg } = await import("../src/model/sim.js");
@@ -166,4 +167,17 @@ test("El gancho y lo que lleva pasan por encima de las pilas, y lo que mueve se 
     }
   }
   assert.ok(over > 13, "alguna pila tiene cinco alturas");
+});
+
+test("La que sustituye a una averiada pasa por encima de las pilas de las dos mitades", () => {
+  const world = { G, port, traffic },
+    [id] = takeover.first(world, start + 32400),
+    incident = takeover.make(world, id, start + 32400, {}),
+    { block: b } = G.cranes[id],
+    [{ block: mate, at }] = incident.cranes,
+    tops = [b, mate].flatMap(topsOf);
+  for (let t = incident.at; t < incident.window[1]; t += 0.25) {
+    clears(mate, tops, at(t), "la otra");
+    clears(b, tops, incident.lane(id, t).yard, "la averiada");
+  }
 });
