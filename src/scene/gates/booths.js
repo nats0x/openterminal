@@ -1,5 +1,6 @@
 import { t } from "../../i18n/index.js";
 import { addLight } from "../light.js";
+import { nameBoard } from "./parts.js";
 
 const navy = 0x123752,
   glass = 0x295469,
@@ -75,16 +76,6 @@ export function booths({ gate, box, beam, group, sign, arrow, strip, lamps, stop
   for (let x = -w + 2; x <= w - 2; x += 2) box(gx + x, 10.22, P, 1.85, 0.22, 26, glass);
   box(gx, 11.8, P - 14.5, 24, 3.85, 0.45, navy);
   for (const face of [-1, 1])
-    sign(
-      "OpenTerminal",
-      gx,
-      11.82,
-      P - 14.5 + face * 0.3,
-      21,
-      3.45,
-      navy,
-      white,
-      face < 0 ? Math.PI : 0,
-    );
+    nameBoard(gx, 11.82, P - 14.5 + face * 0.3, 21, 3.45, { angle: face < 0 ? Math.PI : 0 });
   return gates;
 }

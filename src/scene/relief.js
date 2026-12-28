@@ -354,12 +354,15 @@ export function relief({ F, S, C, left, west: apart, x0, x1, back, front, servic
     };
   const parts = 5,
     // Whether the shore of a place has rocks: from the port to a bit past the harbour
-    // services. Under the green belt they would come out of the grass.
+    // services. Under the green belt they would come out of the grass, and in the yard of the tugs
+    // out of the paving.
+    paved = service ? [service.box, service.mole] : [],
     rocky = (x, z) =>
       x < left + 45 &&
       z > S - 12 &&
       z < (service ? service.box[3] : F + 200) + 90 &&
-      !(x > lawn[0] + 3 && z > lawn[1] + 3 && z < lawn[3]);
+      !(x > lawn[0] + 3 && z > lawn[1] + 3 && z < lawn[3]) &&
+      !paved.some((b) => x > b[0] && x < b[2] && z > b[1] && z < b[3]);
   // Adds one of those cells, cut into 5 x 5 with points of its own, and the rocks by the water
   function shore(k, i) {
     const [a, b, d, e] = cell(k, i),

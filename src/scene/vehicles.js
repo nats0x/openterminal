@@ -1,4 +1,6 @@
 import { period } from "../model/exchange.js";
+import { cityOf } from "../model/outskirts.js";
+import { rigsEach, trainPasses } from "../model/trainroad.js";
 import { entrance } from "./access.js";
 import { charging, docked } from "./buildings/site.js";
 import { cabs } from "./cabs.js";
@@ -10,10 +12,10 @@ import { bakeLights, glows } from "./light.js";
 import "./roadlights.js"; // before the light map is painted
 import { carrierOf } from "./makers/carriers.js";
 import "./reefers.js"; // and so are the lights of their racks
-import { lanes } from "./sts.js";
-import "./rail.js";
-import { G, layout, traffic, yard } from "./plan.js";
+import { G, traffic, yard } from "./plan.js";
+import { railway } from "./rail.js";
 import { lamps, scene } from "./stage.js";
+import { lanes } from "./sts.js";
 import { arrow } from "./surroundings.js";
 import { tractors } from "./tractors.js";
 import { carts, dolly, semis, short, steered } from "./trailers.js";
@@ -21,7 +23,9 @@ import { fleet, roadColors, truckColors } from "./yard.js";
 import { parked } from "./zones.js";
 
 // The trucks of a gate with an exchange
-const visits = yard?.trucks ?? [];
+const visits = yard?.trucks ?? [],
+  // and those of the trains
+  trains = G.rail?.yard?.trucks ?? [];
 const trucks = fleet({
   scene,
   tinted,
@@ -33,6 +37,7 @@ const trucks = fleet({
     parked.length +
     docked.length +
     visits.length +
+    trains.length * rigsEach +
     [...lanes, ...traffic.stations].reduce((a, l) => a + (l.carrier ? 0 : l.trucks * l.boxes), 0),
 });
 // The shuttles or the AGV of the lanes, when the plan has them
@@ -77,6 +82,9 @@ if (charging.length) {
   for (const p of charging) still.set(still.add(null), { y: 0, steer: 0, run: 0, ...p });
   still.commit();
 }
+const wagons = Array.from({ length: trains.length * rigsEach }, (_, i) =>
+  trucks.add(null, roadColors[(3 * i + 1) % roadColors.length], true),
+);
 const animateExchange = yard && interchange(yard, trucks, traffic.stations.length);
 const animateGates = entrance({
   G,
@@ -95,6 +103,7 @@ const animateGates = entrance({
       ],
       checked: v.checked,
     })),
+    ...trainPasses(G.rail),
   ],
   box,
   beam,
@@ -108,10 +117,11 @@ const animateGates = entrance({
   strip,
   corner,
 });
+const { cx, wide } = cityOf(G);
 bakeLights(
-  Math.min(-half - 40, G.gate.x * 0.4 - Math.max(1500, layout.quay * 1.9) / 2),
+  Math.min(-half - 40, cx - wide / 2),
   G.city - 440,
-  Math.max(half + 90, G.gate.x * 0.4 + Math.max(1500, layout.quay * 1.9) / 2),
+  Math.max(half + 90, cx + wide / 2),
   20,
 );
 
@@ -121,6 +131,9 @@ scene.add(glows());
 const animateEntrance = (t) => {
   animateGates(t);
   animateExchange?.(t);
+  // railway.update() goes before, and has left there the trucks of this time.
+  for (const [i, rig] of wagons.entries())
+    trucks.set(rig, railway.trucks.find((o) => o.rig === i)?.pose ?? null);
 };
 
 const { bars } = animateGates;

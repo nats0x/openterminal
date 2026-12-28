@@ -4,11 +4,13 @@ import { leaves } from "../model/circuit.js";
 import { serviceOf } from "../model/coast.js";
 import { quayEnds } from "../model/front.js";
 import { hillsOf } from "../model/hills.js";
-import { cityOf, onWing } from "../model/outskirts.js";
+import { cityOf, onWing, roadHalf } from "../model/outskirts.js";
 import { tugBase } from "../model/tugs.js";
+import { circle, control, viaductHalf } from "../model/viaduct.js";
 import { approach } from "./approach.js";
 import { around, onStreet } from "./around.js";
 import { bridge } from "./bridge.js";
+import { checkpoint } from "./checkpoint.js";
 import { city } from "./city.js";
 import { frontage } from "./frontage.js";
 import { addLight } from "./light.js";
@@ -21,6 +23,7 @@ import { service } from "./service.js";
 import { label } from "./signage.js";
 import { staffStreets } from "./staff.js";
 import { portal, shafts } from "./tunnel.js";
+import { viaduct } from "./viaduct.js";
 // Everything outside the terminal. Positions follow the plot, so the avenue, the
 // bridge and the city line up with the gate for any terminal size.
 export function harbour({
@@ -141,7 +144,8 @@ export function harbour({
   const [west, east] = quayEnds(G.plan.front, G.line, G.R).map((z) => z || -40);
   for (let z = S; z < -40; z += 3.4) {
     if (z > F + 40 && z < west) rubble(left + 14, z);
-    if (z < east) rubble(right - (z > F ? 14 + side : 0), z);
+    if (z < east && !(around.viaduct && Math.abs(z - G.front) < viaductHalf + 1.5))
+      rubble(right - (z > F ? 14 + side : 0), z);
   }
 
   // Another row of rocks at the foot of the first one, so that the edge of the ground is not seen, and
@@ -189,14 +193,28 @@ export function harbour({
     addLight(p.x, p.z - 25, 30, false, 0.7);
   }
   for (const p of around.shore) build(() => shorePlots[p.kind].draw(!real), p);
+  // The police of the port, at every way into it and out of it
+  const post = S + 40;
+  for (const { x } of avenues)
+    checkpoint({ x, z: post, half: 10, side: onTrack(x + 22, 14) ? -1 : 1 });
+  if (around.viaduct) {
+    const { turn, edge } = around.viaduct,
+      from = turn + circle - 1;
+    box((from + edge) / 2, 0, front, edge - from, 0.1, 2 * roadHalf, asphalt);
+    for (const d of [-1, 1]) strip((from + edge) / 2, front + d * 4.9, edge - from - 4, 0.18);
+    checkpoint({ x: edge - control / 2, z: front, half: roadHalf, angle: -Math.PI / 2 });
+    viaduct(around.viaduct);
+  }
+  // Whether it is by the control at the end of the road of the port
+  const checked = (x, z) => around.viaduct && x > around.turn && z > front - 24 && z < front + 40;
   for (const { x: gx, top } of avenues) {
     for (let z = S + 12; z < top - 4; z += 30) {
-      if (Math.abs(z - cross) < 12) continue;
+      if (Math.abs(z - cross) < 12 || Math.abs(z - post) < 14) continue;
       for (const d of [-1, 1]) lamp(gx + d * 11.5, z, d);
     }
     for (let z = S + 16; z < F - 8; z += 10.5)
       for (const d of [-1, 1]) {
-        if (Math.abs(z - cross) < 13) continue;
+        if (Math.abs(z - cross) < 13 || Math.abs(z - post) < 20) continue;
         if (z > top - 10) continue;
         tree(gx + d * 17, z);
       }
@@ -205,15 +223,16 @@ export function harbour({
   for (let x = left + 12; x < right - 8; x += 11)
     if (!onTrack(x, 8)) {
       if (!near(x, 6) && !around.onWay(x, F - 10) && !onWing(G, x, F, 6)) tree(x, F - 10);
-      if (!onAvenue(x, 24) && !around.shore.some((p) => Math.abs(x - p.x) < 34)) {
+      if (!onAvenue(x, 40) && !around.shore.some((p) => Math.abs(x - p.x) < 34)) {
         tree(x, S + 12);
-        if (Math.abs(x - around.turn) > 22) tree(x, front - 16);
+        if (Math.abs(x - around.turn) > 22 && !checked(x, front - 16)) tree(x, front - 16);
       }
       if (
         x > around.turn + 22 ||
         (!near(x, 50) && !around.road.some((p) => Math.abs(x - p.x) < 34))
       )
-        for (const v of [16, 34, 52]) if (!around.onWay(x, front + v)) tree(x, front + v);
+        for (const v of [16, 34, 52])
+          if (!around.onWay(x, front + v) && !checked(x, front + v)) tree(x, front + v);
     }
   // Overhead signs on a portal whose legs stand clear of the road. Each one is for a way: the
   // trucks that arrive (1) or the ones that leave (-1).
@@ -241,7 +260,9 @@ export function harbour({
     s.rotation.x = Math.PI / 2;
     sign(text, x, 3, z + (turn ? -0.09 : 0.09), 0.95, 0.7, 0xffffff, 0x111111, turn);
   };
-  const far = `${Math.round((G.gate.portal - S - 24) / 10) * 10} m`;
+  // Well before the control, which it would hide
+  const first = S + 6,
+    far = `${Math.round((G.gate.portal - first) / 10) * 10} m`;
   // Names of the gates that a bridge leads to, when there are several
   const served = (x) => {
     const own = G.gates.flatMap((g, i) => (g.bridge === x ? [i + 1] : []));
@@ -253,7 +274,7 @@ export function harbour({
   for (const { x: gx } of avenues) {
     const own = served(gx),
       checked = G.gates.some((g) => g.bridge === gx && (g.pregate || g.way));
-    overhead(gx, S + 24, [
+    overhead(gx, first, [
       checked
         ? [1, t("PRE-GATE"), own ?? t("Prepare la documentación")]
         : [1, t("TERMINAL DE CONTENEDORES"), own ? `${own}, ${far}` : far],
@@ -320,7 +341,15 @@ export function harbour({
     deep = 430,
     x0 = cx - wide / 2,
     { cruise, marina } = real ? {} : around;
-  city({ avenues: G.bridges, C, cx, wide, deep, cruise, marina });
+  city({
+    avenues: [...G.bridges, ...(around.viaduct ? [around.viaduct.x] : [])],
+    C,
+    cx,
+    wide,
+    deep,
+    cruise,
+    marina,
+  });
   relief({
     F,
     S,

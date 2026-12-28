@@ -1,10 +1,10 @@
 // Gate under an industrial roof in teeth, with solar panels on their slopes and glass on their upright
 // sides, over trusses and columns of yellow steel.
 import { ramp } from "../buildings/shapes.js";
-import { box, placed, sign } from "../kit.js";
+import { box, placed } from "../kit.js";
 import { lamps } from "../stage.js";
 import { islandAt, lanes, lines } from "./lanes.js";
-import { graphite, hatch, island, navy, planter, truss } from "./parts.js";
+import { graphite, hatch, island, nameBoard, planter, truss } from "./parts.js";
 
 const yellow = 0xf0a423,
   deep = 14, // from the middle of the roof to each edge along Z
@@ -62,7 +62,7 @@ export function sawtooth({ gate, arrow, stop }) {
     }
     hatch(-2.6, 2.6, -28, -13.5);
     for (const e of [-6, 6]) box(e, 10.2, -deep - 0.05, 0.24, 4.6, 0.2, graphite);
-    sign("OpenTerminal", 0, 12, -deep - 0.25, 16, 2.1, navy, 0xffffff, Math.PI);
+    nameBoard(0, 12, -deep - 0.25, 16, 2.1);
   });
   return lanes({ gate, arrow, stop }, { panel: [6.5, 13.4], roof: () => foot - 0.3 });
 }

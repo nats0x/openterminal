@@ -1,4 +1,5 @@
 import * as T from "three";
+import { t } from "../i18n/index.js";
 import { driveCargo } from "../model/drive.ts";
 import { noise } from "../model/noise.js";
 import {
@@ -21,6 +22,7 @@ import {
   yardWork,
 } from "../model/railyard.ts";
 import { longOf } from "../model/sizes.js";
+import { linksOf, trainTrucks, trucksCargo, trucksKey } from "../model/trainroad.js";
 import { around } from "./around.js";
 import { crate, palettes, reefers } from "./containers.js";
 import { asphalt, concrete } from "./ground.js";
@@ -32,8 +34,10 @@ import { G } from "./plan.js";
 import { cableWay, gantries } from "./railgantry.js";
 import { bogie, dieselEngine, dieselPaints, pantographs, tank, wagonBodies } from "./railstock.js";
 import { ballast, bar, bufferStops, gauge, mainland, sleeper, slim } from "./railtrack.js";
+import { label } from "./signage.js";
 import { lamps, scene, V } from "./stage.js";
 
+const access = G.rail?.yard && linksOf(G); // the slip roads of the truck lanes
 const gravel = 0x86837b,
   grass = 0x8ba05e,
   rust = 0x6b5648,
@@ -208,8 +212,9 @@ function tracks(r) {
   lay(over, 0, from - to, 2.6, () => true);
   for (let z = from - 0.6; z > to; z -= 1.25)
     tie((a + b) / 2, z, Math.PI / 2, 2.6 + Math.abs(a - b));
-  // Level crossing with the frontage road, which ends before the tracks on the right
-  if (r.side < 0) for (const x of r.lineX) box(x, 0.29, G.front, 3.4, 0.2, 11, asphalt);
+  // Level crossing with the frontage road, which may end before the tracks on the right
+  if (r.side < 0 || around.turn > a)
+    for (const x of r.lineX) box(x, 0.29, G.front, 3.4, 0.2, 11, asphalt);
 }
 const crossing = [G.gate.fence - 16, G.gate.fence - 62]; // Z of the crossover between the main lines
 
@@ -608,8 +613,11 @@ function ground(r) {
       for (const s of [-1, 1])
         beam([x - d * 2.2, 0.09, z], [x - d * 0.9, 0.09, z + s * 0.75], 0.2, white);
     }
-  // Barrier between the lanes and the street
-  for (let u = 14; u < shut - 14; u += 3) {
+  // Barrier between the lanes and the street, up to the slip roads
+  const [near, far] = access
+    ? [access.from, access.to].map((x) => Math.abs(x - r.end)).sort((m, n) => m - n)
+    : [0, shut];
+  for (let u = Math.max(14, near + 6); u < Math.min(shut - 14, far - 1); u += 3) {
     box(X(u), 0.42, z0 + 28.2, 2.85, 0.75, 0.32, concrete);
     box(X(u), 0.14, z0 + 28.2, 2.85, 0.2, 0.62, concrete);
   }
@@ -620,7 +628,9 @@ function ground(r) {
       [z0 + reach + 2.1, -1],
       [r.bottom + 0.9, 1],
     ]) {
-      const at = X(-2 + ((shut + 2) * i) / n),
+      const usual = -2 + ((shut + 2) * i) / n,
+        // Those of the lanes, not on the slip roads
+        at = X(s < 0 && access ? Math.min(far - 8, Math.max(near + 10, usual)) : usual),
         // Beside the way into a plot, not in it
         way =
           s > 0 &&
@@ -649,20 +659,62 @@ function ground(r) {
     addLight(x, z + 14, 42, false, 0.9, [x, 18, z]);
   }
 }
-// Short streets from the ends of the truck lanes to the one that runs beside them, if there is any
-function links(r) {
-  const edge = r.trackZ[0] + 30.2,
-    road = G.roads.h
-      .filter((h) => h.at - h.width / 2 > edge - 1 && h.at - h.width / 2 < edge + 24)
-      .sort((a, b) => a.at - b.at)[0];
-  if (!road) return;
-  const to = road.at - road.width / 2;
-  for (const u of [5, r.yard.runway[1] - 2]) {
-    const x = r.end + r.dir * u;
-    if (x < road.lo + 8 || x > road.hi - 8) continue;
-    box(x, 0.03, (edge + to) / 2 - 0.5, 13, 0.07, Math.max(0.2, to - edge) + 1.2, asphalt);
-    strip(x, edge - 0.6, 5.4, 0.4).position.x += 3;
+// Slip roads between both ends of the truck lanes and the street that runs beside them, if there is any
+function links() {
+  if (!access) return;
+  const { d, z, over, from, to, road } = access,
+    half = 5.4, // of its asphalt, for the trucks of both lanes
+    long = half * Math.SQRT2; // the same along the street
+  for (const [x, e] of [
+    [from, -1],
+    [to, 1],
+  ]) {
+    // From the far edge of the lanes to the middle of the near half of the street
+    const [a, b] = [lanes[1] - lanes[0] - 5.4, over - road.width / 4],
+      at = (v, side) => [x + d * (e * v + side), z + v];
+    polygon([at(a, -long), at(b, -long), at(b, long), at(a, long)], 0.135, asphalt);
+    for (const side of [-1, 1])
+      line(
+        at(3, side * (long - 0.4)),
+        at(over - road.width / 2 - 0.6, side * (long - 0.4)),
+        yellow,
+      );
+    // Its arrow, and the line where the ones that leave give way
+    const [u, w] = at(5.5, 0),
+      h = [d * Math.SQRT1_2, e * Math.SQRT1_2];
+    beam([u - 2 * h[0], 0.15, w - 2 * h[1]], [u + 1.6 * h[0], 0.15, w + 1.6 * h[1]], 0.22, white);
+    for (const s of [-1, 1])
+      beam(
+        [u + 1.8 * h[0], 0.15, w + 1.8 * h[1]],
+        [u + 0.5 * h[0] - 0.8 * s * h[1], 0.15, w + 0.5 * h[1] + 0.8 * s * h[0]],
+        0.22,
+        white,
+      );
+    if (e > 0) {
+      const v = over - road.width / 2 - 0.9;
+      line(at(v, 1 - long), at(v, long - 1), white, 0.45);
+    }
   }
+  // A line on the ground from a point to another one
+  function line([x0, z0], [x1, z1], color, wide = 0.16) {
+    const m = box(
+      (x0 + x1) / 2,
+      0.15,
+      (z0 + z1) / 2,
+      Math.hypot(x1 - x0, z1 - z0),
+      0.02,
+      wide,
+      color,
+    );
+    m.rotation.y = Math.atan2(z0 - z1, x1 - x0);
+  }
+  // Over the way in, on the side of the yard
+  const [u, w] = [from - d * (over - road.width / 2 + long + 3), road.at - road.width / 2 - 2.6];
+  for (const s of [-3.4, 3.4]) box(u + s, 2.4, w, 0.16, 4.8, 0.16, zinc, null, cylinder);
+  label(t("TERMINAL FERROVIARIA"), "box", u, 4.3, w, 7.6, 1.5, {
+    back: 0x17355c,
+    accent: 0xf2b632,
+  });
 }
 
 const o = new T.Object3D();
@@ -700,7 +752,7 @@ export function railYard(r) {
   const flat = group();
   ground(r);
   tracks(r);
-  links(r);
+  links();
   flush(flat);
   // It lies on the ground, so its shadow would not be seen.
   for (const m of flat.children) m.castShadow = false;
@@ -763,7 +815,8 @@ export function railYard(r) {
       m.userData.inventory[i] = u;
       place(m, i, u, u.y);
       if (m === tanks) m.setColorAt(i, tone.setHex(tankPaints[(u.n >> 3) % tankPaints.length]));
-      if (u.crane !== undefined || moving.has(u.ride?.turn)) loose.push([m, i, u]);
+      if (u.crane !== undefined || u.truck !== undefined || moving.has(u.ride?.turn))
+        loose.push([m, i, u]);
     }
     for (const m of stores) commit(m);
     if (tanks.instanceColor) tanks.instanceColor.needsUpdate = true;
@@ -830,6 +883,7 @@ export function railYard(r) {
     held: null, // the copy of the site of a simulated incident, while it is open
     crane: null,
     cranes: [],
+    trucks: [], // those of trainTrucks() at this time
     cargo: [],
     meshes: stores,
     bodies: [...kinds, ...pullers, ...lifts.meshes],
@@ -837,7 +891,8 @@ export function railYard(r) {
     // there is a train at rest on every track and the other cranes wait at the ends.
     update(t, manual) {
       const now = system.held ?? r,
-        key = manual ? "manual" : yardKey(now, t);
+        key = manual ? "manual" : `${yardKey(now, t)} ${trucksKey(now, t)}`;
+      system.trucks = manual ? [] : trainTrucks(now, t);
       if (now !== last) known = "";
       last = now;
       stops(t, now.held?.torn);
@@ -863,7 +918,7 @@ export function railYard(r) {
         const list = key === known && !rolling.length ? null : yardTrains(now, t);
         if (key !== known) {
           const moving = list.filter((n) => n.moving);
-          system.cargo = yardCargo(now, t);
+          system.cargo = [...yardCargo(now, t), ...trucksCargo(now, t)];
           load(system.cargo, new Set(moving.map((n) => n.turn)));
           couple(list);
           haul(list);
@@ -871,16 +926,19 @@ export function railYard(r) {
         } else {
           touched.clear();
           for (const [m, i, u] of loose) {
-            const c = system.cranes[u.crane];
+            const c = system.cranes[u.crane],
+              truck = system.trucks.find((o) => o.rig === u.truck)?.pose;
             Object.assign(
               u,
               c
                 ? { x: c.x, y: c.y, z: c.z }
-                : ridePose(
-                    r,
-                    list.find((n) => n.turn === u.ride.turn),
-                    u.ride.id,
-                  ),
+                : truck
+                  ? { x: truck.x, z: truck.z, angle: truck.angle }
+                  : ridePose(
+                      r,
+                      list.find((n) => n.turn === u.ride.turn),
+                      u.ride.id,
+                    ),
             );
             place(m, i, u, u.y);
             touched.add(m);

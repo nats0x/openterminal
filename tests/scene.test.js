@@ -35,6 +35,10 @@ registerHooks({
   },
 });
 globalThis.__DEMO__ = false;
+const ink = new Proxy({}, { get: () => () => ({ width: 99 }), set: () => true });
+// The board with the name of the terminal is painted in a canvas.
+globalThis.Path2D = class {};
+globalThis.document = { createElement: () => ({ getContext: () => ink }) };
 const { scene, V } = await import("../src/scene/stage.js"),
   { G, port, traffic } = await import("../src/scene/plan.js"),
   { hoist } = await import("../src/scene/hoist.js"),
@@ -200,7 +204,6 @@ test("Lo que se pinta para la escena vuelve después de perder la tarjeta gráfi
   delete globalThis.document;
 });
 test("La barrera de un pre-gate sube cuando el conductor ya se ha identificado", () => {
-  const ink = new Proxy({}, { get: () => () => ({ width: 99 }), set: () => true });
   globalThis.document = { createElement: () => ({ getContext: () => ink }) };
   const skip = () => {},
     plan = gated["la de ejemplo"]();

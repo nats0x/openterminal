@@ -325,6 +325,8 @@ export default {
   "Sin indicar": "Not given",
   "Pila del tren": "Rail stack",
   "Grúa del tren": "Rail crane",
+  "Camión desde el tren": "Truck from the train",
+  "Camión hacia el tren": "Truck to the train",
 
   // Berth plan
   "{m} m, ocupación {share} %": "{m} m, {share}% occupancy",
@@ -652,6 +654,7 @@ export default {
   CONSOLIDACIÓN: "CONSOLIDATION",
   COMBUSTIBLES: "FUEL",
   "AUTORIDAD PORTUARIA": "PORT AUTHORITY",
+  "POLICÍA PORTUARIA": "PORT POLICE",
   CEREALES: "GRAIN",
   "TERMINAL DE VEHÍCULOS": "VEHICLE TERMINAL",
   PAQUETERÍA: "PARCELS",
@@ -661,6 +664,7 @@ export default {
   LONJA: "FISH MARKET",
   PRÁCTICOS: "PILOTS",
   REMOLCADORES: "TUGS",
+  "TALLER NAVAL": "BOATYARD",
   "CLUB NÁUTICO": "SAILING CLUB",
   LABORATORIO: "LABORATORY",
   "TERMINAL FERROVIARIA": "RAIL TERMINAL",

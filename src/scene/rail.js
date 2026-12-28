@@ -15,6 +15,7 @@ import {
   wagonX,
 } from "../model/rail.ts";
 import { longOf } from "../model/sizes.js";
+import { around } from "./around.js";
 import { crate, palettes } from "./containers.js";
 import { portal } from "./gantry.js";
 import { asphalt, concrete } from "./ground.js";
@@ -60,8 +61,9 @@ function tracks(r) {
       const across = u === near[0] ? [0, 2.2] : [2.2, 0];
       box(p.x + across[0], 0.45, p.z + across[1], 0.8, 0.45, 0.8, yellow);
     }
-    // Level crossing with the frontage road, which ends before the tracks on the right
-    if (r.side < 0) box(r.lineX[k], 0.3, G.front, 3.4, 0.16, 11, asphalt);
+    // Level crossing with the frontage road, which may end before the tracks on the right
+    if (r.side < 0 || around.turn > r.lineX[k])
+      box(r.lineX[k], 0.3, G.front, 3.4, 0.16, 11, asphalt);
   }
   mainland(r);
 }

@@ -298,8 +298,9 @@ function rail(
   const stack = t("Pila del tren");
   if (r.yard)
     return each(r.yard.period, 0, (p) => {
-      for (const { at, crane, n, feet, loading, track, wagon } of yardMoves(r, p)) {
-        const place = `${t("Vía {n}", { n: track + 1 })}, ${t("vagón {n}", { n: wagon })}`;
+      for (const { at, crane, n, feet, loading, road, track, wagon } of yardMoves(r, p)) {
+        const other = road ? t("Camión") : stack,
+          place = `${t("Vía {n}", { n: track + 1 })}, ${t("vagón {n}", { n: wagon })}`;
         add(
           at,
           "Tren",
@@ -307,8 +308,8 @@ function rail(
           n,
           [
             `RMG-${String(crane + 1).padStart(2, "0")}`,
-            loading ? stack : place,
-            loading ? place : stack,
+            loading ? other : place,
+            loading ? place : other,
           ],
           feet,
         );

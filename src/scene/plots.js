@@ -60,9 +60,10 @@ const floor = (x, z, w, d, y, color) =>
     const [u, v] = m.spot(x, z);
     box(u, y, v, 12.1, 2.6, 2.44, palettes[c], null, shell).rotation.y = along ? Math.PI / 2 : 0;
   },
-  board = (text, icon, x, y, z, w, h, accent = teal) => {
+  // It looks to the road or, with `way` at half a turn, away from it.
+  board = (text, icon, x, y, z, w, h, accent = teal, way = 0) => {
     const [u, v] = m.spot(x, z);
-    label(text, icon, u, y, v, w, h, { accent, turn: turned });
+    label(text, icon, u, y, v, w, h, { accent, turn: turned + way });
   },
   light = (x, z, r = 30) => {
     const [u, v] = m.spot(x, z);
@@ -1439,74 +1440,5 @@ export function build(draw, { x, z }, angle = 0) {
   turned = angle;
   m.at(x, z, angle, draw);
 }
-
-// ---- The yard of the harbour services, with the water at Z = shore as in the plots by the shore
-
-export const servicePlots = {
-  // Pilots: a round watch tower and a helipad
-  pilots() {
-    floor(0, -4.2, 58, 51.4, 0.1, 0xb9bfbd);
-    wharf(-8, 30);
-    m.prism(rect(27, 11, -10, -8), 0, 7.4, {
-      style: "ribbon",
-      color: 0xf4f5f3,
-      bay: 3,
-      share: 0.6,
-      rim: 0.7,
-      cap: 0xb4bdbd,
-    });
-    m.prism(rect(27.3, 11.3, -10, -8), 5.9, 6.6, { color: 0xe8792b, cap: null });
-    const at = (d) => oval(d, d, 12, 6, -13);
-    m.prism(at(6), 0, 14, { color: 0xf4f5f3, smooth: true, style: "concrete", cap: null });
-    m.prism(at(7), 14, 17.4, {
-      to: at(9),
-      style: "curtain",
-      smooth: true,
-      bay: 2,
-      share: 0.9,
-      cap: null,
-    });
-    m.prism(at(10), 17.4, 18.1, { color: 0xe8792b, smooth: true, cap: 0xd7dbd9 });
-    m.rod([6, 18, -13], [6, 24, -13], 0.14, steel);
-    // Helipad
-    m.prism(oval(19, 19, 20, 19, 4), 0, 1.1, { color: 0x52626b, cap: 0x52626b, smooth: true });
-    m.prism(oval(16, 16, 20, 19, 4), 1, 1.18, { color: pale, cap: 0x5f7079 });
-    for (const [u, w, d] of [
-      [-2, 0.9, 7],
-      [2, 0.9, 7],
-      [0, 3.4, 0.9],
-    ])
-      m.block(19 + u, 1.12, 4, w, 0.1, d, 0xffffff);
-    board(t("PRÁCTICOS"), "anchor", -10, 8.6, -2.3, 13, 1.7, 0xe8792b);
-    carPark(-10, 12, 28);
-  },
-  // Tug company: offices, workshop, fuel and the gear that waits for its turn
-  tugs() {
-    floor(0, -4.2, 58, 51.4, 0.1, 0xb9bfbd);
-    wharf(0, 60);
-    offices(-17, -2, 20, 11, 7.4, 0xf4f5f3);
-    m.prism(rect(20.3, 11.3, -17, -2), 5.9, 6.6, { color: 0xc2352b, cap: null });
-    board(t("REMOLCADORES"), "anchor", -17, 8.6, 3.7, 15, 1.7, 0xc2352b);
-    m.prism(rect(22, 17, 16, -4), 0, 7.6, { style: "sheet", color: 0x4f7288, bay: 4, cap: null });
-    m.gable(16, 7.6, -4, 23, 2.4, 18, 0xc9cfce, 0x4f7288);
-    m.block(16, 0, 4.7, 9, 5.8, 0.2, 0x24323b);
-    // Fuel for the tugs, inside its bund
-    m.block(24, 0, -22, 9, 0.8, 9, concrete);
-    tank(24, -22, 6.4, 5.6, pale, 0xc2352b, 14);
-    // Reels of hawser, and fenders
-    for (const [i, x] of [-26, -21.6, -17.2].entries())
-      m.prism(oval(3.2, 3.2, 12, x, -20), 0.1, 1.9, {
-        color: [0xe0a62c, 0x2f6fa3, 0xd8d2c0][i],
-        cap: 0x6c5a45,
-        smooth: true,
-      });
-    for (let k = 0; k < 5; k++)
-      m.prism(oval(1.7, 1.7, 9, 6 + k * 2.1, -24), 0.1, 3.6, { color: 0x24282b, smooth: true });
-    // Jib crane on the wharf
-    m.prism(oval(1.6, 1.6, 10, 8, -30), 0, 8, { color: yellow, smooth: true, cap: yellow });
-    m.rod([8, 7.6, -30], [8, 9, -41], 0.32, yellow);
-    m.rod([8, 9, -41], [8, 2.6, -41], 0.05, dark, { n: 3 });
-    carPark(-15, 11, 28);
-    mast(2, -14);
-  },
-};
+// For the yard of the tugs, in tugyard.js
+export { board, car, carPark, crate, floor, light, line, mast, offices, tank, tree };

@@ -1,5 +1,6 @@
 // The gates of the terminal: whether a truck fits under every one of them and each one stays in its ground
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { registerHooks } from "node:module";
 import test from "node:test";
 import * as T from "three";
@@ -21,8 +22,30 @@ registerHooks({
   },
 });
 globalThis.__DEMO__ = false;
-const ink = new Proxy({}, { get: () => () => ({ width: 99, addColorStop() {} }), set: () => true });
-globalThis.document = { createElement: () => ({ getContext: () => ink }) };
+// Canvases that only remember the texts and the shapes that are painted on them
+const canvases = [];
+globalThis.Path2D = class {
+  constructor(d) {
+    this.d = d;
+  }
+};
+globalThis.document = {
+  createElement() {
+    const drawn = [],
+      ink = {
+        fillText: (text) => drawn.push(text),
+        fill: (shape) => drawn.push(shape?.d),
+      };
+    canvases.push(drawn);
+    return {
+      getContext: () =>
+        new Proxy(ink, {
+          get: (o, k) => o[k] ?? (() => ({ width: 99, addColorStop() {} })),
+          set: () => true,
+        }),
+    };
+  },
+};
 const { scene, lamps } = await import("../src/scene/stage.js"),
   kit = await import("../src/scene/kit.js"),
   { designs } = await import("../src/scene/access.js"),
@@ -83,3 +106,13 @@ for (const type of gateTypes)
     }
   });
 const spare = new T.Vector3();
+
+test("El nombre de la terminal va siempre con el logo de la página, en todas las puertas", () => {
+  const [, page] = readFileSync("index.html", "utf8").split('<svg class="logo"'),
+    logo = [...page.split("</svg")[0].matchAll(/ d="([^"]+)"/g)].map(([, d]) => d);
+  assert.equal(logo.length, 2);
+  for (const type of gateTypes) draw(type, 4);
+  const named = canvases.filter((drawn) => drawn.includes("OpenTerminal"));
+  assert.ok(named.length >= 6, `${named.length} carteles`);
+  for (const drawn of named) for (const d of logo) assert.ok(drawn.includes(d), "sin logo");
+});

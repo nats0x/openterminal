@@ -14,6 +14,7 @@ import { frameOf } from "../model/polygon.js";
 import { crossovers, roundPoint } from "../model/rail.ts";
 import { lanes, yardPoint } from "../model/railyard.ts";
 import { shipDesign, box as steel, water } from "../model/stowage.js";
+import { linksOf } from "../model/trainroad.js";
 import { wayBoxes } from "../model/ways.js";
 import { brush, farFirst } from "./planbrush.js";
 import { building } from "./planbuildings.js";
@@ -356,6 +357,18 @@ function tracks(p, G) {
     const [a, b] = yard.runway.map((u) => end + dir * u).sort((m, n) => m - n);
     p.flat([a, trackZ[0] + 6, b, trackZ[0] + 18], "#8d999f");
     p.flat([a, trackZ[0] + lanes[0] - 2, b, trackZ[0] + lanes[1] + 2], ink.road);
+    // The slip roads to its street
+    const { from, to, over, z, road, d } = linksOf(G) ?? {};
+    for (const [x, e] of road
+      ? [
+          [from, -d],
+          [to, d],
+        ]
+      : []) {
+      const [u, v] = [-3.4, over - road.width / 2],
+        at = (w, side) => [x + e * w + side, z + w];
+      p.shape([at(u, -7.6), at(v, -7.6), at(v, 7.6), at(u, 7.6)], ink.road);
+    }
   }
   // Draws a track from its end to where it goes underground
   const main = (k, z) => {

@@ -1,11 +1,12 @@
 // All that moves over the ground of a terminal: the trucks or the machines of the cranes, the road
-// trucks and those of the exchange. The traffic is the same again every `period` seconds, so a list of
+// trucks and those of the exchange and of the trains. The traffic is the same again every `period` seconds, so a list of
 // where they all are in each second of it tells whether a place is free for ever.
 import { shuttleAt, truckAt } from "../exchange.js";
 import { roadLamps } from "../lighting.ts";
 import { place } from "../motion.js";
 import { inside } from "../polygon.js";
 import { bodies, craneTrucks, stationTrucks, touching } from "../traffic.js";
+import { trainsOn } from "../trainroad.js";
 
 export const period = 600; // of the exchange. The rest repeats twice in it
 const cell = 40; // metres of the squares in which the places are kept
@@ -97,6 +98,10 @@ export function roadOf(traffic) {
     add(`visit ${j}`, "exchange", (s) => [truckAt(v, s)]);
   for (const j of (yard?.shuttles ?? []).keys())
     add(`shuttle ${j}`, "exchange", (s) => [shuttleAt(yard, j, s)]);
+  // Those of the trains, as if one went each time that it can
+  for (const [j, { come, go }] of (traffic.train ?? []).entries())
+    for (const [name, leg] of Object.entries({ come, go }))
+      add(`train ${j} ${name}`, "train", (s) => trainsOn(leg, s + leg.phase));
   const seconds = Array.from({ length: period }, () => []), // the places of each second
     squares = new Map(),
     places = [];

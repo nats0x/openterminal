@@ -16,6 +16,7 @@ import {
   ivory,
   kiosk,
   led,
+  nameBoard,
   navy,
   planter,
   steel,
@@ -85,7 +86,7 @@ export function portal({ gate, sign, arrow, stop }) {
     [0.5, [0.6, 0.8]],
   ])
     camera(gx + u, 13.35, P, way);
-  sign("OpenTerminal", gx, 9.6, P - 0.4, 6.4, 1.3, navy, 0xffffff, Math.PI);
+  nameBoard(gx, 9.6, P - 0.4, 7.6, 1.3);
   return gates;
 }
 // Gantry over the lanes of a direction, with a panel of lights for each one

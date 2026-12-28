@@ -1,4 +1,5 @@
-import { circle, pavement, roadHalf } from "../model/outskirts.js";
+import { pavement, roadHalf } from "../model/outskirts.js";
+import { circle } from "../model/viaduct.js";
 import { around } from "./around.js";
 import { oval, rect } from "./mason.js";
 import { G } from "./plan.js";
@@ -128,7 +129,9 @@ export function frontage({ lamp, strip, box, left, onTrack }) {
     // From one avenue to the next. On the left it goes on, out of the port.
     const [before, after] = [avenues[k - 1], avenues[k]],
       a = k ? before + 10 : left + 10,
-      b = after === undefined ? turn - circle + 1.5 : after - 10;
+      b = after === undefined ? turn - circle + 1.5 : after - 10,
+      // Whether the tracks cross it
+      rails = rail && rail.lineX[0] > a && rail.lineX[0] < b;
     if (b - a < 30) continue;
     box((a + b) / 2, 0, front, b - a, 0.1, 2 * roadHalf, asphalt);
     for (const s of [-1, 1]) {
@@ -140,9 +143,8 @@ export function frontage({ lamp, strip, box, left, onTrack }) {
       // The streets of the staff
       for (const x of s > 0 ? around.staff.mouths : [])
         if (x > a && x < b) gaps.push([x - 3, x + 3]);
-      // The level crossing. On the right the road ends before the tracks.
-      if (!k && rail?.side === -1)
-        gaps.push([Math.min(...rail.lineX) - 5, Math.max(...rail.lineX) + 5]);
+      // The level crossing
+      if (rails) gaps.push([Math.min(...rail.lineX) - 5, Math.max(...rail.lineX) + 5]);
       let from = k ? a + pavement : a - 10;
       const end = after === undefined ? b : b - pavement;
       for (const [u, v] of [...gaps.sort((p, q) => p[0] - q[0]), [end, end]]) {
@@ -159,7 +161,7 @@ export function frontage({ lamp, strip, box, left, onTrack }) {
     }
     for (let x = a + 12; x < b - 10; x += 9) if (!onTrack(x, 4)) strip(x, front, 4, 0.18);
     // Stop lines at the level crossing
-    if (!k && rail?.side === -1)
+    if (rails)
       for (const e of [0, 1])
         strip(
           (e ? Math.max(...rail.lineX) : Math.min(...rail.lineX)) + (e ? 8 : -8),
@@ -184,18 +186,20 @@ export function frontage({ lamp, strip, box, left, onTrack }) {
       for (const g of p.gates) mouth(g, line, s);
       close(p, line, s);
     }
-  if (turn < Infinity) end(turn, lamp);
+  if (turn < Infinity) end(turn, lamp, Boolean(around.viaduct));
 }
-// Circle to turn round, with a planted island and a pavement around it
-function end(x, lamp) {
+// Circle to turn round, with a planted island and a pavement around it. With `on` a road leaves it on the
+// right as well.
+function end(x, lamp, on) {
   m.lid(oval(2 * circle, 2 * circle, 30, x, front), () => 0.052, asphalt);
   const n = 30,
     open = Math.asin((roadHalf + 0.4) / circle),
     at = (r, a, y) => [x - r * Math.cos(a), y, front - r * Math.sin(a)],
     step = (2 * (Math.PI - open)) / n;
   for (let i = 0; i < n; i++) {
-    const [a, b] = [open + i * step, open + (i + 1) * step],
-      [r, R] = [circle, circle + 2.6];
+    const [a, b] = [open + i * step, open + (i + 1) * step];
+    if (on && Math.abs((a + b) / 2 - Math.PI) < open) continue;
+    const [r, R] = [circle, circle + 2.6];
     m.face(at(r, a, 0.17), at(r, b, 0.17), at(R, b, 0.17), at(R, a, 0.17), slabs);
     m.face(at(r, a, 0), at(r, b, 0), at(r, b, 0.17), at(r, a, 0.17), 0xaeb4b0);
   }
@@ -211,7 +215,7 @@ function end(x, lamp) {
     const a = 2.1 * k;
     green.put("cypress", x + 1.4 * Math.cos(a), 0.6, front + 1.4 * Math.sin(a), 6.4 - k * 0.6, c);
   }
-  for (const a of [1.2, 3.14, 5.1]) {
+  for (const a of on ? [1.2, 5.1] : [1.2, 3.14, 5.1]) {
     const [u, , v] = at(circle + 1.5, a, 0);
     lamp(u, v, 0);
   }

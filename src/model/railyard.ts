@@ -13,7 +13,7 @@ import {
   travelY,
   type Unit,
 } from "./rail.ts";
-import { firsts } from "./sim.js";
+import { chassis, firsts } from "./sim.js";
 import { longOf } from "./sizes.js";
 
 export const yardFrom = 4; // tracks from which it is a yard
@@ -117,6 +117,9 @@ export interface RailYard {
   way: number; // seconds of a train to come in or to leave
   light: number; // the same for an engine on its own
   paths: Path[];
+  // Lane of the road trucks of each of the first cranes, when dispatch() finds a way for them: its Z and
+  // the X between which they may stop, from the first one to the last one
+  trucks?: { d: number; z: number; near: [number, number] }[];
 }
 // Way of a track from the buffers. `cuts` are the metres where the straight, the first arc of its
 // turnout, the ladder, the second arc, the straight of the main line and the curve end.
@@ -458,6 +461,15 @@ export const yardUnit = (turn: number, id: number) => {
   const i = (id * 45 + mod(turn, 128) * 27) & 127;
   return firsts.rail + mod(turn, 1250) * 128 + (i ^ (i >> 3));
 };
+// The container `id` that train `turn` brought, wherever it is
+export function yardLoad(r: RailSite, turn: number, id: number) {
+  const { feet, cargo } = consist(r, turn).loads[id];
+  return {
+    n: yardUnit(turn, id),
+    ...(feet === 20 && { feet }),
+    ...(cargo !== "dry" && { cargo }),
+  };
+}
 interface Place {
   x: number;
   z: number;
@@ -577,6 +589,69 @@ export const seatOf = (r: RailSite, turn: number, id: number): Place => {
   const { u, y } = consist(r, turn).loads[id];
   return { x: r.end + r.dir * u, z: r.trackZ[trackOf(r, turn)], y };
 };
+// A container that goes between a wagon and a road truck instead of the stack, in job `m` of a crane. With
+// `leaves` the truck takes away the one of this train, and otherwise it brings one for an empty place of it.
+// From the hour `from` to `to` the truck has to be there, and `at` is when the container changes hands. No
+// two have the same `n`.
+export interface RoadJob {
+  n: number;
+  m: number;
+  id: number;
+  turn: number;
+  leaves: boolean;
+  x: number;
+  from: number;
+  to: number;
+  at: number;
+}
+const apart = 6; // jobs of a crane between two trucks, for one to be gone when the next one comes
+const jobsByRoad = new WeakMap<RailYard, Map<number, RoadJob[]>>();
+// Those of crane j in its period p, one after another
+export function roadJobs(r: RailSite, j: number, p: number): RoadJob[] {
+  const yard = yardOf(r),
+    { trucks, count, start, period, move, over } = yard,
+    lane = trucks?.[j];
+  if (!lane) return [];
+  const known = jobsByRoad.get(yard) ?? new Map<number, RoadJob[]>();
+  jobsByRoad.set(yard, known);
+  const old = known.get(8 * p + j);
+  if (old) return old;
+  if (known.size > 200) known.clear();
+  const turn = p - start[j],
+    list: RoadJob[] = [];
+  // First the empty places of this train, which are few, and then those that leave
+  for (const leaves of [false, true])
+    for (let m = 3; m < count - 3; m++) {
+      const id = idOf(r, j, p, turn, m),
+        { x } = seatOf(r, turn, id);
+      if (consist(r, turn).loads[id].feet !== 40) continue;
+      if (consist(r, leaves ? turn : turn - 1).loads[id].full !== leaves) continue;
+      if (lane.d * (x - lane.near[0]) < 0 || lane.d * (lane.near[1] - x) < 0) continue;
+      if (list.some((o) => Math.abs(o.m - m) < apart)) continue;
+      const own = p * period + lag * j + reset + 2 * m * move + (leaves ? high + over : move);
+      list.push({
+        ...{ n: 8 * (p * count + m) + j, m, id, turn, leaves, x },
+        ...(leaves
+          ? { from: own - 4, at: own + 13.5, to: own + 19 }
+          : { from: own + go - 4, at: own + low + 2, to: own + low + 14 }),
+      });
+    }
+  list.sort((a, b) => a.m - b.m);
+  known.set(8 * p + j, list);
+  return list;
+}
+// The one of the container `id` of a train, if any: the crane finds a truck instead of the stack.
+function byRoad(r: RailSite, turn: number, id: number) {
+  const { count, start } = yardOf(r),
+    j = Math.floor(id / count);
+  return roadJobs(r, j, turn + start[j]).find((o) => o.id === id);
+}
+// Whether the crane has a container to put on the place `id` of a train: the one that the train before left
+// in the stack or that of a truck
+const waitsFor = (r: RailSite, turn: number, id: number) =>
+  consist(r, turn - 1).loads[id].full
+    ? !byRoad(r, turn - 1, id)?.leaves
+    : byRoad(r, turn, id)?.leaves === false;
 // The crane takes the container of the train to the stack and brings the one that the train before
 // left there. `y` is the height of the centre of the container.
 export function yardCrane(r: RailSite, j: number, t: number): YardCrane {
@@ -597,7 +672,10 @@ export function yardCrane(r: RailSite, j: number, t: number): YardCrane {
     { feet, full } = consist(r, turn).loads[id],
     odd = mod(turn, 2),
     brings = full,
-    takes = consist(r, turn - 1).loads[id].full;
+    takes = waitsFor(r, turn, id),
+    road = byRoad(r, turn, id),
+    // On the trailer of a truck
+    bed = road && { x: road.x, z: (yardOf(r).trucks ?? [])[j].z, y: chassis };
   // Share done of the part of the move between seconds a and b
   const share = (v: number, a: number, b: number) => smooth((v - a) / (b - a)),
     // From a, when k is 0, to b, when it is 1
@@ -618,9 +696,10 @@ export function yardCrane(r: RailSite, j: number, t: number): YardCrane {
   }
   const second = u >= move,
     v = second ? u - move : u,
-    [from, to, before] = second
-      ? [slotOf(r, id, 1 - odd), seat, slotOf(r, id, odd)]
-      : [seat, slotOf(r, id, odd), last],
+    [first, other] = [slotOf(r, id, odd), slotOf(r, id, 1 - odd)].map((slot, i) =>
+      bed && road.leaves === !i ? bed : slot,
+    ),
+    [from, to, before] = second ? [other, seat, first] : [seat, first, last],
     works = second ? takes : brings;
   // With nothing to bring or to take it waits over the wagon.
   if (!brings && !takes) {
@@ -707,23 +786,14 @@ export function yardCargo(r: RailSite, t: number): Unit[] {
     { count, cranes } = yardOf(r),
     jobs = Array.from({ length: cranes }, (_, j) => jobAt(r, j, t)),
     work = yardWork(r, t);
-  // The container `id` that train `turn` brought, wherever it is
-  const unit = (turn: number, id: number) => {
-    const { feet, cargo } = consist(r, turn).loads[id];
-    return {
-      n: yardUnit(turn, id),
-      ...(feet === 20 && { feet }),
-      ...(cargo !== "dry" && { cargo }),
-    };
-  };
+  const unit = (turn: number, id: number) => yardLoad(r, turn, id);
   for (const train of yardTrains(r, t)) {
     const { turn, track } = train,
-      { loads } = consist(r, turn),
-      before = consist(r, turn - 1).loads;
+      { loads } = consist(r, turn);
     for (const [id, load] of loads.entries()) {
       const step = stepOf(r, turn, id, jobs),
         own = step === 0 && load.full,
-        other = step === 4 && before[id].full;
+        other = step === 4 && waitsFor(r, turn, id);
       if ((!own && !other) || !inSight(r, track, load.u + train.shift)) continue;
       if (load.wagon < (train.off ?? 0)) continue;
       list.push({
@@ -737,13 +807,15 @@ export function yardCargo(r: RailSite, t: number): Unit[] {
   for (const [j, { turn }] of jobs.entries())
     for (let id = j * count; id < (j + 1) * count; id++) {
       const step = stepOf(r, turn, id, jobs),
-        c = work[j];
-      // The one of this train, and the one of the train before
+        c = work[j],
+        road = byRoad(r, turn, id);
+      // The one of this train, and the one of the train before. Those of the trucks are in trainroad.js.
       for (const [q, held, there] of [
-        [turn, step === 1, step >= 2],
-        [turn - 1, step === 3, step < 3],
+        [turn, step === 1, step >= 2 && !road?.leaves],
+        [turn - 1, step === 3, step < 3 && !(road && !road.leaves)],
       ] as const) {
-        if (!consist(r, q).loads[id].full || !(held || there)) continue;
+        if (!(q === turn ? consist(r, q).loads[id].full : waitsFor(r, turn, id))) continue;
+        if (!held && !there) continue;
         list.push({
           ...(held ? { x: c.x, y: c.y, z: c.z } : slotOf(r, id, mod(q, 2))),
           angle: 0,
@@ -775,6 +847,7 @@ export interface YardMove {
   n: number;
   feet: number;
   loading: boolean;
+  road: boolean; // to a truck or from it, and not to the stack
   track: number;
   wagon: number; // from 1
 }
@@ -788,10 +861,17 @@ export function yardMoves(r: RailSite, p: number): YardMove[] {
         id = idOf(r, j, p, turn, m),
         at = p * period + lag * j + reset + 2 * m * move + high + over + 13.5,
         { full, wagon, feet } = consist(r, turn).loads[id],
+        road = byRoad(r, turn, id),
         more = { feet, crane: j, track: trackOf(r, turn), wagon: wagon + 1 };
-      if (full) list.push({ at, n: yardUnit(turn, id), loading: false, ...more });
-      if (consist(r, turn - 1).loads[id].full)
-        list.push({ at: at + move, n: yardUnit(turn - 1, id), loading: true, ...more });
+      if (full)
+        list.push({
+          ...{ at, n: yardUnit(turn, id), loading: false, road: Boolean(road?.leaves), ...more },
+        });
+      if (waitsFor(r, turn, id))
+        list.push({
+          ...{ at: at + move, n: yardUnit(turn - 1, id), loading: true, ...more },
+          road: road?.leaves === false,
+        });
     }
   return list;
 }

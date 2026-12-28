@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+import { Matrix4 } from "three";
 import { automated } from "../src/model/automated.js";
 import { coastOf, serviceOf, serviceRoad } from "../src/model/coast.js";
 import { hillsOf } from "../src/model/hills.js";
@@ -27,9 +28,12 @@ const painted = { width: 99, data: new Uint8ClampedArray(4 * 512 * 512), addColo
   ink = new Proxy({}, { get: () => () => painted, set: () => true });
 globalThis.document = { createElement: () => ({ getContext: () => ink }) };
 const { scene } = await import("../src/scene/stage.js"),
-  { relief } = await import("../src/scene/relief.js");
+  { relief } = await import("../src/scene/relief.js"),
+  { flush } = await import("../src/scene/kit.js"),
+  { boulder } = await import("../src/scene/rocks.js");
 
-// The hills of a terminal, as harbour.js asks for them
+const spot = new Matrix4();
+// The hills of a terminal, as harbour.js asks for them, and the rocks of its shore
 function hills(G) {
   const { cx, wide } = cityOf(G),
     F = G.gate.fence,
@@ -42,7 +46,16 @@ function hills(G) {
     ...{ front: F - 86, service, lawn: [left, G.shore, G.half + 14, F] },
     mounds: [],
   });
-  return { service, ground: scene.children[0].geometry, bore: hillsOf(G).road };
+  flush();
+  const rocks = scene.children
+    .filter((m) => m.isInstancedMesh && m.geometry.type === boulder.type)
+    .flatMap((m) =>
+      Array.from({ length: m.count }, (_, i) => {
+        m.getMatrixAt(i, spot);
+        return [spot.elements[12], spot.elements[14]];
+      }),
+    );
+  return { service, rocks, ground: scene.children[0].geometry, bore: hillsOf(G).road };
 }
 // Highest ground over each point [x, z], or -99 where there is none
 function heights(geometry, points) {
@@ -81,7 +94,7 @@ for (const [name, plan] of [
   ["la de varios muelles", waterside()],
 ]) {
   const G = terminal(validate(plan)),
-    { service, ground, bore } = hills(G),
+    { service, rocks, ground, bore } = hills(G),
     { box, way } = service;
 
   test(`Alrededores, ${name}: el terreno no tapa la carretera de los remolcadores ni su patio`, () => {
@@ -108,6 +121,15 @@ for (const [name, plan] of [
       0,
       `${over.length} puntos de ${points.length} tapados, el peor ${over[0]?.map(Math.round)}`,
     );
+  });
+
+  test(`Alrededores, ${name}: las rocas de la orilla no asoman en la base de remolcadores`, () => {
+    assert.ok(rocks.length > 20);
+    const { box, mole } = service,
+      inside = rocks.filter(([x, z]) =>
+        [box, mole].some((b) => x > b[0] && x < b[2] && z > b[1] && z < b[3]),
+      );
+    assert.deepEqual(inside, []);
   });
 
   test(`Alrededores, ${name}: el monte no asoma dentro del túnel de la carretera`, () => {
