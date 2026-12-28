@@ -1,6 +1,7 @@
 // What is outside the fence on the plan: the road of the port, the avenues from the bridges, the ways of the
 // trucks through their pre-gates, these ones, and the places where trucks wait beside them.
 import { besides, leaves, plazaOf } from "../model/circuit.js";
+import { viaductHalf, viaductOf } from "../model/viaduct.js";
 import { brush } from "./planbrush.js";
 import { footing, truck } from "./planstacks.js";
 
@@ -21,6 +22,8 @@ export function roadsOutside(p, G, [left, right], road, line) {
     middles = ways.map((way) => way.map(({ x, z }) => [x, z]));
   for (const o of G.gates) p.shape(plazaOf(o), road);
   for (const way of ways) p.shape(ribbon(way), road);
+  const over = viaductOf(G);
+  if (over) p.shape(curved(over), road);
   // The road of the port, which comes out of its tunnel on the left
   p.flat([left - 49, front - 7, right, front + 7], road);
   middles.push([
@@ -46,6 +49,13 @@ export function roadsOutside(p, G, [left, right], road, line) {
   g.stroke();
   g.setLineDash([]);
   p.flat([left - 57, front - 10, left - 48, front + 10], "#b9b4a6");
+}
+// The viaduct to the city, as its outline on the plan
+function curved({ at, long }) {
+  const steps = Array.from({ length: 31 }, (_, i) => at((i * long) / 30)),
+    edge = (d) =>
+      steps.map(({ x, z, angle }) => [x + d * Math.sin(angle), z + d * Math.cos(angle)]);
+  return [...edge(viaductHalf), ...edge(-viaductHalf).reverse()];
 }
 // A pre-gate, whose trucks go towards `h`: the island and the kiosk of each lane that comes, a truck in one
 // and the arch that reads them. One that no gate uses has only its own piece of road.

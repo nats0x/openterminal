@@ -208,8 +208,9 @@ function tracks(r) {
   lay(over, 0, from - to, 2.6, () => true);
   for (let z = from - 0.6; z > to; z -= 1.25)
     tie((a + b) / 2, z, Math.PI / 2, 2.6 + Math.abs(a - b));
-  // Level crossing with the frontage road, which ends before the tracks on the right
-  if (r.side < 0) for (const x of r.lineX) box(x, 0.29, G.front, 3.4, 0.2, 11, asphalt);
+  // Level crossing with the frontage road, which may end before the tracks on the right
+  if (r.side < 0 || around.turn > a)
+    for (const x of r.lineX) box(x, 0.29, G.front, 3.4, 0.2, 11, asphalt);
 }
 const crossing = [G.gate.fence - 16, G.gate.fence - 62]; // Z of the crossover between the main lines
 

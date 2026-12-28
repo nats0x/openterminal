@@ -80,7 +80,7 @@ export function rotterdam() {
       across(rear, corner + 26, 786),
       across(loop, corner + 26, 786),
       along(786, back, -26),
-      across(back, 90, 786),
+      across(back, 24, 786),
     ],
     blocks,
     zones: [
@@ -90,8 +90,17 @@ export function rotterdam() {
       zone(t("Edificio del tren"), "building", 428, -615, 56, 32, 10, "modules"),
       zone(t("Aduana"), "building", 260, -695, 96, 72, 11, "customs"),
       zone(t("Almacén"), "building", 525, -695, 200, 74, 16, "store"),
-      // The map has nothing there.
+      // The map has nothing in these places.
       zone(t("Vacíos"), "empties", 710, -692, 130, 60, 14),
+      zone(t("Bomberos"), "building", 61, -693, 74, 58, 18, "firehouse"),
+      zone(t("Escáner"), "building", 154, -693, 66, 56, 11, "scanner"),
+      zone(t("Lavado"), "building", 365, -693, 92, 62, 12, "wash"),
+      zone(t("Aparcamiento"), "parking", 72, -615, 80, 34, 4),
+      zone(t("Bombas"), "building", 224, -615, 58, 34, 11, "pumps"),
+      { ...zone(t("Comedor"), "building", 306, -615, 66, 36, 9, "canteen"), access: "yard" },
+      zone(t("Taller de reefers"), "building", 526, -615, 90, 36, 13, "workshop"),
+      zone(t("Combustible"), "building", 626, -615, 74, 36, 12, "fuel"),
+      zone(t("Espera de camiones"), "apron", 724, -615, 90, 36, 4),
     ],
   };
 }

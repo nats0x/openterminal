@@ -313,6 +313,8 @@ export default {
   Bomberos: "Fire station",
   Lavado: "Washing",
   Combustible: "Fuel",
+  Bombas: "Pumps",
+  "Taller de reefers": "Reefer workshop",
   Inspección: "Inspection",
   Escáner: "Scanner",
   Formación: "Training",
