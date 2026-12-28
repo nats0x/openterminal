@@ -288,7 +288,15 @@ export function harbour({
         for (const u of [2.5, 7.1]) arrow(gx - d * u, z, d > 0 ? 0 : Math.PI);
   }
 
-  groves(G.gates, F, front, around.onWay);
+  groves(
+    G.gates,
+    F,
+    front,
+    (x, z) =>
+      around.onWay(x, z) ||
+      onTrack(x, 6) ||
+      around.road.some(({ box: [a, b, c, d] }) => x > a - 2 && x < c + 2 && z > b && z < d + 2),
+  );
 
   // Offices, service belt between the yard and the fence, and the ground left over
   for (const { d, x, end, cars } of around.staff.offices)

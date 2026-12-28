@@ -329,12 +329,19 @@ export function inside(G, belt, staff) {
     }
     // The rest of the belt, up to the edge of the terminal or the curve of the tracks, which is a
     // circle around `curve`
-    const turn = rail && d * (rail.curve.x - gx);
-    strips.push([end, rail ? turn : until - 5, a, b]);
+    const turn = rail && d * (rail.curve.x - gx),
+      // Tracks that turn away from the gate cross the belt before their curve.
+      crossed = rail && rail.dir !== d;
+    strips.push([
+      end,
+      crossed ? Math.min(...rail.lineX.map((x) => d * (x - gx))) - 5 : rail ? turn : until - 5,
+      a,
+      b,
+    ]);
     if (rail) {
       const r = Math.min(...rail.radius) - 4,
         deep = Math.min(b, rail.curve.z + r * 0.6);
-      strips.push([Math.max(end, turn), turn + r * 0.8, a, deep, true]);
+      strips.push([Math.max(end, crossed ? turn - r * 0.8 : turn), turn + r * 0.8, a, deep, true]);
     }
     // Between the zones that stand behind the last street
     if (lane && !rail) {

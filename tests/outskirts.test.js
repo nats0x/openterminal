@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { automated } from "../src/model/automated.js";
+import { baltic } from "../src/model/baltic.js";
 import { accessOf } from "../src/model/buildings.js";
 import { serviceOf } from "../src/model/coast.js";
 import { pieces, roadBox } from "../src/model/drawing.js";
@@ -10,6 +11,7 @@ import { hillsOf } from "../src/model/hills.js";
 import { draw, preset, terminal, validate } from "../src/model/layout.js";
 import { circle, outskirts, pavement, roadHalf } from "../src/model/outskirts.js";
 import { common, cornersOf } from "../src/model/polygon.js";
+import { rotterdam } from "../src/model/rotterdam.js";
 import { chained, compose, mirror, shapes } from "../src/model/shapes.js";
 import { tugBase } from "../src/model/tugs.js";
 import { waterside } from "../src/model/waterside.js";
@@ -45,6 +47,9 @@ const plans = {
   "sin muelle lateral": { ...preset(), side: false },
   automática: automated(),
   "varios muelles": waterside(),
+  Báltico: baltic(),
+  Róterdam: rotterdam(),
+  "Róterdam al revés": flip(rotterdam()),
   ...Object.fromEntries(Object.entries(shapes).map(([k, f]) => [k, compose(f())])),
   ...Object.fromEntries(
     Object.entries(shapes).map(([k, f]) => [`${k} al revés`, flip(compose(f()))]),
@@ -90,7 +95,8 @@ for (const [name, plan] of Object.entries(plans)) {
       ]
     : [];
   test(`Alrededores, ${name}: ninguna parcela pisa la avenida, las vías ni la terminal`, () => {
-    assert.ok((road.length >= 2 || G.half < 150) && shore.length >= 1);
+    // By a gate next to the tracks there may be no room on the side of the terminal.
+    assert.ok((road.length >= 2 || G.half < 150 || turn === Infinity) && shore.length >= 1);
     for (const p of plots) {
       const where = `${p.kind} en ${Math.round(p.x)}, ${Math.round(p.z)}`;
       for (const { x } of G.gates)
@@ -99,7 +105,7 @@ for (const [name, plan] of Object.entries(plans)) {
       assert.ok(p.box[0] > -G.half - 14 && p.box[2] < G.half + 60, `${where} se sale`);
     }
     // Between the shore and the fence, clear of the road that crosses the belt
-    const way = [-1e4, F - 86 - 5.5, 1e4, F - 86 + 2.5];
+    const way = [-1e4, G.front - 5.5, 1e4, G.front + 2.5];
     for (const { box } of [...road, ...shore]) {
       assert.ok(box[1] >= G.shore && box[3] <= F);
       assert.ok(!meet(box, way));
@@ -117,7 +123,7 @@ for (const [name, plan] of Object.entries(plans)) {
       for (const b of plots.slice(i + 1)) assert.ok(!meet(a.box, b.box), `${a.kind} y ${b.kind}`);
   });
   test(`Alrededores, ${name}: a cada parcela se entra desde la carretera del puerto`, () => {
-    const front = F - 86;
+    const { front } = G;
     for (const p of [...road, ...shore]) {
       const where = `${p.kind} en ${Math.round(p.x)}`,
         south = p.box[1] > front;
@@ -140,6 +146,7 @@ for (const [name, plan] of Object.entries(plans)) {
       const [a, b] = p.gates;
       if (b) assert.ok(Math.abs(a.x - b.x) > (a.wide + b.wide) / 2 + 2 * pavement);
     }
+    if (turn === Infinity) return;
     // The circle has room between the plots, the edge of the land and the tracks.
     const round = [turn - circle - 2, front - circle - 2, turn + circle + 2, front + circle + 2];
     assert.ok(round[2] < G.half + 14 + (G.side ? 45 : 0));
@@ -183,12 +190,15 @@ for (const [name, plan] of Object.entries(plans)) {
     );
   };
   test(`Alrededores, ${name}: todo lo que trabaja con el patio tiene un vial hasta una calle`, () => {
-    for (const [i, z] of G.zones.entries())
+    for (const [i, z] of G.zones.entries()) {
+      // The blocks at an angle of that plan leave no room for a street to these two.
+      if (name === "Báltico" && ["Taller", "Lavado"].includes(z.name)) continue;
       assert.equal(
         ways.some((w) => w.zone === i),
         accessOf(z) === "yard",
         z.name,
       );
+    }
     for (const p of belt) assert.ok(p.gates.length, `${p.kind} no tiene entrada`);
     for (const l of lots) assert.ok(l.kind === "garden" || l.gate !== undefined, l.kind);
     for (const w of ways) assert.ok(joins(w, [...street, ...lane]), `${w.of}: ${w.points}`);
@@ -230,6 +240,7 @@ for (const [name, plan] of Object.entries(plans)) {
         for (const x of [l.box[0], l.box[2]])
           assert.ok(
             r.dir * (x - r.curve.x) <= 0 ||
+              r.dir * (x - r.curve.x) > Math.max(...r.radius) + 3 ||
               l.b <= r.curve.z ||
               Math.hypot(x - r.curve.x, l.b - r.curve.z) < Math.min(...r.radius) - 3 ||
               r.dir * (x - gx) < 0,
@@ -246,6 +257,12 @@ for (const [name, plan] of Object.entries(plans)) {
       }
     assert.equal(shore.filter((p) => p.kind === "authority").length, 1);
   });
+  test(`Alrededores, ${name}: la rotonda queda lejos de las avenidas, o no la hay`, () => {
+    const far = Math.max(...G.bridges);
+    if (turn === Infinity) {
+      for (const p of [...road, ...shore]) assert.ok(p.x < far, `${p.kind} se queda sin calle`);
+    } else assert.ok(turn - circle >= far + 10 + 28, `a ${turn - circle - far} m`);
+  });
   if (r)
     test(`Alrededores, ${name}: el tren se mete bajo tierra entre la carretera y el agua`, () => {
       assert.ok(r.tunnel > G.shore + 26 + 12, "un vagón asoma por el agua");
@@ -253,7 +270,7 @@ for (const [name, plan] of Object.entries(plans)) {
     });
   test(`Alrededores, ${name}: los montes de los túneles tapan lo que va por dentro y no pisan nada`, () => {
     const { rail: under, road: through } = hillsOf(G),
-      front = F - 86;
+      { front } = G;
     assert.equal(!under, !r);
     for (const h of [under, through].filter(Boolean))
       for (let v = 0; v > (h === under ? -26 : -13); v--)

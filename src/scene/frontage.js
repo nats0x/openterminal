@@ -122,7 +122,9 @@ export function frontage({ lamp, strip, box, left, onTrack }) {
   const { rail } = G,
     { turn } = around,
     avenues = G.bridges.toSorted((p, q) => p - q);
-  for (let k = 0; k <= avenues.length; k++) {
+  // Without a circle it ends at the last avenue, whose edge goes on.
+  if (turn === Infinity) strip(avenues.at(-1) + 9.2, front, 0.2, 16);
+  for (let k = 0; k < avenues.length + (turn < Infinity); k++) {
     // From one avenue to the next. On the left it goes on, out of the port.
     const [before, after] = [avenues[k - 1], avenues[k]],
       a = k ? before + 10 : left + 10,
@@ -182,7 +184,7 @@ export function frontage({ lamp, strip, box, left, onTrack }) {
       for (const g of p.gates) mouth(g, line, s);
       close(p, line, s);
     }
-  end(turn, lamp);
+  if (turn < Infinity) end(turn, lamp);
 }
 // Circle to turn round, with a planted island and a pavement around it
 function end(x, lamp) {
