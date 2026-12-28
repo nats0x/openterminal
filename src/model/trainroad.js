@@ -198,8 +198,8 @@ function visitsOf(r, j, p) {
   if (list.size > 60) list.clear();
   const { come, go, d } = r.yard.trucks[j],
     { held } = r,
-    cut = held?.cut(j) ?? Infinity,
-    real = (hour) => held?.real(hour, j) ?? hour,
+    cut = held?.cut?.(j) ?? Infinity,
+    real = (hour) => held?.real?.(hour, j) ?? hour,
     // Seconds from the end of the way in to the stop, and from there to the beginning of the way out
     slow = (x) => (d * (x - come.x)) / come.speed + come.speed / (2 * braking),
     quick = (x) => (d * (go.x - x)) / go.speed + go.speed / (2 * pulling),
@@ -251,14 +251,18 @@ function poseOf(way, v, t) {
 // The trucks that are on the road at t, as { rig, pose, visit, full }: `rig` is their number, from 0 to
 // `rigsEach` for each lane, and `full` whether they have their container.
 export function trainTrucks(r, t) {
-  const list = [];
+  const list = [],
+    // When the whole road stops they do too, wherever they are, and their crane has an hour of its own.
+    road = r.held?.road?.(t);
   for (const [j, way] of (r.yard.trucks ?? []).entries()) {
-    const p = Math.floor((r.held?.hour(t, j) ?? t) / r.yard.period);
+    const crane = r.held?.hour(t, j) ?? t,
+      p = Math.floor(crane / r.yard.period),
+      done = road === undefined ? t : crane;
     for (const q of [p - 1, p, p + 1])
       for (const visit of visitsOf(r, j, q)) {
-        const pose = poseOf(way, visit, t);
+        const pose = poseOf(way, visit, road ?? t);
         if (!pose) continue;
-        list.push({ rig: visit.rig, pose, visit, full: visit.leaves === t >= visit.at });
+        list.push({ rig: visit.rig, pose, visit, full: visit.leaves === done >= visit.at });
       }
   }
   return list;

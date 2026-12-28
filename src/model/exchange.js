@@ -276,8 +276,8 @@ const wide = (p) => [...p.slice(0, 8), apart];
 const band = (p) => Math.floor(p[3] / 34);
 // Trucks and machines of the terminal by the half second of `roads` and by their band(), those near the gate
 // or its road and those near the points of `ways`, as {body, of}: its bodyPoints() and the index of its
-// station, or -1 for the ones that always stay, of the cranes and of the stations before `least`.
-function* traffic(G, { cranes, stations }, ways, least) {
+// station, or -1 for the ones that always stay, of the cranes, of the trains and of the stations before `least`.
+function* traffic(G, { cranes, stations, train = [] }, ways, least) {
   const { x, portal: P, width, way } = G.gate,
     [gate, street] = [0, 1].map(() => Array.from({ length: bins }, () => new Map())),
     r = 14,
@@ -345,6 +345,8 @@ function* traffic(G, { cranes, stations }, ways, least) {
     add(i < least ? -1 : i, s.at, s.total, s.boxes * s.period, s.start - s.phase);
     yield;
   }
+  for (const leg of train.flatMap(({ come, go }) => [come, go]))
+    add(-1, leg.at, leg.total, roads, -leg.phase);
   return { gate, street };
 }
 // The first station of an instant of traffic() with a truck that a body touches, Infinity without any

@@ -306,8 +306,7 @@ export const gale = {
         ? Object.assign(Object.create(r), {
             held: {
               hour: hourOf,
-              cut: (j) => yard[j].cut,
-              real: (hour, j) => timeOf(yard[j], delay, hour),
+              road: (time) => ownHour(idle, delay, time),
               train: (n) => n,
             },
           })

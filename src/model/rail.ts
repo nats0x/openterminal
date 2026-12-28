@@ -39,8 +39,11 @@ export interface RailSite {
 // train goes at t
 export interface Held {
   hour(t: number, crane?: number): number;
-  cut(crane: number): number; // the hour at which a crane stops
-  real(hour: number, crane: number): number; // the one at which it does what it had to do at another one
+  // For the trucks of the trains: the hour at which a crane stops and the one at which it does what it
+  // had to do at another one or, when all the road stops, the hour of all of them
+  cut?(crane: number): number;
+  real?(hour: number, crane: number): number;
+  road?(t: number): number;
   train<N extends Train>(n: N, t: number): N;
 }
 export interface Pose {

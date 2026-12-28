@@ -167,13 +167,17 @@ for (const [name, make] of [
   ["que se abre hasta la valla", fenced["que se abre hacia tierra"]],
 ])
   test(`el suelo de un muelle ${name} tiene asfalto en cada vial y acaba en el agua`, async () => {
-    const { G, scene, asphalt } = await terminal(make(), ...["plan", "stage", "ground"]),
+    const { G, scene, asphalt, tugs, boats } = await terminal(
+        make(),
+        ...["plan", "stage", "ground", "tugs"],
+      ),
       { h, v, o } = G.roads,
       paved = [], // shapes of asphalt on the ground
       [m, c, p] = [new T.Matrix4(), new T.Color(), new T.Vector3()];
     scene.updateMatrixWorld(true);
     scene.traverse((o) => {
-      if (!o.isMesh) return;
+      // Those afloat get their places with the hour.
+      if (!o.isMesh || o === tugs || o === boats) return;
       const { index, attributes } = o.geometry;
       if (!o.isInstancedMesh) {
         // The crossings that are not square, as triangles

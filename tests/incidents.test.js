@@ -182,7 +182,7 @@ each("Nada salta de un instante al siguiente", ({ world, incident }) => {
 function apart({ world, incident }) {
   const { window, stops, delay, at, vehicles } = incident;
   for (let t = window[0]; t < window[1]; t += 1) {
-    const road = roadAt(world, stops, delay, t);
+    const road = roadAt(world, stops, delay, t, incident.rail);
     for (const v of vehicles) {
       const p = v.at(t);
       if (!p || v.afloat) continue;
@@ -276,7 +276,7 @@ each(
         r,
       ];
     for (let t = at; t < window[1]; t += 1) {
-      const road = roadAt(world, stops, delay, t),
+      const road = roadAt(world, stops, delay, t, incident.rail),
         crew = vehicles.flatMap((v) => {
           const p = !v.afloat && v.at(t);
           return p ? [[v.kind, [discs(v.kind, p)]]] : [];
@@ -564,7 +564,7 @@ each("Las cifras son las que salen al contar a mano", ({ world, incident, scenar
   const middle = Math.max(...[...stops.values()].map((s) => s.cut)) + 5;
   if (middle + 300 > at + delay) return;
   const places = [0, 40, 95, 150, 210, 290].map(
-      (s) => new Map(roadAt(world, stops, delay, middle + s)),
+      (s) => new Map(roadAt(world, stops, delay, middle + s, incident.rail)),
     ),
     waiting = [...places[0].keys()].filter(
       (id) =>
@@ -602,7 +602,9 @@ only(
         [0, 1, 0],
       );
     }
-    const [first, last] = [still + 8, calm - 1].map((t) => new Map(roadAt(world, stops, delay, t)));
+    const [first, last] = [still + 8, calm - 1].map(
+      (t) => new Map(roadAt(world, stops, delay, t, incident.rail)),
+    );
     for (const [id, list] of first)
       assert.ok(
         last.get(id)?.every((b, k) => far(b, list[k]) < 0.01),
