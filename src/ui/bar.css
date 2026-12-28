@@ -1,0 +1,403 @@
+/* The bar of the demo, over the styles of the usual view: nothing is said twice, and a piece is only there
+   when it has something to say. */
+.lowbar {
+  --gap: 12px;
+  --bar: 0px;
+  --line-tall: 80px;
+  --round: 26px;
+  --foot: 0px; /* what the panels leave free below */
+}
+.lowbar:is(.timed, :has(#timeline.past)) {
+  --foot: 74px;
+}
+.lowbar :is(header, aside:not(#editor, #setup), section:not(#cargoPanel), #focus, #toast, #guide) {
+  border-radius: var(--round);
+}
+.lowbar :is(.wordmark, header .pill, .fill, #clock, #rate, #expand, #shipCount) {
+  display: none;
+}
+.lowbar header {
+  inset: auto;
+  gap: 4px;
+  height: auto;
+  padding: 6px;
+}
+.lowbar header button {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 20px;
+}
+.lowbar .logo {
+  flex: none;
+  margin: 0 6px 0 8px;
+}
+.lowbar #barTime i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.lowbar:has(#timeline.past) #barTime i {
+  background: var(--soft);
+}
+.lowbar #timeHour {
+  min-width: 0;
+}
+.lowbar #barTime [aria-expanded="true"] {
+  background: var(--sink);
+}
+/* The names of the ships open from their own button. */
+.lowbar #ships {
+  display: block !important;
+  width: 0;
+  height: 0;
+  padding: 0;
+  background: none;
+}
+.lowbar #shipList {
+  inset: auto;
+  border-radius: var(--round);
+  padding: 8px;
+  transform: none;
+}
+.lowbar #shipList button {
+  border-radius: 18px;
+}
+/* The card is there once a container is chosen, and then it also says what the camera follows. */
+.lowbar #card.fold,
+.lowbar:has(#card:not(.fold, [hidden])) #focus {
+  display: none;
+}
+.lowbar section {
+  width: 320px;
+  padding: 16px 18px;
+}
+.lowbar section:not(#timeline, #cargoPanel) {
+  max-height: calc(100dvh - 120px - 2 * var(--gap) - var(--foot));
+  overflow-y: auto;
+}
+.lowbar aside:not(#editor, #setup) {
+  max-width: calc(100vw - 2 * var(--gap));
+}
+.lowbar :is(section, aside, #focus) button {
+  border-radius: 18px;
+}
+.lowbar .trip svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.lowbar #barClose {
+  width: 40px;
+  min-height: 40px;
+  padding: 0;
+  margin-right: -6px;
+}
+.lowbar .tools {
+  display: none;
+  border-radius: var(--round);
+}
+.lowbar.moved .tools {
+  display: flex;
+}
+/* In the settings, zooming and the full screen, with their names */
+#barLens {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0;
+}
+#barLens button::after {
+  content: attr(title);
+}
+.lowbar #reset {
+  width: auto;
+  min-height: 44px;
+  padding: 0 16px 0 12px;
+  border-radius: 20px;
+}
+.lowbar:has(#focus:not([hidden])) .tools {
+  display: none;
+}
+/* The line of time opens from its button, and stays while the scene shows the past. */
+.lowbar #timeline {
+  display: none;
+  flex-wrap: nowrap;
+  gap: 10px;
+  height: 62px;
+  padding: 6px 22px 6px 8px;
+}
+.lowbar:is(.timed, :has(#timeline.past)) #timeline {
+  display: flex;
+}
+.lowbar #timeline .line {
+  flex: 1;
+  order: 0;
+  height: 100%;
+  margin: 0;
+}
+.lowbar #timeline button {
+  min-height: 44px;
+}
+/* The ship that is chosen shows under the plan without going down for it. */
+.lowbar #berthScroll {
+  max-height: min(42dvh, 620px);
+}
+.lowbar #findInput {
+  border: 0;
+  border-radius: 22px;
+  font-size: 16px;
+}
+.lowbar #findList {
+  padding: 8px;
+  border-radius: var(--round);
+}
+.lowbar #findList li {
+  border-radius: 18px;
+}
+.lowbar #menu {
+  position: static;
+  width: auto;
+  padding: 0;
+}
+/* An icon with its name under it */
+.lowbar :is(#menu button, #barTime button, #barShips, #findButton) {
+  display: grid;
+  grid-template-columns: auto;
+  gap: 3px;
+  place-content: center;
+  justify-items: center;
+  padding: 0 8px;
+  font-size: 12px;
+  text-align: center;
+  white-space: nowrap;
+}
+.lowbar :is(#menu button, #barTime button, #barShips, #findButton) svg {
+  grid-row: auto;
+  width: 21px;
+  height: 21px;
+}
+.lowbar :is(#menu small, #menuButton) {
+  display: none;
+}
+.lowbar #findButton::after {
+  content: attr(data-short);
+}
+.lowbar #barShips::after {
+  content: attr(title);
+}
+.lowbar #barShips {
+  position: relative;
+}
+.lowbar #barShips span {
+  position: absolute;
+  top: 3px;
+  right: 8px;
+  min-width: 17px;
+  border-radius: 9px;
+  background: var(--sink);
+  font-size: 11px;
+  line-height: 17px;
+}
+.lowbar #find:not(.open) input {
+  display: none;
+}
+.lowbar #find {
+  position: static;
+}
+.lowbar #find.open input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0 24px;
+  border-radius: var(--round);
+  background: var(--bg);
+  font-size: 18px;
+}
+.lowbar #findList {
+  left: 0;
+  right: 0;
+  width: auto;
+}
+.lowbar header {
+  inset: auto 0 var(--gap);
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--gap));
+  height: 68px;
+  margin-inline: auto;
+}
+.lowbar #menu {
+  display: flex;
+}
+.lowbar header :is(#menu button, #barTime button, #barShips, #findButton) {
+  min-width: 76px;
+  height: 56px;
+}
+.lowbar #barTime {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  height: 56px;
+  padding-left: 6px;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.lowbar #barTime button {
+  margin-left: 6px;
+}
+.lowbar #findList {
+  top: auto;
+  bottom: calc(100% + 8px);
+}
+.lowbar #shipList {
+  inset: auto 0 calc(var(--gap) + var(--line-tall)) 0;
+  margin-inline: auto;
+}
+.lowbar #timeline {
+  inset: auto 0 calc(var(--gap) + var(--line-tall));
+  width: min(900px, 100vw - 2 * var(--gap));
+  margin-inline: auto;
+}
+.lowbar section:not(#timeline, #cargoPanel) {
+  inset: var(--gap) auto auto var(--gap);
+}
+.lowbar aside:not(#editor, #setup) {
+  top: var(--gap);
+  right: var(--gap);
+  max-height: calc(100dvh - var(--line-tall) - 2 * var(--gap) - var(--foot));
+}
+.lowbar .tools {
+  bottom: var(--gap);
+}
+@media (min-width: 821px) {
+  .lowbar:is(.timed, :has(#timeline.past)) header {
+    justify-content: space-between;
+    width: min(900px, 100vw - 2 * var(--gap));
+  }
+}
+/* Where the way back to the whole terminal does not fit beside the rest, it goes above. */
+@media (max-width: 1000px) {
+  .lowbar .tools {
+    bottom: calc(var(--gap) + var(--line-tall) + var(--foot));
+  }
+  .lowbar .logo {
+    display: none;
+  }
+  .lowbar header :is(#menu button, #barTime button, #barShips, #findButton) {
+    min-width: 0;
+    padding: 0 5px;
+  }
+}
+@media (max-width: 820px) {
+  .lowbar #guide {
+    z-index: 4;
+  }
+  /* The bar goes from side to side, with the hour, the ships and the search above. */
+  .lowbar {
+    --bar: 60px;
+  }
+  .lowbar header {
+    justify-content: center;
+    width: auto;
+    margin: 0;
+    inset-inline: var(--gap);
+  }
+  .lowbar #menu {
+    flex: 1;
+  }
+  .lowbar header #menu button {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    font-size: 11px;
+  }
+  .lowbar :is(#barTime, #barShips, #find) {
+    position: fixed;
+    top: var(--gap);
+    height: 48px;
+    border-radius: var(--round);
+    background: var(--bg);
+  }
+  .lowbar #barTime {
+    left: var(--gap);
+    gap: 6px;
+    padding: 0 4px 0 14px;
+    font-size: 15px;
+  }
+  .lowbar header #barTime button {
+    display: inline-flex;
+    gap: 5px;
+    min-height: 40px;
+    height: 40px;
+    margin-left: 0;
+    padding: 0 10px;
+    font-size: 13.5px;
+  }
+  /* The hour of the past says its day too, and needs the room of the name. */
+  .lowbar:has(#timeline.past) header #barTime button {
+    gap: 0;
+    font-size: 0;
+  }
+  .lowbar header :is(#barShips, #find button) {
+    display: inline-flex;
+    min-width: 48px;
+    height: 48px;
+    padding: 0;
+    font-size: 15px;
+  }
+  .lowbar header #barShips {
+    right: calc(var(--gap) + 56px);
+    gap: 6px;
+    min-width: 72px;
+  }
+  .lowbar #barShips span {
+    position: static;
+    min-width: 0;
+    background: none;
+    font-size: 15px;
+  }
+  .lowbar :is(#barShips, #findButton)::after {
+    content: none;
+  }
+  .lowbar #find {
+    right: var(--gap);
+  }
+  .lowbar #find.open {
+    left: var(--gap);
+  }
+  .lowbar #findList {
+    top: calc(100% + 8px);
+    bottom: auto;
+  }
+  .lowbar section:not(#timeline, #cargoPanel),
+  .lowbar aside:not(#editor, #setup),
+  .lowbar #shipList {
+    top: calc(var(--gap) + 56px);
+    bottom: auto;
+  }
+  .lowbar aside:not(#editor, #setup) {
+    max-height: calc(100dvh - 160px - var(--foot));
+  }
+  .lowbar #shipList small {
+    white-space: normal;
+  }
+  .lowbar #focus {
+    width: max-content;
+  }
+  .lowbar #timeline {
+    gap: 6px;
+    padding-right: 16px;
+  }
+  /* Taken back, the way to the present is an icon so that the line has room. */
+  .lowbar #timeline.past #timeLive {
+    padding: 0 10px;
+  }
+}

@@ -45,6 +45,10 @@
   border-radius: 50%;
   animation: turn 0.9s linear infinite;
 }
+/* The page of the demo, until its main view is in its place */
+.bare > :is(header, section, .tools, #ships) {
+  visibility: hidden;
+}
 @keyframes turn {
   to {
     transform: rotate(1turn);

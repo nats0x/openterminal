@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 import en from "../src/i18n/en.js";
+import bar from "../src/i18n/en-bar.js";
 import incidents from "../src/i18n/en-incidents.js";
-import looks from "../src/i18n/en-looks.js";
 import plan from "../src/i18n/en-plan.js";
 import setup from "../src/i18n/en-setup.js";
 
@@ -30,7 +30,7 @@ const { t } = await import("../src/i18n/index.js"),
   { causes, unknown } = await import("../server/tos.js"),
   { dispatch } = await import("../src/model/traffic.js");
 
-const words = { ...en, ...plan, ...setup, ...incidents, ...looks },
+const words = { ...en, ...plan, ...setup, ...incidents, ...bar },
   root = new URL("../", import.meta.url),
   read = (path) => readFileSync(new URL(path, root), "utf8"),
   files = readdirSync(new URL("src/", root), { recursive: true }).filter(
