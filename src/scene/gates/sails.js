@@ -1,10 +1,10 @@
 // Gate under sails: white membranes that rise to a point around each mast, two rows of them.
 import * as T from "three";
-import { box, cylinder, placed, sign } from "../kit.js";
+import { box, cylinder, placed } from "../kit.js";
 import { pipe } from "../makers/parts.js";
 import { lamps } from "../stage.js";
 import { islandAt, lanes, lines } from "./lanes.js";
-import { graphite, hatch, island, navy, planter } from "./parts.js";
+import { graphite, hatch, island, nameBoard, planter } from "./parts.js";
 
 const white = 0xf6f5ef,
   [wide, deep] = [5, 8.5], // half of a sail
@@ -93,7 +93,7 @@ export function sails({ gate, arrow, stop }) {
     hatch(-2.6, 2.6, -28, -13.5);
     // The name on a stand before the lanes
     for (const e of [-3.2, 3.2]) box(e, 2.6, -18, 0.24, 5, 0.24, graphite);
-    sign("OpenTerminal", 0, 4.4, -18.2, 7.6, 1.5, navy, 0xffffff, Math.PI);
+    nameBoard(0, 4.4, -18.2, 8.4, 1.5);
   });
   return lanes({ gate, arrow, stop }, { cab: {}, panel: [6.4, 16], roof: () => 7.7 });
 }

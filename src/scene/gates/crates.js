@@ -2,11 +2,11 @@
 import { noise } from "../../model/noise.js";
 import { parasol, room } from "../buildings/cabins.js";
 import { within } from "../buildings/site.js";
-import { box, sign } from "../kit.js";
+import { box } from "../kit.js";
 import { handrail, stairs } from "../makers/parts.js";
 import { lamps } from "../stage.js";
 import { islandAt, lanes, lines } from "./lanes.js";
-import { clear, graphite, hatch, island, navy, planter } from "./parts.js";
+import { clear, graphite, hatch, island, nameBoard, planter } from "./parts.js";
 
 const paints = [0xd9772b, 0x2b8a90, 0xe4e1d6, 0xd6ab36, 0x35587a, 0xa63d33, 0x7d9a66],
   long = 12.3, // of a container of 40 ft with the gap to the next one
@@ -77,7 +77,7 @@ export function crates({ gate, arrow, stop }) {
     // And two more on top, with the name
     for (const e of [-1, 1])
       room(0, floor + 2 * high, e * 1.3, 0, 0x123752, `alto ${e}`, [true, true, e > 0, false]);
-    sign("OpenTerminal", 0, floor + 2.5 * high, -2.68, 11, 1.9, navy, 0xffffff, Math.PI);
+    nameBoard(0, floor + 2.5 * high, -2.68, 12, 1.9);
     for (const e of [-1, 1]) {
       island(e * edge, -9, 9, 3, 0.24);
       stairs([e * (edge + 2), 0.1, 5.5], [e * (edge + 2), floor + 0.1, -4.5], 1.1);

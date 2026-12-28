@@ -1,10 +1,10 @@
 // Gate whose thin roof hangs by cables from two arches of steel that lean on each other over all the
 // lanes.
-import { beam, box, placed, sign } from "../kit.js";
+import { beam, box, placed } from "../kit.js";
 import { pipe, prismX, rod } from "../makers/parts.js";
 import { lamps } from "../stage.js";
 import { islandAt, lanes, timber } from "./lanes.js";
-import { graphite, hatch, ivory, navy, planter } from "./parts.js";
+import { graphite, hatch, ivory, nameBoard, planter } from "./parts.js";
 
 const red = 0xd9482b,
   deep = 13; // from the middle of the roof to each edge along Z
@@ -74,7 +74,7 @@ export function arch({ gate, arrow, stop }) {
     planter(0, 0, 4.6, 24, 0.6);
     hatch(-2.6, 2.6, -26, -13.5);
     for (const e of [-6, 6]) box(e, 9.1, 0.7 - deep, 0.2, 1.4, 0.2, graphite);
-    sign("OpenTerminal", 0, 10.1, 0.5 - deep, 15, 2.2, navy, 0xffffff, Math.PI);
+    nameBoard(0, 10.1, 0.5 - deep, 15, 2.2);
   });
   return lanes({ gate, arrow, stop }, { cab: {}, panel: [6.6, 12], roof: () => 7.7 });
 }

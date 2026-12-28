@@ -29,6 +29,49 @@ export const clear = lit(
     depthWrite: false,
   }),
 );
+// The logo of the page, on a square of 64: a crane, which takes the colour of the letters, over its
+// container
+const logo = [
+  [
+    null,
+    "M8 6H56a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4H51V54a4 4 0 0 1-4 4H42a4 4 0 0 1-4-4V19H8a4 4 0 0 1-4-4V10A4 4 0 0 1 8 6z",
+  ],
+  [
+    0xf05222,
+    "M10 27H26a6 6 0 0 1 6 6V52a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6V33a6 6 0 0 1 6-6zM15 36.5a1.5 1.5 0 0 0-1.5 1.5V47a1.5 1.5 0 0 0 1.5 1.5h6A1.5 1.5 0 0 0 22.5 47V38a1.5 1.5 0 0 0-1.5-1.5z",
+  ],
+];
+const named = {}; // boards with the name, by their proportions and their colours
+// Board of w by h metres with the logo and the name of the terminal on both sides, turned as sign() does
+export function nameBoard(x, y, z, w, h, { angle = Math.PI, back = navy, ink = 0xffffff } = {}) {
+  const wide = Math.round((128 * w) / h),
+    id = [wide, back, ink].join();
+  named[id] ??= paint(wide, 128, (g, W, H) => {
+    g.fillStyle = hex(back);
+    g.fillRect(0, 0, W, H);
+    const text = "OpenTerminal",
+      side = H * 0.74,
+      gap = H * 0.2;
+    g.font = "bold 88px Arial";
+    const full = g.measureText(text).width,
+      k = Math.min(1, (W * 0.94) / (side + gap + full)),
+      from = (W - k * (side + gap + full)) / 2;
+    g.save();
+    g.translate(from, (H - k * side) / 2);
+    g.scale((k * side) / 64, (k * side) / 64);
+    for (const [color, shape] of logo) {
+      g.fillStyle = hex(color ?? ink);
+      g.fill(new Path2D(shape), "evenodd");
+    }
+    g.restore();
+    g.fillStyle = hex(ink);
+    g.font = `bold ${88 * k}px Arial`;
+    g.textAlign = "left";
+    g.textBaseline = "middle";
+    g.fillText(text, from + k * (side + gap), H / 2 + 4 * k);
+  });
+  box(x, y, z, w, h, 0.04, named[id]).rotation.y = angle;
+}
 // Island with round ends along Z, from z0 to z1 and `wide` metres across, with striped noses
 export function island(x, z0, z1, wide, high = 0.2) {
   const r = wide / 2,

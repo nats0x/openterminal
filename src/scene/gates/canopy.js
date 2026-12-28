@@ -3,12 +3,12 @@ import * as T from "three";
 import { beam, box, cylinder } from "../kit.js";
 import { lamps } from "../stage.js";
 import { lanes, timber } from "./lanes.js";
-import { graphite, hatch, ivory, navy, planter } from "./parts.js";
+import { graphite, hatch, ivory, nameBoard, planter } from "./parts.js";
 
 const deep = 19; // from the middle of the roof to each edge along Z
 
 // Draws it and returns its barriers. `stop` is the material of a red signal.
-export function canopy({ gate, sign, arrow, stop }) {
+export function canopy({ gate, arrow, stop }) {
   const { x: gx, portal: P, width } = gate,
     w = width / 2;
   // Height of the roof over a point, from the middle of the gate. Its waves rise over the lanes.
@@ -38,7 +38,7 @@ export function canopy({ gate, sign, arrow, stop }) {
   hatch(gx - 2.6, gx + 2.6, P - 26, P - 13.5);
   // The name stands on the edge of the roof.
   const front = P - deep - 0.7;
-  sign("OpenTerminal", gx, roof(0, -deep) + 1.5, front, 17, 2.5, navy, 0xffffff, Math.PI);
+  nameBoard(gx, roof(0, -deep) + 1.5, front, 17, 2.5);
   for (const e of [-7, 7]) box(gx + e, roof(0, -deep) + 0.4, front + 0.35, 0.2, 1.6, 0.2, graphite);
   return lanes({ gate, arrow, stop }, { cab: {}, panel: [6.9, 15.5], roof });
 }

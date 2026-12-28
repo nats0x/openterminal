@@ -1,11 +1,11 @@
 // Gate with a building over its lanes: a floor of glass from one side to the other, on legs that open
 // under it, and the control room on top.
 import { floors, pane, rooftop, rooms, solar, within } from "../buildings/site.js";
-import { beam, box, sign } from "../kit.js";
+import { beam, box } from "../kit.js";
 import { handrail } from "../makers/parts.js";
 import { lamps } from "../stage.js";
 import { islandAt, lanes, timber } from "./lanes.js";
-import { graphite, hatch, ivory, navy, planter, teal } from "./parts.js";
+import { graphite, hatch, ivory, nameBoard, planter, teal } from "./parts.js";
 
 const base = 7.1, // height of its floor
   deep = 13, // along the lanes
@@ -76,7 +76,7 @@ export function bridge({ gate, arrow, stop }) {
     planter(0, 0, 4.6, 24, 0.6);
     hatch(-2.6, 2.6, -28, -13.5);
     for (const e of [-6, 6]) box(e, roof + 5, -3.9, 0.2, 2.2, 0.2, graphite);
-    sign("OpenTerminal", 0, roof + 5.8, -4.1, 15, 2, navy, 0xffffff, Math.PI);
+    nameBoard(0, roof + 5.8, -4.1, 15, 2);
   });
   return lanes({ gate, arrow, stop }, { cab: {}, panel: [6.2, 7.2], roof: () => base });
 }
