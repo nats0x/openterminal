@@ -248,7 +248,11 @@ export function simulation({ at: first, berths, leave }) {
     growing = false;
     if (found) {
       show("line");
-      if (open.incident.at > base + 1800 && scenario.asks !== "ship")
+      const { list } = scenario.places(world, base),
+        [asked, chosen] = [ids[0], open.place].map((id) => list.find((p) => p.id === id)?.name);
+      if (asked && asked !== chosen)
+        notice(t("En {asked} no hay sitio para verlo. Pasa en {chosen}.", { asked, chosen }));
+      else if (open.incident.at > base + 1800 && scenario.asks !== "ship")
         notice(
           t("A esa hora no podía ser. Pasa a las {time}.", { time: timeOf(open.incident.at) }),
         );
@@ -263,12 +267,15 @@ export function simulation({ at: first, berths, leave }) {
     box.classList.add("loading");
     // It is worked out with the terminal as it always is.
     open?.undo?.();
-    for (place of ids.length ? [ids[0]] : scenario.first(world, base)) {
+    // An accident without room where it was asked for goes to the best place that has it. The cranes that
+    // stop and the ship that comes late are those that somebody chose.
+    const fixed = again || (ids.length && ["cranes", "ship"].includes(scenario.asks));
+    for (place of new Set([...ids.slice(0, 1), ...(fixed ? [] : scenario.first(world, base))])) {
       // A frame for the ring to be seen, and between one place and the next
       await new Promise((ready) => requestAnimationFrame(() => setTimeout(ready)));
       if (!box.isConnected) return false;
       incident = scenario.make(world, place, base, {
-        ids: ids.length ? ids : [place],
+        ids: place === ids[0] ? ids : [place],
         ...(long && { long }),
       });
       if (incident) break;

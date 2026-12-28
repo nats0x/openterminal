@@ -166,9 +166,10 @@ export function roadOf(traffic) {
           return movers[o.who];
       }
     },
-    // Calls fn(x, z, () => bodies) for each one on the road at time t, but for those of skip()
+    // Calls fn(x, z, () => bodies) for each one on the road at time t, but for those of skip(). Between two
+    // seconds they are those of the first one, as somebody may leave the road before the other.
     each(t, skip, fn) {
-      for (const id of seconds[mod(Math.round(t), period)]) {
+      for (const id of seconds[mod(Math.floor(t), period)]) {
         const o = places[id];
         if (skip(movers[o.who])) continue;
         fn(o.x, o.z, () => {

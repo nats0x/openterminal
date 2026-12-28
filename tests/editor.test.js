@@ -926,7 +926,7 @@ test("La galería de planos enseña uno por tarjeta, y Escape la cierra sin toca
   part("#plans").onclick();
   assert.equal(gallery.hidden, false);
   frames();
-  assert.equal(plans().length, 10);
+  assert.equal(plans().length, 11);
   assert.ok(plans().every((b) => b.childNodes[0].src === ""));
   press("Delete"); // for the plan, not for what is over it
   press("Escape");

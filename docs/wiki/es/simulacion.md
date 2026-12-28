@@ -13,7 +13,7 @@ El menú hace las preguntas en orden y ya trae una respuesta en cada una, así q
 3. **¿Dónde?** Según lo que pase, eliges las grúas, el barco o el sitio. Las grúas salen debajo del barco que están trabajando a esa hora, y puedes parar una, varias o todas.
 4. **¿Cuánto tiempo?** Lo que dura el parón, de 15 minutos a 2 horas, o lo que se retrasa el barco, de 1 a 12 horas.
 
-Abajo sale la prueba en una frase. Si a esa hora no puede ser, se pasa a la siguiente en que sí y te lo dice.
+Abajo sale la prueba en una frase. Si a esa hora no puede ser, se pasa a la siguiente en que sí y te lo dice. Con los accidentes pasa igual: si donde lo pides no caben los que acuden, ocurre en otro sitio donde sí caben.
 
 Si abres **Simulación** mientras miras un momento pasado en la [línea temporal](moverse.md#linea-temporal), el menú empieza en esa hora.
 

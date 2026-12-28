@@ -13,7 +13,7 @@ The menu asks its questions in order and already has an answer for each one, so 
 3. **Where?** Depending on what happens, you choose the cranes, the vessel or the place. The cranes are listed under the vessel that they are working at that hour, and you can stop one, several or all of them.
 4. **For how long?** How long the stop lasts, from 15 minutes to 2 hours, or how late the vessel is, from 1 to 12 hours.
 
-At the bottom is the test in one sentence. If it cannot be at that hour, it goes to the next one when it can and tells you.
+At the bottom is the test in one sentence. If it cannot be at that hour, it goes to the next one when it can and tells you. The same goes for accidents: when those who respond do not fit where you ask for it, it happens somewhere else where they do.
 
 If you open **Simulation** while you watch a past moment on the [timeline](moverse.md#timeline), the menu starts at that hour.
 

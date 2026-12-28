@@ -32,6 +32,8 @@ export default {
   "Cambiar la simulación": "Change the simulation",
   Plan: "Plan",
   "Ver en el plan de atraques": "See it in the berth plan",
+  "En {asked} no hay sitio para verlo. Pasa en {chosen}.":
+    "There is no room to see it at {asked}. It happens at {chosen}.",
   "A esa hora no podía ser. Pasa a las {time}.":
     "It could not be at that hour. It happens at {time}.",
   "Aquí no se puede ver. Prueba en otro sitio o a otra hora.":

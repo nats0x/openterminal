@@ -614,7 +614,7 @@ only(
   },
 );
 test("Nadie atraviesa la guía del cable de la grúa", () => {
-  const world = worldOf("demo"),
+  const world = worldOf("muelles"),
     { G } = world;
   // Cranes with the technician on each side of them
   for (const id of [0, 6]) {
