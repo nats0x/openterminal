@@ -2,7 +2,7 @@
 // every tier where somebody plugs them in and a lamp for every plug, which says whether it has power.
 import * as T from "three";
 import { within } from "../model/motion.js";
-import { plug, plugAt, roofLamps, roofOf, visitAt, workerAt } from "../model/reefer.js";
+import { plug, plugAt, roofLamps, roofOf, rowsOf, visitAt, workerAt } from "../model/reefer.js";
 import { gantries } from "./blocks.js";
 import { crate } from "./containers.js";
 import { bake, beam, box, cube, cylinder, tinted } from "./kit.js";
@@ -28,19 +28,26 @@ tones[plug.out] = 0xffb020;
 // Everything below stands in the frame of a yard crane: the truck lane at z = 0, the rows towards -Z
 // and the rack along them, centred on x = 0. Row 0 is 6.5 m from the lane.
 const rowAt = (b, k) => -6.5 - pitch(b) * k,
-  stairs = -3.45, // middle of the flights, which climb towards +X
-  landing = -4.5; // middle of the way from the stairs to the first row
+  // Where the rack begins: the edge of the lane, or further out with rows of reefers in its place
+  frontOf = (b) => -2.98 + pitch(b) * b.fore,
+  stairsOf = (b) => frontOf(b) - 0.47, // middle of the flights, which climb towards +X
+  landingOf = (b) => frontOf(b) - 1.52, // middle of the way from the stairs to the first row
+  // The rows of a rack, from the stairs
+  rowsIn = (b) => Array.from({ length: rowsOf(b) }, (_, i) => i - b.fore);
 function rack(b, tiers) {
   const { rows } = b,
     step = pitch(b),
+    front = frontOf(b),
+    stairs = stairsOf(b),
+    landing = landingOf(b),
     edge = landing + 0.55,
     end = rowAt(b, rows - 0.5),
     mid = (edge + end) / 2,
     long = edge - end,
     top = roofOf({ tiers });
-  box(0, 0.05, (end - 2.9) / 2, 2.7, 0.1, -2.9 - end, 0xb4bab5);
+  box(0, 0.05, (end + front) / 2 + 0.04, 2.7, 0.1, front + 0.08 - end, 0xb4bab5);
   // Frames of two columns, one between each row and the next and one by the stairs
-  for (const z of [edge - 0.08, ...Array.from({ length: rows }, (_, i) => end + step * i)]) {
+  for (const z of [edge - 0.08, ...Array.from({ length: rowsOf(b) }, (_, i) => end + step * i)]) {
     for (const d of both) box(d, top / 2, z, 0.14, top, 0.14, plate);
     for (let k = 1; k <= tiers; k++)
       box(0, k < tiers ? floorAt(k) - 0.14 : top - 0.08, z, 2, 0.16, 0.1, plate);
@@ -70,7 +77,7 @@ function rack(b, tiers) {
       box(-1.2 + 0.23 * i, from + (tier * i) / 10, stairs, 0.25, 0.04, 0.76, galva);
   }
   const high = floorAt(tiers - 1) + 1.1;
-  for (const d of both) box(d * 1.36, high / 2, -2.98, 0.1, high, 0.1, plate);
+  for (const d of both) box(d * 1.36, high / 2, front, 0.1, high, 0.1, plate);
   // Switchboard behind the last row
   box(0, 1.2, end - 0.34, 1.7, 2.1, 0.46, 0xdfe4e4);
   for (const x of [-0.28, 0.28]) box(x, 1.2, end - 0.575, 0.02, 2, 0.02, 0x59666d);
@@ -80,13 +87,13 @@ function rack(b, tiers) {
     box(
       d * 0.55,
       top + 0.12,
-      rowAt(b, (rows - 1) / 2),
+      rowAt(b, (rows - 1 - b.fore) / 2),
       1.1,
       0.07,
-      step * rows,
+      step * rowsOf(b),
       0x26323a,
     ).rotation.z = -d * tilt;
-    for (let r = 0; r < rows; r++)
+    for (const r of rowsIn(b))
       for (let k = 0; k < tiers; k++) {
         const z = rowAt(b, r) + d * 1.1;
         box(d * 0.84, floorAt(k) + 1.2, z, 0.16, 0.42, 0.34, 0xe3e8e8);
@@ -99,7 +106,7 @@ const tilt = 0.35;
 // Lights under the platforms
 function strips(b, tiers) {
   for (let k = 1; k <= tiers; k++)
-    for (let r = 0; r < b.rows; r++)
+    for (const r of rowsIn(b))
       box(0, Math.min(floorAt(k), roofOf({ tiers })) - 0.18, rowAt(b, r), 0.12, 0.05, 1.5, lamps);
   return bake();
 }
@@ -163,15 +170,15 @@ for (const b of stores)
     for (const bay of r.bays) {
       // Side of the rack where the bay is, in its frame
       const d = (b.bays[bay] > r.u ? 1 : -1) * (b.dir < 0 ? 1 : -1);
-      for (let row = 0; row < b.rows; row++)
+      for (const row of rowsIn(b))
         for (let k = 0; k < r.tiers; k++)
           plugs.push({ b, tiers: r.tiers, frame, bay, row, tier: k, d });
     }
-    const middle = b.at(r.u, b.rowZ((b.rows - 1) / 2));
+    const middle = b.at(r.u, b.rowZ((b.rows - 1 - b.fore) / 2));
     addLight(middle.x, middle.z, 9, false, 0.2);
   }
 // Each kind of rack is one draw call, whatever blocks it stands in.
-const kinds = Map.groupBy(towers, ({ b, tiers }) => `${b.rows} ${tiers} ${pitch(b)}`);
+const kinds = Map.groupBy(towers, ({ b, tiers }) => `${b.rows} ${b.fore} ${tiers} ${pitch(b)}`);
 for (const list of kinds.values()) {
   const [{ b, tiers }] = list,
     places = list.map((r) => r.frame),
@@ -191,7 +198,7 @@ const socketAt = ({ b, row, tier: k, d }) => [d * 0.84, floorAt(k) + 1.56, rowAt
     rowAt(b, row) + (k - (tiers - 1) / 2) * (2.6 / tiers),
   ],
   // Place of the lamp at the front of the rack
-  frontAt = ({ tiers }) => [1.36, floorAt(tiers - 1) + 1.3, -2.98];
+  frontAt = ({ b, tiers }) => [1.36, floorAt(tiers - 1) + 1.3, frontOf(b)];
 const lights =
   plugs.length &&
   copies(
@@ -260,6 +267,8 @@ const cords =
       stores.map(() => hidden),
     );
 
+// Number of a row of a bay among all of a block
+const cellOf = (b, bay, row) => bay * rowsOf(b) + row + b.fore;
 // Third containers that the cranes have left in a block or are about to take, by block, as the bay and
 // the row in one number. Nobody plugs them in while the crane works over them.
 const loose = new Map();
@@ -274,13 +283,13 @@ function look() {
         bay = b.bays.findIndex((u) => Math.abs(u - x) < 1),
         row = ((z - b.lane) * b.dir - 6.5) / 3;
       if (bay >= 0 && Math.abs(row - Math.round(row)) < 0.1)
-        loose.get(b).add(bay * b.rows + Math.round(row));
+        loose.get(b).add(cellOf(b, bay, Math.round(row)));
     }
   }
 }
 // What a plug says at second t. `levels` counts the containers at rest in each row of a bay.
 function stateOf({ b, bay, row, tier: k }, rack, t) {
-  const i = bay * b.rows + row;
+  const i = cellOf(b, bay, row);
   if (k < b.levels[i]) return plugAt(t, b, rack, bay, row, k);
   return k === 2 && loose.get(b).has(i) ? plug.out : plug.free;
 }
@@ -288,7 +297,7 @@ function stateOf({ b, bay, row, tier: k }, rack, t) {
 const states = new Uint8Array(plugs.length + towers.length).fill(255);
 // Writes the lamps and the cables of a rack that have changed
 function refresh({ b, rack, tiers, first }, i, t) {
-  const n = b.racks[rack].bays.length * b.rows * tiers;
+  const n = b.racks[rack].bays.length * rowsOf(b) * tiers;
   for (let j = first; j < first + n; j++) {
     const s = stateOf(plugs[j], rack, t);
     if (s === states[j]) continue;
@@ -305,6 +314,7 @@ function refresh({ b, rack, tiers, first }, i, t) {
 // Place of whoever plugs in on the rack where they are, as a matrix
 function standing({ side, row, tier: k }, { b, rack, frame }) {
   const { bays, u } = b.racks[rack],
+    [stairs, landing] = [stairsOf(b), landingOf(b)],
     d = (b.bays[bays[side] ?? bays[0]] > u ? 1 : -1) * (b.dir < 0 ? 1 : -1),
     on = Math.floor(k),
     up = k - on; // of the flight that they are climbing
@@ -326,7 +336,7 @@ function standing({ side, row, tier: k }, { b, rack, frame }) {
     frame,
     0,
     floorAt(on),
-    row < 0 ? landing + (rowAt(b, 0) - landing) * (row + 1) : rowAt(b, row),
+    row < -b.fore ? landing + (rowAt(b, -b.fore) - landing) * (row + b.fore + 1) : rowAt(b, row),
     side ? (d * close * Math.PI) / 2 : Math.PI - (d * close * Math.PI) / 2,
   );
 }

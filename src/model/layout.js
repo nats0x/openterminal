@@ -692,6 +692,8 @@ const slotOf = (transfer) => (transfer === "shuttle" ? 16.5 : 9.5),
   inner = 3;
 // The rows that a block of the plan has besides its `rows`
 export const moreRows = ({ transfer }) => (transfer?.lo || transfer?.hi ? inner : 0);
+// Those of them that its reefers have: the stairs of the racks take the outermost one.
+export const moreCold = (b) => Math.max(0, moreRows(b) - 1);
 // Places of a transfer area, by their second value of `at`, `step` metres from one to the next. The
 // machines of the operation go to the first one, on the truck lane.
 export function transferPlaces({ transfer, lane, dir, rows }) {
@@ -857,6 +859,7 @@ function site(b, index, plan, { h, v, o }) {
     end,
     twin: Boolean(b.twin), // whether another crane has the rest of the block, that of otherOf()
     extra: moreRows(b),
+    fore: cold ? moreCold(b) : 0, // rows of reefers before row 0
     reach,
     frame,
     at,

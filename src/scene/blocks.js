@@ -92,8 +92,8 @@ for (const angle of [...new Set(G.blocks.map((b) => b.frame.angle))].sort((a, b)
         const p = b.at(x, b.lane + b.dir * 3.9);
         painted.push([p.x, p.z, p.angle + (b.dir < 0 ? 0 : Math.PI), imo]);
       }
-      // The rows in the place of the truck lane go before row 0. The bays of reefers have none.
-      for (let k = cold ? 0 : -b.extra; k < b.rows; k++) {
+      // The rows in the place of the truck lane go before row 0. The stairs of the racks take one.
+      for (let k = cold ? -b.fore : -b.extra; k < b.rows; k++) {
         // The RTG handles the third tier of its working bay and of the first two rows it visits.
         const work = (i === b.rtgBay && k < 5) || (k >= 0 && k < 2 && visited),
           levels = work
@@ -118,7 +118,7 @@ for (const angle of [...new Set(G.blocks.map((b) => b.frame.angle))].sort((a, b)
           single = cold && !work && pairs > 0,
           p = b.at(x, b.rowZ(k)),
           name = b.name.trim();
-        if (k >= 0) b.levels.push(levels);
+        if (k >= -b.fore) b.levels.push(levels);
         for (let l = 0; l < levels; l++) {
           const feet = single || (!cold && l < pairs) ? 20 : 40,
             alone = l === levels - 1 && higher,

@@ -49,6 +49,7 @@ import {
   key,
   limits,
   maxCranes,
+  moreCold,
   moreRows,
   oldKey,
   openDrawing,
@@ -2850,7 +2851,7 @@ export function editor(layout, notice, close, common) {
             t("Capacidad"),
           ],
           [area(b.w * blockDepth(b.rows)), t("Superficie")],
-          racked > 0 && [String(racked * b.rows * b.tiers), t("Tomas reefer")],
+          racked > 0 && [String(racked * (b.rows + moreCold(b)) * b.tiers), t("Tomas reefer")],
         ),
         grid(
           stepper(

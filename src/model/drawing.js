@@ -685,12 +685,13 @@ export function surfaces(G) {
   }
   return out;
 }
-// TEU with the block full: a 40 ft container, two TEU, for every 13 m, row and tier. The bays of
-// reefers do not have the `extra` rows of a transfer area, where the stairs of their racks are.
+// TEU with the block full: a 40 ft container, two TEU, for every 13 m, row and tier. Of the `extra`
+// rows of a transfer area, the bays of reefers do not have the one with the stairs of their racks.
 export const capacity = (b) => {
   const bays = b.bays?.length ?? Math.floor(b.w / 13),
-    cold = b.face?.filter((f) => f !== undefined).length ?? 0;
-  return 2 * (bays * b.rows + (bays - cold) * (b.extra ?? 0)) * b.tiers;
+    cold = b.face?.filter((f) => f !== undefined).length ?? 0,
+    extra = b.extra ?? 0;
+  return 2 * (bays * (b.rows + extra) - cold * (extra - (b.fore ?? 0))) * b.tiers;
 };
 
 // What the checks do with the first fault. Its text reaches the screen, so it comes translated.

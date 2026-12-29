@@ -69,12 +69,13 @@ test("Ninguna grúa de patio pasa su contenedor por dentro de un rack de reefer"
         (t) => stationRtg(t, period, b.stops, b.reach, places),
       ]),
     ].filter(([b]) => b.racks);
-  assert.ok(moves.length > 5);
+  assert.ok(moves.length > 5 && moves.some(([b]) => b.fore));
   for (const [b, at] of moves)
     for (let t = 0; t < 3600; t += 0.25) {
       const { dx, trolley, height, locked } = at(t);
-      // The racks begin 2.9 m from the lane, and a container is 2.44 m wide and 12.19 m long.
-      if (!locked || trolley < 1.68) continue;
+      // The racks begin 2.9 m from the lane, or as many rows further out as they have in its place, and
+      // a container is 2.44 m wide and 12.19 m long.
+      if (!locked || trolley < 1.68 - 3 * b.fore) continue;
       for (const r of b.racks)
         if (Math.abs(b.x + dx - r.u) < 6.1 + 1)
           assert.ok(

@@ -1,24 +1,28 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { draw, preset, terminal } from "../src/model/layout.js";
-import { coldYard, plug, plugAt, visitAt, workerAt } from "../src/model/reefer.js";
+import { coldYard, plug, plugAt, rowsOf, visitAt, workerAt } from "../src/model/reefer.js";
 
 // Blocks of reefers with their trucks to each side, a turned automatic one and one with few bays
 const plan = draw(preset());
 for (const b of plan.blocks) b.cargo = "reefer";
 plan.blocks[1].w = 70;
-const blocks = terminal(plan).blocks,
+// And one with its trucks at the end, where the reefers have two more rows
+const shuttles = draw(preset());
+shuttles.blocks[1] = { ...shuttles.blocks[1], cold: { lo: 2, hi: 4 }, transfer: { lo: "trucks" } };
+const wide = terminal(shuttles).blocks.filter((b) => b.fore),
+  blocks = [...terminal(plan).blocks, ...wide],
   start = 1_790_000_000,
   day = 86400;
 // Every plug of a block
 const plugs = (b) =>
   b.racks.flatMap((r, rack) =>
     r.bays.flatMap((bay) =>
-      Array.from({ length: b.rows * b.tiers }, (_, i) => [
+      Array.from({ length: rowsOf(b) * b.tiers }, (_, i) => [
         rack,
         bay,
-        i % b.rows,
-        Math.floor(i / b.rows),
+        (i % rowsOf(b)) - b.fore,
+        Math.floor(i / rowsOf(b)),
       ]),
     ),
   );
@@ -142,10 +146,10 @@ test("Quien enchufa anda sin saltos y solo sube y baja por la escalera, que est√
         assert.ok(Math.abs(w.tier - before.tier) < 0.2, `${b.name} nivel ${before.tier} ${w.tier}`);
       }
       if (w) {
-        assert.ok(w.row >= -1 && w.row <= b.rows - 1);
-        if (w.tier % 1) assert.equal(w.row, -1, `${b.name} nivel ${w.tier}`);
+        assert.ok(w.row >= -1 - b.fore && w.row <= b.rows - 1);
+        if (w.tier % 1) assert.equal(w.row, -1 - b.fore, `${b.name} nivel ${w.tier}`);
         top = Math.max(top, w.tier);
-      } else if (before) assert.deepEqual([before.row, Math.round(before.tier)], [-1, 0]);
+      } else if (before) assert.deepEqual([before.row, Math.round(before.tier)], [-1 - b.fore, 0]);
       before = w;
     }
     assert.equal(top, b.tiers - 1);
