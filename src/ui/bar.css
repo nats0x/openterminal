@@ -466,6 +466,7 @@
   }
 }
 .lowbar #guide {
+  top: auto;
   bottom: calc(var(--gap) + var(--line-tall) + var(--foot));
 }
 @media (min-width: 821px) {
