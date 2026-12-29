@@ -1974,7 +1974,7 @@ body:has(aside:not([hidden])) #guide,
   animation-name: spread;
 }
 #guide [data-step="follow"] .act {
-  animation-name: tap;
+  animation-name: trolley;
 }
 #guide i {
   display: flex;
@@ -2056,13 +2056,13 @@ body:has(aside:not([hidden])) #guide,
     transform: translate(6px, -5px);
   }
 }
-@keyframes tap {
+@keyframes trolley {
   0%,
   100% {
-    transform: translate(4px, 3px);
+    transform: translateX(4px);
   }
   50% {
-    transform: none;
+    transform: translateX(-5px);
   }
 }
 @keyframes press {
@@ -2084,6 +2084,12 @@ body:has(aside:not([hidden])) #guide,
   }
 }
 @media (pointer: coarse) {
+  #guide {
+    padding-left: 12px;
+  }
+  #guide li {
+    gap: 10px;
+  }
   #guide .mouse {
     display: none;
   }
