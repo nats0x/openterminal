@@ -46,7 +46,7 @@ La barra de abajo enseña las últimas 24 horas, con más o menos trabajo en cad
 
 En la demo se abre con **Historial**, y a su izquierda está el día. Púlsalo y elige otro en el calendario, hasta un año atrás: ves ese día a la misma hora, con una línea que va de medianoche a medianoche. Con el día de hoy vuelves al presente.
 
-Arrastra el punto naranja hacia atrás, o pulsa en cualquier hora, y la terminal se ve en 3D como estaba entonces: los barcos que había, las grúas que trabajaban y la carga que movían. Mientras miras el pasado puedes parar, o ir a 4× o 12×. **Volver al directo** te devuelve a la hora actual, y también se vuelve solo cuando lo alcanzas.
+Arrastra el punto naranja hacia atrás, o pulsa en cualquier hora, y la terminal se ve en 3D como estaba entonces: los barcos que había, las grúas que trabajaban y la carga que movían. Mientras miras el pasado puedes parar, o ir a 4× o 12×. **Volver al directo**, que en la demo es la cruz de la derecha, te devuelve a la hora actual, y también se vuelve solo cuando lo alcanzas.
 
 Para ir directo a un movimiento, busca la hora en el [histórico](movimientos.md) y pulsa **Reproducir en 3D**. Lo que se ve es la operación simulada: las posiciones reales de los barcos no se guardan.
 

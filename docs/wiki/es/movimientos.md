@@ -26,7 +26,7 @@ La lista de arriba tiene **Última hora**, **8 horas**, **24 horas**, **7 días*
 
 ## Reproducción en 3D
 
-Pulsa una fila y la terminal vuelve a ese momento en 3D. Con la barra de abajo te mueves por la franja. **Volver al directo** regresa a la hora actual.
+Pulsa una fila y la terminal vuelve a ese momento en 3D. Con la barra de abajo te mueves por la franja. **Volver al directo**, o la cruz en la demo, regresa a la hora actual.
 
 ## Origen de los datos
 

@@ -154,3 +154,34 @@ test("Las frases del conector se traducen al mostrarlas", () => {
   assert.equal(t("Muelle 1"), "Muelle 1");
   assert.equal(phrase("constructor"), "constructor"); // a quay may be called like that
 });
+
+test("El idioma sale de la dirección, de lo elegido, del país y del navegador, en ese orden", async () => {
+  const before = ["location", "document", "localStorage", "navigator"].map((name) => [
+    name,
+    Object.getOwnPropertyDescriptor(globalThis, name),
+  ]);
+  let n = 0;
+  const chosen = async ({ search = "", kept = null, cookie = "", language }) => {
+    for (const [name, value] of Object.entries({
+      location: { search },
+      document: { cookie },
+      localStorage: { getItem: () => kept },
+      navigator: { language },
+    }))
+      Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
+    return (await import(`../src/i18n/index.js?caso=${n++}`)).lang;
+  };
+  assert.equal(await chosen({ language: "es-MX" }), "es");
+  assert.equal(await chosen({ language: "de-DE" }), "en");
+  assert.equal(await chosen({ language: "en-US", cookie: "otra=1; idioma=es" }), "es");
+  assert.equal(await chosen({ language: "es-ES", cookie: "idioma=en" }), "en");
+  assert.equal(await chosen({ language: "es-ES", cookie: "idioma=fr" }), "es");
+  assert.equal(await chosen({ language: "en-US", cookie: "idioma=en", kept: "es" }), "es");
+  assert.equal(
+    await chosen({ language: "en", cookie: "idioma=en", kept: "en", search: "?lang=es" }),
+    "es",
+  );
+  for (const [name, own] of before)
+    if (own) Object.defineProperty(globalThis, name, own);
+    else delete globalThis[name];
+});

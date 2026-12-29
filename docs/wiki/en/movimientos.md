@@ -26,7 +26,7 @@ The list at the top has **Last hour**, **8 hours**, **24 hours**, **7 days** and
 
 ## 3D replay
 
-Click a row and the terminal goes back to that moment in 3D. Use the bar at the bottom to move through the period. **Back to live** returns to the current time.
+Click a row and the terminal goes back to that moment in 3D. Use the bar at the bottom to move through the period. **Back to live**, or the cross in the demo, returns to the current time.
 
 ## Source of the data
 

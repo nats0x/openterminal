@@ -46,7 +46,7 @@ The bar at the bottom shows the last 24 hours, with more or less work at each mo
 
 In the demo, **Replay** opens it, and on its left is the day. Click it and choose another one in the calendar, up to a year back: you see that day at the same hour, with a line that goes from midnight to midnight. Today's date takes you back to the present.
 
-Drag the orange dot back, or press any hour, and the terminal shows in 3D as it was then: the ships that were there, the cranes at work and the load that they moved. While you watch the past you can pause, or go at 4× or 12×. **Back to live** takes you to the current time, and it also goes back on its own when you catch up with it.
+Drag the orange dot back, or press any hour, and the terminal shows in 3D as it was then: the ships that were there, the cranes at work and the load that they moved. While you watch the past you can pause, or go at 4× or 12×. **Back to live**, which in the demo is the cross on the right, takes you to the current time, and it also goes back on its own when you catch up with it.
 
 To go straight to a move, look for the hour in the [history](movimientos.md) and press **Replay in 3D**. What you see is the simulated operation: the real positions of the ships are not kept.
 

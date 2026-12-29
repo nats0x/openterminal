@@ -1528,6 +1528,8 @@ function locate(job) {
   const factor = Math.max(1, (distance + 20) / 72) * Math.max(1, 0.85 / cam.aspect);
   glide(center, V(28, 85, 62).multiplyScalar(factor));
 }
+// After an update, a part that loads later may have gone from the server: the page takes the new one.
+addEventListener("vite:preloadError", again);
 // A page that loads again on its own comes back as it was: its panels, its orders, its settings
 // and, if the terminal has the same size and the scene was well, its camera. One that went after a
 // container or a truck may have been left behind a stack, so it goes back to the whole terminal.
