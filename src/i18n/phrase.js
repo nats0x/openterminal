@@ -24,6 +24,8 @@ export const patterns = [
   "Coincide {what} de {ship}, pero no {other}.",
   "El IMO {imo} del listado no es válido.",
   "Responde con el error {status}.",
+  "El registro {n} no tiene número de tren.",
+  "No se entiende la hora del registro {n}.",
 ];
 const forms = patterns.map((p) => [
   p,

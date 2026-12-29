@@ -24,8 +24,8 @@ function zoneText(at) {
   return /^GMT./.test(letters) ? hours : `${letters}, ${hours}`;
 }
 
-// `past` is the line of time, and closePanels() closes all the panels.
-export function bar(past, closePanels) {
+// `past` is the line of time, closePanels() closes all the panels, and `rail` tells whether trains come.
+export function bar(past, closePanels, rail) {
   const { body } = document,
     header = $("header"),
     find = $("#find"),
@@ -93,20 +93,37 @@ export function bar(past, closePanels) {
   $("#timeline").append(now);
 
   ships.id = "barShips";
-  ships.title = ships.ariaLabel = t("Barcos");
+  ships.title = ships.ariaLabel = rail ? t("Barcos y trenes") : t("Barcos");
   ships.append(icon("ship"));
   if (own) {
     const berths = all("#ships button:not(#shipCount)");
     own.id = "shipList";
     own.popover = "auto";
-    own.addEventListener("click", () => own.hidePopover());
+    for (const b of berths) b.addEventListener("click", () => own.hidePopover());
     own.append(...berths);
     row.append(own);
   }
   ships.popoverTargetElement = shipList;
+  // The ships and the trains share the list, which begins with the ships.
+  function tabs() {
+    const box = make("div", "seg"),
+      buttons = [t("Barcos"), t("Trenes")].map((name) => make("button", "", name)),
+      choose = (chosen) => {
+        shipList.classList.toggle("trains", chosen === buttons[1]);
+        for (const b of buttons) {
+          b.classList.toggle("active", b === chosen);
+          b.ariaPressed = String(b === chosen);
+        }
+      };
+    for (const b of buttons) b.onclick = () => choose(b);
+    choose(buttons[0]);
+    box.append(...buttons);
+    shipList.append($("#trainBoard"));
+    return box;
+  }
   const title = make("div", "row");
   title.append(
-    make("h2", "", t("Barcos")),
+    rail ? tabs() : make("h2", "", t("Barcos")),
     cross(() => shipList.hidePopover()),
   );
   shipList.prepend(title);
