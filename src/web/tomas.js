@@ -2,14 +2,14 @@
 // camera and target for u in [0, 1).
 
 // From a to b, with u from 0 to 1
-const mix = (a, b, u) => a + (b - a) * u,
+export const mix = (a, b, u) => a + (b - a) * u,
   // The same for a point [x, y, z]
   mix3 = (a, b, u) => a.map((v, i) => mix(v, b[i], u)),
   // The same u, slow at both ends
   soft = (u) => u * u * (3 - 2 * u);
 // A shot between two cameras in a straight line. `t`, in seconds from the `start` of escena.js, and
 // `hour` are pairs that go at an even pace, while the camera starts and stops gently.
-const still =
+export const still =
   (t, hour, from, to, look, look2, fov = 39) =>
   (_, u) => ({
     t: mix(...t, u),
@@ -133,6 +133,9 @@ const pulled = still(
     [66, 6, -661],
     46,
   );
+
+// Also for the videos of the blog, in planos.js
+export { lowered, stowed, taken };
 export const tomas = {
   // The cover: a day at work, from the ship to the train, several times faster than real. It starts
   // over the terminal and comes down to the ship.
