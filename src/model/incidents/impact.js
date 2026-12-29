@@ -1,7 +1,8 @@
 // What an incident costs, before it is seen
 import { postponed, shipOf } from "../calls.js";
-import { shipThen, spare } from "./common.js";
+import { spare } from "./common.js";
 import { scenarios } from "./index.js";
+import { recover } from "./recover.js";
 
 const samples = 240; // hours of the window of an incident at which its figures are looked at
 // Number of a figure, which may be hours and minutes such as 4:30
@@ -23,9 +24,10 @@ function followers({ port }, late) {
       .map((s, k) => ({ name: shipOf(port.berths[berth], call + k + 1).vessel, by: s })),
   );
 }
-// What it costs at one of its places, as { place, at, unit, back, figures, ships }: where and when it happens
-// and with which container, the seconds until the work goes on, the most that each of its figures comes to, as
-// [number, words], and followers(). `key`, `ids`, `base` and `times` are those of make(). Null when it cannot be.
+// What it costs at one of its places, as { place, at, unit, back, figures, ships, teams }: where and when it
+// happens and with which container, the seconds until the work goes on, the most that each of its figures
+// comes to, as [number, words], followers() and what recover() gives. `key`, `ids`, `base` and `times` are
+// those of make(). Null when it cannot be.
 export function impactAt(world, place, { key, ids, base, times }) {
   const scenario = scenarios.find((s) => s.key === key),
     incident = scenario.make(world, place, base, {
@@ -38,20 +40,15 @@ export function impactAt(world, place, { key, ids, base, times }) {
   for (let k = 0; k <= samples; k++) {
     const now = effect(window[0] + ((window[1] - window[0]) * k) / samples);
     for (const [i, figure] of now.entries())
-      if (!figures[i] || amount(figure[0]) > amount(figures[i][0])) figures[i] = figure;
+      if (!figures[i] || amount(figure[0]) >= amount(figures[i][0])) figures[i] = figure;
   }
-  // The ship of each crane that stops leaves that much later, but for what it had to spare.
-  const cranes = [...stops.keys()].filter((id) => id.startsWith("sts ")),
-    berths = new Set(cranes.map((id) => world.traffic.cranes[id.slice(4)].berth)),
+  const berths = recover(world, stops, delay),
     late =
       scenario.asks === "ship"
         ? [[...place.split("/").map(Number), delay]]
-        : [...berths].flatMap((b) => {
-            const { call, etb, etd } = shipThen(world, b, at);
-            return delay > spare && etb <= at && at < etd ? [[b, call, delay - spare]] : [];
-          });
+        : berths.flatMap((b) => (b.late > spare ? [[b.berth, b.call, b.late - spare]] : []));
   return {
-    ...{ place, at, unit, figures, ships: followers(world, late) },
+    ...{ place, at, unit, figures, ships: followers(world, late), teams: berths },
     back: phases.at(-1)[1] - at,
   };
 }

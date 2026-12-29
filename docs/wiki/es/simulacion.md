@@ -44,7 +44,7 @@ Si abres **Simulación** mientras miras un momento pasado en la [línea temporal
 | **El viento tira contenedores** | El viento pasa del límite, las grúas paran y suben las plumas, y una racha tira los vacíos de arriba |
 | **Caen contenedores al mar** | Varios contenedores caen de un buque. Se baliza el agua, se cierra una barrera anticontaminación y una grúa flotante los recupera |
 
-En los dos primeros, el botón **Ver en el plan de atraques** abre el [plan de atraques](atraques.md#retrasos-y-averias-en-el-plan) con ese retraso ya puesto. Con las escalas o los barcos reales de tu terminal van directos al plan, porque en 3D no hay a quién parar.
+En los dos primeros, si el barco sale tarde, el botón **Ver en el plan de atraques** abre el [plan de atraques](atraques.md#retrasos-y-averias-en-el-plan) con ese retraso ya puesto. Con las escalas o los barcos reales de tu terminal van directos al plan, porque en 3D no hay a quién parar.
 
 ## Línea de tiempo
 
@@ -69,10 +69,29 @@ Salen de contar lo que hace cada grúa y cada vehículo en ese momento, con el i
 | **Grúas paradas** | Las que esperan por culpa del incidente |
 | **Vehículos en cola** | Los camiones y shuttles que no pueden seguir |
 | **Movimientos sin hacer** | Los que ya se habrían hecho y siguen pendientes |
-| **Minutos de retraso** | Lo que tardará de más en salir el buque o el tren. Al buque se le descuentan los seis minutos que lleva de margen |
+| **Minutos de retraso** | Lo que tardará de más en salir el buque o el tren. Al buque se le descuentan los seis minutos que lleva de margen. Si sus grúas se reparten el trabajo, al lado sale lo que se retrasaría **sin reparto** |
 
 La última cifra son los movimientos por hora en ese momento, junto a los que habría sin el incidente.
+
+## Reparto del trabajo entre grúas
+
+Cuando se paran grúas de muelle, las demás del mismo barco pueden coger parte de lo que les quedaba, y el barco sale antes que si cada una siguiera solo con lo suyo. La simulación busca el reparto con el que sale antes y dice cuál es el primer cambio: a qué hora, qué grúa coge movimientos, cuántos y de cuál.
+
+- Las grúas van por los mismos raíles y no se cruzan. Entre dos que trabajan hay al menos tres bahías, unos 38 metros.
+- La averiada no se mueve de su sitio. Mientras no se repara, nadie la pasa ni trabaja en las bahías que tapa.
+- Cada vez que una grúa va a las bahías de otra, o vuelve a las suyas, pierde tres minutos.
+- Ninguna va más deprisa. Los movimientos sin hacer son los mismos con reparto o sin él, y lo que cambia es quién los hace.
+- La que acaba su turno antes que el barco termina lo suyo y no coge más. Si es la que se para, acaba más tarde, y el barco solo se retrasa si llega a acabar después que las demás.
+- Con una sola grúa, o si se paran todas a la vez, no hay reparto y el barco se retrasa lo que dure la parada.
+
+Lo mismo se aplica cuando las grúas de muelle se paran por otro incidente: un contenedor que cae, una grúa del patio averiada o el viento.
+
+**En 3D no se ve el reparto.** Cada grúa sigue en su bahía, porque el recorrido de sus camiones pasa por ella. Los cambios se calculan para después de lo que ves, salvo que esperar tanto retrase el barco.
+
+El cálculo compara muchos repartos y se queda con el mejor que encuentra. En casos pequeños casi siempre es el mejor posible, y en barcos con muchas grúas puede haber otro algo mejor. No cuenta con grúas libres ni de otros barcos, ni mira si el patio da abasto.
 
 ## Qué es inventado
 
 Los incidentes, sus causas y sus horas son inventados. Los pasos son los habituales en una terminal, con los medios cerca y todo a la primera: en la realidad, levantar una locomotora o revisar una grúa puede llevar horas o días. No sirve como plan de emergencia.
+
+También son inventados las bahías en las que está el trabajo de cada grúa, que se reparte según los contenedores que hay en cubierta, la distancia entre grúas y los tres minutos de cada cambio. El reparto no sirve para operar una terminal real. Con los barcos reales de tu terminal no hay reparto, porque no se sabe qué le queda a cada grúa.

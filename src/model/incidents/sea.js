@@ -677,11 +677,11 @@ export const overboard = {
         })),
       ],
       effect(time) {
-        const { vehicles, moves, sails } = effect(time),
+        const all = effect(time),
           wetNow = floating(time);
         return [
           [wetNow, wetNow === 1 ? t("contenedor en el agua") : t("contenedores en el agua")],
-          ...figures({ cranes: 0, vehicles, moves, sails }).slice(1),
+          ...figures({ ...all, cranes: 0 }).slice(1),
         ];
       },
       scope: t("Movimientos por hora del barco"),

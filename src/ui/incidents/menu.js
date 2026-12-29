@@ -2,9 +2,9 @@
 // is worked out apart. Everything has an answer from the start, so its button works at once.
 import { lang, locale, t } from "../../i18n/index.js";
 import { span } from "../../model/arrivals.js";
-import { lasting, lifts } from "../../model/incidents/common.js";
+import { lasting, lifts, spare } from "../../model/incidents/common.js";
 import { scenarios } from "../../model/incidents/index.js";
-import { atWork } from "../../model/incidents/quay.js";
+import { atWork, craneName } from "../../model/incidents/quay.js";
 import { layout } from "../../scene/plan.js";
 import { zone } from "../../scene/stage.js";
 import { serverNow } from "../clock.js";
@@ -38,6 +38,39 @@ const timeOf = (time) => clock.format(time * 1000),
     return date.format(time * 1000).replace(",", "");
   },
   long = (s) => (s % hour ? span(s) : `${s / hour} h`);
+// Writes in an element which crane takes moves from another one, out of what recover() gives. When none has to
+// because the ones that stop end before their ship, how long before.
+export function answer(e, ships) {
+  const [one, ...rest] = ships.flatMap((s) => s.takes),
+    [crane, slack] = ships
+      .flatMap((s) => [...s.slack])
+      .reduce((a, b) => (b[1] < a[1] ? b : a), [0, Infinity]);
+  e.replaceChildren();
+  if (one) {
+    const name = t(
+      one.moves > 1
+        ? "{time}, {crane} coge {n} movimientos de la {from}"
+        : "{time}, {crane} coge un movimiento de la {from}",
+      {
+        ...{ time: `${dayOf(one.at)} ${timeOf(one.at)}`, n: one.moves },
+        ...{ crane: craneName(one.crane), from: craneName(one.from) },
+      },
+    );
+    e.append(
+      make("b", "", t("Reparto calculado")),
+      name,
+      ...(rest.length
+        ? [t(rest.length > 1 ? ", y {n} cambios más" : ", y un cambio más", { n: rest.length })]
+        : []),
+    );
+  } else if (slack > 0 && slack < Infinity && ships.every((s) => s.late <= spare))
+    e.append(
+      t("La {crane} acaba {time} antes que el barco", {
+        crane: craneName(crane),
+        time: span(slack),
+      }),
+    );
+}
 // The same one of the options stays, if it is still there. The ids are numbers in some and text in others.
 function fill(select, options, value) {
   select.replaceChildren(...options);
@@ -135,6 +168,7 @@ export function menu({ world, at, calls, run, close }) {
     teams = make("div", "teams"),
     costs = make("div", "costs"),
     tiles = make("ul", "tiles"),
+    share = make("p", "share"),
     go = press("go", "play", "", () => run({ ...question(), scenario: state.scenario }));
   top.append(make("h2", "", t("Simulación")), press("close", "cross", t("Cerrar"), close));
   day.className = "day";
@@ -150,8 +184,9 @@ export function menu({ world, at, calls, run, close }) {
   teams.hidden = true;
   team.setAttribute("aria-expanded", "false");
   tiles.setAttribute("aria-live", "polite");
+  share.setAttribute("aria-live", "polite");
   go.append(t("Simular"));
-  costs.append(tiles, go);
+  costs.append(tiles, share, go);
   box.append(top, cards, when, ask, teams, costs);
   if (!can.length) {
     cards.replaceWith(make("p", "none", scenarios[0].places(world, today).why));
@@ -326,6 +361,7 @@ export function menu({ world, at, calls, run, close }) {
       asked = "";
       turn++;
       flag.hidden = true;
+      share.replaceChildren();
       tiles.replaceChildren(
         make(
           "li",
@@ -428,6 +464,7 @@ export function menu({ world, at, calls, run, close }) {
     turn++;
     clearTimeout(timer);
     flag.hidden = true;
+    share.replaceChildren();
     if (!works || q.planned) return tiles.replaceChildren();
     // The last answer stays while the next one comes, so that nothing jumps.
     tiles.classList.add("wait");
@@ -446,7 +483,7 @@ export function menu({ world, at, calls, run, close }) {
     const { scenario, ids, box: load } = state,
       { list } = scenario.places(world, late() ? midnight(state.at) : base()),
       nameOf = (id) => list.find((p) => p.id === id)?.name,
-      { place, figures, ships, back } = found;
+      { place, figures, ships, teams: crews, back } = found;
     if (ids.length && ids[0] !== place) {
       notice(
         t("En {asked} no hay sitio. Pasa en {chosen}.", {
@@ -496,6 +533,7 @@ export function menu({ world, at, calls, run, close }) {
           ]
         : []),
     );
+    answer(share, crews);
   }
 
   slider.oninput = () => move(midnight(state.at) + Number(slider.value) * step);
