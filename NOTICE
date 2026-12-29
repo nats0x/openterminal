@@ -1,0 +1,30 @@
+OpenTerminal, by nats0x (https://github.com/nats0x)
+Copyright 2026 nats0x
+
+https://github.com/nats0x/openterminal
+
+The code is under the Apache License, Version 2.0, whose text is in the
+LICENSE file. Whoever distributes OpenTerminal, a work based on it or a part
+of it, changed or not, must keep this notice, as section 4 of the licence
+asks. Publishing it on a website counts as distributing it.
+
+The images, the videos and the texts of the documentation, in docs/ and web/,
+are under the Creative Commons Attribution 4.0 International licence
+(https://creativecommons.org/licenses/by/4.0/). Whoever uses them must name
+the author next to them, for example:
+
+    OpenTerminal, by nats0x (https://github.com/nats0x/openterminal)
+
+The name and the logo of OpenTerminal are not covered by these licences, except
+to say where the work comes from.
+
+What belongs to others keeps its own licence:
+
+- Three.js and Papa Parse, MIT, and the Archivo typeface, SIL Open Font
+  License 1.1. Their texts are in public/ and web/fonts/.
+- The layouts in src/model/rotterdam.js and src/model/baltic.js use data from
+  OpenStreetMap, (c) OpenStreetMap contributors, under the Open Database License.
+- Names, lengths and IMO numbers of ships from the Port of Barcelona, under
+  CC BY-SA 4.0, as detailed in docs/BUQUES.md.
+- The names and logos of shipping lines, rail operators and software vendors
+  belong to their owners.

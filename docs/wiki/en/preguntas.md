@@ -12,7 +12,7 @@ The movement of cranes and trucks is simulated, even with a TOS connected. It ca
 
 ## Is it open source?
 
-The code is on [GitHub](https://github.com/nats0x/openterminal) under an MIT licence that asks you to name the author. You can use it, change it and distribute it, also in a company, as explained in [Licence](licencia.md).
+The code is on [GitHub](https://github.com/nats0x/openterminal) under the Apache 2.0 licence, which asks you to keep the name of its author. You can use it, change it and distribute it, also in a company, as explained in [Licence](licencia.md).
 
 ## Has it been tested with a real TOS?
 

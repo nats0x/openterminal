@@ -12,7 +12,7 @@ El movimiento de grúas y camiones es simulado, también con un TOS conectado. N
 
 ## ¿Es open source?
 
-El código está en [GitHub](https://github.com/nats0x/openterminal) con una licencia MIT que pide nombrar al autor. Puedes usarlo, cambiarlo y distribuirlo, también en una empresa, como se explica en [Licencia](licencia.md).
+El código está en [GitHub](https://github.com/nats0x/openterminal) con licencia Apache 2.0, que pide conservar el nombre de su autor. Puedes usarlo, cambiarlo y distribuirlo, también en una empresa, como se explica en [Licencia](licencia.md).
 
 ## ¿Está probado con un TOS real?
 
