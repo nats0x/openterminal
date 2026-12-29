@@ -10,14 +10,15 @@ const o = new T.Object3D(),
   tone = new T.Color(),
   none = new T.Matrix4().makeScale(0, 0, 0);
 const bell = (x, middle, half) => Math.max(0, 1 - ((x - middle) / half) ** 2) ** 2;
-// A container that has fallen on its end at -X: that end has gone in and up at its lower part, the
-// walls bulge out next to it, the roof sinks and all of it is a bit twisted.
-function crushed() {
+// A container that has fallen on its end at -X: that end has gone in and up at its lower part, some metres
+// `deep`, the walls bulge out next to it, the roof sinks and all of it is a bit twisted.
+function crushed(deep) {
   const g = new T.BoxGeometry(1, 1, 1, 30, 6, 6),
     { position: p, uv } = g.attributes,
     faces = g.groups.map(({ start }) => g.index.array[start]), // first vertex of each face
     face = (i) => faces.findLastIndex((from) => from <= i),
-    sides = Array.from({ length: p.count }, (_, i) => face(i));
+    sides = Array.from({ length: p.count }, (_, i) => face(i)),
+    hard = Math.min(1, deep / 0.7); // share of the most that it is crushed, 70 cm
   // Places in the atlas, between those of the corners of the usual box
   for (const name of ["uv", "uv20", "uv45"]) {
     const corners = crate.attributes[name],
@@ -39,22 +40,23 @@ function crushed() {
       fold = 0.016 * Math.sin(95 * x + 5 * y) * bell(x, -0.44, 0.42);
     p.setXYZ(
       i,
-      x + end * (0.012 + 0.034 * low + 0.012 * Math.sin(4 * z + 1)),
-      y + end * 0.13 * low * (0.7 + 0.6 * z) - (y > 0 ? 0.075 * bell(x, -0.36, 0.16) : 0),
-      z * (1 + 0.17 * swell) + (Math.abs(z) > 0.49 ? Math.sign(z) * fold : 0) + 0.02 * x * y,
+      x + hard * end * (0.012 + 0.034 * low + 0.012 * Math.sin(4 * z + 1)),
+      y + hard * (end * 0.13 * low * (0.7 + 0.6 * z) - (y > 0 ? 0.075 * bell(x, -0.36, 0.16) : 0)),
+      z + hard * (z * 0.17 * swell + (Math.abs(z) > 0.49 ? Math.sign(z) * fold : 0) + 0.02 * x * y),
     );
   }
   g.computeVertexNormals();
   return g;
 }
-// Opens some containers, { feet, color, at(t), dented }, with the pose { x, y, z, q } or null and the
-// hour from which one is crushed. `hides` says what they take the place of: `stowed`, the points of the
+// Opens some containers, { feet, color, at(t), dented, deep }, with the pose { x, y, z, q } or null, the
+// hour from which one is crushed and how many metres. All of them are as crushed as the one that is most. `hides` says what they take the place of: `stowed`, the points of the
 // `ship`, `load`, the box of a cycle of a lane, that is drawn plain where the scene has it, or until the
 // hour `until`, and `rest`, the places of the yard that they fill. frame() needs the lanes of the scene.
 export function boxes(list, { ship, stowed = [], load, rest = [] } = {}) {
   const skin = skins(undefined),
     count = list.length + (load ? 1 : 0),
-    broken = list.some((b) => b.dented) && crushed(),
+    broken =
+      list.some((b) => b.dented) && crushed(Math.max(...list.map((b) => (b.dented ? b.deep : 0)))),
     // As they are and, after a fall, as they end up
     [mesh, wreck] = [crate, broken].map((g) => g && new T.InstancedMesh(g, skin, count));
   for (const m of [mesh, wreck]) {

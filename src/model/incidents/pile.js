@@ -14,7 +14,7 @@ import { jam } from "./jam.js";
 import { person } from "./people.js";
 import { busiest } from "./quay.js";
 import { flashing, inTime, roadway, walking } from "./response.js";
-import { after, axesOf, cornersOf, tumble, upright } from "./tumble.js";
+import { after, axesOf, cornersOf, dent, tumble, upright } from "./tumble.js";
 
 const long = longOf(40),
   tier = 2.64,
@@ -25,6 +25,7 @@ const long = longOf(40),
   pushes = 0.9, // more until it moves it, still low
   hits = 1.4, // more until it touches the pile
   up = 0.85, // metres that it is up by then
+  mass = 3800, // kg of an empty one, as in gale.js
   under = 1.31, // from the middle of a container to the spreader that holds it
   sling = 2.7, // from the spreader to what hangs from it with slings
   half = box.width / 2, // height of the middle of the one that has fallen, on its side
@@ -59,7 +60,7 @@ function fallOf(work, { u, over, T }) {
       return [x, y, z];
     };
   return tumble({
-    boxes: [{ size, at: at(row(0), stacked), angle, mass: 5200 }],
+    boxes: [{ size, at: at(row(0), stacked), angle, mass }],
     fixed: [0, 1].map((k) => ({
       ...{ size: [long, 2 * tier, box.width], angle },
       at: at(row(k), floor + tier),
@@ -482,7 +483,7 @@ export const toppled = {
       props: plan.cones,
       rods: slings,
       boxes: [
-        { feet: 40, color, at: fallen, dented: hit.t },
+        { feet: 40, color, at: fallen, dented: hit.t, deep: dent(hit, mass) },
         { feet: 40, color: 0xa9762f, at: load },
         ...pile,
       ],

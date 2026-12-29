@@ -151,7 +151,8 @@ export function fromQuay(world, given) {
     for (const home of spotsBy(quay, spot.u, far)) {
       const d = Math.sign(spot.u - home.u),
         [a, b] = [home, spot].map((s) => ({ ...s, d }));
-      if (!freeSpot(world, quay, kind, [a], taken)) continue;
+      // One that has to look to a side comes from the other one.
+      if ((spot.d && spot.d !== d) || !freeSpot(world, quay, kind, [a], taken)) continue;
       const points = between(road, a, b, soft, plain),
         trip = drive(way(points), kind, leaves, crowd, { most: 240, solid });
       if (trip) return { ...trip, spot: b };
