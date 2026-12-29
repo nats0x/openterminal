@@ -125,9 +125,10 @@
 }
 #incident button.pick::after {
   content: "";
+  flex: none;
   width: 8px;
   height: 8px;
-  margin: -5px 2px 0 4px;
+  margin: -5px 2px 0 0;
   border: solid #7b8a94;
   border-width: 0 2.5px 2.5px 0;
   transform: rotate(45deg);
@@ -572,8 +573,12 @@
     scrollbar-width: none;
   }
   #incident .cards button {
-    flex: 0 0 156px;
+    flex: 0 0 170px;
     scroll-snap-align: center;
+  }
+  #incident .cards span {
+    padding: 4px 12px;
+    font-size: 14px;
   }
   #incident .cards img {
     height: 72px;
@@ -607,12 +612,17 @@
   }
   #incident .ask .where:has(~ .unit:not([hidden])) {
     grid-column: span 2;
+    padding: 0 26px 0 12px;
+    background-position: right 8px center;
   }
   #incident .ask .unit {
     grid-column: span 4;
   }
   #incident button.where {
     justify-content: space-between;
+  }
+  #incident .ask button.where:has(~ .unit:not([hidden])) {
+    padding: 0 12px;
   }
   #incident .time {
     flex-direction: column;
@@ -651,21 +661,19 @@
     display: block;
     margin-top: 8px;
   }
-  #incident .costs .tiles {
+  #incident :is(.costs, .see) .tiles {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 6px;
   }
-  #incident .tiles li:not(.none) {
-    padding: 8px 14px;
-  }
-  #incident .costs .tiles li:not(.none) {
+  #incident :is(.costs, .see) .tiles li:not(.none) {
     min-height: 62px;
-    padding: 7px 10px;
+    padding: 7px;
     border-radius: 14px;
     font-size: 12px;
+    letter-spacing: -0.02em;
     line-height: 1.15;
   }
-  #incident .costs .tiles b {
+  #incident :is(.costs, .see) .tiles b {
     font-size: 19px;
   }
   /* Always at hand, over what does not fit */
@@ -706,20 +714,11 @@
     display: none;
   }
   #incident .see .tiles {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 8px;
     margin: 10px 0 22px;
-  }
-  #incident .see .tiles li {
-    padding: 8px 14px;
-    font-size: 13px;
-  }
-  #incident .see .tiles b {
-    font-size: 24px;
   }
   #incident .run {
     flex-wrap: wrap;
-    gap: 14px;
+    gap: 14px 8px;
     justify-content: space-between;
   }
   #incident .line {
