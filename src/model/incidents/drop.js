@@ -42,7 +42,7 @@ import {
   waiting,
   walking,
 } from "./response.js";
-import { after, axesOf, thuds, tumble, upright } from "./tumble.js";
+import { after, axesOf, dent, thuds, tumble, upright } from "./tumble.js";
 
 const ground = 0.1,
   long = longOf(40),
@@ -54,6 +54,7 @@ const ground = 0.1,
   homes = [110, 130, 150, 170, 190, 210, 240, 270, 300, 90, 340], // and to where it waits before
   checking = 200, // seconds that it takes to check the crane
   soft = 0.6, // and to stop it
+  mass = 11000, // kg of the container, a guess
   line = 11.3, // metres from the container to the cones, on both sides
   guide = 11.82, // from the middle of the crane to the guide of its cable, as reels.js gives it
   aisle = -11.9; // V by which the people go, between the lane and the vehicles
@@ -70,7 +71,7 @@ const underYard = ({ blocks }, [x, z]) =>
 
 // Where the container ends up: it comes off at one end first, so it goes down with that end and lies
 // flat, a bit across the lane. It was going up at `rise` m/s. Of some falls that are alike, the first
-// one that ends so.
+// one that ends so, and some 70 cm towards the water, where the reach stacker has room to turn to it.
 function fallOf(quay, { u, v, y, T, rise }) {
   const { frame } = quay,
     { x, z } = place(frame, u, v),
@@ -87,18 +88,18 @@ function fallOf(quay, { u, v, y, T, rise }) {
       }),
     );
   let best = null;
-  for (const pitch of [0.6, 0.3, 0.5, 0.2, 0.4, 0.7])
-    for (const roll of [0.03, 0, -0.03]) {
+  for (const pitch of [0.2, 0.25, 0.3, 0.35, 0.4])
+    for (const roll of [-0.03, -0.02, -0.01, 0]) {
       const fall = tumble({
           boxes: [
             {
               size: [long, box.height, box.width],
               at: [x, y, z],
               angle: frame.angle,
-              mass: 11000,
+              mass,
               speed: [0, rise, 0],
               // Around its side, its long axis and the vertical
-              spin: [pitch * sin + roll * cos, 0.05, pitch * cos - roll * sin],
+              spin: [pitch * sin + roll * cos, -0.05, pitch * cos - roll * sin],
             },
           ],
           fixed,
@@ -112,9 +113,10 @@ function fallOf(quay, { u, v, y, T, rise }) {
         // Of its long axis from that of the quay, less than a quarter turn
         turned = Math.atan(Math.tan(Math.atan2(-ahead[2], ahead[0]) - frame.angle));
       if (up[1] < 0.98 || Math.abs(local.z - v) > 1) continue;
-      const found = { fall, rest, u: local.x, v: local.z, turned };
-      best ??= found;
-      if (Math.abs(turned) > 0.03 && Math.abs(turned) < 0.25) return found;
+      const found = { fall, rest, u: local.x, v: local.z, turned },
+        off = Math.abs(local.z - v - 0.7);
+      if (off < 0.35) return found;
+      if (!best || off < Math.abs(best.v - v - 0.7)) best = found;
     }
   return best;
 }
@@ -610,7 +612,7 @@ export const dropped = {
       people: foot.people,
       props: [...foot.cones, ...boom.props],
       rods: [...foot.tape, ...boom.rods],
-      boxes: [{ feet: 40, color, at: boxAt, dented: hits[0].t }],
+      boxes: [{ feet: 40, color, at: boxAt, dented: hits[0].t, deep: dent(hits[0], mass) }],
       dust: hits,
       hides: {
         ship: shipThen(world, lane.berth, T).ship,

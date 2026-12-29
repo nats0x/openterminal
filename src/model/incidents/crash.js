@@ -1,38 +1,51 @@
-// How a train goes through the buffers at the end of its track: it does not brake in time, what goes first
-// leaves the rails, the first wagons cross and their containers stay behind and fall between the tracks.
-// All of it is a function of the hour, in a terminal of a few tracks, where the engine goes first, and in a
-// yard, where it pushes from the other end.
+// How a train goes through the buffers at the end of its track: it brakes too late, what goes first
+// runs off the end of the rails and the others stop behind it. All of it is a function of the hour,
+// in a terminal of a few tracks, where the engine goes first, and in a yard, where it pushes from
+// the other end.
 import { smooth } from "../motion.js";
 import { deckY, inSight, locoPose, trainPeriod, trains, wagonPose, wagonX } from "../rail.ts";
-import { bodyPose, consist, trackOf, wagonKinds, yardPose, yardTrains } from "../railyard.ts";
-import { longOf } from "../sizes.js";
-import { box } from "../stowage.js";
-import { leaning, tumble } from "./tumble.js";
+import {
+  bodyPose,
+  consist,
+  haulerOf,
+  haulers,
+  trackOf,
+  wagonKinds,
+  yardPose,
+  yardTrains,
+} from "../railyard.ts";
+import { runOff } from "./runoff.js";
+import { leaning } from "./tumble.js";
 
 const fast = 5.2, // m/s at which it should begin to brake
-  hits = 4.2, // and that it still has at the buffers, some 15 km/h
+  slows = 0.98, // m/s² of all its brakes, those of runoff.js
   half = 11, // metres of half an engine
-  aside = 2.9, // to the side of the track, where the first two parts of the wagons meet
-  off = 2, // wagons that leave the rails
-  ground = 0.12, // height of the gravel between the tracks
   sunk = 0.26, // metres that a wheel goes down when it leaves its rail
-  jolt = 6, // m/s that the blow gives a container in a second, to the side
-  // How far down each part of those wagons ends up and how much it leans
-  leans = [
-    [0.7 * sunk, 0.055],
-    [0.6 * sunk, -0.045],
-    [0.3 * sunk, 0.02],
-    [0.2 * sunk, 0],
-  ];
-// What a yard and a terminal of a few tracks have different: metres from the buffers to the front of a
-// train, to what it touches first and to where its nose ends up, those that the buffers come down when they
-// leave the rails, the metres to the side of its first wagon, the first part that loses its containers, the
-// hour at which a train should stop, the pose of its engine, if it goes first, and of each part of its
-// wagons, or null in the tunnel, and those parts
+  // Kilos of an engine of six axles, Euro 6000, and of each of wagonKinds: Sgmmnss of 40 ft and
+  // Sggrss and Sggmrss of 80 and 90, by Duro Daković, and Sgnss of 60, by VTG
+  engine = 120000,
+  tares = [16000, 20000, 26500, 27900],
+  // and of a container with its cargo, by its feet, a guess from the 10 t of an average TEU
+  cargo = { 20: 9000, 40: 14000 },
+  weigh = (loads) => loads.reduce((n, { feet }) => n + cargo[feet], 0);
+// Axles of a bogie for runoff.js: metres from the middle of its car, kg that it carries and metres
+// from its own middle to each axle
+const bogie = (d, kg, offs = [-0.9, 0.9]) => offs.map((o) => [d, kg / offs.length, o]);
+// An engine with its front, or its back, at u
+const engineCar = (u, { long, bogie: d }) => ({
+  ...{ from: u, to: u + long, mass: engine },
+  axles: [-d, d].flatMap((k) => bogie(k, engine / 2, [-1.9, 0, 1.9])),
+});
+// What a yard and a terminal of a few tracks have different: metres from the buffers to the front
+// of a train, to what it touches first and to where the rails end, m/s at which it hits, as many as
+// let it stop before the street, metres that the buffers come down when they leave the rails, the
+// hour at which a train should stop, the pose of its engine, if it goes first, and of each part of
+// its wagons, or null in the tunnel, those parts, and all that rolls, from the buffers on, for
+// runoff.js
 export const lineOf = (r) =>
   r.yard
     ? {
-        ...{ front: r.yard.first, face: 1.47, nose: -8, falls: 0.36, out: -0.65, loses: 1 },
+        ...{ front: r.yard.first, face: 1.47, ends: -1.4, hits: 4.5, falls: 0.36 },
         trackOf: (turn) => trackOf(r, turn),
         stops: (turn) => turn * r.yard.period - 40,
         train: (turn, t) => yardTrains(r, t).find((n) => n.turn === turn),
@@ -52,12 +65,35 @@ export const lineOf = (r) =>
               // The bogie that they share goes with the first one.
               bogies: b.kind ? (b.look > 0 ? [-b.pivot, b.pivot] : [b.pivot]) : [],
               loads: loads.filter((l) => l.body === i && l.full),
+              mass: tares[b.kind] / own.length + weigh(loads.filter((l) => l.body === i && l.full)),
+              pinned: two && b.look < 0,
             };
           });
         },
+        cars(turn) {
+          const parts = this.parts(turn);
+          return [
+            ...parts.map(({ kind, u, pivot, from, to, mass, pinned, look }, i) => {
+              const d = u - (from + to) / 2,
+                next = parts[i + 1],
+                // The bogie in the middle of a wagon carries half of both parts.
+                back = look > 0 && next?.pinned ? mass + next.mass : mass;
+              return {
+                ...{ from, to, mass, pinned },
+                axles: !kind
+                  ? [-pivot, pivot].map((k) => [k, mass / 2])
+                  : [
+                      ...(pinned ? [] : bogie(d - pivot, mass / 2)),
+                      ...bogie(d + pivot, pinned ? mass / 2 : back / 2),
+                    ],
+              };
+            }),
+            engineCar(parts.at(-1).to, haulers[haulerOf(turn)]),
+          ];
+        },
       }
     : {
-        ...{ front: 44 - 2 * half, face: -0.25, nose: -4.5, falls: 0.1, out: 0.5, loses: 0 },
+        ...{ front: 44 - 2 * half, face: -0.25, ends: -2, hits: 3.6, falls: 0.1 },
         trackOf: (turn) => ((turn % r.tracks) + r.tracks) % r.tracks,
         stops: (turn) => turn * trainPeriod(r),
         train: (turn, t) => trains(r, t).find((n) => n.turn === turn),
@@ -77,150 +113,130 @@ export const lineOf = (r) =>
               loads: [{ u, feet: 40, y: deckY }],
             };
           }),
+        cars() {
+          const mass = tares[0] + cargo[40];
+          return [
+            engineCar(this.front, { long: 2 * half, bogie: 6 }),
+            ...this.parts().map(({ from, to }) => ({
+              ...{ from, to, mass },
+              axles: [-4.9, 4.9].flatMap((d) => bogie(d, mass / 2)),
+            })),
+          ];
+        },
       };
 
-// The crash of the train `turn`, whose wagons go to the `side` of its track, 1 or -1 along Z. `beside` is
-// what stands on the other side, as { w, wide, high, from, to }: metres from the track to its middle, and
-// from the buffers to its ends. Gives the hours at which it should brake, at which it hits and at which it
-// is still, `off`, the wagons that leave the rails, at(u, w), a point at u metres from the buffers and w to
-// that side, shift(t), how far the rest of the train is from its place, `lies`, the points at which the
-// engine and each part end up, as [u, w], `first`, the pose of what goes first and the metres from its
-// middle to its nose, and what the scene has to draw, with its pose at t: the `engine`, or null when it is
-// at the other end, the `buffer`, the pieces of those wagons and their containers.
-export function crash(r, turn, side, beside) {
+// The crash of the train `turn`, that finds the harder ground on the `side` of its track, 1 or -1
+// along Z. Gives the hours at which it should brake, at which it hits and at which it is still,
+// `off`, the wagons that the rest of the train leaves there, `derailed`, all that has some axle off
+// the rails, at(u, w), a point at u metres from the buffers and w to that side, shift(t), how far
+// the rest of the train is from its place, `lies`, the ends of all that is off the rails, from the
+// first one, as [u, w], `first`, the pose of what goes first and the metres from its middle to its
+// nose, and what the scene has to draw, with its pose at t: the `engine`, or null when it is at the
+// other end, the `buffer`, the pieces of those wagons and their containers.
+export function crash(r, turn, side) {
   const line = lineOf(r),
     z0 = r.trackZ[line.trackOf(turn)],
     at = (u, w) => [r.end + r.dir * u, z0 + side * w],
     usual = (t) => line.train(turn, t)?.shift ?? Infinity;
-  // The last second at which it still goes fast, and how it goes from then on
+  // The last second at which it still goes fast. It goes on like that and brakes when it is too
+  // late.
   let brakes = line.stops(turn);
   while (2 * (usual(brakes - 0.5) - usual(brakes)) < fast) brakes -= 0.25;
   const begins = usual(brakes),
     speed = 10 * (usual(brakes - 0.05) - usual(brakes + 0.05)),
-    T = brakes + (2 * (begins + line.front - line.face)) / (speed + hits),
-    lasts = (2 * (line.face - line.nose)) / hits, // seconds until the engine stands still
-    still = T + lasts + 0.2,
+    { hits, front, face } = line,
+    // Seconds that it brakes and those before
+    slowing = (speed - hits) / slows,
+    waits = (begins + front - face - ((speed + hits) / 2) * slowing) / speed,
+    T = brakes + waits + slowing,
     run = (t) => {
       if (t < brakes) return usual(t);
       const s = Math.min(t, T) - brakes,
-        e = Math.min(Math.max(0, t - T), lasts),
-        gone = speed * s + ((hits - speed) * s * s) / (2 * (T - brakes));
-      return begins - gone - hits * e + (hits * e * e) / (2 * lasts);
+        b = Math.max(0, s - waits);
+      return begins - speed * s + (slows * b * b) / 2;
     },
-    share = (t) => smooth((t - T - 0.2) / lasts),
-    parts = line.parts(turn).filter((b) => b.wagon < off),
-    // Metres to the side of each joint at the end, from the first one to the last one, on the rails
-    joints = [line.out, aside, ...[0.4, 1.2].slice(0, parts.length - 2), 0],
-    // The joints at t, as [u, w]: each part begins where the one before it ends.
-    chain = (t) => {
-      const f = share(t),
-        list = [[parts[0].from + run(t), joints[0] * f]];
-      for (const [i, { from, to }] of parts.entries()) {
-        const [u, w] = list[i],
-          v = joints[i + 1] * f;
-        list.push([u + Math.sqrt((to - from) ** 2 - (v - w) ** 2), v]);
-      }
-      return list;
+    // From the hour at which it touches the buffers on
+    cars = line.cars(turn).map((c) => ({ ...c, from: c.from + run(T), to: c.to + run(T) })),
+    fall = runOff({ cars, speed: hits, rails: line.ends, side }),
+    still = T + fall.still,
+    own = line.head ? 1 : 0, // cars before the first wagon
+    gone = fall.lost.map((axles) => axles.some((t) => t < Infinity)),
+    all = line.parts(turn),
+    // Wagons up to the last one that has left the rails, with both parts of each one
+    off = all.reduce((n, b, i) => (gone[i + own] ? b.wagon + 1 : n), 0),
+    parts = all.filter((b) => b.wagon < off),
+    // A point at `d` metres from the middle of a car
+    point = (i, d, t) => {
+      const [u, w, c, s] = fall.at(i, t - T);
+      return [u + d * c, w + d * s];
+    },
+    // Metres that each bogie of a car has gone down at t, as [metres from the middle of the car,
+    // metres]: it falls when its middle is off the rails.
+    sinks = cars.map(({ axles }, i) =>
+      [...new Set(axles.map(([d]) => d))].map((d) => {
+        const lost = fall.lost[i].filter((_, k) => axles[k][0] === d),
+          n = lost.length - 1,
+          when = T + (lost[n >> 1] + lost[(n + 1) >> 1]) / 2;
+        return [d, (t) => (t < when ? 0 : Math.min(sunk, 4.905 * (t - when) ** 2))];
+      }),
+    ),
+    // Pose of a car at t, at `d` metres from its middle. A part that has only one bogie leans on
+    // the one before.
+    lying = (i, d, t) => {
+      const [, , c, s] = fall.at(i, t - T),
+        [x, z] = at(...point(i, d, t)),
+        [[a, p], [b, q]] =
+          sinks[i].length > 1
+            ? sinks[i]
+            : [[(cars[i].from - cars[i].to) / 2, sinks[i - 1].at(-1)[1]], sinks[i][0]],
+        slope = (p(t) - q(t)) / (b - a);
+      return {
+        ...{ x, z, y: -p(t) + slope * (d - a), angle: Math.atan2(-side * s, r.dir * c) },
+        ...{ pitch: Math.atan(slope), roll: 0 },
+      };
     },
     back = r.dir < 0 ? Math.PI : 0,
-    // Pose of something from a joint to another one, `f` of the way between them
-    between = (p, q, f) => {
-      const [[x, z], [a, b]] = [at(...p), at(...q)];
-      return { x: x + (a - x) * f, z: z + (b - z) * f, angle: Math.atan2(z - b, a - x) };
-    },
     // The train before it hits, as the usual functions want it
     comes = (t) => ({ ...line.train(turn, t), shift: run(t) }),
     level = (p) => p && { ...p, y: 0, angle: p.angle + back, pitch: 0, roll: 0 },
     // Pose of part i, that looks away from the buffers
     bodyAt = (i) => (t) => {
-      const b = parts[i];
-      if (t < T) return level(line.body(comes(t), b));
-      const joint = chain(t),
-        f = share(t),
-        [down, roll] = leans[i];
+      const b = all[i];
+      return t < T ? level(line.body(comes(t), b)) : lying(i + own, b.u - (b.from + b.to) / 2, t);
+    },
+    // A point of a pose, `d` metres along it and `up` metres over it
+    onto = (p, d, up = 0) => {
+      const [c, s] = [Math.cos(p.pitch), Math.sin(p.pitch)],
+        long = d * c - up * s;
       return {
-        ...between(joint[i], joint[i + 1], (b.u - b.from) / (b.to - b.from)),
-        ...{ y: -down * f, pitch: 0, roll: -roll * f * side * r.dir },
+        ...p,
+        x: p.x + long * Math.cos(p.angle),
+        y: p.y + d * s + up * c,
+        z: p.z - long * Math.sin(p.angle),
       };
     },
-    // A point `d` metres along the pose of a part
-    onto = (p, d) => ({
-      ...p,
-      x: p.x + d * Math.cos(p.angle),
-      z: p.z - d * Math.sin(p.angle),
-    });
-
-  // The containers of the first two parts, on their wagon until the hour `loose`. The blow throws them to
-  // the other side, and what the wagons still move pushes them.
-  const loose = T + 0.5,
-    loads = parts.flatMap((b, i) => b.loads.map((l) => ({ ...l, i, d: l.u - b.u }))),
-    ride =
-      ({ i, d, y }) =>
-      (t) => {
-        const p = bodyAt(i)(t);
-        if (!p) return null;
-        const { x, z } = onto(p, d);
-        return { x, y: y + p.y, z, q: leaning(p.angle, 0, p.roll) };
-      },
-    falling = loads
-      .filter((l) => l.i >= line.loses && l.i < line.loses + 2)
-      .map((l) => {
-        const [p, q] = [loose, loose - 0.05].map(ride(l)),
-          mass = l.feet === 40 ? 14000 : 9000;
-        return {
-          ...{ load: l, mass, at: [p.x, p.y, p.z], q: p.q },
-          size: [longOf(l.feet), box.height, box.width],
-          speed: [(p.x - q.x) / 0.05, 0, (p.z - q.z) / 0.05],
-        };
-      }),
-    fall = tumble({
-      boxes: falling,
-      // The rails and what stands next to the track
-      fixed: [
-        ...[-0.72, 0.72].map((w) => ({ w, wide: 0.12, high: 0.43, from: -1, to: 120 })),
-        ...beside,
-      ].map(({ w, wide, high, from, to }) => {
-        const [x, z] = at((from + to) / 2, w);
-        return { size: [to - from, high, wide], at: [x, high / 2, z] };
-      }),
-      // The decks
-      movers: parts.map((b, i) => ({
-        size: [b.to - b.from - 1.3, 1, 2.6],
-        until: still,
-        at: (t) => ({ ...onto(bodyAt(i)(t), (b.from + b.to) / 2 - b.u), y: 0.67 }),
-      })),
-      push: (t, i) => [0, 0, t < loose + 0.55 ? -side * jolt * falling[i].mass : 0],
-      ...{ floor: ground, from: loose, most: 12 },
-    }),
-    // The engine that goes first and what there is between it and the first wagon
-    ahead = parts[0].from - line.front,
-    nose = (t) => {
-      const [u, w] = chain(t)[0];
-      return ahead ? [u - ahead, w - 1.15 * share(t)] : [u, w];
-    },
-    engine = (t) => {
-      if (t < T) return level(line.head(comes(t)));
-      const f = share(t);
-      return {
-        ...between(nose(t), chain(t)[0], 0.5),
-        ...{ y: -0.62 * sunk * f, pitch: 0.021 * f, roll: 0.03 * f * side * r.dir },
-      };
-    };
+    // Middle of the first car that goes on with the train, when it is in its place
+    rest = ((c) => (c.from + c.to) / 2 - run(T))(cars[own + parts.length]),
+    nose = (t) => (t < T ? [front + run(t), 0] : point(0, (cars[0].from - cars[0].to) / 2, t)),
+    engine = (t) => (t < T ? level(line.head(comes(t))) : lying(0, 0, t));
   return {
-    ...{ T, brakes, still, off, at, nose, lies: [nose(still), ...chain(still)] },
-    shift: (t) => (t < T ? run(t) : chain(t).at(-1)[0] - parts.at(-1).to),
+    ...{ T, brakes, still, off, derailed: gone.filter(Boolean).length, at, nose },
+    lies: [
+      nose(still),
+      ...cars.slice(0, own + parts.length).map((c, i) => point(i, (c.to - c.from) / 2, still)),
+    ],
+    shift: (t) => (t < T ? run(t) : fall.at(own + parts.length, t - T)[0] - rest),
     engine: line.head ? engine : null,
-    first: line.head
-      ? { at: engine, long: half }
-      : { at: bodyAt(0), long: parts[0].u - parts[0].from },
-    // The buffers of its track, that it pushes off the end of the rails, a bit askew
+    first: line.head ? { at: engine, long: half } : { at: bodyAt(0), long: all[0].u - all[0].from },
+    // The buffers of its track, that it pushes off the end of the rails
     buffer(t) {
       if (t < T) return null;
-      const f = share(t),
-        [u] = nose(t),
-        [x, z] = at(u - 0.47, 0.3 * f),
-        y = -line.falls * smooth((-1 - u) / 2);
-      return { x, y, z, angle: back + 0.2 * f, pitch: 0.05 * f, roll: 0 };
+      const [u, w] = nose(t),
+        [x, z] = at(u - 0.47, w);
+      return {
+        ...{ x, z, y: -line.falls * smooth((line.ends - u) / 2) },
+        ...{ angle: lying(0, 0, t).angle, pitch: 0, roll: 0 },
+      };
     },
     pieces: parts.flatMap((b, i) => {
       const own = bodyAt(i),
@@ -230,29 +246,28 @@ export function crash(r, turn, side, beside) {
           kind: b.piece,
           at(t) {
             const p = own(t);
-            return p && turned ? { ...p, angle: p.angle + Math.PI, roll: -p.roll } : p;
+            return p && turned ? { ...p, angle: p.angle + Math.PI, pitch: -p.pitch } : p;
           },
         },
-        // Off the rails they do not look as their wagon does.
-        ...b.bogies.map((d, k) => ({
+        ...b.bogies.map((d) => ({
           kind: "bogie",
           at(t) {
             const p = own(t);
             if (!p) return null;
-            if (t < T) return level(line.bogie(comes(t), b.u + d));
-            return { ...onto(p, d), angle: p.angle + (k ? 0.16 : -0.1) * share(t) };
+            return t < T ? level(line.bogie(comes(t), b.u + d)) : onto(p, d);
           },
         })),
       ];
     }),
-    boxes: loads.map((l) => {
-      const own = ride(l),
-        k = falling.findIndex(({ load }) => load === l);
-      return {
-        feet: l.feet,
-        at: (t) => (k < 0 || t < loose ? own(t) : fall.at(k, t)),
-        hit: k < 0 ? null : (fall.hits.find((h) => h.i === k) ?? null),
-      };
-    }),
+    // Their containers stay on their pins: 15 km/h are not enough to take them off.
+    boxes: parts.flatMap((b, i) =>
+      b.loads.map(({ u, feet, y }) => ({
+        feet,
+        at(t) {
+          const p = bodyAt(i)(t);
+          return p && { ...onto(p, u - b.u, y), q: leaning(p.angle, p.pitch, 0) };
+        },
+      })),
+    ),
   };
 }

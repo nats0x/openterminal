@@ -14,12 +14,14 @@ import { ownHour, timeOf, track } from "./hours.js";
 import { person } from "./people.js";
 import { flashing, walking } from "./response.js";
 import { lands } from "./train.js";
-import { thuds, tumble } from "./tumble.js";
+import { dent, thuds, tumble } from "./tumble.js";
 
 const limit = 80, // km/h, 22 m/s, from which a quay crane may not work
-  worst = 118, // those of the gust
+  // Before the gust and after it: an empty container on a pile slides from some 87 on, at the top of a crane
+  steadily = 84,
+  worst = 118, // those of the gust, 1.4 times as many
   search = 1200, // seconds after an hour in which it may be that all can stop
-  lower = 0.78, // share of the wind of the top of a crane that there is at the height of the piles
+  mast = 50, // metres to the anemometer, at the top of a crane
   parks = 20, // seconds that a trolley takes to its place ashore, or from it
   lifting = 240, // and a boom to go up or down, as in calls.js
   long = longOf(40),
@@ -27,8 +29,11 @@ const limit = 80, // km/h, 22 m/s, from which a quay crane may not work
   floor = 0.07, // height of the ground of a zone
   [pitch, row, aisle] = [12.7, 2.6, 20], // metres between the containers of a zone, as the scene has them
   many = 4, // containers along the pile that falls
-  room = 17.8, // metres from the middle of the pile that they may get to
-  mass = 3800, // kg of an empty one
+  room = 18, // metres from the middle of the pile that they may get to
+  // An empty one, in kg, and what the wind does to it from the side: share of its pressure that pushes and
+  // that lifts, and how high up it pushes. Kim et al., KSCOE 29(5), 2017, in a wind tunnel, where one alone on
+  // the ground tips over at 30.8 m/s
+  [mass, drags, raises, middle] = [3800, 1.12, 0.59, 0.625],
   colors = [0x2f6f9e, 0xa9762f, 0x5f737d, 0x8c4a35, 0x3f6b57, 0x7d8a90, 0x6b3f3a];
 
 // Piles of empty containers that are high enough, each one by the side of its zone that looks away from the
@@ -75,22 +80,32 @@ const squall = (over, T, more) =>
   track([
     [over - 240, 52],
     [over - 20, limit - 6],
-    [over + 20, limit + 6],
-    [T - 40, 103],
-    [T, 106],
+    [over + 20, steadily],
+    [T, steadily],
     [T + 3, worst],
     [T + 14, worst - 1],
-    [T + 34, 99],
-    [T + more + 130, limit + 6],
+    [T + 34, steadily],
+    [T + more + 130, steadily],
     [T + more + 170, limit - 6],
     [T + more + 330, 58],
     [T + more + 900, 44],
   ]);
+// Speed of a gust at a height, as a share of that at the top of a crane: EN 1991-1-4, 4.3 and 4.5, on open
+// ground
+const gustAt = (y) => {
+  const [here, there] = [y, mast].map((z) => {
+    const k = Math.log(Math.max(2, z) / 0.05);
+    return k * Math.sqrt(1 + 7 / k);
+  });
+  return here / there;
+};
 // The fall of the last row of a pile, two levels higher than the others, from the hour T on. The wind pushes
-// what is over those, and little of it gets behind them. Gives { boxes, at(i, time), hits, ends, still }.
+// what is over those, and what it can neither drag nor tip over stays there. Gives { boxes, at(i, time), hits,
+// ends, still }.
 function fallOf({ x, z, tiers }, wind, T) {
   const low = tiers - 2,
-    late = [0, 1.5, 0.7, 2.6],
+    top = floor + tier * low, // height of the others
+    late = [0, 1.5, 0.7, 2.6], // seconds until the gust gets to each column
     size = [long, tier, box.width],
     at = (c, r, l) => [
       x + (c - (many - 1) / 2) * pitch,
@@ -102,25 +117,45 @@ function fallOf({ x, z, tiers }, wind, T) {
     boxes = all.flatMap(([c, r]) =>
       r ? [] : [low, low + 1].slice(0, c === 2 ? 1 : 2).map((l) => ({ c, r, l, at: at(c, r, l) })),
     ),
-    // N on the side of a container
-    force = (time) => 0.625 * ((lower * wind(time)) / 3.6) ** 2 * long * box.height * 1.2,
     fall = tumble({
-      // They are not quite in line, and the gust gets first to one of their ends.
+      // They are not quite in line.
       boxes: boxes.map(({ c, l, at }) => ({
         ...{ size, at, mass },
         angle: 0.02 * Math.sin(5 * c + 2 * l + 1),
-        spin: [0, 0.3 * Math.sin(3 * c + 1), 0],
       })),
-      fixed: all.map(([c, r]) => ({
-        size: [long, tier * low, box.width],
-        at: [...at(c, r, 0)].map((v, i) => (i === 1 ? floor + (tier * low) / 2 : v)),
-      })),
-      push: (time, i, o) => [
-        0,
-        0,
-        o.p[1] > floor + tier * low ? -force(time - late[boxes[i].c]) : 0,
-      ],
-      ...{ floor, from: T, most: 25 },
+      // Nothing gets to the rows behind the second one.
+      fixed: all
+        .filter(([, r]) => r < 2)
+        .map(([c, r]) => ({
+          size: [long, tier * low, box.width],
+          at: [...at(c, r, 0)].map((v, i) => (i === 1 ? floor + (tier * low) / 2 : v)),
+        })),
+      push(time, act, bodies) {
+        for (const [i, o] of bodies.entries()) {
+          const [px, y, pz] = o.p,
+            // Of its height, the share that the wind gets to
+            out = Math.min(1, Math.max(0, (y + tier / 2 - top) / tier));
+          if (!out) continue;
+          const { c } = boxes[i],
+            open = !bodies.some(
+              (q) => q.p[1] > y + 1 && Math.abs(q.p[0] - px) < 3 && Math.abs(q.p[2] - pz) < 1,
+            ),
+            up = y + (middle - 0.5) * tier;
+          // It gets to one of its ends before.
+          for (const end of [-1, 1]) {
+            // What goes with the wind feels less of it.
+            const speed = Math.max(
+                0,
+                (gustAt(y) * wind(time - late[c] - (end * (c % 2 ? 1 : -1) + 1) / 4)) / 3.6 +
+                  o.v[2],
+              ),
+              force = (0.613 * speed * speed * long * tier * out) / 2;
+            act(o, [0, open ? raises * force : 0, -drags * force], [px + (end * long) / 4, up, pz]);
+          }
+        }
+      },
+      // From when the gust can move something until it has got to all of them
+      ...{ floor, from: T + 0.5, least: 7, most: 25 },
     });
   return {
     boxes,
@@ -293,11 +328,14 @@ export const gale = {
       ],
       rods: foot.tape,
       boxes: [
-        ...boxes.map((_, i) => ({
-          ...{ feet: 40, color: colors[(3 * i + 1) % colors.length] },
-          at: (time) => fall.at(i, time),
-          dented: i % 3 ? undefined : fall.hits.find((h) => h.i === i)?.t,
-        })),
+        ...boxes.map((_, i) => {
+          const hit = i % 3 ? undefined : fall.hits.find((h) => h.i === i);
+          return {
+            ...{ feet: 40, color: colors[(3 * i + 1) % colors.length] },
+            at: (time) => fall.at(i, time),
+            ...(hit && { dented: hit.t, deep: dent(hit, mass) }),
+          };
+        }),
         ...still.map(({ at: [px, y, pz] }, i) => ({
           ...{ feet: 40, color: colors[Math.floor(colors.length * noise("vacíos", i))] },
           at: () => ({ x: px, y, z: pz, q: [0, 0, 0, 1] }),

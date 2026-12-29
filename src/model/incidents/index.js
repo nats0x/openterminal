@@ -35,8 +35,8 @@
 //             `vest`. The boats are `afloat` and give their `y` too
 //   props     [{ kind, x, z, angle, from, to }], what is put on the ground and the hours between which
 //             it is there. One that moves has at(t) instead, with `y`, `pitch` and `roll`
-//   boxes     [{ feet, color, at(t), dented }], the containers that fall, with their pose { x, y, z, q }
-//             and the hour from which the end that hit first is crushed
+//   boxes     [{ feet, color, at(t), dented, deep }], the containers that fall, with their pose
+//             { x, y, z, q }, the hour from which the end that hit first is crushed and its metres
 //   dust      [{ t, x, z, speed }], when and where something hits the ground
 //   rods      [{ kind, wide, color, at(t) }], ropes and bars, or tape, with their two ends or null
 //   splashes  [{ t, x, z, angle, long, speed }], when and where something falls into the water

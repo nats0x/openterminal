@@ -94,4 +94,6 @@ El cálculo compara muchos repartos y se queda con el mejor que encuentra. En ca
 
 Los incidentes, sus causas y sus horas son inventados. Los pasos son los habituales en una terminal, con los medios cerca y todo a la primera: en la realidad, levantar una locomotora o revisar una grúa puede llevar horas o días. No sirve como plan de emergencia.
 
+Lo que cae, vuelca, flota o descarrila sale de un cálculo con pesos, rozamientos y fuerzas publicados: el viento solo tira los contenedores que puede mover, y del tren se sale lo que pasa del final de la vía. Son supuestos el rebote, la carga de cada contenedor y la velocidad a la que llega el tren.
+
 También son inventados las bahías en las que está el trabajo de cada grúa, que se reparte según los contenedores que hay en cubierta, la distancia entre grúas y los tres minutos de cada cambio. El reparto no sirve para operar una terminal real. Con los barcos reales de tu terminal no hay reparto, porque no se sabe qué le queda a cada grúa.

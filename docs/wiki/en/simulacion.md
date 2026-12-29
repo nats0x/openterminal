@@ -94,4 +94,6 @@ The calculation compares many ways of sharing the work and keeps the best one th
 
 The incidents, their causes and their times are made up. The steps are the usual ones in a terminal, with the means nearby and everything right first time: in real life, lifting an engine or inspecting a crane can take hours or days. It is not an emergency plan.
 
+What falls, tips over, floats or derails comes from a calculation with published weights, frictions and forces: the wind only throws down the containers that it can move, and only the part of the train that goes past the end of the track leaves the rails. The bounce, the cargo of each container and the speed at which the train arrives are assumptions.
+
 Also made up are the bays where the work of each crane is, which is spread by the containers on deck, the distance between cranes and the three minutes of each change. The sharing is no use for operating a real terminal. With the real vessels of your terminal there is no sharing, because what each crane has left is not known.

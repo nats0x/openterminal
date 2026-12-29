@@ -96,9 +96,9 @@ function firstHour(world, i, now, fits, more = 0) {
 // the others and then it turns.
 const turning = (near) => near * (2 - near);
 // How a container goes on in the water from the hour `from`, at which it is as `was`, until it is where
-// the boats keep it, `rest` = [x, z, angle]. It takes in water, so it sinks slowly down to three fifths
-// of its height, one end deeper than the other. Gives its angles too, for whoever lifts it.
-function afloat(was, rest, from, k) {
+// the boats keep it, `rest` = [x, z, angle]. It floats as deep as its weight makes it, one end a bit deeper
+// than the other, and takes in some water. Gives its angles too, for whoever lifts it.
+function afloat(was, rest, from, k, { size, mass }) {
   const [ahead, up, side] = axesOf(was.q),
     roll = quarter * Math.round(Math.atan2(-side[1], up[1]) / quarter),
     tall = Math.round(roll / quarter) % 2 ? box.width : box.height,
@@ -112,8 +112,14 @@ function afloat(was, rest, from, k) {
     turn = 2 * Math.acos(Math.min(1, sign * left[3])),
     axis = left.slice(0, 3).map((v) => (sign * v) / (Math.sin(turn / 2) || 1)),
     first = 0.5 + (level - was.y) / tall,
-    deep = 0.58 + 0.06 * noise("deep", k),
-    lean = (k % 2 ? -1 : 1) * (0.05 + 0.05 * noise("lean", k)),
+    // What it goes down is the water that weighs as much as it does, with what gets in by its doors in some
+    // minutes: from a fifth to two fifths of its weight, a guess.
+    sinks =
+      (mass * (1.2 + 0.2 * noise("deep", k))) /
+      (1025 * size[0] * (tall === size[1] ? size[2] : size[1])),
+    deep = sinks / tall,
+    // Its cargo is some 30 to 90 cm from its middle, another guess, which a long box hardly feels.
+    lean = ((k % 2 ? -1 : 1) * 12 * sinks * (0.3 + 0.6 * noise("lean", k))) / size[0] ** 2,
     beat = 0.9 + 0.3 * noise("beat", k);
   return {
     ...{ roll, tall },
@@ -317,16 +323,18 @@ export const overboard = {
     fixed.push(block(u, 90, design.centre, design.beam, -14, deckY));
     const middle = pose(0, 0),
       start = place(frame, u, edge + 3),
+      // From 9 to 13 t those of 40 ft and from 6 to 10 those of 20, a guess: what an average one weighs
+      falling = boxes.map((b, k) => {
+        const { x, z } = place(frame, b.u, b.v);
+        return {
+          size: [longOf(b.feet), box.height, box.width],
+          at: [x, height, z],
+          angle: frame.angle,
+          mass: (b.feet === 40 ? 9000 : 6000) + 4000 * noise("mass", id, k),
+        };
+      }),
       fall = tumble({
-        boxes: boxes.map((b, k) => {
-          const { x, z } = place(frame, b.u, b.v);
-          return {
-            size: [longOf(b.feet), box.height, box.width],
-            at: [x, height, z],
-            angle: frame.angle,
-            mass: (b.feet === 40 ? 9000 : 6000) + 4000 * noise("mass", id, k),
-          };
-        }),
+        boxes: falling,
         fixed,
         movers: [
           {
@@ -348,7 +356,7 @@ export const overboard = {
     // Each one goes on to one of the places inside the boom.
     const ended = boxes.map((_, k) => fall.at(k, fall.ends)),
       rests = spreadOut(ended, pose, frame.angle),
-      floats = ended.map((was, k) => afloat(was, rests[k], fall.ends, k));
+      floats = ended.map((was, k) => afloat(was, rests[k], fall.ends, k, falling[k]));
 
     // The launch goes round the place and drops a buoy on each side. Then it takes the end of the boom
     // from the tug and lays it, and at the end it takes it in, back by the same way. Both stay there.
