@@ -12,7 +12,7 @@ What has changed in OpenTerminal, with the latest first.
 
 ### Keys and terminal time in the demo
 
-The keys 1 to 8 open the [buttons of the bar](moverse.md), and only one stays open at a time. The time is at the top left with the time zone of the terminal, which changes by itself between summer and winter. In **Replay**, the day is chosen in a calendar, on the left of the line. Every window closes with the same button.
+The keys 1 to 8 open the [buttons of the bar](moverse.md), and only one stays open at a time. The time is at the top left with the time zone of the terminal, which changes by itself between summer and winter. In **Replay**, the day is chosen in a calendar, on the left of the line. Every window closes with the same button, always in its top right corner.
 
 The panels open from the bar, in the middle, and the help to move around takes up much less room. When you let go of a machine, a ship or a container with Escape, the camera stays where it is.
 
@@ -23,6 +23,10 @@ The [history](movimientos.md#history) goes back 30 days, and you can see, search
 ### Roads with bends and a roundabout
 
 The road of the tugs and the pilots ends in a roundabout and joins the one of the port with wide bends. Their quay is plainer, and the street of the quay turns at the corner of the terminal instead of being cut off. The gate of the demo is the great canopy, which is also the one of a new plan.
+
+### A button to move the pieces
+
+In [Design](disenar.md#tools), clicking a piece chooses it and does not move it. To change its place or its size there is the **Move** button in its panel, and **Done** when you finish. If you drag without it, the plan pans, also over the pieces.
 
 ## 28 December 2026
 

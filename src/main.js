@@ -191,7 +191,8 @@ function release() {
 // The same, folding the card and unmarking the ships
 function letGo() {
   release();
-  for (const button of all("#ships button")) button.setAttribute("aria-pressed", "false");
+  for (const button of all("#ships button:not(.close)"))
+    button.setAttribute("aria-pressed", "false");
   $("#card").classList.add("fold");
 }
 // The bar of what is followed, the panel of the rail crane and the button of the card. Call it

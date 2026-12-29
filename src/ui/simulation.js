@@ -131,9 +131,8 @@ export function simulation({ at: first, berths, leave }) {
     press("lamp", "sun", t("De día o de noche"), () => {
       $("#lighting").value = document.body.classList.contains("dark") ? "13" : "23";
     }),
-    press("close", "cross", t("Salir de la simulación"), close),
   );
-  over.append(head, tools);
+  over.append(head, tools, press("close", "cross", t("Salir de la simulación"), close));
 
   // The line of time
   const dock = make("div", "dock"),

@@ -12,7 +12,7 @@ Qué ha cambiado en OpenTerminal, con lo más reciente primero.
 
 ### Teclas y hora de la terminal en la demo
 
-Las teclas del 1 al 8 abren los [botones de la barra](moverse.md), y solo queda abierto uno a la vez. La hora está arriba a la izquierda con la zona horaria de la terminal, que cambia sola entre verano e invierno. En **Historial**, el día se elige en un calendario, a la izquierda de la línea. Todas las ventanas se cierran con el mismo botón.
+Las teclas del 1 al 8 abren los [botones de la barra](moverse.md), y solo queda abierto uno a la vez. La hora está arriba a la izquierda con la zona horaria de la terminal, que cambia sola entre verano e invierno. En **Historial**, el día se elige en un calendario, a la izquierda de la línea. Todas las ventanas se cierran con el mismo botón, siempre en su esquina de arriba a la derecha.
 
 Los paneles se abren desde la barra, en el centro, y la ayuda para moverse ocupa mucho menos. Al soltar una máquina, un barco o un contenedor con Escape, la cámara se queda donde está.
 
@@ -23,6 +23,10 @@ El [histórico](movimientos.md#historico) llega a los últimos 30 días, y se pu
 ### Carreteras con curvas y rotonda
 
 La carretera de los remolcadores y los prácticos acaba en una rotonda y entra en la del puerto con curvas anchas. Su muelle es más sobrio, y la calle del muelle gira en la esquina de la terminal en lugar de cortarse. La puerta de la demo es la gran marquesina, que también es la de un plano nuevo.
+
+### Un botón para mover las piezas
+
+En [Diseñar](disenar.md#herramientas), al pulsar una pieza se elige y no se mueve. Para cambiarla de sitio o de tamaño está el botón **Mover** de su panel, y **Listo** al acabar. Al arrastrar sin pulsarlo se desplaza el plano, también encima de las piezas.
 
 ## 28 de diciembre de 2026
 

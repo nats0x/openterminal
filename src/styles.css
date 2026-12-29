@@ -141,9 +141,10 @@ button:disabled {
   background: var(--ink);
   color: var(--bg);
 }
-/* What closes a panel is always the same cross, at the end of its first row. */
+/* What closes a panel is always the same cross, in its top right corner: 16 px from both sides. */
 :is(button, aside button).close {
   flex: none;
+  align-self: start;
   width: 40px;
   min-height: 40px;
   padding: 0;
@@ -636,13 +637,16 @@ summary {
   color: var(--ink);
   transform: translateX(-50%);
 }
-#shipList button {
+#shipList button:not(.close) {
   display: grid;
   grid-template-columns: 8px 78px 1fr auto;
   gap: 10px;
   width: 100%;
   font-size: 14px;
   text-align: left;
+}
+#shipList .close::before {
+  content: none;
 }
 #shipList small {
   overflow: hidden;
@@ -1397,7 +1401,7 @@ td button {
   padding: 0;
   overflow: clip;
   container-type: size;
-  border-radius: 14px;
+  border-radius: 10px;
   background: linear-gradient(
     var(--ship, var(--line)) 40%,
     color-mix(in srgb, var(--ship, var(--line)) 86%, #000)
@@ -1420,14 +1424,14 @@ td button {
 #berthGrid .call div {
   position: sticky;
   top: 68px;
-  margin-right: calc(3px + 22px * var(--team));
+  margin-right: calc(4px + 22px * var(--team));
   padding-top: 5px;
   container-type: inline-size;
 }
 #berthGrid .call div > * {
   display: block;
   overflow: hidden;
-  padding: 0 1px 0 7px;
+  padding: 0 1px 0 6px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1435,7 +1439,8 @@ td button {
   font-size: 16px;
   font-weight: 680;
 }
-/* The hours of a crane at the ship, in its colour and with its number */
+/* The hours of a crane at the ship, in its colour and with its number: 4 px inside its block, whose
+   corners go around the ones of the strip */
 #berthGrid .gang {
   position: absolute;
   width: 20px;
@@ -1870,7 +1875,7 @@ td button {
   display: flex;
   gap: 8px;
   max-width: calc(100vw - 2 * var(--gap));
-  padding: 8px 6px 8px 12px;
+  padding: 8px 16px 8px 12px;
   border-radius: 14px;
   background: var(--bg);
   font-size: 12px;
@@ -1891,9 +1896,7 @@ body:has(aside:not([hidden])) #guide {
   text-decoration: line-through;
 }
 #guide .close {
-  align-self: start;
-  width: 28px;
-  min-height: 28px;
+  margin-top: 8px;
 }
 #guide .touch {
   display: none;
@@ -1952,8 +1955,11 @@ body:has(aside:not([hidden])) #guide {
   align-items: center;
   gap: 8px;
 }
+#editor > .bar {
+  padding: 6px 6px 0;
+}
 #editor h2 {
-  margin: 0 8px 0 6px;
+  margin: 0 8px 0 0;
   font-size: 18px;
 }
 .board {
@@ -2087,13 +2093,24 @@ aside .zoom button:not([data-icon="down"], td button, [aria-pressed="true"]) {
   margin: 0 0 10px;
   font-size: 17px;
 }
+/* A piece, with the button that lets it be moved always in sight */
+#inspector > .row {
+  position: sticky;
+  top: -2px;
+  z-index: 1;
+  padding-bottom: 12px;
+  background: var(--bg);
+}
+#inspector .row h3 {
+  margin: 0;
+}
 #inspector h4 {
   margin: 16px 0 10px;
   padding-top: 13px;
   border-top: 1px solid var(--line);
   font-size: 15px;
 }
-#inspector h3 + h4 {
+#inspector :is(h3, .row) + h4 {
   margin-top: 0;
   padding-top: 0;
   border: 0;
@@ -2472,15 +2489,24 @@ aside .zoom button:not([data-icon="down"], td button, [aria-pressed="true"]) {
     min-width: 0;
   }
 }
+@media (max-width: 660px) {
+  #editor h2 {
+    display: none;
+  }
+  /* The buttons with a name go in a second row, under the cross. */
+  #editor > .bar > .fill {
+    flex-basis: calc(100% - 160px);
+  }
+  #editor > .bar > :is(#plans, #dismiss, #save) {
+    order: 1;
+  }
+}
 @media (max-width: 600px) {
   #editor .bar {
     gap: 5px;
   }
   #editor .bar button:not([data-icon]) {
     padding-inline: 9px;
-  }
-  #editor h2 {
-    display: none;
   }
   #drawTools {
     gap: 3px;

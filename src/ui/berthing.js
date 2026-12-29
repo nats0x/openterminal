@@ -120,10 +120,11 @@ export function berthing(stow) {
     const b = make("button", "call"),
       name = c.ship?.vessel ?? c.name,
       top = Math.max(0, y(c.etb)),
+      high = y(c.etd) - top - 2,
       own = crew(c, quays),
       { slip = 0 } = times.get(c.id) ?? {};
     b.style.top = `${top}px`;
-    b.style.height = `${y(c.etd) - top - 2}px`;
+    b.style.height = `${high}px`;
     along(b, c);
     dye(b, c);
     b.classList.toggle("past", c.etd < now);
@@ -155,13 +156,16 @@ export function berthing(stow) {
     for (const [i, k] of own.entries()) {
       const e = make("i", "gang"),
         { from, to } = c.crew?.find((o) => o.id === k.id) ?? { from: 0, to: 1 },
-        [begins, ends] = [from, to].map((u) => c.etb + lines + u * (c.etd - c.etb - 2 * lines));
+        // Always inside its block
+        [begins, ends] = [from, to].map((u) =>
+          Math.min(high - 4, Math.max(4, y(c.etb + lines + u * (c.etd - c.etb - 2 * lines)) - top)),
+        );
       e.append(make("b", "", k.id));
       e.style.setProperty("--sts", tint(k.id));
-      e.style.top = `${Math.max(0, y(begins) - top)}px`;
-      e.style.height = `${y(ends) - Math.max(top, y(begins)) - 1}px`;
-      e.style.right = `${3 + 22 * (own.length - 1 - i)}px`;
-      if (ends > start) b.append(e);
+      e.style.top = `${begins}px`;
+      e.style.height = `${ends - begins}px`;
+      e.style.right = `${4 + 22 * (own.length - 1 - i)}px`;
+      if (ends > begins) b.append(e);
     }
     b.ariaLabel = [
       t("{visit} {name}, {quay}, del {day} a las {time} al {day2} a las {time2}", {

@@ -77,6 +77,31 @@ export function marker(m, to) {
     m.fill();
     m.stroke();
   }
+  // Four arrows on a pixel, in the middle of a piece that can be dragged
+  function knob([cx, cy]) {
+    m.beginPath();
+    m.arc(cx, cy, 13, 0, 2 * Math.PI);
+    m.fillStyle = "#fff";
+    m.fill();
+    m.strokeStyle = ink.mark;
+    m.lineWidth = 2;
+    m.stroke();
+    m.beginPath();
+    for (const [u, v] of [
+      [0, -1],
+      [1, 0],
+      [0, 1],
+      [-1, 0],
+    ]) {
+      const [x, y] = [cx + 8 * u, cy + 8 * v];
+      m.moveTo(cx, cy);
+      m.lineTo(x, y);
+      m.moveTo(x - 3 * u - 3 * v, y - 3 * v - 3 * u);
+      m.lineTo(x, y);
+      m.lineTo(x - 3 * u + 3 * v, y - 3 * v + 3 * u);
+    }
+    m.stroke();
+  }
   // A line between two points in metres. With `text` it is a measure, with its ends marked.
   function measure([x0, z0, x1, z1], text) {
     const [a, b] = [to(x0, z0), to(x1, z1)],
@@ -166,5 +191,5 @@ export function marker(m, to) {
     m.fillStyle = stop ? "#fff" : ink.text;
     m.fillText("!", x, y + 1);
   }
-  return { outline, plate, grip, measure, path, tour, trace, warning };
+  return { outline, plate, grip, knob, measure, path, tour, trace, warning };
 }
