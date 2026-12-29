@@ -106,6 +106,14 @@ async function start(extra = {}) {
       fetch(`${base}/api/history?from=${from}&to=${to}`, { headers }),
     ships: (revision = -1) =>
       fetch(`${base}/api/ships?revision=${revision}`, { headers: { "x-quay-client": "viewer" } }),
+    trains: (revision = -1) =>
+      fetch(`${base}/api/trains?revision=${revision}`, { headers: { "x-quay-client": "viewer" } }),
+    sendTrains: (body, key = token) =>
+      fetch(`${base}/api/trains`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${key}` },
+        body,
+      }),
     get: (path) => fetch(base + path),
     stop: () =>
       new Promise((done) => {
@@ -510,4 +518,67 @@ test("Una lista completa sustituye a la anterior, y el plano llega a todos los e
   assert.equal((await server.get("/api/plan")).status, 500);
   writeFileSync(plan, '{"quay":500}');
   assert.deepEqual(await (await server.get("/api/plan")).json(), { quay: 500 });
+});
+
+test("Los trenes entran con la misma clave y los mismos límites que las órdenes", async (t) => {
+  let asked = 0;
+  const operator = web((req, res) => {
+    asked++;
+    res.end(
+      req.headers.authorization === "Bearer clave_del_operador"
+        ? JSON.stringify([{ train: "7", eta: "2099-12-29T14:00:00Z" }])
+        : "",
+    );
+  }).listen(0, "127.0.0.1");
+  await new Promise((done) => operator.once("listening", done));
+  let server;
+  t.after(async () => {
+    operator.close();
+    await server?.stop();
+  });
+  const settings = {
+    PGDATABASE: "",
+    OPENTERMINAL_WEB: new URL("../examples/", import.meta.url).href,
+  };
+  server = await start({ ...settings, QUAY_RAIL: "41.0, 0.5; 40.0, 0.0" });
+  const evil = '<img src=x onerror="alert(1)">',
+    train = { train: "81234", eta: "2099-12-29T14:00:00Z", origin: evil },
+    body = JSON.stringify({
+      trains: [train],
+      positions: [{ train: "81234", lat: 40.5, lon: 0.25, speed: 60, time: Date.now() }],
+    });
+  assert.equal((await server.sendTrains(body, "otra")).status, 401);
+  assert.equal((await server.sendTrains("x".repeat(10_000_001))).status, 413);
+  assert.equal((await server.sendTrains("{")).status, 400);
+  const { trains: none, revision } = await (await server.trains()).json();
+  assert.deepEqual(none, []);
+  assert.equal((await server.trains(revision)).status, 204);
+
+  const taken = await (await server.sendTrains(body)).json();
+  assert.deepEqual([taken.accepted, taken.positions, taken.skipped], [1, 1, 0]);
+  const res = await server.trains(revision);
+  assert.match(res.headers.get("content-type"), /application\/json/);
+  const [got] = (await res.json()).trains;
+  // It is only text, cut and as it came, and the page writes it as text.
+  assert.equal(got.origin, evil);
+  assert.equal(got.seen.straight, false);
+  assert.equal((await server.get("/api/trains")).status, 401);
+  assert.deepEqual(await server.jobs(), []);
+
+  await server.stop();
+  server = await start({
+    ...settings,
+    QUAY_TRAINS: `http://127.0.0.1:${operator.address().port}/trenes`,
+    QUAY_TRAINS_KEY: "clave_del_operador",
+  });
+  let feed;
+  for (let i = 0; i < 50 && !feed?.trains.length; i++) {
+    await wait(100);
+    feed = await (await server.trains()).json();
+  }
+  assert.deepEqual([feed.trains[0].name, feed.feed, asked], ["7", { error: "" }, 1]);
+});
+test("nginx deja pasar a las pantallas las mismas rutas que da el conector", () => {
+  const conf = readFileSync(new URL("../server/openterminal.nginx.conf", import.meta.url), "utf8");
+  assert.match(conf, /\^\/api\/\(jobs\|ships\|trains\)\$/);
 });
