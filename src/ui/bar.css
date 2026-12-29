@@ -31,10 +31,9 @@
   flex: none;
   width: 28px;
   height: 28px;
-  margin-left: 10px;
 }
 .lowbar .wordmark {
-  margin: 0 12px 0 5px;
+  margin: 0 14px 0 7px;
   font-size: 20px;
   white-space: nowrap;
 }
@@ -292,19 +291,22 @@
   min-width: 76px;
   height: 56px;
 }
-/* The hour of the terminal, in the corner */
+/* The name and the hour of the terminal, in the corner */
 .lowbar #barTime {
   position: fixed;
   top: var(--gap);
   left: var(--gap);
-  display: grid;
-  align-content: center;
+  display: flex;
+  align-items: center;
   height: 56px;
   padding: 0 18px;
   border-radius: var(--round);
   background: var(--bg);
   text-align: center;
   white-space: nowrap;
+}
+.lowbar #barTime :is(#timeHour, small) {
+  display: block;
 }
 .lowbar #timeHour {
   min-width: 0;
@@ -401,6 +403,12 @@
     display: contents;
   }
 }
+@media (max-width: 1200px) {
+  /* Under the name, that comes near the middle */
+  .lowbar :is(#focus, #toast) {
+    top: calc(var(--gap) + 64px);
+  }
+}
 @media (max-width: 1000px) {
   .lowbar header :is(#menu button, #barPast, #barShips, #findButton) {
     min-width: 0;
@@ -423,8 +431,15 @@
   .lowbar {
     --bar: 60px;
   }
-  .lowbar :is(.logo, .wordmark) {
+  /* The hour of the past says its day too, and needs the room of the logo. */
+  .lowbar .wordmark,
+  .lowbar:has(#timeline.past) .logo {
     display: none;
+  }
+  .lowbar .logo {
+    width: 24px;
+    height: 24px;
+    margin-right: 9px;
   }
   .lowbar header {
     justify-content: center;

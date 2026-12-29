@@ -36,6 +36,7 @@ export function bar(past, closePanels) {
     shipList = own ?? $("#shipList"),
     lenses = ["#minus", "#plus", "#full"].map((q) => $(q)),
     time = make("div", ""),
+    hour = make("div", ""),
     season = make("small", ""),
     replay = make("button", ""),
     ships = make("button", ""),
@@ -51,13 +52,15 @@ export function bar(past, closePanels) {
   // The name goes with the address, whose end has the colours of the flag of the European Union.
   $(".wordmark").append(make("span", "eu", ".eu"));
 
-  // The hour of what is seen, in its corner, and under it the time that the terminal goes by then
+  // In their corner, the name and the hour of what is seen, and under it the time that the terminal goes by
+  // then
   time.id = "barTime";
-  time.append($("#timeHour"), season);
+  hour.append($("#timeHour"), season);
+  time.append($(".logo"), $(".wordmark"), hour);
   const tell = () => {
     const at = clock.live ? serverNow() : clock.time;
     text(season, zoneText(at));
-    time.title = whole(at).replace(/^./, (c) => c.toUpperCase());
+    hour.title = whole(at).replace(/^./, (c) => c.toUpperCase());
   };
   tell();
   setInterval(tell, 1000);
