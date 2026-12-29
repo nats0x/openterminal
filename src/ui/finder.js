@@ -104,9 +104,11 @@ export function finder(all) {
     e.preventDefault();
     e.stopPropagation();
   };
-  // Small screens only show this button, which unfolds the field.
+  // Small screens and the demo only show this button, which unfolds the field and folds it again. The
+  // field keeps the focus until then, because without it an empty one would fold by itself.
+  $("#findButton").onpointerdown = (e) => e.preventDefault();
   $("#findButton").onclick = () => {
-    box.classList.add("open");
-    input.focus();
+    if (box.classList.toggle("open")) input.focus();
+    else input.blur();
   };
 }

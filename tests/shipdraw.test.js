@@ -6,7 +6,8 @@ import test from "node:test";
 import * as T from "three";
 
 const stands = {
-  "ui/live.js": "export const real = false, plan = undefined, fleet = null;",
+  "ui/live.js":
+    'export const real = false, plan = undefined, fleet = null, zone = "Europe/Madrid";',
   "ui/tags.js":
     "export const tag = () => ({ pos: {}, el: { classList: { toggle() {} } } }), untag = () => {}, tags = [], pins = [];",
   "scene/stage.js": `import * as T from "three"; export const scene = new T.Scene(), software = false,
@@ -261,7 +262,7 @@ test("Al cortar el barco ningún contenedor de la bodega queda dentro del acero"
         ship,
         "a",
         400,
-        ship.columns.map((_, i) => i + 1),
+        ship.columns.map((_, i) => ({ id: i + 1, from: 0, to: 1 })),
       ),
       hold = cells.filter((c) => c.hold),
       cut = cutaway(ship, fleets[ship.line], cells, new T.MeshBasicMaterial());

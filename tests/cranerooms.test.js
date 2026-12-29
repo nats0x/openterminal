@@ -8,7 +8,8 @@ import { hinge, onBoom, stayAt, top } from "../src/model/boom.js";
 import { makers } from "../src/model/makers.js";
 
 const stands = {
-  "ui/live.js": "export const real = false, plan = undefined, fleet = null;",
+  "ui/live.js":
+    'export const real = false, plan = undefined, fleet = null, zone = "Europe/Madrid";',
   "ui/tags.js": "export const tag = () => ({}), untag = () => {};",
   "scene/surroundings.js": "export const arrow = () => {};",
   "scene/ground.js":

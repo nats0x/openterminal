@@ -52,10 +52,11 @@ function moments({ port, traffic }, now) {
       lane && jobAt(Math.floor((time + lane.phase) / cycleSeconds), lane.calls) ? 1 : 0,
     cranes = Array.from({ length: 720 + before + after }, (_, k) => {
       const time = now + k * step,
-        still = port.berths.every(
-          (b) =>
-            boomAt(b, time) % 1 === 0 && shipsAt(port, b, time).every((s) => s.state === "moored"),
-        );
+        still =
+          port.berths.every((b) => shipsAt(port, b, time).every((s) => s.state === "moored")) &&
+          traffic.cranes.every(
+            (lane) => !lane || boomAt(port.berths[lane.berth], time, lane.calls) % 1 === 0,
+          );
       return still ? traffic.cranes.reduce((n, lane) => n + works(lane, time), 0) : 0;
     }),
     found = [];

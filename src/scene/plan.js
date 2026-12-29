@@ -3,7 +3,7 @@ import { exchange } from "../model/exchange.js";
 import { readLayout, terminal } from "../model/layout.js";
 import { rotterdam } from "../model/rotterdam.js";
 import { dispatch } from "../model/traffic.js";
-import { plan, real } from "../ui/live.js";
+import { plan, real, zone } from "../ui/live.js";
 
 // The demo opens with the terminal of Rotterdam, and the installed one with that of its connector.
 const layout = readLayout(__DEMO__ ? rotterdam() : plan),
@@ -11,7 +11,7 @@ const layout = readLayout(__DEMO__ ? rotterdam() : plan),
 // With real ships there are no simulated ones, and the cranes that worked them wait.
 if (real) for (const c of G.cranes) c.on = false;
 const { berths } = G,
-  port = portCalls(G, dispatch(G)),
+  port = portCalls(G, dispatch(G), zone),
   { traffic } = port;
 if (real) port.berths = [];
 // The trucks and the shuttles of a gate with an exchange, which the log also has

@@ -10,7 +10,7 @@ const G = terminal(preset()),
   port = portCalls(G, dispatch(G)),
   from = Date.parse("2026-12-22T06:00Z") / 1000,
   calls = callsBetween(port, from, from + 7 * 86400),
-  plans = calls.map((c) => ({ c, ...stowPlan(c.ship, c.visit, c.places, c.cranes) }));
+  plans = calls.map((c) => ({ c, ...stowPlan(c.ship, c.visit, c.places, c.crew) }));
 
 test("Se mueven los contenedores que dice la escala y trabajan todas sus STS", () => {
   for (const { c, cells, cranes } of plans) {
@@ -115,7 +115,7 @@ test("Al atracar está todo por descargar y al zarpar, todo cargado", () => {
     assert.equal(craneAt(k, 0).done, 0);
     assert.equal(craneAt(k, 1).done, k.steps.length);
     for (const [i, { cell, on }] of k.steps.entries()) {
-      const now = craneAt(k, (i + 0.5) / k.steps.length);
+      const now = craneAt(k, k.from + ((k.to - k.from) * (i + 0.5)) / k.steps.length);
       assert.deepEqual([now.done, now.cell, now.loading], [i, cell, on]);
       // Between coming off and going on, its place is empty.
       if (on) assert.equal(stateOf(cell, (cell.off + cell.on) / 2), "due");
@@ -123,11 +123,11 @@ test("Al atracar está todo por descargar y al zarpar, todo cargado", () => {
   }
 });
 
-test("Cada STS tiene su tramo del barco, va hacia proa y hace lo mismo que las demás", () => {
+test("Cada STS tiene su tramo del barco, va hacia proa y hace lo que le toca por sus horas", () => {
   for (const { c, cranes } of plans) {
-    const work = cranes.map((k) => k.steps.length),
+    const work = cranes.map((k) => k.steps.length / (k.to - k.from)),
       bays = cranes.map((k) => [...new Set(k.steps.map((s) => s.cell.bay))]);
-    assert.ok(Math.max(...work) - Math.min(...work) <= 2, `${c.visit}: ${work}`);
+    assert.ok(Math.max(...work) - Math.min(...work) <= 6, `${c.visit}: ${work}`);
     assert.deepEqual(
       bays.flat(),
       bays.flat().toSorted((a, b) => b - a),
@@ -154,7 +154,7 @@ test("El carro de cada STS no da saltos y cambia de contenedor en el muelle o de
   for (const { c, cranes } of plans.slice(0, 8))
     for (const k of cranes)
       for (const every of [1, 9]) {
-        const n = Math.ceil((40 * k.steps.length) / every);
+        const n = Math.ceil((40 * k.steps.length) / every / (k.to - k.from));
         let before = hoistAt(k, 0, every);
         for (let i = 1; i <= n; i++) {
           const now = hoistAt(k, i / n, every);
@@ -170,7 +170,8 @@ test("Cada contenedor se deja en su celda en el momento en que queda cargado", (
   for (const { cranes } of plans.slice(0, 8))
     for (const k of cranes)
       for (const { cell, on } of k.steps) {
-        const at = hoistAt(k, (on ? cell.on : cell.off - 1 / k.steps.length) + (on ? -1e-7 : 1e-7));
+        const move = (k.to - k.from) / k.steps.length,
+          at = hoistAt(k, (on ? cell.on : cell.off - move) + (on ? -1e-7 : 1e-7));
         assert.equal(at.cell, cell);
         assert.ok(at.full && at.out < 0.01);
       }

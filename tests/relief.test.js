@@ -12,7 +12,8 @@ import { tugBase } from "../src/model/tugs.js";
 import { waterside } from "../src/model/waterside.js";
 
 const stands = {
-  "ui/live.js": "export const real = false, plan = undefined, fleet = null;",
+  "ui/live.js":
+    'export const real = false, plan = undefined, fleet = null, zone = "Europe/Madrid";',
   "scene/stage.js": `import * as T from "three"; export const scene = new T.Scene(), software = false,
     skyLight = { day: { value: 1 }, warmth: { value: 0 } }, lamps = new T.MeshBasicMaterial(),
     V = (...v) => new T.Vector3(...v);`,

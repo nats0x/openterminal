@@ -13,7 +13,8 @@ import { craneTrucks, dispatch, trailerOf } from "../src/model/traffic.js";
 import { aboard, gated } from "./outlines.js";
 
 const stands = {
-  "ui/live.js": "export const real = false, plan = undefined, fleet = null;",
+  "ui/live.js":
+    'export const real = false, plan = undefined, fleet = null, zone = "Europe/Madrid";',
   "scene/stage.js": `import * as T from "three"; export const scene = new T.Scene(), software = false,
     lamps = new T.MeshBasicMaterial(), V = (...v) => new T.Vector3(...v);`,
   "scene/containers.js": `import * as T from "three"; export const storage = { visible: true },

@@ -39,10 +39,16 @@ const plan = (change) => {
       lanes = port.traffic.cranes.map((l, i) => l && { ...l, crane: G.cranes[i], index: i });
     return { name, G, port, lanes, loose: lanes.filter((l) => l?.loose !== undefined) };
   });
+// A call that the crane of a lane works
+const worked = ({ calls }) => {
+  let call = 5000;
+  while (!spanOf(call, calls)[1]) call++;
+  return call;
+};
 // A round of a crane in the middle of the work of a ship, as the seconds at which it begins and
 // ends
 const during = (lane) => {
-  const [first, count] = spanOf(5000, lane.calls),
+  const [first, count] = spanOf(worked(lane), lane.calls),
     from = first + round * Math.floor(count / round / 2);
   return [from * cycleSeconds - lane.phase, (from + round) * cycleSeconds - lane.phase];
 };
@@ -177,7 +183,7 @@ test("El histórico y el plan de atraques cuentan los dos izados de cada pareja 
   const { G, port, lanes, loose } = sites[0];
   for (const lane of loose) {
     const berth = port.berths[lane.berth],
-      call = 5000,
+      call = worked(lane),
       { etb, etd } = timesOf(berth, call),
       own = movements(G, port.traffic, etb, etd, port).filter(
         (e) => e.equipment === `STS-${String(lane.index + 1).padStart(2, "0")}`,

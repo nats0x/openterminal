@@ -6,7 +6,7 @@ import * as T from "three";
 
 const stands = {
   "ui/live.js": `import { waterside } from "../model/waterside.js";
-    export const real = false, plan = waterside(), fleet = null;`,
+    export const real = false, plan = waterside(), fleet = null, zone = "Europe/Madrid";`,
   "scene/stage.js": `import * as T from "three"; export const scene = new T.Scene(), software = false,
     skyLight = { day: { value: 1 }, warmth: { value: 0 }, sunlight: { value: new T.Vector3() } },
     lamps = new T.MeshBasicMaterial(), V = (...v) => new T.Vector3(...v);`,

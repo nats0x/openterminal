@@ -81,7 +81,7 @@ export function cargo() {
   function draw() {
     const u = at,
       now = plan.cranes.map((c) => craneAt(c, u));
-    flying = new Set(now.filter((c) => u > 0 && !c.loading).map((c) => c.cell));
+    flying = new Set(now.filter((c) => c.busy && !c.loading).map((c) => c.cell));
     view.paint(plan.cells, look, picked, u);
     ship.draw(
       (cell) => {
@@ -89,7 +89,7 @@ export function cargo() {
           c = line === undefined ? color : colors[line];
         return { color: typeof c === "number" ? hex(c) : c, empty };
       },
-      now.filter((c) => u > 0 && c.done < c.total).map((c) => c.cell.x),
+      now.filter((c) => c.busy).map((c) => c.cell.x),
       bay && plan.cells.find((c) => c.bay === bay).x + 6.1,
       hex(fleets[call.ship.line].hull),
       getComputedStyle(box).getPropertyValue("--accent"),
@@ -272,7 +272,7 @@ export function cargo() {
   return {
     open(c) {
       // First what may fail, so that a frame never finds a call without its plan.
-      plan = stowPlan(c.ship, c.visit, c.places, c.cranes);
+      plan = stowPlan(c.ship, c.visit, c.places, c.crew);
       call = c;
       from = document.activeElement;
       picked = null;
@@ -309,9 +309,9 @@ export function cargo() {
       voyage(dt);
       view.work(
         plan.cranes.map((c, i) => {
-          const job = hoistAt(c, at, playing ? Math.ceil((c.steps.length * trip) / seconds) : 1),
-            busy = at > 0 && turns[i].done < turns[i].total;
-          return { ...job, busy, look: coat(job.cell, job.on) };
+          const every = Math.ceil((c.steps.length * trip) / (seconds * (c.to - c.from))),
+            job = hoistAt(c, at, playing ? every : 1);
+          return { ...job, busy: turns[i].busy, look: coat(job.cell, job.on) };
         }),
         dt,
       );

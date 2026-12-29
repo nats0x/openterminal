@@ -8,7 +8,8 @@ import { makers } from "../src/model/makers.js";
 const stands = {
   "scene/stage.js": `import * as T from "three"; export const scene = new T.Scene(), software = false,
     V = (...v) => new T.Vector3(...v);`,
-  "ui/live.js": "export const real = false, plan = undefined, fleet = null;",
+  "ui/live.js":
+    'export const real = false, plan = undefined, fleet = null, zone = "Europe/Madrid";',
 };
 registerHooks({
   load(url, context, next) {

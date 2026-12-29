@@ -6,11 +6,15 @@ Qué ha cambiado en OpenTerminal, con lo más reciente primero.
 
 ### Las STS de cada barco en Berthing
 
-![El plan de atraques, con las STS de cada barco en su color y la ficha de una escala](../../../web/img/berthing.jpg)
+![El plan de atraques, con cada STS como una franja de su color dentro del barco y la ficha de una escala](../../../web/img/berthing.jpg)
 
-[Berthing](atraques.md) llega a los próximos 30 días, es más grande y lleva menos texto. Cada STS tiene su color, y al pulsar una escala salen los movimientos que lleva cada una y la bahía en la que trabaja.
+[Berthing](atraques.md) llega a los próximos 30 días, es más grande y lleva menos texto. Dentro de cada barco, cada STS es una franja de su color, desde la hora a la que entra hasta la hora a la que sale. Las STS cambian de una escala a otra, y al pulsar una salen los movimientos que lleva cada grúa y la bahía en la que trabaja.
 
-En la demo, los paneles se abren desde la barra, en el centro, y la ayuda para moverse ocupa mucho menos.
+### Teclas y hora de la terminal en la demo
+
+Las teclas del 1 al 8 abren los [botones de la barra](moverse.md), y solo queda abierto uno a la vez. La hora está arriba a la derecha con la zona horaria de la terminal, que cambia sola entre verano e invierno. Todas las ventanas se cierran con el mismo botón.
+
+Los paneles se abren desde la barra, en el centro, y la ayuda para moverse ocupa mucho menos.
 
 ## 28 de diciembre de 2026
 

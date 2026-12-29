@@ -4,7 +4,7 @@ import * as T from "three";
 import { lang, languages, locale, setLanguage, t } from "./i18n/index.js";
 import { phrase } from "./i18n/phrase.js";
 import { berthText } from "./model/adapter.js";
-import { callOf, currentCall, shipAt, shipOf, timesOf, visit } from "./model/calls.js";
+import { callOf, currentCall, share, shipAt, shipOf, timesOf, visit } from "./model/calls.js";
 import { fleet } from "./model/carriers.js";
 import { laneMate, laneUnit } from "./model/history.ts";
 import { classAt, classes } from "./model/imo.js";
@@ -16,6 +16,7 @@ import { pace } from "./model/pace.js";
 import { isCold, plug, plugAt, plugNames } from "./model/reefer.js";
 import { sharpness } from "./model/sharpness.js";
 import {
+  spanOf as callSpan,
   clocks,
   colors,
   cycleSeconds,
@@ -261,7 +262,7 @@ function followSts(index) {
     detail() {
       const l = lanes[lane];
       if (!l) return t("Sin trabajo");
-      if (l.waiting) return t("Esperando al buque");
+      if (l.waiting) return phrase(l.waiting);
       return `${l.served.vessel}, ${l.m.locked ? t("con carga") : t("en vacío")}`;
     },
     // It only goes 3 m along its quay, so the camera stays still and its travel is seen.
@@ -548,10 +549,15 @@ window.onkeydown = (e) => {
   // The assistant is only left with its button, which forgets the key.
   if (e.key !== "Escape" || !$("#setup").hidden || (many && $("#ships :popover-open"))) return;
   if (all("aside").every((a) => a.hidden) && focus) setView("home");
-  const drawing = !$("#editor").hidden;
-  closePanels();
-  if (drawing) assistant?.back();
+  if ($("#editor").hidden) closePanels();
+  else leaveEditor();
 };
+// Closes the drawing board, which keeps what is drawn, and goes back to the assistant if it opened it
+function leaveEditor() {
+  closePanels();
+  assistant?.back();
+}
+$("#closeEditor").onclick = leaveEditor;
 // The three machines that a container goes by, with how much of its part each one has done
 const legs = [6, 8, flows.length].map((end, i, ends) => {
   const e = document.createElement("li"),
@@ -1038,13 +1044,13 @@ $("#simulate").onclick = async () => {
 };
 const stow = cargo();
 const berths = berthing(stow.open);
-// Part of the week that a crane has work, without the quarter of an hour at each end of a stay
-const share = ({ list, weekly }) => list.reduce((sum, [, count]) => sum + count, 0) / weekly;
 // The two of 20 ft that go one by one are two lifts of the same job.
 for (const e of all(".totalRate"))
   text(
     e,
-    Math.round((mph / round) * lanes.reduce((sum, l) => sum + share(l.calls) * liftsOf(l), 0)),
+    Math.round(
+      (mph / round) * lanes.reduce((sum, l) => sum + share(l.calls, serverNow()) * liftsOf(l), 0),
+    ),
   );
 text(
   $("#rate"),
@@ -1058,7 +1064,10 @@ text(
 const jobText = ({ type, size }) => `${type}, ${t("{n} pies", { n: size })}`;
 // The same in plain words: which machine has the container and what it does with it
 function doing(l, { equipment, origin, destination }, load, phase) {
-  if (l.waiting) return t("Espera a que llegue el barco");
+  if (l.waiting)
+    return l.waiting === "Esperando su turno"
+      ? t("Espera a que le toque")
+      : t("Espera a que llegue el barco");
   if (phase === flows.length - 1)
     return load ? t("Ya está a bordo") : t("Ya está en {place}", { place: destination });
   const names = { machine: equipment, place: load ? origin : destination };
@@ -1156,7 +1165,12 @@ function animate(now) {
       n = laneUnit(l.track, l.index);
     const berth = port.berths[l.berth],
       call = callOf(l.track, l.calls),
-      waiting = phase === 0 && shipAt(port, berth, call, t)?.state !== "moored";
+      moored = shipAt(port, berth, call, t)?.state === "moored",
+      // Before its first container of a call, for the ship or, with it at the quay, for its turn
+      soon = (callSpan(call, l.calls)[0] - 6) * cycleSeconds,
+      waiting =
+        phase === 0 &&
+        ((!moored && "Esperando al buque") || (clocks(t, l).sts < soon && "Esperando su turno"));
     if (l.orderNumber !== n || l.step !== phase || l.waiting !== waiting) {
       l.orderNumber = n;
       l.step = phase;
@@ -1170,7 +1184,7 @@ function animate(now) {
         ship: l.served,
         carrier: l.carrier,
       });
-      if (waiting) Object.assign(l.order, { status: "Pendiente", stage: "Esperando al buque" });
+      if (waiting) Object.assign(l.order, { status: "Pendiente", stage: waiting });
       tell(l, { ...l.order, part: phase / 14 });
       for (const f of ["type", "status", "stage"]) l.order[f] = phrase(l.order[f]);
     }
@@ -1582,6 +1596,6 @@ learnt = guide({ canvas, ignored: apart, first: !real && !refused });
 // The demo has a main view of its own. If its code does not come, the usual one shows.
 if (__DEMO__)
   import("./ui/bar.js")
-    .then(({ bar }) => bar(past))
+    .then(({ bar }) => bar(past, closePanels))
     .catch(console.error)
     .finally(() => document.body.classList.remove("bare"));

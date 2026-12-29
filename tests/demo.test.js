@@ -9,7 +9,7 @@ registerHooks({
     url.endsWith("/src/ui/live.js")
       ? {
           format: "module",
-          source: "export const real = false, plan = undefined;",
+          source: 'export const real = false, plan = undefined, zone = "Europe/Madrid";',
           shortCircuit: true,
         }
       : next(url, context),

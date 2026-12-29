@@ -6,7 +6,9 @@
 
 ## Details of each call
 
-Each block is a call. Its width is the quay that the ship takes up and its height is the time alongside. Inside are the code and voyage, the name if it fits, the times and the STS that work the ship.
+Each block is a call. Its width is the quay that the ship takes up and its height is the time alongside. Inside are the code and voyage, the name if it fits, the times and the moves.
+
+Each STS that works the ship is a strip in its colour, with its number, from the hour it starts to the hour it ends. The STS change from one call to the next, even for the same ship.
 
 At the top is the number of each STS, in its place on the quay and in its colour, which is the same on the ships and on the card. Hover over the name of the quay to see its length and its occupancy over those days.
 
@@ -27,9 +29,9 @@ Click a block to open its card:
 | Carrier | The one of the ship |
 | Rate of each STS | Moves per hour of each crane |
 | Last move | When the cranes finish |
-| Each STS | Moves that it has to do, how many it has done and which bay it works |
+| Each STS | Moves that it has to do, how many it has done, from when to when it works and in which bay |
 
-With the calls of your TOS, the card says which STS the ship has assigned, without the moves of each one.
+With the calls of your TOS, the card says which STS the ship has assigned, without the moves or the hours of each one, and their strips take up the whole call.
 
 ## Stowage plan
 

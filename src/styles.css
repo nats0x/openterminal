@@ -141,6 +141,24 @@ button:disabled {
   background: var(--ink);
   color: var(--bg);
 }
+/* What closes a panel is always the same cross, at the end of its first row. */
+:is(button, aside button).close {
+  flex: none;
+  width: 40px;
+  min-height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--sink);
+}
+button.close:hover {
+  background: var(--line);
+}
+@media (pointer: coarse) {
+  :is(button, aside button).close {
+    width: 44px;
+    min-height: 44px;
+  }
+}
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -458,10 +476,6 @@ summary {
 #focusName {
   margin-right: 6px;
   color: var(--ink);
-}
-#focusExit {
-  flex: none;
-  background: var(--sink);
 }
 .tools {
   right: var(--gap);
@@ -1248,7 +1262,7 @@ td button {
     min-height: min(58dvh, 460px);
   }
   #berthGrid {
-    min-width: max(900px, calc(var(--wide) * 0.6));
+    min-width: 1200px;
   }
   #berthing #berthJump {
     flex-basis: 100%;
@@ -1369,7 +1383,7 @@ td button {
   border: 0;
   background: var(--bg);
 }
-#berthGrid hr:nth-of-type(4n + 1) {
+#berthGrid hr:nth-of-type(8n + 1) {
   background: color-mix(in srgb, var(--sink) 70%, var(--bg));
 }
 #berthing #berthGrid .call {
@@ -1402,15 +1416,18 @@ td button {
   box-shadow: none;
   color: var(--ink);
 }
+/* Its texts, beside the strips of the cranes */
 #berthGrid .call div {
   position: sticky;
   top: 68px;
+  margin-right: calc(3px + 22px * var(--team));
   padding-top: 5px;
+  container-type: inline-size;
 }
 #berthGrid .call div > * {
   display: block;
   overflow: hidden;
-  padding: 0 9px;
+  padding: 0 1px 0 7px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1418,12 +1435,28 @@ td button {
   font-size: 16px;
   font-weight: 680;
 }
-#berthGrid .call .team {
-  height: 26px;
-  line-height: 25px;
+/* The hours of a crane at the ship, in its colour and with its number */
+#berthGrid .gang {
+  position: absolute;
+  width: 20px;
+  overflow: clip;
+  border-radius: 6px;
+  background: var(--sts);
+  box-shadow: 0 0 0 1.5px #ffffffd9;
+  color: #101b23;
+  font-style: normal;
 }
-#berthing .call .sts {
-  box-shadow: 0 0 0 2px #fff;
+#berthGrid .gang b {
+  position: sticky;
+  top: 70px;
+  display: block;
+  font-size: 13px;
+  font-weight: 760;
+  line-height: 20px;
+  text-align: center;
+}
+#berthGrid .past .gang {
+  opacity: 0.6;
 }
 /* In a narrow block, the parts of a row go one under the other. Only a wide one has the name. */
 #berthGrid .line span {
@@ -1432,7 +1465,7 @@ td button {
 #berthGrid .call div > .name {
   display: none;
 }
-@container (min-width: 112px) {
+@container (min-width: 108px) {
   #berthGrid .line span {
     display: inline;
   }
@@ -1444,24 +1477,68 @@ td button {
     content: " – ";
   }
 }
-@container (min-width: 200px) and (min-height: 94px) {
-  #berthGrid .call div > .name {
-    display: block;
+@container (min-width: 150px) {
+  @container (min-height: 94px) {
+    #berthGrid .call div > .name {
+      display: block;
+    }
   }
 }
-/* What does not fit in a short one goes away: first the hours and then the cranes. */
-@container (max-height: 72px) or ((max-height: 114px) and (max-width: 111.9px)) {
+/* What does not fit in a short one goes away: first the moves and then the hours. */
+@container (max-height: 72px) {
+  #berthGrid .call div > .moves {
+    display: none;
+  }
+}
+@container (max-height: 51px) {
   #berthGrid .call div > .stay {
     display: none;
   }
 }
-@container (max-height: 51px) or ((max-height: 72px) and (max-width: 111.9px)) {
-  #berthGrid .call div > .team {
-    display: none;
+@container (min-width: 86px) and (max-width: 107.9px) {
+  #berthGrid .code {
+    font-size: 15px;
+  }
+  #berthGrid .code span {
+    display: inline;
+  }
+  #berthGrid .code span + span::before {
+    content: " ";
+    white-space: pre;
   }
 }
-@container (max-height: 46px) and (max-width: 111.9px) {
-  #berthGrid .line span + span {
+@container (max-width: 107.9px) {
+  @container (max-height: 93px) {
+    #berthGrid .call div > .moves {
+      display: none;
+    }
+  }
+  @container (max-height: 72px) {
+    #berthGrid .call div > .stay {
+      display: none;
+    }
+  }
+}
+@container (max-width: 85.9px) {
+  @container (max-height: 114px) {
+    #berthGrid .call div > .moves {
+      display: none;
+    }
+  }
+  @container (max-height: 93px) {
+    #berthGrid .call div > .stay {
+      display: none;
+    }
+  }
+  @container (max-height: 46px) {
+    #berthGrid .line span + span {
+      display: none;
+    }
+  }
+}
+/* Of one that has almost gone up out of the plan, only its colours */
+@container (max-height: 25px) {
+  #berthGrid .call :is(div, .gang b) {
     display: none;
   }
 }
@@ -1810,11 +1887,10 @@ body:has(aside:not([hidden])) #guide {
   color: var(--soft);
   text-decoration: line-through;
 }
-#guideClose {
+#guide .close {
   align-self: start;
   width: 28px;
   min-height: 28px;
-  padding: 0;
 }
 #guide .touch {
   display: none;

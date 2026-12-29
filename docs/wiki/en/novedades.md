@@ -6,11 +6,15 @@ What has changed in OpenTerminal, with the latest first.
 
 ### The STS of each ship in Berthing
 
-![The berth plan, with the STS of each ship in their colour and the card of a call](../../../web/img/berthing-en.jpg)
+![The berth plan, with each STS as a strip in its colour inside the ship and the card of a call](../../../web/img/berthing-en.jpg)
 
-[Berthing](atraques.md) goes up to the next 30 days, is larger and has less text. Each STS has its colour, and when you click a call you see the moves that each one has done and the bay that it works.
+[Berthing](atraques.md) goes up to the next 30 days, is larger and has less text. Inside each ship, every STS is a strip in its colour, from the hour it starts to the hour it ends. The STS change from one call to the next, and when you click a call you see the moves that each crane has done and the bay that it works.
 
-In the demo, the panels open from the bar, in the middle, and the help to move around takes up much less room.
+### Keys and terminal time in the demo
+
+The keys 1 to 8 open the [buttons of the bar](moverse.md), and only one stays open at a time. The time is at the top right with the time zone of the terminal, which changes by itself between summer and winter. Every window closes with the same button.
+
+The panels open from the bar, in the middle, and the help to move around takes up much less room.
 
 ## 28 December 2026
 

@@ -8,7 +8,8 @@ import { sizeOf, styles } from "../src/model/buildings.js";
 import { makers } from "../src/model/makers.js";
 
 const stands = {
-  "ui/live.js": "export const real = false, plan = undefined, fleet = null;",
+  "ui/live.js":
+    'export const real = false, plan = undefined, fleet = null, zone = "Europe/Madrid";',
   "scene/stage.js": `import * as T from "three"; export const scene = new T.Scene(), software = false,
     lamps = new T.MeshBasicMaterial(), V = (...v) => new T.Vector3(...v);`,
   "scene/containers.js": `import * as T from "three"; export const crate = new T.BoxGeometry(),

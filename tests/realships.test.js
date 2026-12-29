@@ -7,7 +7,7 @@ import test from "node:test";
 const three = 'import * as T from "three"; export const',
   stands = {
     "ui/live.js":
-      "export const real = true, plan = undefined, fleet = { site: { length: 620 }, hulls: new Map() };",
+      'export const real = true, plan = undefined, zone = "UTC", fleet = { site: { length: 620 }, hulls: new Map() };',
     "scene/stage.js": `${three} scene = new T.Scene(), software = false, V = (...v) => new T.Vector3(...v);`,
     "scene/ships.js": `${three} build = () => new T.Group(), dismantle = (o) => o.removeFromParent();`,
   };

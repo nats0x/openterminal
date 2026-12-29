@@ -12,7 +12,7 @@ const stands = {
   "ui/live.js": `import { draw, preset } from "../model/layout.js"; const plan = draw(preset());
     for (const b of plan.blocks.slice(0, 6)) b.maker = "kalmar";
     plan.blocks[6].maker = "liebherr"; // the electric one
-    export const real = false, fleet = null; export { plan };`,
+    export const real = false, fleet = null, zone = "Europe/Madrid"; export { plan };`,
   "scene/blocks.js": `import { G } from "./plan.js"; export const gantries = G.blocks;`,
   "scene/containers.js": `import * as T from "three"; export const storage = { visible: true },
     container = () => new T.Mesh();`,

@@ -13,6 +13,7 @@ import {
   laneFeet,
   laneRtg,
   round,
+  spanOf,
   splitAt,
   stationRtg,
   stsAt,
@@ -130,7 +131,12 @@ test("En cubierta los de 45 tienen los dos extremos libres, y los de 20 van en e
 
 test("El plano de estiba tiene los mismos tamaños que la cubierta, y el spreader va a por ellos", () => {
   const ship = made[0].port.berths[0].ships[0],
-    { cells, cranes } = stowPlan(ship, "V1", 400, ["01", "02"]),
+    { cells, cranes } = stowPlan(
+      ship,
+      "V1",
+      400,
+      ["01", "02"].map((id) => ({ id, from: 0, to: 1 })),
+    ),
     deck = new Map(ship.design.load.map((c) => [`${c.x}/${c.z}/${c.y}`, c.feet]));
   for (const c of cells) if (!c.hold) assert.equal(c.feet, deck.get(`${c.x}/${c.z}/${c.y}`));
   assert.ok(cells.some((c) => c.hold && c.feet === 20));
@@ -151,7 +157,7 @@ test("El spreader de las grúas de muelle se abre solo en vacío y arriba, sin s
       if (!lane || i > 4) continue;
       const { calls } = lane,
         // Around the beginning and the end of a call, and in the middle of it
-        [first, count] = calls.list[1];
+        [first, count] = [...calls.list.keys()].map((k) => spanOf(k, calls)).find(([, n]) => n);
       for (const cycle of [first, first + 24, first + count - 6])
         follow(
           `${name}, STS ${i + 1}`,

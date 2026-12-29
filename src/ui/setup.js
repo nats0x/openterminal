@@ -7,7 +7,7 @@ import { key as localPlan, oldKey, terminal, validate } from "../model/layout.js
 import { known } from "../model/names.js";
 import { createUser, engines, newPassword, tablesOf } from "../model/sql.js";
 import { zone } from "../scene/stage.js";
-import { $, notice } from "./dom.js";
+import { $, icon, notice } from "./dom.js";
 import { panorama } from "./drawplan.js";
 import { plan as common } from "./live.js";
 import { columnsStep } from "./setup-columns.js";
@@ -124,12 +124,17 @@ export function setup(layout, open) {
     plan = layout;
     main.replaceChildren();
   }
-  const close = button(t("Cerrar ×"), () => {
-    localStorage.setItem(later, "1");
-    sessionStorage.removeItem(session.back);
-    forget();
-    open(null);
-  });
+  const close = button(
+    "",
+    () => {
+      localStorage.setItem(later, "1");
+      sessionStorage.removeItem(session.back);
+      forget();
+      open(null);
+    },
+    { className: "close", ariaLabel: t("Cerrar") },
+  );
+  close.append(icon("cross"));
   box.append(
     el(
       "div",

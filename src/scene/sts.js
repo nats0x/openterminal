@@ -575,8 +575,9 @@ function signal(i, busy) {
 // incident may put some up with held(i, t), from 0 to 1, where i is the place in G.cranes.
 export function updateBooms(t, held) {
   for (const [i, b] of booms.entries()) {
-    const own = b.berth ? boomAt(b.berth, t) : 1,
-      raised = held && own < 1 ? Math.max(own, held(Number(b.id) - 1, t)) : own;
+    const at = Number(b.id) - 1,
+      own = b.berth ? boomAt(b.berth, t, traffic.cranes[at].calls) : 1,
+      raised = held && own < 1 ? Math.max(own, held(at, t)) : own;
     if (raised === b.up) continue;
     b.up = raised;
     swing(i);

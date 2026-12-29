@@ -6,7 +6,9 @@
 
 ## Datos de cada escala
 
-Cada bloque es una escala. Su ancho es el muelle que ocupa el barco y su alto, el tiempo que está atracado. Dentro van el código y el viaje, el nombre si cabe, las horas y las STS que trabajan en el barco.
+Cada bloque es una escala. Su ancho es el muelle que ocupa el barco y su alto, el tiempo que está atracado. Dentro van el código y el viaje, el nombre si cabe, las horas y los movimientos.
+
+Cada STS que trabaja en el barco es una franja de su color, con su número, desde la hora a la que entra hasta la hora a la que sale. Las STS cambian de una escala a otra, aunque sea el mismo barco.
 
 Arriba está el número de cada STS, en su sitio del muelle y con su color, que es el mismo en los barcos y en la ficha. Deja el ratón sobre el nombre del muelle para ver su longitud y su ocupación en esos días.
 
@@ -27,9 +29,9 @@ Al pulsar un bloque sale su ficha:
 | Naviera | La del barco |
 | Ritmo de cada STS | Movimientos por hora de cada grúa |
 | Último movimiento | Cuándo acaban las grúas |
-| Cada STS | Movimientos que le tocan, cuántos lleva y en qué bahía trabaja |
+| Cada STS | Movimientos que le tocan, cuántos lleva, de qué hora a qué hora y en qué bahía trabaja |
 
-Con las escalas de tu TOS, la ficha dice qué STS tiene asignadas el barco, sin los movimientos de cada una.
+Con las escalas de tu TOS, la ficha dice qué STS tiene asignadas el barco, sin los movimientos ni las horas de cada una, y sus franjas ocupan toda la escala.
 
 ## Plan de estiba
 

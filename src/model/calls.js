@@ -5,11 +5,12 @@ import { dockPose, dockTime } from "./dock.js";
 import { codeOf, fleets, voyage } from "./fleet.js";
 import { inDock } from "./front.js";
 import { channel, place, sail, shift, smooth, tugLength } from "./motion.js";
+import { noise } from "./noise.js";
 import { pilotTrip } from "./pilot.js";
 import { proforma, week } from "./proforma.js";
 import { apart } from "./ripple.js";
 import { models } from "./shipmodels.js";
-import { callOf, cargoAt, clocks, cycleSeconds, jobAt, spanOf, splitAt } from "./sim.js";
+import { callOf, cargoAt, clocks, cycleSeconds, jobAt, round, spanOf, splitAt } from "./sim.js";
 import { shipDesign } from "./stowage.js";
 import { fleetAt, mission, speed, tugBase } from "./tugs.js";
 
@@ -29,10 +30,57 @@ function sister({ model, length }, line) {
 }
 // Remainder from 0 to k - 1, also when n is negative
 const mod = (n, k) => ((n % k) + k) % k;
+// Seconds that the clock of a time zone is ahead of UTC at a time
+function aheadIn(zone) {
+  const format = new Intl.DateTimeFormat("en", { timeZone: zone, timeZoneName: "longOffset" });
+  return (t) => {
+    const { value } = format.formatToParts(t * 1000).find((p) => p.type === "timeZoneName"),
+      [, sign, h, m] = value.match(/([+-])(\d\d):(\d\d)/) ?? [0, "+", 0, 0];
+    return (sign === "-" ? -60 : 60) * (60 * h + Number(m));
+  };
+}
+const turn = 6 * 3600, // seconds of a shift of the port, that begin at 2, 8, 14 and 20
+  most = 0.4; // of a call, that a crane may come later or leave before
+// The part that each crane of a berth has in a call, as the `cuts` of spanOf(). As on any quay they
+// change from one call to the next one: up to half of them stay out, and of the others some come or leave
+// with a change of shift. One of them always works it whole.
+function crews({ index, cranes, calls: { weekly, list } }, ahead) {
+  const made = new Map(),
+    plan = [...list]; // the usual one, also while retime() has another
+  return (call) => {
+    if (made.has(call)) return made.get(call);
+    const [first, count] = spanOf(call, { weekly, list: plan }),
+      chance = (...key) => noise("crew", index, call, ...key),
+      order = [...cranes.keys()].sort((a, b) => chance(a) - chance(b)),
+      out = Math.floor(chance("out") * (Math.floor(cranes.length / 2) + 1)),
+      begins = first * cycleSeconds,
+      local = begins + ahead(begins) - turn / 3,
+      cuts = cranes.map(() => [0, 0]);
+    // The changes of shift while the ship is worked, in rounds from its first move
+    const changes = [];
+    for (let s = turn - mod(local, turn); s < count * cycleSeconds; s += turn)
+      // On the night that the clocks change, an hour before or after
+      changes.push((s + ahead(begins) - ahead(begins + s)) / cycleSeconds / round);
+    const rounds = count / round,
+      // Not for less than an hour and a half
+      early = changes.map(Math.ceil).filter((k) => k > 2 && k <= most * rounds),
+      late = changes.map(Math.floor).filter((k) => k < rounds - 2 && k >= (1 - most) * rounds);
+    // One of them for half of the cranes, and `usual` for the rest
+    const pick = (options, usual, ...key) =>
+      options[Math.floor(2 * chance(...key) * options.length)] ?? usual;
+    for (const [place, i] of order.slice(0, order.length - out).entries()) {
+      const from = place ? pick(early, 0, i, "from") : 0,
+        to = place ? pick(late, rounds, i, "to") : rounds;
+      cuts[i] = [round * from, round * (to - from)];
+    }
+    made.set(call, cuts);
+    return cuts;
+  };
+}
 // Berths with their calls of the week, which the rest of this file works from. It runs once, on
 // load. `traffic` has to come from dispatch(G) with this same G, and the result has a copy of it
-// whose lanes know their `berth` and their `calls`.
-export function portCalls(G, traffic) {
+// whose lanes know their `berth` and their `calls`. `zone` is the one of the terminal.
+export function portCalls(G, traffic, zone = "Europe/Madrid") {
   const taken = new Set([
       ...G.berths.map((b) => b.vessel.toUpperCase()),
       ...[...G.blocks, ...G.zones].map((b) => b.name.trim().toUpperCase()),
@@ -120,11 +168,22 @@ export function portCalls(G, traffic) {
       ]),
     },
   }));
-  const cranes = traffic.cranes.map((lane, i) => {
-    if (!lane) return lane;
-    const { index, calls } = berths.find((b) => b.ship === G.cranes[i].ship);
-    return { ...lane, calls, berth: index };
-  });
+  const ahead = aheadIn(zone),
+    cuts = berths.map((b) => crews(b, ahead)),
+    cranes = traffic.cranes.map((lane, i) => {
+      if (!lane) return lane;
+      const { index, calls, cranes: team } = berths.find((b) => b.ship === G.cranes[i].ship),
+        place = team.indexOf(i + 1),
+        own = {
+          weekly: calls.weekly,
+          // The one of the berth, that retime() changes
+          get list() {
+            return calls.list;
+          },
+          cuts: (call) => cuts[index](call)[place],
+        };
+      return { ...lane, calls: own, berth: index };
+    });
   // Ships are out of sight beyond the haze, which grows with the terminal.
   const scale = Math.max(1, G.plan.quay / 900, -G.gate.fence / 620);
   const lane = G.sea?.lane; // where the ships of the docks turn
@@ -196,12 +255,30 @@ export function visit(berth, call) {
       137 * (berth.index + 1) * (ships.indexOf(ship) + 2),
   )}`;
 }
+// Cranes of a berth that work a call, by the number of their STS, with their part of it: from 0, the
+// first move of the call, to 1, the last one
+export function crewOf(port, berth, call) {
+  const [first, count] = spanOf(call, berth.calls);
+  return berth.cranes.flatMap((id) => {
+    const [begins, own] = spanOf(call, port.traffic.cranes[id - 1].calls),
+      from = (begins - first) / count;
+    return own ? [{ id, from, to: from + own / count }] : [];
+  });
+}
+// Part of the time that a crane has work, by the calls of the last ten weeks at a time
+export function share(calls, t) {
+  const n = 10 * calls.list.length,
+    last = callOf(Math.floor(t / cycleSeconds), calls);
+  let cycles = 0;
+  for (let k = 0; k < n; k++) cycles += spanOf(last - k, calls)[1];
+  return cycles / (10 * calls.weekly);
+}
 // Moves of a call finished at a given time.
 export function movesAt(port, berth, call, t) {
-  const moves = { in: 0, out: 0 },
-    [first, count] = spanOf(call, berth.calls);
+  const moves = { in: 0, out: 0 };
   for (const n of berth.cranes) {
     const lane = port.traffic.cranes[n - 1],
+      [first, count] = spanOf(call, lane.calls),
       done = (t + lane.phase) / cycleSeconds - first,
       // How many of the jobs that go one way have got to a second of their cycle
       ended = (way, at) =>
@@ -219,7 +296,10 @@ export function movesAt(port, berth, call, t) {
 }
 // The same for each of its cranes, by the number of its STS.
 export const teamAt = (port, berth, call, t) =>
-  berth.cranes.map((id) => ({ id, ...movesAt(port, { ...berth, cranes: [id] }, call, t) }));
+  crewOf(port, berth, call).map((one) => ({
+    ...one,
+    ...movesAt(port, { ...berth, cranes: [one.id] }, call, t),
+  }));
 // Calls whose ship is on its way in or at the quay at some moment between two times, by berthing
 // time. Both have to be finite numbers: with others it may throw or never end. `moves` are lifts of
 // the cranes, and `places` those of 40 ft on board that they empty and fill again.
@@ -231,6 +311,7 @@ export function callsBetween(port, from, to) {
         eta = times.etb - approach(port, b, call);
       if (eta >= to) break;
       if (times.etd <= from) continue;
+      const crew = crewOf(port, b, call);
       list.push({
         id: `${b.index}/${call}`,
         berth: b.index,
@@ -240,8 +321,12 @@ export function callsBetween(port, from, to) {
         eta,
         ...times,
         moves: movesAt(port, b, call, times.etd),
-        places: (spanOf(call, b.calls)[1] / 2) * b.cranes.length,
-        cranes: b.cranes,
+        places: crew.reduce(
+          (sum, { id }) => sum + spanOf(call, port.traffic.cranes[id - 1].calls)[1] / 2,
+          0,
+        ),
+        cranes: crew.map(({ id }) => id),
+        crew,
       });
     }
   return list.sort((a, b) => a.etb - b.etb);
@@ -299,13 +384,16 @@ export function shipAt(port, berth, call, t) {
   const x = sail(w - shift.out);
   return x > port.far ? null : pose("leaving", x, 1);
 }
-// How far the booms of a berth are raised, from 0 to 1. They go down once the ship is made fast
-// and up again after the last container, well before it lets go.
+// How far the boom of a crane of a berth is raised, from 0 to 1, with the `calls` of its lane or, without
+// them, for the whole call. It goes down once the ship is made fast, or a quarter of an hour before its
+// first container, and up again after the last one, well before the ship lets go.
 const lifting = 240, // seconds
   secured = 60, // from the last line ashore
   clearance = 300; // before the first line is let go
-export function boomAt(berth, t) {
-  const { etb, etd } = timesOf(berth, lastCall(berth, t)),
+export function boomAt(berth, t, calls = berth.calls) {
+  const [first, count] = spanOf(lastCall(berth, t), calls);
+  if (!count) return 1;
+  const [etb, etd] = [first - start, first + count + start].map((n) => n * cycleSeconds),
     lowered = smooth((t - etb - secured) / lifting),
     raised = smooth((t - etd + clearance + lifting) / lifting);
   return 1 - lowered + raised;
@@ -330,12 +418,17 @@ export function laneCargo(port, lane, t) {
     { sts, rtg } = clocks(t, lane),
     now = Math.floor(sts / cycleSeconds),
     current = callOf(now, calls),
+    // The nearest call that this crane works, from a given one on or, with -1, backwards
+    worked = (call, way) => {
+      while (!spanOf(call, calls)[1]) call += way;
+      return call;
+    },
     list = [];
   // A move is over when the clock of that end goes past the end of its cycle.
   const stowed = (cycle) => sts >= (cycle + 1) * cycleSeconds,
     // The same at the block, by the clock of the RTG
     stacked = (cycle) => rtg >= (cycle + 1) * cycleSeconds;
-  for (const call of [current, current + 1]) {
+  for (const call of [current, worked(current + 1, 1)]) {
     const [first, count] = spanOf(call, calls),
       end = first + count,
       ship = shipAt(port, berth, call, t),
@@ -343,7 +436,7 @@ export function laneCargo(port, lane, t) {
     for (let cycle = from; cycle < Math.min(end, from + 32); cycle++) {
       const { load, reach } = jobAt(cycle, calls);
       if (load) {
-        const [before, last] = spanOf(call - 1, calls),
+        const [before, last] = spanOf(worked(call - 1, -1), calls),
           source = cycle - 7 < first ? before + last + cycle - 7 - first : cycle - 7;
         if (!stacked(source)) continue;
         if (cycle + reach < end ? stowed(cycle) : stowed(cycle) && !ship) continue;

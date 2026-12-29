@@ -6,7 +6,8 @@ import { test } from "node:test";
 const stands = {
   "scene/stage.js": `import * as T from "three"; export const scene = new T.Scene(), software = false,
     lamps = new T.MeshBasicMaterial(), V = (...v) => new T.Vector3(...v);`,
-  "ui/live.js": "export const real = false, plan = undefined, fleet = null;",
+  "ui/live.js":
+    'export const real = false, plan = undefined, fleet = null, zone = "Europe/Madrid";',
   "scene/containers.js": `import * as T from "three"; export const skins = () => new T.Material(),
     container = () => new T.Mesh();`,
   "scene/sts.js": `import * as T from "three"; export const gone = [], trolley = () => () => {},

@@ -1,7 +1,7 @@
 // A ship that comes hours late. Its berth stays empty with the cranes waiting, and the ships that come
 // next to it wait until it has left.
 import { t } from "../../i18n/index.js";
-import { callsBetween, postponed, retime, shipAt, shipOf, timesOf } from "../calls.js";
+import { callsBetween, crewOf, postponed, retime, shipAt, shipOf, timesOf } from "../calls.js";
 import { place } from "../motion.js";
 import { lifts, quayOf, rate, shot } from "./common.js";
 
@@ -42,7 +42,7 @@ export const late = {
       real = usual.map((at) => at + long),
       // How many of some lifts are done at an hour
       done = (all, time) => all.filter((at) => at <= time).length,
-      n = berth.cranes.length,
+      n = crewOf(port, berth, call).length,
       others = slips.length - 1,
       quay = quayOf(G, berth.ship),
       { x: u } = berth.ship,

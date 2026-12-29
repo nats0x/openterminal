@@ -12,13 +12,15 @@ On the keyboard, **W**, **A**, **S** and **D** take you forward, left, back and 
 
 **Q** and **E** turn the view to the left and to the right without leaving the spot, and **R** and **F** raise and lower it. While you drive the rail crane by hand, **R** and **F** hoist and lower its load.
 
+In the demo, the keys **1** to **8** open the buttons of the bar, in their order: **Replay** with 1, **Ships** with 2, **Search** with 3 and so on up to **Settings**. Only one stays open at a time. At the top right is the time at the terminal with its time zone, which changes by itself between summer and winter.
+
 The buttons at the bottom right zoom in and out, go back to the general view and switch to full screen. In the demo they are in **Settings**, next to **Camera**.
 
 ## Machine and ship tracking
 
 Click a crane, a ship, a truck, a shuttle, the train or the gate. The camera goes there and follows it. Its name and what it is doing appear at the top.
 
-**Exit** or the Escape key go back to the general view.
+The cross or the Escape key go back to the general view.
 
 ![The camera follows a container on its way to the yard and the card shows its order](../../../web/img/muelle-en.jpg)
 

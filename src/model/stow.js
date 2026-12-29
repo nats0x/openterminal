@@ -99,25 +99,29 @@ function depths(bays, total, visit) {
 
 // `moves` is how many come off, or all if there are fewer, and as many go on. In every bay the
 // first ones of its list come off and their places are filled again from the bottom. Each crane
-// has its stretch of the ship and the same work as the others, unless there is less in it, and goes
-// from the stern to the bow at a steady pace. Times go from 0, at the berthing, to 1, on leaving.
+// has its stretch of the ship and goes from the stern to the bow at a steady pace. Times go from 0, at
+// the berthing, to 1, on leaving. `cranes` are { id, from, to }, with the part of the stay that each one
+// works, and what it does is in proportion to it, unless there is less in its stretch.
 export function stowPlan(ship, visit, moves, cranes) {
   const bays = cells(ship, visit),
     // Containers in some bays
     size = (list) => sum(list.map((b) => b.list.length)),
     room = size(bays),
-    teams = cranes.map((id) => ({ id, own: [], steps: [] }));
+    teams = cranes.map((c) => ({ ...c, own: [], steps: [] }));
   let before = 0;
   // A ship without cranes keeps its load on board.
   for (const b of teams.length ? bays : []) {
     teams[Math.floor(((before + b.list.length / 2) / room) * teams.length)].own.push(b);
     before += b.list.length;
   }
-  let left = Math.min(moves, room);
+  const long = ({ from, to }) => to - from;
+  let left = Math.min(moves, room),
+    rest = sum(teams.map(long)); // of the stay of the ones that are still to have their share
   // The ones with less room first, so that the rest take what they cannot
-  for (const [i, team] of teams.toSorted((a, b) => size(a.own) - size(b.own)).entries()) {
-    const share = Math.min(size(team.own), Math.floor(left / (teams.length - i)));
+  for (const team of teams.toSorted((a, b) => size(a.own) - size(b.own))) {
+    const share = Math.min(size(team.own), Math.floor((left * long(team)) / rest + 1e-6));
     left -= share;
+    rest -= long(team);
     if (!share) continue;
     for (const [k, n] of depths(team.own, share, visit).entries()) {
       const out = team.own[k].list.slice(0, n);
@@ -127,10 +131,10 @@ export function stowPlan(ship, visit, moves, cranes) {
       );
     }
   }
-  for (const { id, steps } of teams)
+  for (const { id, from, to, steps } of teams)
     for (const [k, { cell, on }] of steps.entries()) {
       cell.crane = id;
-      cell[on ? "on" : "off"] = (k + 1) / steps.length;
+      cell[on ? "on" : "off"] = from + ((to - from) * (k + 1)) / steps.length;
       if (on)
         cell.next =
           noise(visit, cell.x, cell.z, cell.y, "on") < 0.55
@@ -143,20 +147,29 @@ export function stowPlan(ship, visit, moves, cranes) {
 // the place of one that is still to come, or one already loaded.
 export const stateOf = ({ off, on }, u) =>
   off === undefined ? "stay" : u < off ? "off" : u < on ? "due" : "on";
-// What a crane is doing: the cell of its move, whether it is loading, and the moves done and total.
-export function craneAt({ steps }, u) {
-  const done = Math.min(steps.length, Math.floor(u * steps.length + 1e-9)),
+// Part of the work of a crane that is done at a moment of the stay
+const partOf = ({ from, to }, u) => Math.min(1, Math.max(0, (u - from) / (to - from)));
+// What a crane is doing: the cell of its move, whether it is loading, the moves done and total, and
+// whether it is at work or has not begun or has finished.
+export function craneAt(crane, u) {
+  const { steps } = crane,
+    part = partOf(crane, u),
+    done = Math.min(steps.length, Math.floor(part * steps.length + 1e-9)),
     step = steps[Math.min(done, steps.length - 1)];
-  return { done, total: steps.length, cell: step.cell, loading: step.on };
+  return {
+    ...{ done, total: steps.length, cell: step.cell, loading: step.on },
+    busy: part > 0 && done < steps.length,
+  };
 }
 // Where the hoist of a crane is: the cell that it serves, how far from it, up to 1 on the quay,
 // whether it carries the container, `goes`, the cell of the one that it carries or goes for, and
 // `was`, that of the one that it carried before. What comes off leaves its cell and the crane goes
 // back for the next one, and what goes on ends in its own. With `every` only one trip of so many is
 // shown, and it lasts as long as all of them.
-export function hoistAt({ steps }, u, every = 1) {
-  const trips = Math.ceil(steps.length / every),
-    at = Math.min((u * steps.length) / every, trips - 1e-6),
+export function hoistAt(crane, u, every = 1) {
+  const { steps } = crane,
+    trips = Math.ceil(steps.length / every),
+    at = Math.min((partOf(crane, u) * steps.length) / every, trips - 1e-6),
     k = Math.floor(at),
     part = 2 * (at - k);
   // Move that stands for trip i, or undefined before the first one and after the last

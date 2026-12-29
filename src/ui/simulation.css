@@ -44,11 +44,6 @@
 #incident .solid {
   fill: currentColor;
 }
-#incident .close {
-  width: 40px;
-  min-height: 40px;
-  padding: 0;
-}
 
 /* The menu: one question after another, what happens on one side and the rest on the other */
 #incident .menu {

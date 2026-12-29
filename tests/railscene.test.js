@@ -6,7 +6,8 @@ import { draw, preset } from "../src/model/layout.js";
 import { trains } from "../src/model/rail.ts";
 
 const stands = {
-  "ui/live.js": "export const real = false, plan = undefined, fleet = null;",
+  "ui/live.js":
+    'export const real = false, plan = undefined, fleet = null, zone = "Europe/Madrid";',
   "scene/stage.js": `import * as T from "three"; export const scene = new T.Scene(), software = false,
     lamps = new T.MeshBasicMaterial(), V = (...v) => new T.Vector3(...v);`,
   "scene/containers.js": `import * as T from "three"; export const crate = new T.BoxGeometry(),

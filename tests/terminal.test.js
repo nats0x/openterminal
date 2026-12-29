@@ -28,7 +28,8 @@ import { wayBoxes } from "../src/model/ways.js";
 import { angled, ashore, fenced, gated } from "./outlines.js";
 
 const stands = {
-  "ui/live.js": "export const real = false, plan = undefined, fleet = null;",
+  "ui/live.js":
+    'export const real = false, plan = undefined, fleet = null, zone = "Europe/Madrid";',
   "scene/stage.js": `import * as T from "three"; export const scene = new T.Scene(), software = false,
     V = (...v) => new T.Vector3(...v), cam = new T.PerspectiveCamera(), r = { shadowMap: {} },
     ctrl = { target: V(0, 0, 0) }, lamps = new T.MeshBasicMaterial(),
@@ -126,7 +127,7 @@ test("una STS con la pluma levantada se pulsa en la pluma, y no en el aire donde
     V = (...v) => new T.Vector3(...v);
   for (const up of [0, 1]) {
     let t = 0;
-    while (boomAt(port.berths[0], t) !== up) t += 600;
+    while (boomAt(port.berths[0], t, port.traffic.cranes[0].calls) !== up) t += 600;
     updateBooms(t);
     // From the sky over the water, where the boom comes down, and from the water at 60 m of height
     ray.set(V(x, 80, 44), V(0, -1, 0));
@@ -138,9 +139,20 @@ test("una STS con la pluma levantada se pulsa en la pluma, y no en el aire donde
 
 test("en un muelle en ángulo cada STS se pulsa y estorba donde está, y no en el aire de al lado", async () => {
   const names = ["plan", "rtg", "sts", "targets", "obstacles"],
-    { G, camera, targetAt, updateBooms } = await terminal(compose(angled["en bisel"]()), ...names),
-    cranes = G.cranes.filter((c) => c.ship.frame.angle);
-  updateBooms(0);
+    { G, port, camera, targetAt, updateBooms } = await terminal(
+      compose(angled["en bisel"]()),
+      ...names,
+    ),
+    cranes = G.cranes.filter((c) => c.ship.frame.angle),
+    // Whether all of them have their boom down
+    down = (t) =>
+      cranes.every((c) => {
+        const { berth, calls } = port.traffic.cranes[G.cranes.indexOf(c)];
+        return boomAt(port.berths[berth], t, calls) === 0;
+      });
+  let t = 0;
+  while (!down(t)) t += 600;
+  updateBooms(t);
   assert.equal(cranes.length, 3);
   for (const c of cranes) {
     // Under the end of its boom, and beside it, where only the box around the crane gets

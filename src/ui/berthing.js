@@ -36,7 +36,10 @@ const format = (options) => new Intl.DateTimeFormat(locale, { timeZone: zone, ..
   // and its day of the week and of the month, without the comma
   dayOf = (t) => date.format(t * 1000).replace(",", "");
 // Colour of each STS by its number, all of them bright and to go with dark text
-const vivid = "#ffd400 #ff4fa3 #19d3ff #8cf000 #ff8a1f #b98cff #00e6a0 #ff6b5e #5aa9ff".split(" "),
+const vivid =
+    "#ffd400 #ff4fa3 #19d3ff #8cf000 #ff8a1f #b98cff #00e6a0 #ff6b5e #5aa9ff #ffbdf2 #d3a45f #b9c6ce".split(
+      " ",
+    ),
   tint = (id) => vivid[(id - 1) % vivid.length];
 // Dark or white, whichever reads better on a colour given as a number
 const ink = (hex) =>
@@ -138,12 +141,28 @@ export function berthing(stow) {
     if (slip > 90) label.append(make("mark", "", `+${span(slip)}`));
     if (c.visit) label.append(make("span", "name", name));
     row("stay", at(c.etb), at(c.etd));
-    if (own.length) {
-      const team = make("span", "team", "STS");
-      team.append(...own.map((k) => badge(k.id)));
-      label.append(team);
-    }
+    if (c.moves)
+      label.append(
+        make(
+          "span",
+          "moves",
+          t("{n} mov.", { n: (c.moves.in + c.moves.out).toLocaleString(locale) }),
+        ),
+      );
     b.append(label);
+    // A strip for each crane, from when it begins until it ends. The ones of a list work all the call.
+    b.style.setProperty("--team", own.length);
+    for (const [i, k] of own.entries()) {
+      const e = make("i", "gang"),
+        { from, to } = c.crew?.find((o) => o.id === k.id) ?? { from: 0, to: 1 },
+        [begins, ends] = [from, to].map((u) => c.etb + lines + u * (c.etd - c.etb - 2 * lines));
+      e.append(make("b", "", k.id));
+      e.style.setProperty("--sts", tint(k.id));
+      e.style.top = `${Math.max(0, y(begins) - top)}px`;
+      e.style.height = `${y(ends) - Math.max(top, y(begins)) - 1}px`;
+      e.style.right = `${3 + 22 * (own.length - 1 - i)}px`;
+      if (ends > start) b.append(e);
+    }
     b.ariaLabel = [
       t("{visit} {name}, {quay}, del {day} a las {time} al {day2} a las {time2}", {
         visit: c.visit ?? "",
@@ -308,7 +327,8 @@ export function berthing(stow) {
     // Hours of the terminal, also when the clocks change.
     for (let t = Math.ceil(start / hour) * hour; t < end; t += hour) {
       const first = dayOf(t) !== dayOf(t - hour);
-      if (!first && Number(at(t).slice(0, 2)) % 12) continue;
+      // The changes of shift, less the one that the day has over it
+      if (!first && !["08", "14", "20"].includes(at(t).slice(0, 2))) continue;
       const mark = first ? sheet(t) : make("span", "", at(t)),
         rule = make("hr", first ? "day" : "");
       mark.style.top = rule.style.top = `${y(t)}px`;
@@ -364,6 +384,7 @@ export function berthing(stow) {
       plan = planning.find((o) => o.id === c.id),
       team = berth ? teamAt(port, berth, c.call, plan.etd) : [],
       done = berth ? teamAt(port, berth, c.call, now) : [],
+      worked = plan && plan.etd - plan.etb - 2 * lines, // seconds from its first move to the last one
       count = (n) => n.toLocaleString(locale),
       // How many of a total, only while the ship is worked
       share = (n, total) =>
@@ -417,8 +438,10 @@ export function berthing(stow) {
       berth && [
         t("Ritmo de cada STS"),
         t("{n} mov/h", {
+          // By the hours that each one of them works
           n: Math.round(
-            (c.moves.in + c.moves.out) / team.length / ((plan.etd - plan.etb - 2 * lines) / hour),
+            ((c.moves.in + c.moves.out) * hour) /
+              team.reduce((sum, { from, to }) => sum + (to - from) * worked, 0),
           ),
         }),
       ],
@@ -426,11 +449,12 @@ export function berthing(stow) {
     ].filter(Boolean);
     // The bay that each crane works, the same as in the view of the load
     if (berth && stowed.id !== c.id)
-      stowed = { id: c.id, cranes: stowPlan(c.ship, c.visit, c.places, c.cranes).cranes };
+      stowed = { id: c.id, cranes: stowPlan(c.ship, c.visit, c.places, c.crew).cranes };
     const task = (id) => {
       const crane = busy(c) && stowed.cranes.find((o) => o.id === id);
       if (!crane) return "";
-      const { cell, loading } = craneAt(crane, (now - c.etb) / (c.etd - c.etb));
+      const { cell, loading, busy: works } = craneAt(crane, (now - c.etb) / (c.etd - c.etb));
+      if (!works) return "";
       return loading
         ? t("Carga la bahía {bay}", { bay: cell.bay })
         : t("Descarga la bahía {bay}", { bay: cell.bay });
@@ -451,8 +475,15 @@ export function berthing(stow) {
         bar.style.setProperty("--done", `${(100 * made) / all}%`);
         bar.style.setProperty("--sts", tint(o.id));
         name.append(badge(o.id));
-        box.append(name, make("span", "", share(made, all)), bar);
-        if (task(o.id)) box.append(make("span", "", task(o.id)));
+        // From when to when it works, which is not always the whole call
+        const [from, to] = [o.from, o.to].map((k) => at(c.etb + lines + k * worked));
+        box.append(
+          name,
+          make("span", "", share(made, all)),
+          bar,
+          make("span", "", `${from} – ${to}`),
+          make("span", "", task(o.id)),
+        );
         return box;
       }),
     );

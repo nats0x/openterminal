@@ -7,7 +7,8 @@ import * as T from "three";
 import { aboard } from "./outlines.js";
 
 const stands = {
-  "ui/live.js": "export const real = false, plan = undefined, fleet = null;",
+  "ui/live.js":
+    'export const real = false, plan = undefined, fleet = null, zone = "Europe/Madrid";',
   "ui/tags.js":
     "export const tag = () => ({ pos: {}, el: { classList: { toggle() {} } } }), untag = () => {}, tags = [], pins = [];",
   "scene/stage.js": `import * as T from "three"; export const scene = new T.Scene(), software = false,

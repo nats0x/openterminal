@@ -181,17 +181,20 @@ export function callOf(cycle, { weekly, list }) {
   return w * list.length + list.findLastIndex(([first]) => first <= at);
 }
 // First cycle and number of cycles of a call. callOf is the way back, and gives the last call that
-// has begun, even when its work is over. Both number the calls from week 0 of 1970.
-export function spanOf(call, { weekly, list }) {
+// has begun, even when its work is over. Both number the calls from week 0 of 1970. The lane of a crane
+// also has `cuts`, a function that gives its own part of a call as [cycles that it comes later, cycles],
+// with 0 cycles for one that it does not work.
+export function spanOf(call, { weekly, list, cuts }) {
   const n = list.length,
-    [first, count] = list[wrap(call, n)];
-  return [first + weekly * Math.floor(call / n), count];
+    [first, count] = list[wrap(call, n)],
+    [late, own] = cuts?.(call) ?? [0, count];
+  return [first + late + weekly * Math.floor(call / n), own];
 }
 // Ships start and finish work a quarter of an hour, six cycles, from the half hour.
 export function jobAt(cycle, calls) {
   if (calls) {
     const [first, count] = spanOf(callOf(cycle, calls), calls);
-    if (cycle >= first + count) return;
+    if (cycle < first || cycle >= first + count) return;
   }
   return jobs[wrap(Math.floor(cycle) + 6, round)];
 }
