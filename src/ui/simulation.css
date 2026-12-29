@@ -657,8 +657,11 @@
   .lowbar.simulating:has(#incident[data-show="line"]) .logo {
     display: none;
   }
+  /* Its button is held by the panel, which is what scrolls */
   #incident .costs {
-    display: block;
+    display: contents;
+  }
+  #incident .costs .tiles {
     margin-top: 8px;
   }
   #incident :is(.costs, .see) .tiles {
