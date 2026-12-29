@@ -308,16 +308,18 @@ const followRail = () =>
     at: () => V((rail.state || railway.crane).x, 6, G.rail.trackZ[0] + 4),
     offset: V(-G.rail.dir * 46, 34, G.rail.legs[1] - 66 - G.rail.trackZ[0]).multiplyScalar(wide()),
   });
-// Follows a train of the scene, by its `turn`, from the end that comes in first. Out of sight it says so.
+// Follows a train of the scene, by its `turn`: the first wagons after the end that comes in first. Out of
+// sight it says so.
 const followTrain = ({ turn, state, operator, name }) => {
   const at = () => {
     const pose = turn === undefined ? null : headAt(G.rail, turn, clock.time);
-    return pose && V(pose.x, 4, pose.z);
+    return pose && V(pose.x + G.rail.dir * 25, 4, pose.z);
   };
+  // The list of the demo would cover the message.
+  $("#shipList")?.hidePopover();
   if (!at()) return notice(t("Ese tren no está en la escena."));
   endPlan();
   closePanels(true);
-  if (many) shipList.hidePopover();
   setView("home");
   $("#card").classList.add("fold");
   follow({
