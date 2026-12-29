@@ -220,7 +220,7 @@ Blocks and ships [carry them mixed](terminal.md#containers-of-20-40-and-45-ft), 
 
 ### Rail operators
 
-![Engines of several operators, each at the end of its track](../../../web/img/wiki/locomotoras.jpg)
+![Engines of several operators, each with its train behind](../../../web/img/wiki/locomotoras.jpg)
 
 Eleven engines in the colours of Renfe Mercancías, Alsa, Captrain, Medway, Continental Rail, Logitren and Transfesa.
 

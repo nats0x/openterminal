@@ -220,7 +220,7 @@ Los bloques y los barcos [los llevan mezclados](terminal.md#contenedores-de-20-4
 
 ### Operadores ferroviarios
 
-![Locomotoras de varios operadores, cada una al final de su vía](../../../web/img/wiki/locomotoras.jpg)
+![Locomotoras de varios operadores, cada una con su tren detrás](../../../web/img/wiki/locomotoras.jpg)
 
 Once locomotoras con los colores de Renfe Mercancías, Alsa, Captrain, Medway, Continental Rail, Logitren y Transfesa.
 

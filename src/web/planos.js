@@ -2,7 +2,20 @@
 // and says in `ve` what is seen, for whoever writes the text next to it. `toma` is like the ones of
 // tomas.js. They are for one plan, which the recorder of the blog brings along: another one has its
 // machines elsewhere.
-import { lowered, mix, mix3, soft, still, stowed, taken, tomas } from "./tomas.js";
+import {
+  gate,
+  lit,
+  loaded,
+  lowered,
+  mix,
+  mix3,
+  pulled,
+  railed,
+  still,
+  stowed,
+  taken,
+  tomas,
+} from "./tomas.js";
 
 // A shot of a moment with two ships and six quay cranes at work, `from` and `to` seconds after it. It is
 // a whole number of rounds of the cranes away from the week of tomas.js, so there the machines do the same.
@@ -14,28 +27,6 @@ const busy = 205200,
     const v = shot(e, u);
     return { ...v, t: v.t - week + busy };
   };
-// The first time that a crane of the railway takes a container from the stack to a train. It is looked
-// for once, because the hours of the trains change from one version to another.
-let lift;
-const lifted = (e) => {
-  for (let t = 60, was = true; !lift && t < 3600; t++) {
-    const c = e.railCrane(t);
-    if (c.locked && !was && c.z > -648) lift = { t, x: c.x };
-    was = c.locked;
-  }
-  return lift;
-};
-
-// The same for a train that leaves by the tracks farther from the sea, which goes past on the left
-let leaving;
-const left = (e) => {
-  for (let t = 0; !leaving && t < 40000; t++)
-    for (const { track, s, shift } of e.trains(t)) {
-      const z = e.G.rail.trackZ[track];
-      if (s > 0 && shift > 0 && z < -680) leaving ??= { t, z };
-    }
-  return leaving;
-};
 
 export const planos = {
   "sts-entera": {
@@ -268,15 +259,7 @@ export const planos = {
       en: "Two trucks without a container come into the terminal one after the other, and the barrier goes up for each of them.",
     },
     segundos: 5,
-    toma: still(
-      [194, 220],
-      [17, 17],
-      [318, 5.4, -690],
-      [319, 5, -691],
-      [331, 2.4, -707],
-      [332, 2.6, -705],
-      50,
-    ),
+    toma: gate,
   },
   "camion-atras": {
     ve: {
@@ -300,15 +283,7 @@ export const planos = {
       en: "A shuttle carrier places a container on a truck parked in the exchange area and drives away.",
     },
     segundos: 5,
-    toma: still(
-      [179, 211],
-      [10, 10],
-      [441, 12, -657],
-      [442, 11, -659],
-      [460, 3.2, -683],
-      [460, 3, -683],
-      48,
-    ),
+    toma: lit(loaded, 10),
   },
   "intercambio-aereo": {
     ve: {
@@ -332,16 +307,7 @@ export const planos = {
       en: "A container train leaves the rail terminal with its locomotive in front.",
     },
     segundos: 5,
-    toma(e, u) {
-      const { t, z } = left(e);
-      return {
-        t: t + mix(32, 46, u),
-        hour: 16,
-        eye: mix3([-545, 7, z + 14], [-541, 6.4, z + 13], soft(u)),
-        to: [-485, 2.4, z + 1],
-        fov: 42,
-      };
-    },
+    toma: lit(pulled, 16),
   },
   "tren-portico": {
     ve: {
@@ -349,16 +315,7 @@ export const planos = {
       en: "A rail gantry crane carries a container from the stack to the tracks and lowers it onto a wagon.",
     },
     segundos: 5,
-    toma(e, u) {
-      const { t, x } = lifted(e);
-      return {
-        t: t + mix(14, 72, u),
-        hour: 17,
-        eye: mix3([x + 30, 13, -692], [x + 27, 11, -690], soft(u)),
-        to: mix3([x, 8, -650], [x, 5, -661], soft(u)),
-        fov: 48,
-      };
-    },
+    toma: lit(railed, 17),
   },
   "tren-aereo": {
     ve: {

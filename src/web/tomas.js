@@ -95,47 +95,72 @@ const lowered = still(
     [-334, 7, -74],
     50,
   );
-// Road trucks between their barriers, and one that takes its container in the exchange
+// Two trucks come in, each one with its barrier, and a shuttle carrier loads another in the exchange.
 const gate = still(
-    [146, 176],
+    [194, 220],
     [17, 17],
-    [371, 6.4, -662],
-    [370, 6, -664],
-    [345, 3, -704],
-    [344, 3, -705],
+    [318, 5.4, -690],
+    [319, 5, -691],
+    [331, 2.4, -707],
+    [332, 2.6, -705],
     50,
   ),
   loaded = still(
-    [160, 196],
+    [179, 211],
     [16.4, 16.4],
-    [437, 8.6, -655],
-    [439, 8, -658],
-    [459, 3.2, -684],
-    [458, 3.4, -683],
-    50,
+    [441, 12, -657],
+    [442, 11, -659],
+    [460, 3.2, -683],
+    [460, 3, -683],
+    48,
   );
-// A train comes in between others, and the crane of the yard puts a container on a wagon.
-const pulled = still(
-    [3700, 3748],
-    [18.8, 18.8],
-    [267, 8, -674],
-    [264, 7.4, -673],
-    [150, 5, -686],
-    [150, 4.6, -684],
-    46,
-  ),
-  railed = still(
-    [492, 542],
-    [18.8, 18.8],
-    [102, 13, -685],
-    [98, 11.6, -683],
-    [68, 8.6, -650],
-    [66, 6, -661],
-    46,
-  );
+// The first instant at which a train leaves by the tracks farther from the sea, and its track. It is
+// looked for once, because the hours of the trains change with the plan.
+let leaving;
+const left = (e) => {
+  for (let t = 0; !leaving && t < 40000; t++)
+    for (const { track, s, shift } of e.trains(t)) {
+      const z = e.G.rail.trackZ[track];
+      if (s > 0 && shift > 0 && z < -680) leaving ??= { t, z };
+    }
+  return leaving;
+};
+// The first time that a crane of the railway takes a container from the stack to a train. It is looked
+// for once, because the hours of the trains change from one version to another.
+let lift;
+const lifted = (e) => {
+  for (let t = 60, was = true; !lift && t < 3600; t++) {
+    const c = e.railCrane(t);
+    if (c.locked && !was && c.z > -648) lift = { t, x: c.x };
+    was = c.locked;
+  }
+  return lift;
+};
+// That train goes past on the left, with its engine in front, and the crane of the yard puts a
+// container on a wagon.
+const pulled = (e, u) => {
+    const { t, z } = left(e);
+    return {
+      t: t + mix(37, 51, u),
+      hour: 18.8,
+      eye: mix3([-545, 7, z + 14], [-541, 6.4, z + 13], soft(u)),
+      to: [-485, 2.4, z + 1],
+      fov: 42,
+    };
+  },
+  railed = (e, u) => {
+    const { t, x } = lifted(e);
+    return {
+      t: t + mix(14, 72, u),
+      hour: 18.8,
+      eye: mix3([x + 30, 13, -692], [x + 27, 11, -690], soft(u)),
+      to: mix3([x, 8, -650], [x, 5, -661], soft(u)),
+      fov: 48,
+    };
+  };
 
 // Also for the videos of the blog, in planos.js
-export { lowered, stowed, taken };
+export { gate, lit, loaded, lowered, pulled, railed, stowed, taken };
 export const tomas = {
   // The cover: a day at work, from the ship to the train, several times faster than real. It starts
   // over the terminal and comes down to the ship.
@@ -197,21 +222,7 @@ export const tomas = {
     [3.2, upright(lit(stowed, 14.5), 58, [0.2, 0.13])],
     [2.6, upright(loaded, 58, [0.15, 0.15])],
     [2.6, upright(gate, 50, [0.16, 0.16])],
-    [
-      3.4,
-      upright(
-        still(
-          [3700, 3748],
-          [18.8, 18.8],
-          [283, 6.6, -671],
-          [277, 5.8, -671],
-          [200, 5, -677],
-          [200, 5, -677],
-        ),
-        50,
-        [0.18, 0.18],
-      ),
-    ],
+    [3.4, upright(pulled, 50, [0.18, 0.18])],
   ]),
   viaje: film([
     [5, lowered],

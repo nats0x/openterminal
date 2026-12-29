@@ -2,7 +2,7 @@
 
 Pulsa el tren o su grúa pórtico para abrir la terminal ferroviaria. Hace falta que el plano tenga al menos una vía.
 
-![Un tren entra en la terminal entre otros que esperan en sus vías](../../../web/video/tren.jpg)
+![Un tren sale de la terminal con la locomotora delante, y otros esperan en sus vías](../../../web/video/tren.jpg)
 
 ![Una grúa pórtico del tren, con los vagones debajo y los contenedores al lado](../../../web/img/wiki/rmg.jpg)
 
@@ -18,7 +18,7 @@ Los trenes son de Renfe Mercancías, Alsa, Captrain, Medway, Continental Rail, L
 
 Cada tren lleva una sola locomotora. Hasta 3 vías entra tirando de los vagones, se suelta, los rodea por otra vía y se engancha en el otro extremo para salir delante. Desde 4 vías los rodea antes de llegar y entra empujándolos, así que ya está en el extremo por el que sale.
 
-![Ocho locomotoras de varios operadores, cada una al final de su vía y con su tren detrás](../../../web/img/wiki/locomotoras.jpg)
+![Ocho locomotoras de varios operadores, cada una con su tren detrás, bajo las grúas pórtico](../../../web/img/wiki/locomotoras.jpg)
 
 ## Manual
 
