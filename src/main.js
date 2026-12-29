@@ -34,6 +34,7 @@ import {
   unitText,
 } from "./model/sim.js";
 import { bayText, long, longOf, sizeOf } from "./model/sizes.js";
+import { headAt } from "./model/traintrip.js";
 import { gantries } from "./scene/blocks.js";
 import { storage } from "./scene/containers.js";
 import { aimShadow, updateLighting } from "./scene/daylight.js";
@@ -80,6 +81,7 @@ import { setup } from "./ui/setup.js";
 import { kmh, signalList } from "./ui/signals.js";
 import { bollards, tag, tags } from "./ui/tags.js";
 import { timeline } from "./ui/timeline.js";
+import { trainBoard } from "./ui/trainboard.js";
 import { checkUpdate } from "./ui/update.js";
 
 let inspected = null,
@@ -139,10 +141,14 @@ function land() {
   if (flight && focus) camera.set(true, spot, focus.over);
   flight = null;
 }
-// The list of ships stays next to the scene, when both fit.
+// The list of ships, or that of trains, stays next to the scene when both fit.
 const beside = () => innerWidth >= 1280,
+  isList = (e) => e.id === "fleet" || e.id === "trains",
   // Pixels that the list takes from the scene while it is open next to it, or 0
-  docked = () => (beside() && !$("#fleet").hidden ? $("#fleet").offsetWidth + 16 : 0);
+  docked = () => {
+    const list = beside() && all("aside").find((e) => isList(e) && !e.hidden);
+    return list ? list.offsetWidth + 16 : 0;
+  };
 // The scene keeps its centre in the part that the list leaves free.
 // A frame that has not been shown yet measures nothing.
 function dock() {
@@ -191,7 +197,7 @@ function release() {
 // The same, folding the card and unmarking the ships
 function letGo() {
   release();
-  for (const button of all("#ships button:not(.close)"))
+  for (const button of all("#ships > button, #shipList > button"))
     button.setAttribute("aria-pressed", "false");
   $("#card").classList.add("fold");
 }
@@ -302,6 +308,28 @@ const followRail = () =>
     at: () => V((rail.state || railway.crane).x, 6, G.rail.trackZ[0] + 4),
     offset: V(-G.rail.dir * 46, 34, G.rail.legs[1] - 66 - G.rail.trackZ[0]).multiplyScalar(wide()),
   });
+// Follows a train of the scene, by its `turn`: the first wagons after the end that comes in first. Out of
+// sight it says so.
+const followTrain = ({ turn, state, operator, name }) => {
+  const at = () => {
+    const pose = turn === undefined ? null : headAt(G.rail, turn, clock.time);
+    return pose && V(pose.x + G.rail.dir * 25, 4, pose.z);
+  };
+  // The list of the demo would cover the message.
+  $("#shipList")?.hidePopover();
+  if (!at()) return notice(t("Ese tren no está en la escena."));
+  endPlan();
+  closePanels(true);
+  setView("home");
+  $("#card").classList.add("fold");
+  follow({
+    kind: "train",
+    name: `${operator} ${name}`,
+    detail: () => phrase(state),
+    at,
+    offset: V(-G.rail.dir * 46, 34, G.rail.legs[1] - 66 - G.rail.trackZ[0]).multiplyScalar(wide()),
+  });
+};
 // Always from the water: from the bow along the front, and from the end nearer to the open sea on
 // the quays that turn away from it.
 const shipOffset = (ship, { angle }) => {
@@ -505,7 +533,7 @@ $("#paint").closest("label").hidden = !(
 // Panels that share a button of the menu
 const family = {
     jobs: ["jobs", "history"],
-    berthing: ["berthing", "fleet"],
+    berthing: ["berthing", "fleet", "trains"],
     layers: ["layers", "signals"],
   },
   // Whether a panel, or another one that shares its button, is open
@@ -525,9 +553,9 @@ for (const button of all("[data-panel]"))
     if (open && id === "setup") assistant?.enter();
   };
 // Closes every panel and the menu, the drawing board and the assistant included. With `keep`, the
-// list of ships stays if it fits next to the scene.
+// list of ships or of trains stays if it fits next to the scene.
 function closePanels(keep) {
-  all("aside").forEach((e) => (e.hidden ||= !(keep && e.id === "fleet" && beside())));
+  all("aside").forEach((e) => (e.hidden ||= !(keep && isList(e) && beside())));
   toggleMenu(false);
   markMenu();
 }
@@ -974,6 +1002,7 @@ const updateBoard = board((ship) => {
     : [V(ship.hull.at.x, 10, ship.hull.at.z), V(58, 90, ship.hull.length + 32)];
   glide(to, offset.multiplyScalar(Math.max(1, 1.35 / cam.aspect)));
 });
+const updateTrains = trainBoard(G.rail, followTrain);
 if (real) {
   document.body.classList.add("real");
   $("#ships").textContent = t("Barcos reales, patio simulado");
@@ -1138,7 +1167,7 @@ function animate(now) {
   updateTugs(t);
   updateBooms(t, sim?.boom);
   updateButtons(t);
-  updateBoard(t);
+  updateBoard(t, updateTrains(t));
   for (const [j, s] of stations.entries()) {
     s.update(own, sim?.station(j, t));
     const o = s.state;
@@ -1603,6 +1632,6 @@ learnt = guide({ canvas, ignored: apart, first: !real && !refused });
 // The demo has a main view of its own. If its code does not come, the usual one shows.
 if (__DEMO__)
   import("./ui/bar.js")
-    .then(({ bar }) => bar(past, closePanels))
+    .then(({ bar }) => bar(past, closePanels, Boolean(G.rail)))
     .catch(console.error)
     .finally(() => document.body.classList.remove("bare"));

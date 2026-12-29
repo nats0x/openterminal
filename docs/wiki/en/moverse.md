@@ -12,7 +12,7 @@ On the keyboard, **W**, **A**, **S** and **D** take you forward, left, back and 
 
 **Q** and **E** turn the view to the left and to the right without leaving the spot, and **R** and **F** raise and lower it. While you drive the rail crane by hand, **R** and **F** hoist and lower its load.
 
-In the demo, the keys **1** to **8** open the buttons of the bar, in their order: **Replay** with 1, **Vessels** with 2, **Search** with 3 and so on up to **Settings**. Only one stays open at a time. At the top left is the time at the terminal with its time zone, which changes by itself between summer and winter.
+In the demo, the keys **1** to **8** open the buttons of the bar, in their order: **Replay** with 1, **Vessels and trains** with 2, **Search** with 3 and so on up to **Settings**. Only one stays open at a time. At the top left is the time at the terminal with its time zone, which changes by itself between summer and winter.
 
 The buttons at the bottom right zoom in and out, go back to the general view and switch to full screen. In the demo they are in **Settings**, next to **Camera**.
 

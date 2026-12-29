@@ -4,6 +4,10 @@ What has changed in OpenTerminal, with the latest first.
 
 ## 29 December 2026
 
+### Expected trains, with their position and arrival time
+
+The new [train list](tren.md#train-list) is next to that of the vessels. It says what each train is doing, how many kilometres it has left, when it would arrive and its delay, and when you click one that is already in the terminal the camera goes to it. The installed application takes the [GPS position](tren.md#real-trains-gps) that the rail operator gives.
+
 ### Choose what fails, when and how long it takes to repair
 
 ![The Simulation menu, with a card for each incident, the calendar, the cranes and what it would cost](../../../web/img/wiki/simulacion-menu-en.jpg)

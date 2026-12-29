@@ -70,11 +70,18 @@
   padding: 8px;
   transform: none;
 }
-.lowbar #shipList button:not(.close) {
+.lowbar :is(#shipList, #shipList .seg) > button {
   border-radius: 18px;
 }
 .lowbar #shipList .row {
   padding: 8px 8px 4px 12px;
+}
+.lowbar #shipList.trains > button,
+.lowbar #shipList:not(.trains) > #trainBoard {
+  display: none;
+}
+.lowbar #trainBoard {
+  padding: 0 8px 8px;
 }
 /* The card is there once a container is chosen, and then it also says what the camera follows. */
 .lowbar #card.fold,

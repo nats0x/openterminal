@@ -168,6 +168,21 @@
         «Por posición» es una estimación en línea recta que no sirve para navegar.
       </p>
     </aside>
+    <aside id="trains" data-app hidden>
+      <div class="row">
+        <h2>Trenes</h2>
+        <button data-close class="close" data-icon="cross" aria-label="Cerrar trenes"></button>
+      </div>
+      <div id="trainBoard">
+        <p id="trainSource" role="status" data-app></p>
+        <div id="trainLine" aria-hidden="true"></div>
+        <div id="trainRows"></div>
+        <p id="trainEmpty" hidden>No hay trenes esperados.</p>
+        <p data-app>
+          «Por posición» sale de la velocidad media del tren, contando sus paradas.
+        </p>
+      </div>
+    </aside>
     <aside id="tos" data-app hidden>
       <div class="row">
         <h2>Importar órdenes</h2>
@@ -205,6 +220,7 @@
         <h2>Berthing</h2>
         <div class="tabs">
           <button data-app data-panel="fleet">Lista de barcos</button>
+          <button data-app data-panel="trains">Lista de trenes</button>
         </div>
         <button data-close class="close" data-icon="cross" aria-label="Cerrar plan de atraques"></button>
       </div>

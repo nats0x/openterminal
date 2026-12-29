@@ -12,6 +12,8 @@ import {
   roundPoint,
   sideTrack,
   trains,
+  visitorOf,
+  visitors,
   wagonPose,
   wagonX,
 } from "../model/rail.ts";
@@ -111,10 +113,6 @@ function apronOf(r) {
   for (const e of [-6, 6]) box(a + r.dir * 14 + e, 2.6, back - 3.1, 0.2, 5.2, 0.2, steel);
 }
 
-// Engines that come here, in turns, by their name in operators.js. There is no wire, so they are
-// all diesels.
-const visitors = ["Renfe 333", "Medway 335", "Alsa 333", "Captrain 335", "Logitren 335"];
-
 // Adds a mesh with room for `count` instances and none in use. update() sets how many there are.
 function instanced(geometry, material, count) {
   const m = new T.InstancedMesh(geometry, material, count);
@@ -176,7 +174,7 @@ function build(r) {
       for (const m of [...pullers, tails]) m.count = 0;
       rows.forEach((train, k) => {
         const pose = locoPose(r, train),
-          { mesh, colours } = fleet[Math.abs(train.turn) % fleet.length];
+          { mesh, colours } = fleet[visitorOf(train.turn)];
         if (inSight(r, pose.z) && !train.off) place(mesh, mesh.count++, pose);
         // The lamps go at the end away from the engine, and nowhere while it runs round the wagons.
         const ahead = locoAhead(r, train);

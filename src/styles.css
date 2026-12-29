@@ -137,7 +137,7 @@ button:disabled {
 :is(aside, section) button:not([data-icon="down"], td button) {
   background: var(--sink);
 }
-:is(aside, section) button:is(.primary, .active, [aria-pressed="true"]) {
+:is(aside, section, #shipList .seg) button:is(.primary, .active, [aria-pressed="true"]) {
   background: var(--ink);
   color: var(--bg);
 }
@@ -201,7 +201,7 @@ label {
   border-radius: 12px;
   background: var(--sink);
 }
-aside .seg button:not(.active) {
+:is(aside, #shipList) .seg button:not(.active) {
   background: none;
 }
 
@@ -600,10 +600,10 @@ summary {
   background: var(--bg);
   transform: translateX(-50%);
 }
-#ships button {
+:is(#ships, #shipList) > button {
   min-height: 40px;
 }
-#ships button::before {
+:is(#ships, #shipList) > button::before {
   content: "";
   flex: none;
   width: 8px;
@@ -611,7 +611,7 @@ summary {
   border-radius: 2px;
   background: var(--ship);
 }
-#ships button[aria-pressed="true"] {
+:is(#ships, #shipList) > button[aria-pressed="true"] {
   background: var(--sink);
 }
 #ships.many {
@@ -637,7 +637,7 @@ summary {
   color: var(--ink);
   transform: translateX(-50%);
 }
-#shipList button:not(.close) {
+#shipList > button {
   display: grid;
   grid-template-columns: 8px 78px 1fr auto;
   gap: 10px;
@@ -645,17 +645,14 @@ summary {
   font-size: 14px;
   text-align: left;
 }
-#shipList .close::before {
-  content: none;
-}
-#shipList small {
+#shipList > button small {
   overflow: hidden;
   color: var(--soft);
   font-weight: 400;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-#shipList span {
+#shipList > button span {
   font-variant-numeric: tabular-nums;
 }
 #shipList [data-state="due"] span {
@@ -947,34 +944,34 @@ td button {
 }
 
 /* Ships: what each one is doing. It stays next to the scene when both fit. */
-#fleet {
+:is(#fleet, #trains) {
   width: min(400px, calc(100vw - 16px));
 }
 #fleetZone {
   flex: 1;
 }
-#fleetSource.bad {
+:is(#fleetSource, #trainSource).bad {
   padding: 8px 10px;
   border-radius: 8px;
   background: var(--sink);
   color: var(--ink);
   font-weight: 600;
 }
-#fleetRows h3 {
+:is(#fleetRows, #trainRows) h3 {
   margin: 16px 0 4px;
   color: var(--soft);
   font-size: 14px;
   font-weight: 600;
 }
-#fleetRows ul {
+:is(#fleetRows, #trainRows) ul {
   margin: 0;
   padding: 0;
   list-style: none;
 }
-#fleetRows li {
+:is(#fleetRows, #trainRows) li {
   border-top: 1px solid var(--line);
 }
-#fleetRows button {
+:is(#fleetRows, #trainRows) button {
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 2px 10px;
@@ -987,16 +984,16 @@ td button {
   text-align: left;
   white-space: normal;
 }
-#fleetRows button:hover {
+:is(#fleetRows, #trainRows) button:hover {
   background: var(--sink);
 }
-#fleetRows .name {
+:is(#fleetRows, #trainRows) .name {
   grid-area: 1 / 1;
   font-size: 17px;
   font-weight: 640;
   overflow-wrap: anywhere;
 }
-#fleetRows .state {
+:is(#fleetRows, #trainRows) .state {
   grid-area: 1 / 2;
   display: flex;
   align-items: center;
@@ -1004,38 +1001,75 @@ td button {
   gap: 6px;
   font-weight: 600;
 }
-#fleetRows .times {
+:is(#fleetRows, #trainRows) .times {
   grid-area: 2 / 1;
 }
-#fleetRows .late {
+:is(#fleetRows, #trainRows) .late {
   grid-area: 2 / 2;
   font-weight: 600;
   text-align: right;
 }
-#fleetRows :is(.where, .warn) {
+:is(#fleetRows, #trainRows) :is(.where, .warn) {
   grid-column: 1 / -1;
   color: var(--soft);
 }
-#fleetRows .alert {
+:is(#fleetRows, #trainRows) .alert {
   padding-left: 14px;
   background: var(--sink);
   box-shadow: inset 4px 0 var(--accent);
 }
-#fleetRows .alert .warn,
-#fleetRows .late.bad {
+:is(#fleetRows, #trainRows) .alert .warn,
+:is(#fleetRows, #trainRows) .late.bad {
   color: var(--ink);
   font-weight: 700;
 }
-#fleetRows :is(.late, .warn) svg {
+:is(#fleetRows, #trainRows) :is(.late, .warn) svg {
   margin-right: 5px;
   stroke: var(--accent);
   vertical-align: -3px;
 }
-#fleetRows span:empty {
+:is(#fleetRows, #trainRows) span:empty {
   display: none;
 }
-#fleetRows .over {
+:is(#fleetRows, #trainRows) .over {
   color: var(--soft);
+}
+/* The kilometres that each train has left, up to the terminal on the right */
+#trainLine {
+  position: relative;
+  height: 52px;
+  margin: 8px 28px 0;
+  background: linear-gradient(var(--line), var(--line)) 0 23px / 100% 2px no-repeat;
+  color: var(--soft);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+#trainLine > * {
+  position: absolute;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+#trainLine small {
+  bottom: 0;
+}
+#trainLine i {
+  top: 18px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 0 0 2px var(--bg);
+  font-style: normal;
+}
+#trainLine i::before {
+  content: attr(data-name);
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+#trainLine .alert {
+  background: var(--accent);
 }
 /* Machines with signal: a dot in the colour of its ring, and what it does */
 #signalRows {
@@ -1085,7 +1119,12 @@ td button {
   color: var(--soft);
 }
 /* Warnings are seen with the panel closed too. */
-.alerting:is([data-panel="berthing"], [data-panel="fleet"], #menuButton)::after {
+.alerting:is(
+  [data-panel="berthing"],
+  [data-panel="fleet"],
+  [data-panel="trains"],
+  #menuButton
+)::after {
   content: "";
   width: 9px;
   height: 9px;
@@ -3068,7 +3107,8 @@ aside .zoom button:not([data-icon="down"], td button, [aria-pressed="true"]) {
   #ships:not(.many) {
     width: 100%;
   }
-  #ships:not(.many) button {
+  #ships:not(.many) > button,
+  #ships:not(.many) > #shipList > button {
     flex: 1 0 104px;
     padding: 4px 6px;
     font-size: 13px;

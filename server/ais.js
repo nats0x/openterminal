@@ -99,7 +99,7 @@ function origin(kind, key, [lat, lon]) {
   };
 }
 
-// An answer, up to 20 MB: far more than the ships of a port take.
+// The text of an answer, up to 20 MB: far more than the ships of a port take.
 async function read(res) {
   const parts = [];
   let size = 0;
@@ -108,7 +108,20 @@ async function read(res) {
     if (size > 2e7) throw Error("Too long");
     parts.push(part);
   }
-  return JSON.parse(new TextDecoder().decode(Buffer.concat(parts)));
+  return new TextDecoder().decode(Buffer.concat(parts));
+}
+// The answer of an address, read by `parse`. The reasons are written here: those of the system may carry
+// the address with the key.
+export async function ask(get, url, headers, parse) {
+  const res = await get(url, { headers, signal: AbortSignal.timeout(20000) }).catch((e) => {
+    throw Error(e.name === "TimeoutError" ? "Tarda demasiado en responder." : "No responde.");
+  });
+  if (!res.ok) throw Error(`Responde con el error ${res.status}.`);
+  return read(res)
+    .then(parse)
+    .catch(() => {
+      throw Error("No se entiende su respuesta.");
+    });
 }
 // The ships of a source, by MMSI. It does not run on its own: who calls `update` waits `turn`
 // seconds between rounds. `state` goes to the screens. The tests bring their own `get` and `log`.
@@ -116,16 +129,6 @@ export function follow({ kind, key, center, get = fetch, log = console.log }) {
   const { name, credit = "", turn, headers, requests } = origin(kind, key, center),
     ships = new Map(),
     state = { name, credit, updated: null, error: "" };
-  // The reasons are written here: those of the system may carry the address with the key.
-  async function ask(url) {
-    const res = await get(url, { headers, signal: AbortSignal.timeout(20000) }).catch((e) => {
-      throw Error(e.name === "TimeoutError" ? "Tarda demasiado en responder." : "No responde.");
-    });
-    if (!res.ok) throw Error(`Responde con el error ${res.status}.`);
-    return read(res).catch(() => {
-      throw Error("No se entiende su respuesta.");
-    });
-  }
   // One round, with `now` in seconds. It never throws: the reason stays in `state.error`, without
   // the key. A ship is forgotten a day after its last position, or its last news if it has none.
   async function update(now = Date.now() / 1000) {
@@ -134,7 +137,7 @@ export function follow({ kind, key, center, get = fetch, log = console.log }) {
       // The clock of the server may be put back.
       if (r.last && Math.abs(now - r.last) < r.every) continue;
       try {
-        const answer = await ask(r.url(r.last));
+        const answer = await ask(get, r.url(r.last), headers, JSON.parse);
         // Open Waters names in each answer those who gave the data.
         if (answer?.attribution)
           state.credit = [

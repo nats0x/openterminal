@@ -34,3 +34,87 @@ With the keyboard:
 On a phone the same controls are on the screen. You can also bring the camera to the operator's cab.
 
 All of it is a simulation, with no real crane connected.
+
+## Train list
+
+In the demo it is in **Vessels and trains**, on the bar. In the installed application, in **Berthing**, next to the vessel list. Each row says what the train is doing, how far it is, its expected time, the one from its position and its delay. The line above marks the kilometres that each one has left. Click a train that is already in the scene and the camera goes to it.
+
+In the demo they are the same trains that you see arrive in 3D, with an invented route. The list goes by the time on the screen, also in **Replay**.
+
+| Status | What it means |
+| --- | --- |
+| Under way | It moves. If it gets closer, its time is worked out |
+| Stopped | Not moving, outside the terminal |
+| Arriving | It gets closer and is 3 km away or less |
+| At the terminal | It has arrived |
+| Left | It has left the terminal |
+| No signal | More than 15 minutes without a position, or none comes in and less than an hour is left |
+| No position | No longer expected, and nothing comes in |
+| Expected | It does not send its position yet, or there are no positions |
+
+**Attention** has those that are 15 minutes late or more and those without a signal.
+
+## Real trains (GPS)
+
+The installed application can show the trains that you expect and where each one is. It takes three things:
+
+1. The list of expected trains, with their number and their time.
+2. The position of each train. Its rail operator gives it, from the GPS of the engine. No open source publishes that of freight trains, so it has to be agreed with the operator.
+3. The point where the trains come into the terminal and, better, the route of the line up to it.
+
+### What to ask the rail operator for
+
+- The same train number in the list and in the positions.
+- Latitude, longitude and time of each position, and the speed in km/h if there is one.
+- A position every one to five minutes, also while the train is stopped.
+- An address that returns all of it in JSON or CSV, and its access key.
+
+### Connection
+
+It is set with variables of the connector, which on the server are in `/etc/openterminal/openterminal.env`:
+
+| Variable | Use |
+| --- | --- |
+| `QUAY_RAIL` | The way of the trains in, such as `"39.4512, -3.2534"`. To measure along the line, its points separated by semicolons, or a file with the list or the GeoJSON. The last point is the way in |
+| `QUAY_TRAINS` | Address that is asked every minute. Not needed if the data is sent |
+| `QUAY_TRAINS_KEY` | Key of that address, which goes as `Authorization: Bearer`. It is not written in any log and does not reach the browser |
+
+The data can also be sent from the server itself, with the same token as the orders:
+
+```sh
+curl -fsS http://127.0.0.1:8788/api/trains \
+  -H "Authorization: Bearer $QUAY_TOKEN" --data-binary @trains.json
+```
+
+An example of what to send, with invented data:
+
+```json
+{
+  "trains": [
+    { "train": "81234", "operator": "Medway", "origin": "Valdeoca", "track": "2",
+      "eta": "2026-12-29T14:30:00Z", "wagons": 26 }
+  ],
+  "positions": [
+    { "train": "81234", "lat": 39.7021, "lon": -3.3127, "speed": 62,
+      "time": "2026-12-29T13:41:20Z" }
+  ]
+}
+```
+
+The list and the positions can go together or apart, in JSON, GeoJSON or CSV. Each list replaces the previous one, and an empty one changes nothing. A time without a zone is the local time of the terminal.
+
+### Estimated time by position
+
+- **Distance.** Along the route of the line. Without one, or with the train more than 5 km away from it, it is in a straight line and the row says so.
+- **Speed.** The average of the last 4 hours with the stops, because a freight train often waits in sidings. It begins as if it had run for an hour at 50 km/h.
+- **No time.** If the train moves away or has had no signal for more than 15 minutes.
+- **Positions that do not count.** The repeated ones, those from more than a day ago and those farther than the train could have gone.
+
+The time by position and the delay show when less than two hours are left, or once the expected time has passed. Farther away nobody knows which stops are left.
+
+### Limits
+
+- The stops still to be made are not known. On the simulated routes, the usual error is about 5 minutes in the last hour of the trip, 12 in the one before and more than half an hour earlier than that.
+- In 3D the trains are still simulated, even if the list is real.
+- The list and the positions are kept in memory. After a restart of the connector they have to be sent again.
+- It has only been tried with invented data, not with a rail operator.

@@ -400,6 +400,33 @@ export default {
   "Avisos: {n}": "Warnings: {n}",
   "Horas de {place}": "{place} time",
 
+  // Trains
+  Trenes: "Trains",
+  "Lista de trenes": "Train list",
+  "Cerrar trenes": "Close trains",
+  "No hay trenes esperados.": "No trains expected.",
+  "«Por posición» sale de la velocidad media del tren, contando sus paradas.":
+    "“By position” comes from the average speed of the train, with its stops.",
+  "Simulado. Para ver trenes reales hacen falta su listado y sus posiciones.":
+    "Simulated. Real trains need their list and their positions.",
+  "Listado de las {time}.": "List from {time}.",
+  "Aún no hay listado de trenes.": "There is no train list yet.",
+  "Aún no hay posiciones.": "There are no positions yet.",
+  "Los trenes del 3D son simulados.": "The trains in 3D are simulated.",
+  "en línea recta": "in a straight line",
+  "se aleja": "moving away",
+  "Desde {place}": "From {place}",
+  "{n} vagones": "{n} wagons",
+  "En la terminal": "At the terminal",
+  Salió: "Left",
+  "No está en el listado de trenes.": "It is not in the train list.",
+  "Ese tren no está en la escena.": "That train is not in the scene.",
+  "El registro {n} no tiene número de tren.": "Record {n} has no train number.",
+  "No se entiende la hora del registro {n}.": "The time of record {n} cannot be read.",
+  "Máximo {n} trenes a la vez.": "At most {n} trains at once.",
+  "Falta QUAY_RAIL, la entrada del tren en la terminal.":
+    "QUAY_RAIL is missing, the way of the trains into the terminal.",
+
   // Sentences of the connector
   "Hay {n} barcos con {what} de esta escala.": "{n} vessels have the {what} of this call.",
   "Coincide {what} de {ship}, pero no {other}.": "{ship} matches by {what}, but not by {other}.",

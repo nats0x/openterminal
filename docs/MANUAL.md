@@ -128,6 +128,7 @@ La lee el conector con un usuario de solo lectura, preparado en **Poner en march
 | `QUAY_STATE` | Carpeta donde se guarda lo de **Poner en marcha**: ajustes, plano, contraseña del TOS y clave de instalación. Con el servicio de Linux es `/var/lib/openterminal`; si no, `.openterminal` en la carpeta del usuario |
 | `QUAY_MAPPING` | Archivo exportado con **Exportar mapeo**, o carpeta con varios. En ese caso se usa el que encaja con las columnas de cada archivo |
 | `QUAY_AIS`, `QUAY_AIS_KEY`, `QUAY_ENDS`, `TZ` | Posición real de los barcos. Están en [BARCOS.md](BARCOS.md) |
+| `QUAY_RAIL`, `QUAY_TRAINS`, `QUAY_TRAINS_KEY` | Posición real de los trenes. Están en la [wiki](https://openterminal.eu/wiki/tren/) |
 | `PGHOST`, `PGDATABASE`, `PGUSER`, `PGPASSWORD` | Base de PostgreSQL del histórico. Sin `PGDATABASE`, el conector funciona pero no guarda el histórico |
 
 El conector solo escucha en el propio equipo. No lo publiques en internet.
@@ -137,6 +138,10 @@ El conector solo escucha en el propio equipo. No lo publiques en internet.
 En la aplicación instalada, **Berthing > Lista de barcos** enseña cada barco esperado, qué está haciendo, a cuánto está, su hora prevista y la que sale de su posición. Los retrasos y los barcos sin señal van arriba. Al pulsar uno, la cámara va a él.
 
 Sin conectar nada salen los barcos simulados, marcados como tales. Para ver los reales hacen falta un listado de escalas y una fuente AIS. Cómo hacerlo y qué cuesta está en [BARCOS.md](BARCOS.md). La demo pública no tiene este panel.
+
+## Trenes
+
+**Berthing > Lista de trenes** hace lo mismo con los trenes. Los reales necesitan un listado y la posición GPS que da el operador ferroviario, y entran por `POST /api/trains` o por la dirección de `QUAY_TRAINS`. Los del 3D siguen siendo simulados.
 
 ## Posiciones en vivo y servidor
 

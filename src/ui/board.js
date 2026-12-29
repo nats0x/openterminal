@@ -18,6 +18,8 @@ const icons = {
   Fondeado: "M12 7v14M5 13c0 5 3 8 7 8s7-3 7-8M8 10h8M12 3a2 2 0 1 0 0 4a2 2 0 0 0 0-4",
   Parado: "M8 5v14M16 5v14",
   Zarpó: "M4 4v16M8 12h13M16 7l5 5-5 5",
+  "En la terminal": "M7 3h10v12H7zM7 9h10M10 12h.5M14 12h.5M4 20h16",
+  Salió: "M4 4v16M8 12h13M16 7l5 5-5 5",
   "Sin señal": "M4 4l16 16M5 12a10 10 0 0 1 4-3M19 12a10 10 0 0 0-5-3.6M12 18h.5",
 };
 const calendar = "M4 6h16v14H4zM4 10h16M8 3v5M16 3v5",
@@ -30,7 +32,7 @@ const hour = new Intl.DateTimeFormat(locale, {
   }),
   day = new Intl.DateTimeFormat(locale, { timeZone: zone, weekday: "short", day: "numeric" });
 // Hour of the terminal, with its day when it is not today. Both times are in UTC seconds.
-const when = (t, now) =>
+export const when = (t, now) =>
   (day.format(t * 1000) === day.format(now * 1000) ? "" : `${day.format(t * 1000)}, `) +
   hour.format(t * 1000);
 
@@ -130,6 +132,12 @@ function source(now) {
     false,
   ];
 }
+// Data in one line, which only breaks between two of them
+export const oneLine = (list) =>
+  list
+    .filter(Boolean)
+    .map((s) => s.replaceAll(" ", "\u00a0"))
+    .join(", ");
 // Texts of a row of status(), already translated: its hours, where it is, how late it goes and its
 // warnings.
 function describe(r, now) {
@@ -154,38 +162,32 @@ function describe(r, now) {
       r.bollardFrom && t("Bolardos {from} – {to}", { from: r.bollardFrom, to: r.bollardTo }),
       real && r.hull && t("Posición de {ago}", { ago: ago(r.old) }),
     ];
-  // A line only breaks between two data.
-  const line = (list) =>
-    list
-      .filter(Boolean)
-      .map((s) => s.replaceAll(" ", "\u00a0"))
-      .join(", ");
   return {
-    times: line(times),
-    where: line(where),
+    times: oneLine(times),
+    where: oneLine(where),
     // Whoever is not due yet has no difference to show.
     late: r.late === null || r.late === undefined || r.over ? "" : drift(r.late),
     warn: [...r.warn, r.note].filter(Boolean).map(phrase).join(" "),
   };
 }
 
-// The list of ships of #fleet. Returns the function that main.js calls on every frame, and `pick`
-// gets the row that is pressed.
-export function board(pick) {
-  // The rows by the id of their call, and a section for each group, hidden while it is empty
+// Draws the rows of sort() in `box`, with a part for each of `names`, hidden while it is empty. Returns
+// show(rows, say), where say(row) gives the texts of describe(). `pick` gets the row that is pressed.
+export function rowsIn(box, names, pick) {
+  // The rows by their id
   const nodes = new Map(),
-    lists = groups.map((name) => {
+    lists = names.map((name) => {
       const section = document.createElement("div"),
         title = document.createElement("h3"),
         list = document.createElement("ul");
       title.textContent = t(name);
       section.append(title, list);
-      $("#fleetRows").append(section);
+      box.append(section);
       return { section, list };
     });
   // An icon as text for innerHTML. Its path is always one of the ones above.
   const drawing = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-  // Makes the row of a call, empty. update() fills it, and takes it away when the call has gone.
+  // Makes a row, empty. show() fills it, and takes it away when it has gone from the list.
   function node(id) {
     const li = document.createElement("li"),
       button = document.createElement("button"),
@@ -197,35 +199,13 @@ export function board(pick) {
     }
     li.append(button);
     const item = { li, button, parts };
-    // `row` is always the latest one, because update() changes it.
+    // `row` is always the latest one, because show() changes it.
     button.onclick = () => pick(item.row);
     nodes.set(id, item);
     return item;
   }
-  let order = null,
-    last = 0;
-  // `time` is the hour of the scene, in seconds. It works every 0.9 s, and never in the demo, which
-  // has no such panel. It marks the buttons that lead here when there are warnings and, with the
-  // panel open, changes what is different in the rows.
-  return function update(time) {
-    if (__DEMO__) return;
-    if (performance.now() - last < 900) return;
-    last = performance.now();
-    const now = listed() ? serverNow() : time,
-      rows = sort(listed() ? received(now) : simulated(time)),
-      alerts = rows.filter((r) => r.group === 0).length;
-    for (const b of all('#menuButton,#menu [data-panel="berthing"],[data-panel="fleet"]')) {
-      b.classList.toggle("alerting", alerts > 0);
-      b.ariaDescription = alerts ? t("Avisos: {n}", { n: alerts }) : "";
-    }
-    if ($("#fleet").hidden) return;
-    const [line, bad] = source(now);
-    text($("#fleetSource"), line);
-    $("#fleetSource").classList.toggle("bad", bad);
-    text(
-      $("#fleetZone"),
-      t("Horas de {place}", { place: zone.split("/").at(-1).replaceAll("_", " ") }),
-    );
+  let order = null;
+  return function show(rows, say) {
     const present = new Set(rows.map((r) => r.id));
     for (const [id, { li }] of nodes)
       if (!present.has(id)) {
@@ -235,14 +215,14 @@ export function board(pick) {
     for (const r of rows) {
       const item = nodes.get(r.id) ?? node(r.id),
         { parts, button } = item,
-        said = describe(r, now);
+        said = say(r);
       item.row = r;
       if (item.state !== r.state) {
         parts.state.innerHTML = drawing(icons[r.state] ?? calendar);
         parts.state.append(phrase(r.state));
         item.state = r.state;
       }
-      text(parts.name, r.name);
+      text(parts.name, said.name ?? r.name);
       for (const k of ["times", "where"]) text(parts[k], said[k]);
       if (item.late !== said.late) {
         parts.late.innerHTML = tardy(r) ? drawing(warning) : "";
@@ -264,8 +244,43 @@ export function board(pick) {
     order = next;
     const focused = document.activeElement;
     for (const r of rows) lists[r.group].list.append(nodes.get(r.id).li);
-    if ($("#fleet").contains(focused)) focused.focus();
+    if (box.contains(focused)) focused.focus();
     for (const { section, list } of lists) section.hidden = !list.children.length;
+  };
+}
+// The list of ships of #fleet. Returns the function that main.js calls on every frame, and `pick`
+// gets the row that is pressed.
+export function board(pick) {
+  const show = __DEMO__ ? null : rowsIn($("#fleetRows"), groups, pick);
+  let last = 0;
+  // `time` is the hour of the scene, in seconds, and `more` the warnings of the trains. It works every
+  // 0.9 s, and never in the demo, which has no such panel. It marks the buttons that lead here when
+  // there are warnings and, with the panel open, changes what is different in the rows.
+  return function update(time, more) {
+    if (__DEMO__) return;
+    if (performance.now() - last < 900) return;
+    last = performance.now();
+    const now = listed() ? serverNow() : time,
+      rows = sort(listed() ? received(now) : simulated(time)),
+      alerts = rows.filter((r) => r.group === 0).length;
+    for (const [q, n] of [
+      ['#menuButton,#menu [data-panel="berthing"]', alerts + more],
+      ['[data-panel="fleet"]', alerts],
+      ['[data-panel="trains"]', more],
+    ])
+      for (const b of all(q)) {
+        b.classList.toggle("alerting", n > 0);
+        b.ariaDescription = n ? t("Avisos: {n}", { n }) : "";
+      }
+    if ($("#fleet").hidden) return;
+    const [line, bad] = source(now);
+    text($("#fleetSource"), line);
+    $("#fleetSource").classList.toggle("bad", bad);
+    text(
+      $("#fleetZone"),
+      t("Horas de {place}", { place: zone.split("/").at(-1).replaceAll("_", " ") }),
+    );
+    show(rows, (r) => describe(r, now));
     $("#fleetEmpty").hidden = rows.length > 0;
   };
 }

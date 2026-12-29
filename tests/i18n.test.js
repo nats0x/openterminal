@@ -28,7 +28,8 @@ const { t } = await import("../src/i18n/index.js"),
   { models } = await import("../src/model/shipmodels.js"),
   { statuses, types } = await import("../src/model/names.js"),
   { causes, unknown } = await import("../server/tos.js"),
-  { dispatch } = await import("../src/model/traffic.js");
+  { dispatch } = await import("../src/model/traffic.js"),
+  { trainGroups } = await import("../src/model/trainway.js");
 
 const words = { ...en, ...plan, ...setup, ...incidents, ...bar },
   root = new URL("../", import.meta.url),
@@ -40,7 +41,7 @@ const words = { ...en, ...plan, ...setup, ...incidents, ...bar },
 const found = (text, form) => [...text.matchAll(new RegExp(form, "g"))].map((m) => m[1]);
 const sources = [
   ...files.map((f) => `src/${f}`),
-  ...["ais", "setup", "tos"].map((name) => `server/${name}.js`),
+  ...["ais", "setup", "tos", "trains"].map((name) => `server/${name}.js`),
 ];
 // The connector answers in Spanish, and fault() keeps the text for the viewer to translate.
 const calls = sources.flatMap((f) =>
@@ -65,6 +66,7 @@ const G = terminal(preset()),
 const data = [
   ...patterns,
   ...groups,
+  ...trainGroups,
   ...kinds,
   ...["modeNames", "zoneNames", "cargoNames"].flatMap((name) =>
     found(read("src/ui/editor.js").split(`${name} = {`)[1].split("}")[0], `(${quoted})`).map(
@@ -83,9 +85,10 @@ const data = [
   ...types,
   ...causes.map(([, text]) => text),
   unknown,
-  ...found(read("src/model/arrivals.js"), `\\brow\\([^"\\n]*(${quoted})`).map(JSON.parse),
-  ...found(read("src/model/arrivals.js"), `\\brow\\([^"\\n]*${quoted} : (${quoted})`).map(
-    JSON.parse,
+  ...["arrivals", "trainway"].flatMap((name) =>
+    [`(${quoted})`, `${quoted} : (${quoted})`].flatMap((form) =>
+      found(read(`src/model/${name}.js`), `\\brow\\([^"\\n]*${form}`).map(JSON.parse),
+    ),
   ),
   ...[undefined, "agv", "shuttle"].flatMap((carrier) =>
     [true, false].flatMap((loading) =>
