@@ -103,14 +103,9 @@ export function railPanel(onChange) {
       text(
         $("#railState"),
         moving
-          ? t(
-              moving.s < 0
-                ? "Entra un tren en la vía {track}"
-                : moving.shift
-                  ? "Sale el tren de la vía {track}"
-                  : "Maniobra en la vía {track}",
-              { track: moving.track + 1 },
-            )
+          ? t(moving.s < 0 ? "Entra un tren en la vía {track}" : "Sale el tren de la vía {track}", {
+              track: moving.track + 1,
+            })
           : t("{n} trenes en las vías", { n: list.length }),
       );
       text(

@@ -186,7 +186,7 @@ export interface Train {
   shift: number;
   loading: boolean;
   s: number; // seconds since it stopped
-  off?: number; // first wagons that it has lost with its engine, which an incident draws
+  off?: number; // first wagons that it has lost, which an incident draws with its engine
 }
 // Even trains are unloaded into the stack and odd ones take those containers away.
 export const isLoading = (turn: number) => mod(turn, 2) === 1;

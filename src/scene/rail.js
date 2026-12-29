@@ -5,6 +5,7 @@ import {
   along,
   crossovers,
   inSight,
+  locoAhead,
   locoPose,
   railCargo,
   railCrane,
@@ -25,7 +26,7 @@ import { addLight } from "./light.js";
 import { engines } from "./locos.js";
 import { craneColour } from "./makers/colores.js";
 import { G } from "./plan.js";
-import { flatWagon } from "./railstock.js";
+import { flatWagon, tailLamps } from "./railstock.js";
 import { bufferStops, lay, mainland } from "./railtrack.js";
 import { railYard } from "./railyard.js";
 import { lamps, scene } from "./stage.js";
@@ -146,6 +147,7 @@ function build(r) {
     })),
     pullers = fleet.map(({ mesh }) => mesh),
     wagons = instanced(flatWagon(), tinted, 3 * r.wagons),
+    tails = instanced(tailLamps(), tinted, 3),
     tone = new T.Color(),
     crates = crate.clone().scale(longOf(40), 2.62, 2.44),
     boxes = palettes.map((m) => instanced(crates, m, 6 * r.wagons + 20));
@@ -171,11 +173,23 @@ function build(r) {
       const rows = manual
         ? r.trackZ.map((_, k) => ({ turn: k, track: k, shift: 0, loading: false, s: Infinity }))
         : list;
-      for (const m of pullers) m.count = 0;
+      for (const m of [...pullers, tails]) m.count = 0;
       rows.forEach((train, k) => {
         const pose = locoPose(r, train),
           { mesh, colours } = fleet[Math.abs(train.turn) % fleet.length];
         if (inSight(r, pose.z) && !train.off) place(mesh, mesh.count++, pose);
+        // The lamps go at the end away from the engine, and nowhere while it runs round the wagons.
+        const ahead = locoAhead(r, train);
+        if (!train.off && (ahead || train.s < 0)) {
+          const { x, z, angle } = wagonPose(r, train, ahead ? 0 : r.wagons - 1),
+            d = ahead ? -r.dir : r.dir;
+          if (inSight(r, z))
+            place(tails, tails.count++, {
+              x: x + 6.85 * d * Math.cos(angle),
+              z: z - 6.85 * d * Math.sin(angle),
+              angle: angle + (d > 0 ? Math.PI : 0),
+            });
+        }
         for (let i = 0; i < r.wagons; i++) {
           const at = wagonPose(r, train, i),
             seen = inSight(r, at.z) && i >= (train.off ?? 0);
@@ -198,7 +212,7 @@ function build(r) {
       boxes.forEach((m, k) => {
         m.count = counts[k];
       });
-      for (const m of [...pullers, wagons, ...boxes]) {
+      for (const m of [...pullers, tails, wagons, ...boxes]) {
         m.instanceMatrix.needsUpdate = true;
         m.boundingSphere = null; // three.js works it out again for the next click
       }

@@ -610,7 +610,6 @@ export default {
   "Esperando al siguiente tren": "Waiting for the next train",
   "Entra un tren en la vía {track}": "A train is coming in on track {track}",
   "Sale el tren de la vía {track}": "The train on track {track} is leaving",
-  "Maniobra en la vía {track}": "Shunting on track {track}",
   "{n} trenes en las vías": "{n} trains on the tracks",
   "Grúa {n}, vía {track}: {work}": "Crane {n}, track {track}: {work}",
   "El spreader no está alineado.": "The spreader is not aligned.",

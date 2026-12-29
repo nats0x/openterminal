@@ -27,7 +27,7 @@ import {
   consist,
   wagonKinds,
   yardCrane,
-  yardEngines,
+  yardEngine,
   yardTrains,
 } from "../src/model/railyard.ts";
 import { rotterdam } from "../src/model/rotterdam.js";
@@ -433,9 +433,15 @@ railed("Lo que se sale de la vía no toca a los demás trenes ni a las máquinas
             ...consist(r, n.turn).bodies.map((b) => {
               const { long, bodies } = wagonKinds[b.kind],
                 p = bodyPose(r, n, b);
-              return p && solid(p, bodies.length > 1 ? long - 3 : long, 3.8, 2.9);
+              if (!p || bodies.length < 2) return p && solid(p, long, 3.8, 2.9);
+              // Half of the wagon, which goes further out from its pivots than towards the other half
+              const d = r.dir * b.look * (b.pivot - long / 4);
+              return solid(
+                { x: p.x + d * Math.cos(p.angle), z: p.z - d * Math.sin(p.angle), angle: p.angle },
+                ...[long / 2, 3.8, 2.9],
+              );
             }),
-            ...yardEngines(r, n).map((p) => p && solid(p, 22, 4.2, 2.9)),
+            ...[yardEngine(r, n)].map((p) => p && solid(p, 22, 4.2, 2.9)),
           ]
         : Array.from({ length: r.wagons }, (_, i) => wagonPose(r, n, i)).map(
             (p) => inSight(r, p.z) && solid(p, 14, 3.8, 2.6),

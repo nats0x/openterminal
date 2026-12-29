@@ -228,7 +228,7 @@ const pieces = {
     ...stock.wagonBodies.map((build, i) => [`vagón ${i}`, build()]),
     ["bogie", stock.bogie()],
     ["cisterna", stock.tank()],
-    ["locomotora diésel", stock.dieselEngine()],
+    ["faroles de cola", stock.tailLamps()],
     ...engines(Object.keys(operators)).map((e, i) => [Object.keys(operators)[i], e.body]),
   ],
 };

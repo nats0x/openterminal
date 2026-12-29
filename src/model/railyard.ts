@@ -37,8 +37,9 @@ const slope = 1 / 6.5, // of the ladder
 const throat = 40; // straight of the main lines between the ladder and the curve
 const longest = 700; // metres of wagons
 const shortest = 60; // least part of a crane, in metres
-// Engines that bring the trains, in turns: their name in operators.js and their metres, over the
-// buffers and from the middle to a pivot
+// Engines of the trains, in turns: their name in operators.js and their metres, over the buffers and from
+// the middle to a pivot. Each train has only one, at the end away from the buffers: outside it goes round
+// the wagons and pushes them in, and it takes them out in front.
 const six = { long: 22, bogie: 6 };
 export const haulers = [
   { name: "Renfe 256", ...six },
@@ -49,9 +50,8 @@ export const haulers = [
   { name: "Continental 335", ...six },
   { name: "Transfesa 256", ...six },
 ];
-export const diesel = { long: 14.8, bogie: 4 }; // that pushes the train, behind it
 const hook = 0.1, // between an engine and its wagons
-  first = 4 + six.long + hook; // from the buffers to the first wagon
+  first = 26.1; // from the buffers to the first wagon, for a crane to stand over it
 const cruise = 6; // average speed in m/s, 40 km/h at the most
 
 // Wagons by the feet of container that they take: a short one with two axles, a flat one with two
@@ -115,7 +115,6 @@ export interface RailYard {
   stay: number; // periods that a train stands
   start: number[]; // period of its stay in which each crane works it
   way: number; // seconds of a train to come in or to leave
-  light: number; // the same for an engine on its own
   paths: Path[];
   // Lane of the road trucks of each of the first cranes, when dispatch() finds a way for them: its Z and
   // the X between which they may stop, from the first one to the last one
@@ -180,8 +179,8 @@ export function yardSite(
     straight = ends ? dir * (ends[1] - ends[0]) : room(dir),
     ladder = straight - throat,
     widest = Math.max(trackZ[0] - mains[0], mains[1] - trackZ[tracks - 1]),
-    // From the first wagon to the last one, clear of the first turnout and with the diesel behind
-    free = Math.min(longest, ladder - widest / slope - tangent - diesel.long - 4 - first);
+    // From the first wagon to the last one, clear of the first turnout and with the engine behind
+    free = Math.min(longest, ladder - widest / slope - tangent - hook - six.long - 4 - first);
   const wanted = cranes ?? usualCranes(tracks),
     n = Math.min(wanted, Math.floor(free / shortest));
   if (n < 1) return null;
@@ -218,10 +217,9 @@ export function yardSite(
   // The furthest track is that far from the stack, and the place there some 14 m to one side.
   const over = Math.min(40, Math.round((offset(tracks - 1) + rows[3] + 14) / 1.8)),
     move = 72 + over,
-    // Until the buffers' end of a train is inside the tunnel, and until an engine at its tail is
+    // Until the buffers' end of a train is inside the tunnel
     far = Math.max(...paths.map((p) => p.cuts[5])) + curve.z - tunnel + 24,
     way = Math.round(far / cruise),
-    light = Math.round((far - part * n) / (cruise + 1)),
     stay = Math.min(tracks - 1, Math.max(3, tracks - 2)),
     turns = [0, 2, 1, 3].filter((k) => k < n);
   return {
@@ -251,11 +249,10 @@ export function yardSite(
       ladder,
       over,
       move,
-      period: Math.max(reset + 2 * count * move, 2 * way + 2 * light + 240) + 20,
+      period: Math.max(reset + 2 * count * move, 2 * way + 240) + 20,
       stay,
       start: turns.map((k) => Math.floor((k * stay) / n)),
       way,
-      light,
       paths,
     },
   };
@@ -404,51 +401,38 @@ export const trackOf = (r: RailSite, turn: number) => {
   return i % 2 ? half(r.tracks) + (i >> 1) : i >> 1;
 };
 export interface YardTrain extends Train {
-  // Metres of the diesel from its place behind the train, or null while it is away
-  diesel: number | null;
   moving: boolean;
 }
 // Trains at time t: `s` counts from the start of their stay and `shift` is how far they are from
-// their place. Of all the trains and engines only one moves at a time.
+// their place. Of all of them only one moves at a time.
 export function yardTrains(r: RailSite, time: number): YardTrain[] {
   const { held } = r,
     t = held?.hour(time) ?? time,
-    { period, stay, way, light, paths, part, cranes } = yardOf(r),
+    { period, stay, way, paths } = yardOf(r),
     now = Math.floor(t / period),
     list: YardTrain[] = [],
-    // Seconds at which the diesel comes back and at which the train leaves
-    back = stay * period + 20 + light + 30,
-    away = back + light + 60;
+    away = stay * period + 120; // second at which it leaves
   for (let turn = now - stay - 1; turn <= now + 1; turn++) {
     const s = t - turn * period;
     if (s < -40 - way || s > away + way) continue;
     const track = trackOf(r, turn),
       out = paths[track].cuts[5] + r.curve.z - r.tunnel + 24,
-      tail = out - part * cranes,
       shift = s < 0 ? out * (1 - smooth(1 + (s + 40) / way)) : out * smooth((s - away) / way);
-    let own: number | null = shift;
-    if (s > 20 && s < back) own = s < 20 + light ? tail * smooth((s - 20) / light) : null;
-    else if (s >= back && s < away) own = tail * (1 - smooth((s - back) / light));
-    const moving = shift > 0 || (own !== null && own > 0);
-    list.push({ turn, track, shift, s, loading: false, diesel: own, moving });
+    list.push({ turn, track, shift, s, loading: false, moving: shift > 0 });
   }
   return held ? list.map((n) => held.train(n, time)) : list;
 }
-// Place in haulers of the engine that brings a train
+// Place in haulers of the engine of a train
 export const haulerOf = (turn: number) => mod(turn, haulers.length);
-// Poses of the engines of a train: the one that brings it and the diesel. Null when it is not in
-// sight.
-export function yardEngines(r: RailSite, n: YardTrain): [Pose | null, Pose | null] {
+// Pose of the engine of a train, behind the last wagon, or null when it is not in sight
+export function yardEngine(
+  r: RailSite,
+  n: YardTrain,
+  { long, bogie } = haulers[haulerOf(n.turn)],
+): Pose | null {
   const { part, cranes } = yardOf(r),
-    { long, bogie } = haulers[haulerOf(n.turn)],
-    tail = first + part * cranes + hook + diesel.long / 2,
-    // Pose at u metres from the buffers
-    at = (u: number, pivot: number) =>
-      inSight(r, n.track, u) ? yardPose(r, n.track, u, pivot) : null;
-  return [
-    at(first - hook - long / 2 + n.shift, bogie),
-    n.diesel === null ? null : at(tail + n.diesel, diesel.bogie),
-  ];
+    u = first + part * cranes + hook + long / 2 + n.shift;
+  return inSight(r, n.track, u) ? yardPose(r, n.track, u, bogie) : null;
 }
 // Pose of a part of a wagon of a train, or null in the tunnel
 export function bodyPose(r: RailSite, n: YardTrain, b: Body): Pose | null {
