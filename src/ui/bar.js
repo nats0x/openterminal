@@ -49,14 +49,19 @@ export function bar(past, closePanels) {
       return e;
     };
 
-  // The name goes with the address, whose end has the colours of the flag of the European Union.
-  $(".wordmark").append(make("span", "eu", ".eu"));
+  // The name goes with the address, in the colours of the flag of the European Union: from the dot of the
+  // «i», which is drawn without it, others jump over «nal» to the dot of «.eu». There are 100 units to the
+  // size of the letters, and the origin is at the end of «terminal».
+  const name = $(".wordmark");
+  name.role = "img";
+  name.ariaLabel = "openterminal.eu";
+  name.innerHTML = `open<b>term\u0131nal</b><svg viewBox="0 0 38.5 17"><path pathLength="9" d="M-144.2-51C-106-122 20-140 20 8.5"/><circle cx="-144.2" cy="-51" r="8.5"/><circle cx="20" cy="8.5" r="8.5"/></svg><span class="eu">eu</span>`;
 
   // In their corner, the name and the hour of what is seen, and under it the time that the terminal goes by
   // then
   time.id = "barTime";
   hour.append($("#timeHour"), season);
-  time.append($(".logo"), $(".wordmark"), hour);
+  time.append($(".logo"), name, hour);
   const tell = () => {
     const at = clock.live ? serverNow() : clock.time;
     text(season, zoneText(at));

@@ -37,15 +37,27 @@
   font-size: 20px;
   white-space: nowrap;
 }
+.lowbar .wordmark svg {
+  width: 0.385em;
+  height: 0.17em;
+  overflow: visible;
+  fill: #ffcc00;
+}
+/* A dot at each of its nine steps */
+.lowbar .wordmark path {
+  fill: none;
+  stroke: #ffcc00;
+  stroke-width: 14;
+  stroke-linecap: round;
+  stroke-dasharray: 0 1;
+}
 .lowbar .eu {
-  margin-left: 4px;
-  padding: 1px 6px 2px 4px;
-  border-radius: 6px;
-  background: #003399;
-  color: #ffcc00;
-  font-size: 17px;
-  font-weight: 700;
-  letter-spacing: 0;
+  color: #003399;
+  font-weight: 740;
+  letter-spacing: -0.03em;
+}
+.dark.lowbar .eu {
+  color: #9db9ff;
 }
 .lowbar #barPast[aria-expanded="true"] {
   background: var(--sink);
