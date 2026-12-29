@@ -12,7 +12,7 @@ Con el teclado, **W**, **A**, **S** y **D** te llevan hacia delante, a la izquie
 
 **Q** y **E** giran la vista a la izquierda y a la derecha sin que te muevas del sitio, y **R** y **F** la suben y la bajan. Mientras llevas a mano la grúa del tren, **R** y **F** suben y bajan su carga.
 
-En la demo, las teclas del **1** al **8** abren los botones de la barra, en su orden: **Historial** con el 1, **Barcos** con el 2, **Buscar** con el 3 y así hasta **Ajustes**. Solo queda abierto uno a la vez. Arriba a la derecha está la hora de la terminal con su zona horaria, que cambia sola entre verano e invierno.
+En la demo, las teclas del **1** al **8** abren los botones de la barra, en su orden: **Historial** con el 1, **Barcos** con el 2, **Buscar** con el 3 y así hasta **Ajustes**. Solo queda abierto uno a la vez. Arriba a la izquierda está la hora de la terminal con su zona horaria, que cambia sola entre verano e invierno.
 
 Abajo a la derecha están los botones para acercar, alejar, volver a la vista general y poner la pantalla completa. En la demo están en **Ajustes**, junto a **Cámara**.
 
@@ -44,7 +44,7 @@ Cada toma tiene una luz: verde con corriente, roja sin ella y amarilla si falta 
 
 La barra de abajo enseña las últimas 24 horas, con más o menos trabajo en cada momento. **En directo** va a la hora actual.
 
-En la demo se abre con **Historial**, y encima tiene un botón para cada uno de los últimos siete días. Pulsa uno y ves ese día a la misma hora, con una línea que va de medianoche a medianoche. **Hoy** vuelve al presente.
+En la demo se abre con **Historial**, y a su izquierda está el día. Púlsalo y elige otro en el calendario, hasta un año atrás: ves ese día a la misma hora, con una línea que va de medianoche a medianoche. Con el día de hoy vuelves al presente.
 
 Arrastra el punto naranja hacia atrás, o pulsa en cualquier hora, y la terminal se ve en 3D como estaba entonces: los barcos que había, las grúas que trabajaban y la carga que movían. Mientras miras el pasado puedes parar, o ir a 4× o 12×. **Volver al directo** te devuelve a la hora actual, y también se vuelve solo cuando lo alcanzas.
 

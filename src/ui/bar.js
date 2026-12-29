@@ -48,6 +48,9 @@ export function bar(past, closePanels) {
       return e;
     };
 
+  // The name goes with the address, whose end has the colours of the flag of the European Union.
+  $(".wordmark").append(make("span", "eu", ".eu"));
+
   // The hour of what is seen, in its corner, and under it the time that the terminal goes by then
   time.id = "barTime";
   time.append($("#timeHour"), season);
@@ -74,15 +77,14 @@ export function bar(past, closePanels) {
       notice(t("Elige un día, o arrastra hacia atrás el punto naranja"));
   };
   open(false);
-  const days = past.days();
+  $("#timeline").prepend(past.day());
   // Without the line the scene is in the present.
-  days.append(
+  $("#timeline").append(
     cross(() => {
       if (!clock.live) past.live();
       open(false);
     }),
   );
-  $("#timeline").prepend(days);
 
   ships.id = "barShips";
   ships.title = ships.ariaLabel = t("Barcos");

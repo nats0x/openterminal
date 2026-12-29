@@ -1,4 +1,4 @@
-// The line of time of the lower edge: the last 24 hours of the terminal, or one day of the last seven, and
+// The line of time of the lower edge: the last 24 hours of the terminal, or the day that is chosen, and
 // the present is its end. Taken back, the scene shows what happened then, and only there it has a speed
 // and a pause.
 import { locale, t } from "../i18n/index.js";
@@ -17,14 +17,17 @@ const format = (options) =>
   time = format({ hour: "2-digit", minute: "2-digit" }),
   exact = format({ hour: "2-digit", minute: "2-digit", second: "2-digit" }),
   date = format({ weekday: "short", day: "numeric" }),
+  full = format({ weekday: "short", day: "numeric", month: "short" }),
   // Name of the day of a moment, and its first second in the hours of the terminal, both from UTC
   // seconds
   named = (at) => date.format(at * 1000).replace(",", ""),
-  midnight = (at) => instant(`${local(at).slice(0, 10)}T00:00`);
+  midnight = (at) => instant(`${local(at).slice(0, 10)}T00:00`),
+  // The next one. Two hours more than a day, because the ones when the clocks change are longer or shorter
+  after = (from) => midnight(from + 26 * hour);
 
 // Returns what main.js needs: live() goes back to the present, replay(at, window) shows a moment of a
-// window, both in UTC seconds, frame() runs on every frame, and days() returns a row with a button for
-// each of the last days. `onPast` runs as the scene leaves the present.
+// window, both in UTC seconds, frame() runs on every frame, and day() returns the field that chooses a
+// day. `onPast` runs as the scene leaves the present.
 export function timeline({ onPast }) {
   const box = $("#timeline"),
     line = $("#timeAt"),
@@ -32,10 +35,13 @@ export function timeline({ onPast }) {
     play = $("#timePlay"),
     speed = $("#speed"),
     tip = $("#timeTip"),
-    row = make("div", ""),
+    pick = make("label", ""),
+    field = make("input", ""),
+    chosen = make("span", ""),
     saved = since(), // a new plan loads the page again
     counts = new Map(); // moves of each slice, by the number since 1970 of the first one of its hour
-  let week = [], // the days of the row, from today backwards. Without them the line is of 24 hours.
+  let today = null, // with the field, its first and last seconds. Without it the line is of 24 hours.
+    typed = false, // the day is being written
     fixed = null, // window of the history that is on the line, instead of the last day
     playing = true, // whether the past goes on when nobody holds the handle
     held = false, // somebody has the handle
@@ -46,7 +52,7 @@ export function timeline({ onPast }) {
   function span() {
     if (fixed) return fixed;
     const now = serverNow();
-    return [Math.min(now - shortest, Math.max(week[0]?.from ?? now - maxWindow, saved)), now];
+    return [Math.min(now - shortest, Math.max(today?.from ?? now - maxWindow, saved)), now];
   }
   // The scene at a moment, in UTC seconds
   function go(at) {
@@ -71,31 +77,19 @@ export function timeline({ onPast }) {
   }
   // Shows a moment of a window. What is within the last day goes on the usual line.
   function replay(at, [a, b]) {
-    fixed = a >= (week[0]?.from ?? serverNow() - maxWindow - hour) ? null : [a, b];
+    fixed = a >= (today?.from ?? serverNow() - maxWindow - hour) ? null : [a, b];
     playing = true;
     if (!clock.live) onPast();
     go(at);
   }
-  // Fills the row with the last seven days, or the ones since the plan was saved, and today at its end
-  function days() {
-    const now = serverNow();
-    week = [];
-    row.replaceChildren();
-    for (let from = midnight(now); week.length < 7; from = midnight(from - hour)) {
-      // Two hours more than a day, because the ones when the clocks change are longer or shorter
-      const day = { from, to: midnight(from + 26 * hour), button: make("button", "", named(from)) };
-      if (day.to <= saved) break;
-      if (week.length < 2) day.button.textContent = week.length ? t("Ayer") : t("Hoy");
-      // The same hour of that day, or the present
-      day.button.onclick = () => {
-        if (day === week[0]) return live();
-        const at = clock.live ? serverNow() : clock.time;
-        replay(from + at - midnight(at), [Math.max(from, saved), day.to]);
-      };
-      week.push(day);
-      row.prepend(day.button);
-    }
-    return row;
+  // The field, from a year ago, or the day that the plan was saved, to today
+  function day() {
+    const from = midnight(serverNow()),
+      name = (at) => local(at).slice(0, 10);
+    today = { from, to: after(from), before: midnight(from - hour) };
+    field.min = name(Math.max(saved, from - 365 * 24 * hour));
+    field.max = name(from);
+    return pick;
   }
   // What the buttons say
   function show() {
@@ -207,19 +201,37 @@ export function timeline({ onPast }) {
     run();
   };
   speed.onchange = run;
-  row.id = "timeDays";
-  row.role = "group";
-  row.ariaLabel = t("Día");
+  pick.id = "timeDay";
+  field.type = "date";
+  field.ariaLabel = t("Día");
+  pick.append(icon("calendar"), chosen, field);
+  field.onkeydown = () => {
+    typed = true;
+  };
+  field.onpointerdown = () => {
+    typed = false;
+  };
+  // The same hour of that day, or the present
+  field.onchange = () => {
+    const { value, min, max } = field;
+    if (value < min || value > max) return;
+    const from = instant(`${value}T00:00`),
+      at = clock.live ? serverNow() : clock.time;
+    if (from >= today.from) live();
+    else replay(from + at - midnight(at), [Math.max(from, saved), after(from)]);
+    // From the calendar, the keyboard goes back to the page.
+    if (!typed) field.blur();
+  };
   show();
 
   return {
     live,
     replay,
-    days,
+    day,
     // The simulated incidents have a line of their own.
     frame() {
       if (clock.incident) return;
-      if (serverNow() >= week[0]?.to) days(); // midnight
+      if (serverNow() >= today?.to) day(); // midnight
       const [a, b] = span();
       if (!waiting) {
         waiting = true;
@@ -239,9 +251,10 @@ export function timeline({ onPast }) {
         name = exact.format(at * 1000);
       if (!held) line.value = clock.live ? 1000 : ((at - a) / (b - a)) * 1000;
       text($("#timeHour"), clock.live ? name : `${named(at)}, ${name}`);
-      for (const { from, to, button } of week) {
-        const seen = String(at >= from && at < to);
-        if (button.ariaPressed !== seen) button.ariaPressed = seen;
+      if (today) {
+        const near = at >= today.from ? t("Hoy") : at >= today.before && t("Ayer");
+        text(chosen, near || full.format(at * 1000).replace(",", ""));
+        if (document.activeElement !== field) field.value = local(at).slice(0, 10);
       }
       if (line.ariaValueText !== $("#timeHour").textContent)
         line.ariaValueText = $("#timeHour").textContent;

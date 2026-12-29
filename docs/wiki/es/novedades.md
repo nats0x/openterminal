@@ -12,7 +12,7 @@ Qué ha cambiado en OpenTerminal, con lo más reciente primero.
 
 ### Teclas y hora de la terminal en la demo
 
-Las teclas del 1 al 8 abren los [botones de la barra](moverse.md), y solo queda abierto uno a la vez. La hora está arriba a la derecha con la zona horaria de la terminal, que cambia sola entre verano e invierno. Todas las ventanas se cierran con el mismo botón.
+Las teclas del 1 al 8 abren los [botones de la barra](moverse.md), y solo queda abierto uno a la vez. La hora está arriba a la izquierda con la zona horaria de la terminal, que cambia sola entre verano e invierno. En **Historial**, el día se elige en un calendario, a la izquierda de la línea. Todas las ventanas se cierran con el mismo botón.
 
 Los paneles se abren desde la barra, en el centro, y la ayuda para moverse ocupa mucho menos.
 

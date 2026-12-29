@@ -19,9 +19,10 @@ class Part extends EventTarget {
   replaceChildren(...list) {
     this.children = list;
   }
-  prepend(e) {
-    this.children.unshift(e);
+  append(...list) {
+    this.children.push(...list);
   }
+  blur() {}
   getAttribute() {}
 }
 const parts = {},
@@ -103,32 +104,37 @@ test("Una hora de hace días se ve en su ventana y se para al acabar", () => {
   assert.deepEqual([clock.time, clock.scale], [from, 4]);
   part("#timeLive").onclick();
 });
-test("Cada día tiene su botón: se ve a la misma hora, en una línea que va de medianoche a medianoche", () => {
-  const { children: days } = line.days(),
+test("El día se elige en un calendario: se ve a la misma hora, en una línea de medianoche a medianoche", () => {
+  const [, chosen, field] = line.day().children,
     now = new Date(serverNow() * 1000),
     // Midnight of so many days ago
-    midnight = (ago) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - ago) / 1000;
-  assert.equal(days.length, 7);
-  assert.deepEqual(
-    days.slice(-2).map((b) => b.textContent),
-    ["Ayer", "Hoy"],
-  );
-  const seen = () => days.findIndex((b) => b.ariaPressed === "true");
+    midnight = (ago) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - ago) / 1000,
+    name = (ago) => new Date((midnight(ago) + 12 * 3600) * 1000).toISOString().slice(0, 10),
+    choose = (value) => {
+      field.value = value;
+      field.onchange();
+      line.frame();
+    };
   line.frame();
-  assert.equal(seen(), 6);
-  for (const ago of [1, 6]) {
-    days[6 - ago].onclick();
-    line.frame();
+  assert.deepEqual([chosen.textContent, field.value, field.max], ["Hoy", name(0), name(0)]);
+  for (const ago of [1, 6, 40]) {
+    choose(name(ago));
     assert.equal(clock.live, false);
     near(clock.window[0], midnight(ago));
     near(clock.window[1], midnight(ago - 1));
     const at = new Date(clock.time * 1000);
     near(clock.time - midnight(ago), at.getHours() * 3600 + at.getMinutes() * 60 + at.getSeconds());
     assert.ok(Math.abs(at.getHours() - now.getHours()) <= 1);
-    assert.equal(seen(), 6 - ago);
+    assert.equal(field.value, name(ago));
+    if (ago === 1) assert.equal(chosen.textContent, "Ayer");
+    else assert.match(chosen.textContent, new RegExp(` ${at.getDate()} `));
   }
+  // Neither an empty field nor a day out of the calendar changes anything.
+  const { time } = clock;
+  for (const value of ["", name(-1), name(400)]) choose(value);
+  assert.equal(clock.time, time);
   // Today goes to the present, and its line begins at midnight.
-  days[6].onclick();
+  choose(name(0));
   assert.equal(clock.live, true);
   pull(0);
   near(clock.window[0], Math.min(midnight(0), serverNow() - 60));

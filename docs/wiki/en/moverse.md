@@ -12,7 +12,7 @@ On the keyboard, **W**, **A**, **S** and **D** take you forward, left, back and 
 
 **Q** and **E** turn the view to the left and to the right without leaving the spot, and **R** and **F** raise and lower it. While you drive the rail crane by hand, **R** and **F** hoist and lower its load.
 
-In the demo, the keys **1** to **8** open the buttons of the bar, in their order: **Replay** with 1, **Vessels** with 2, **Search** with 3 and so on up to **Settings**. Only one stays open at a time. At the top right is the time at the terminal with its time zone, which changes by itself between summer and winter.
+In the demo, the keys **1** to **8** open the buttons of the bar, in their order: **Replay** with 1, **Vessels** with 2, **Search** with 3 and so on up to **Settings**. Only one stays open at a time. At the top left is the time at the terminal with its time zone, which changes by itself between summer and winter.
 
 The buttons at the bottom right zoom in and out, go back to the general view and switch to full screen. In the demo they are in **Settings**, next to **Camera**.
 
@@ -44,7 +44,7 @@ Each plug has a light: green with power, red without it and yellow if the contai
 
 The bar at the bottom shows the last 24 hours, with more or less work at each moment. **Live** runs at the current time.
 
-In the demo, **Replay** opens it, and over it there is a button for each of the last seven days. Press one and you see that day at the same hour, with a line that goes from midnight to midnight. **Today** goes back to the present.
+In the demo, **Replay** opens it, and on its left is the day. Click it and choose another one in the calendar, up to a year back: you see that day at the same hour, with a line that goes from midnight to midnight. Today's date takes you back to the present.
 
 Drag the orange dot back, or press any hour, and the terminal shows in 3D as it was then: the ships that were there, the cranes at work and the load that they moved. While you watch the past you can pause, or go at 4× or 12×. **Back to live** takes you to the current time, and it also goes back on its own when you catch up with it.
 

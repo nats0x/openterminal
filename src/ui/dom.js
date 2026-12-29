@@ -7,6 +7,7 @@ for (const e of all(__DEMO__ ? "[data-app]" : "[data-demo]")) e.hidden = true;
 const icons = {
   edit: "M3 21l5-1L21 7l-4-4L4 16z M14 6l4 4",
   layers: "M2 8l10-5 10 5-10 5z M2 12l10 5 10-5M2 16l10 5 10-5",
+  calendar: "M4 6h16v14H4zM4 10.500h16M8 3v4M16 3v4",
   clock: "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18 M12 7v5l3 3",
   past: "M4 5v5h5M4.500 10a8.500 8.500 0 1 1-1 4M12 8v5l3 2",
   menu: "M4 7h16M4 12h16M4 17h16",
