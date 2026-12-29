@@ -4,17 +4,18 @@
 import { t } from "../../i18n/index.js";
 import { craneAt, driverAt, heights, period, shuttleAt, truckAt } from "../exchange.js";
 import { spots } from "../gates.js";
+import { exchangeMate, exchangeUnit } from "../history.ts";
 import { smooth } from "../motion.js";
+import { lines, unitText } from "../sim.js";
+import { exchangeFeet, sizeOf } from "../sizes.js";
 import { bodies } from "../traffic.js";
-import { rate } from "./common.js";
+import { lasting, rate } from "./common.js";
 import { ownHour, timeOf, track, waits } from "./hours.js";
 import { person } from "./people.js";
-import { arrive, crowdWith, flashing, go, inWay, walking } from "./response.js";
+import { arrive, crowdWith, flashing, go, inTime, inWay, walking } from "./response.js";
 import { meet } from "./road.js";
 
-const delay = 2 * period,
-  never = 1e9, // seconds of a stop that has no end yet
-  rounds = 9, // of the exchange that count for the figures, with the one of the crash in the middle
+const never = 1e9, // seconds of a stop that has no end yet
   reach = 12.6, // metres between the middle of the truck and that of the shuttle when they touch
   soft = 0.6, // half of the seconds that both take to stop
   aside = 9, // metres along the aisle from the bay to the van
@@ -29,6 +30,22 @@ const served = ({ exchange }) =>
   (exchange?.trucks ?? [])
     .flatMap(({ brings, bay }, id) => (brings ? [] : [{ id, bay }]))
     .sort((a, b) => a.bay - b.bay);
+// The container that the shuttle takes to the truck `id` on its turn `k`, as hookOf() gives it, with the hour
+// `at` which it would give it
+function givenTo({ exchange: { cranes, lap, loads, trucks } }, id, k) {
+  const truck = trucks[id],
+    into = truck.start + truck.called + k * period,
+    load = loads.find((o) => o.to === truck),
+    turn = Math.ceil((into - load.given) / period),
+    own = turn * (period / lap) + load.n,
+    n = exchangeUnit(own, load.crane),
+    feet = exchangeFeet(cranes[load.crane].block, own),
+    mate = feet === 20 ? exchangeMate(own, load.crane) : undefined;
+  return {
+    ...{ at: turn * period + load.given, unit: unitText(n, mate), line: lines[n % 8] },
+    size: sizeOf(feet, mate !== undefined),
+  };
+}
 // Hour from `after` on at which the shuttle that has not crashed may wait: where it has just stopped
 // anyway, at a block or at the place where it waits for its next truck
 function rests({ steps, start }, after) {
@@ -115,6 +132,18 @@ const ways = ({ G }, yard, v) => {
 export const rammed = {
   key: "bay",
   title: () => t("Chocan un shuttle y un camión"),
+  times: [
+    lasting("comes", () => t("Mantenimiento en"), [5, 10, 20, 30], 5),
+    lasting("mends", () => t("Revisión del shuttle"), [5, 15, 30, 60], 2),
+  ],
+  loads({ traffic }, id, now) {
+    const { start, called } = traffic.exchange.trucks[id],
+      first = Math.ceil((now - 1800 - start - called) / period);
+    return Array.from({ length: 12 }, (_, i) => ({
+      ...givenTo(traffic, id, first + i),
+      from: start + called + (first + i) * period - 121,
+    }));
+  },
   first: ({ traffic }) => served(traffic).map(({ id }) => id),
   places({ traffic }) {
     const list = served(traffic).map(({ id, bay }) => ({
@@ -125,7 +154,7 @@ export const rammed = {
       ? { list }
       : { list, why: t("Hace falta una puerta con intercambio de shuttles") };
   },
-  make(world, id, now) {
+  make(world, id, now, { comes: asked, mends = 0 } = {}) {
     const { G, traffic } = world,
       yard = traffic.exchange,
       truck = yard.trucks[id],
@@ -133,6 +162,7 @@ export const rammed = {
       v = yard.bays[truck.bay],
       calls = truck.start + truck.called,
       round = period * Math.ceil((now + 120 - calls) / period),
+      { unit } = givenTo(traffic, id, round / period),
       begins = truck.start + round, // hour at which the truck has come from the city
       into = calls + round, // and at which the shuttle goes into the exchange
       stand = truckAt(truck, into),
@@ -147,6 +177,7 @@ export const rammed = {
       cuts = [0, 1].map((n) => (n === i ? T : rests(yard.shuttles[n], T + 1))),
       blocks = [0, 1].map((n) => settles(yard, n, cuts, T));
     if (blocks.includes(null)) return null;
+    let delay = never; // until it is known how long the shuttle is out
 
     // The shuttle lifts its load at the hour `lifts`, goes out and waits there until the work goes on.
     const swung = shuttleAt(yard, i, out).y,
@@ -204,13 +235,17 @@ export const rammed = {
     // The van comes from the city when nobody else has to come in.
     const all = Math.max(...[...stops.values()].map((s) => s.cut)),
       way = ways(world, yard, v),
-      comes = arrive(world, { kind: "van", leaves: Math.ceil(Math.max(T + 45, all - 40)), stops }, [
-        { spot: null, more: 0, path: way.comes },
-      ]);
+      comes = inTime(
+        (leaves) =>
+          arrive(world, { kind: "van", leaves, stops }, [{ spot: null, more: 0, path: way.comes }]),
+        Math.ceil(Math.max(T + 45, all - 40)),
+        asked && T + asked,
+      );
     if (!comes) return null;
     const lifts = Math.ceil(Math.max(T + looking, comes.to + 300)),
-      moves = shuttleOf(lifts),
-      checked = begins + delay - leaving;
+      moves = shuttleOf(lifts);
+    delay = period * Math.max(2, Math.ceil((moves.stays + mends + leaving - begins) / period));
+    const checked = begins + delay - leaving;
     stops.set(`shuttle ${i}`, moves);
     const foot = onFoot(world, { yard, v, stops, van: comes, moves, checked }),
       // The others, without the truck, that goes when it finds its way free
@@ -260,6 +295,8 @@ export const rammed = {
     // What it costs: the containers that the shuttles give to the trucks or take from them. The curve goes
     // by laps that are all alike, or the few seconds between them would leave notches in it.
     const window = [T - 100, out + delay + yard.lap + 30],
+      // Rounds of the exchange that count, with the one of the crash in the middle
+      rounds = 2 * Math.ceil((window[1] - T + 600) / period) + 1,
       work = yard.shuttles.flatMap(({ laps, start }, n) =>
         laps.flatMap((lap, l) =>
           ["given", "taken"].flatMap((key) =>
@@ -294,6 +331,7 @@ export const rammed = {
       };
     return {
       at: T,
+      unit,
       ...{ window, stops, delay, exchange, vehicles: [van], people: foot.people },
       phases: [
         ["before", window[0]],
@@ -303,7 +341,7 @@ export const rammed = {
         ["normal", back],
       ],
       marks: [
-        [T, t("El shuttle golpea el remolque")],
+        [T, t("El shuttle golpea el remolque con el {unit}", { unit })],
         [Math.max(...blocks, cuts[1 - i]) + 1, t("Intercambio parado")],
         [comes.to, t("Llega mantenimiento")],
         [foot.closed, t("Zona cerrada")],

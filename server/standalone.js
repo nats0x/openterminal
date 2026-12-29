@@ -15,17 +15,24 @@ const { output } = await build({
     rolldownOptions: { output: { codeSplitting: false } },
   },
 });
+// What works out the cost of an incident goes in a thread, whose code is a file of its own.
+const thread = output.find((f) => /\.worker-[^/]*\.js$/.test(f.fileName));
 const [code, style, html] = [".js", ".css", ".html"].map((ext) => {
-  const found = output.filter((f) => f.fileName.endsWith(ext));
+  const found = output.filter((f) => f.fileName.endsWith(ext) && f !== thread);
   if (found.length !== 1) throw Error(`Se esperaba un único archivo ${ext}`);
   return String(found[0].code ?? found[0].source);
 });
-// And the pictures of its menu inside the code
-const script = code.replace(/new URL\(`([^`]+\.webp)`,import\.meta\.url\)\.href/g, (_, name) => {
-  const { source } = output.find((f) => f.fileName.endsWith(name));
-  return `"data:image/webp;base64,${Buffer.from(source).toString("base64")}"`;
-});
-if (/\.webp`/.test(script)) throw Error("Queda algún dibujo fuera del código");
+// And the pictures of its menu and that thread inside the code
+const script = code.replace(
+  /new URL\(`([^`]+\.(?:webp|js))`,import\.meta\.url\)\.href/g,
+  (_, name) => {
+    const { source, code: own } = output.find((f) => f.fileName.endsWith(name));
+    return name.endsWith(".js")
+      ? `URL.createObjectURL(new Blob([${JSON.stringify(own ?? String(source))}],{type:"text/javascript"}))`
+      : `"data:image/webp;base64,${Buffer.from(source).toString("base64")}"`;
+  },
+);
+if (/\.webp`|\.worker-/.test(script)) throw Error("Queda algo fuera del código");
 if (/<\/script/i.test(script)) throw Error("El código no se puede incrustar");
 const licences = ["three-license.txt", "papa-license.txt"].map(read).join("\n");
 const page = html

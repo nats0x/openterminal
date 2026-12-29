@@ -171,8 +171,7 @@ export function bar(past, closePanels) {
   addEventListener("keydown", (e) => {
     // Neither a tick box nor a slider takes any text.
     const writes = typing(e) && !/^(checkbox|range)$/.test(e.target.type),
-      covered =
-        body.matches(".simulating, .stowing") || !$("#editor").hidden || !$("#setup").hidden,
+      covered = body.matches(".stowing") || !$("#editor").hidden || !$("#setup").hidden,
       // By its place on the keyboard, because in some of them the numbers go with the shift key
       button = keyed[e.code.match(/^(?:Digit|Numpad)([1-9])$/)?.[1] - 1];
     if (e.key === "Escape") open(false);

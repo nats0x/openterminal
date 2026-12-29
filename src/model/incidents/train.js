@@ -6,11 +6,11 @@ import { smooth, within } from "../motion.js";
 import { along, inSight, moveSeconds, railCrane, trainPeriod } from "../rail.ts";
 import { yardCrane, yardEngine, yardMoves, yardTrains } from "../railyard.ts";
 import { toYard } from "./block.js";
-import { figures, rate } from "./common.js";
+import { figures, lasting, rate } from "./common.js";
 import { crash, lineOf } from "./crash.js";
 import { ownHour, timeOf, waits } from "./hours.js";
 import { person } from "./people.js";
-import { flashing, toDoors, walking } from "./response.js";
+import { flashing, inTime, toDoors, walking } from "./response.js";
 
 const soft = 1, // seconds that a crane takes to stop
   rust = 0x7a3b2e,
@@ -94,7 +94,8 @@ export const runaway = {
       ? { list }
       : { list, why: t("Hace falta una terminal de tren con una calle al lado") };
   },
-  make(world, id, now) {
+  times: [lasting("comes", () => t("Bomberos en"), [5, 10, 20, 30], 5)],
+  make(world, id, now, { comes: asked } = {}) {
     const { G } = world,
       r = G.rail,
       line = lineOf(r),
@@ -163,16 +164,26 @@ export const runaway = {
         .sort((a, b) => a.far - b.far),
       stops = new Map(),
       crew = [],
-      van = toYard(world, {
-        ...{ quay, u, stops, kind: "van", doors: doors(...stands.van), leaves: Math.ceil(T + 45) },
-        far: [40, 70, 100, 130, 160, 190, 220],
-      });
+      van = inTime(
+        (leaves) =>
+          toYard(world, {
+            ...{ quay, u, stops, kind: "van", doors: doors(...stands.van), leaves },
+            far: [40, 70, 100, 130, 160, 190, 220],
+          }),
+        Math.ceil(T + 45),
+        asked && T + asked - 60,
+      );
     if (!van) return null;
     crew.push(["van", van.at]);
-    const engine = toDoors(world, {
-      ...{ stops, crew, kind: "engine", doors: doors(...stands.engine), leaves: Math.ceil(T + 60) },
-      streets: G.roads,
-    });
+    const engine = inTime(
+      (leaves) =>
+        toDoors(world, {
+          ...{ stops, crew, kind: "engine", doors: doors(...stands.engine), leaves },
+          streets: G.roads,
+        }),
+      Math.ceil(T + 60),
+      asked && T + asked,
+    );
     if (!engine) return null;
     crew.push(["engine", engine.at]);
     const foot = onFoot(world, { ...{ r, id, side, stops, crew, wreck, van, engine } }),
