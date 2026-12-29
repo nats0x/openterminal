@@ -48,11 +48,13 @@ const upright = (shot, fov, up) => (e, u) => {
 const day = [11, 11],
   // Quay crane of the journey, by its index in `lanes`, and where it stands
   sts = 6,
-  stand = -500;
+  stand = -500,
+  // It rests on the day of `start`, so its shots are of the next week.
+  week = 604800;
 // The journey of one container: the quay crane leaves it on the ground, a shuttle takes it along
 // the road of the quay to the end of a block, and the crane of the block stows it.
 const lowered = still(
-    [286, 322],
+    [week + 286, week + 322],
     day,
     [-527, 6, -14.5],
     [-527, 6, -14.7],
@@ -61,7 +63,7 @@ const lowered = still(
     57,
   ),
   taken = still(
-    [388, 412],
+    [week + 388, week + 412],
     day,
     [-527, 6, -14.7],
     [-525, 6.4, -15.4],
@@ -71,12 +73,12 @@ const lowered = still(
   ),
   // The camera goes ahead of the shuttle.
   driven = (e, u) => {
-    const t = mix(426, 437, u),
+    const t = week + mix(426, 437, u),
       { x, z } = e.carriers(sts, t)[1];
     return { t, hour: 11, eye: [x + mix(26, 21, u), 7, z - 13], to: [x, 3.6, z], fov: 48 };
   },
   given = still(
-    [438, 462],
+    [week + 438, week + 462],
     day,
     [-353, 12.5, -33],
     [-351, 12, -34],
@@ -85,7 +87,7 @@ const lowered = still(
     50,
   ),
   stowed = still(
-    [513, 549],
+    [week + 513, week + 549],
     day,
     [-319, 16.5, -36],
     [-317.5, 19, -38],
@@ -226,7 +228,7 @@ export const tomas = {
   // From just under the driver's cabin, which travels with the trolley and looks down at the spreader,
   // over a crane that takes two of 20 ft at once.
   cabina(e, u) {
-    const t = mix(860, 908, u),
+    const t = week + mix(860, 908, u),
       c = e.crane(sts, t);
     return {
       t,
