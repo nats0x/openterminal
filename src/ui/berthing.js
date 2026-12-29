@@ -291,14 +291,7 @@ export function berthing(stow) {
         make("li", "", `${c.name}${c.eta ? `: ${dayOf(c.eta)}, ${at(c.eta)}` : ""}`),
       ),
     );
-    text(
-      $("#berthNote"),
-      bad.size
-        ? t("Los barcos con borde rojo se pisan en el muelle.")
-        : fromList()
-          ? t("Escalas de tu terminal.")
-          : t("Escalas de ejemplo, las mismas del 3D."),
-    );
+    $("#berthNote").hidden = !bad.size;
     choose(calls.find((c) => c.id === chosen?.id) ?? null);
     mark();
     tell();

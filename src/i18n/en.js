@@ -72,8 +72,6 @@ export default {
   Estiba: "Stowage",
   "Prueba qué pasaría": "Try what would happen",
   "Prueba qué pasaría si algo sale mal": "Try what would happen if something goes wrong",
-  "Escalas de tu terminal.": "Calls of your terminal.",
-  "Escalas de ejemplo, las mismas del 3D.": "Example calls, the same as in 3D.",
   "Restablecer vista": "Reset view",
   Alejar: "Zoom out",
   Acercar: "Zoom in",
@@ -126,8 +124,6 @@ export default {
   Reproducir: "Play",
   "Bahía {n}": "Bay {n}",
   "Bahías, de popa a proa": "Bays, from stern to bow",
-  "Carga de ejemplo, pulsa una bahía o un contenedor para verlos de cerca.":
-    "Example load, click a bay or a container to see it up close.",
   Grúa: "Crane",
   "Al llegar": "On arrival",
   "Al salir": "On departure",
