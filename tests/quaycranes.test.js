@@ -1,11 +1,11 @@
 // The quay cranes of each maker, measured from their own geometry: nothing that moves goes through
 // anything else.
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 import { Vector3 } from "three";
 import { hinge, onBoom, stayAt, top } from "../src/model/boom.js";
 import { makers } from "../src/model/makers.js";
+import { registerHooks } from "./hooks.js";
 
 const stands = {
   "ui/live.js":

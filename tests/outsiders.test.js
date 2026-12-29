@@ -1,7 +1,7 @@
 // What the equipment from outside leaves behind when it goes, with a stand-in for the quay crane.
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import { test } from "node:test";
+import { registerHooks } from "./hooks.js";
 
 const stands = {
   "scene/stage.js": `import * as T from "three"; export const scene = new T.Scene(), software = false,

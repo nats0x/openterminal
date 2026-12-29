@@ -1,8 +1,8 @@
 // What is painted on the sides and doors of a container, without a browser: the canvas only takes
 // note of where each text and each outline goes.
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
+import { registerHooks } from "./hooks.js";
 
 const stands = {
   "scene/stage.js": `import * as T from "three"; export const scene = new T.Scene(), software = false,

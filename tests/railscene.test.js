@@ -1,9 +1,9 @@
 // Drawing of the trains of a terminal with one track, without a browser
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 import { draw, preset } from "../src/model/layout.js";
 import { trains } from "../src/model/rail.ts";
+import { registerHooks } from "./hooks.js";
 
 const stands = {
   "ui/live.js":

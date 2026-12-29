@@ -1,8 +1,8 @@
 // The equipment whose position comes from outside, as the page moves it. The socket, the clock of the
 // page, the labels and the meshes are stand-ins.
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import { test } from "node:test";
+import { registerHooks } from "./hooks.js";
 
 const stands = {
   "scene/outsiders.js": `export const made = { now: 0, ever: 0 };

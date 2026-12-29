@@ -1,7 +1,6 @@
 // Pieces of the scene without a browser. The page and what draws give way to the little that they
 // ask of them.
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 import * as T from "three";
 import { laneCargo } from "../src/model/calls.js";
@@ -10,6 +9,7 @@ import { laneUnit } from "../src/model/history.ts";
 import { terminal } from "../src/model/layout.js";
 import { chassis } from "../src/model/sim.js";
 import { craneTrucks, dispatch, trailerOf } from "../src/model/traffic.js";
+import { registerHooks } from "./hooks.js";
 import { aboard, gated } from "./outlines.js";
 
 const stands = {

@@ -59,7 +59,7 @@ La demo funciona con datos inventados. En la aplicación instalada, las órdenes
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="web/img/wiki/arquitectura-minima.svg" alt="Arquitectura mínima: el TOS, un servidor con nginx, Node.js y PostgreSQL, y los puestos"></td>
+<td width="50%" valign="top"><img src="web/img/wiki/arquitectura-minima.svg" alt="Arquitectura mínima: el TOS, un servidor con nginx, Bun y PostgreSQL, y los puestos"></td>
 <td width="50%" valign="top"><img src="web/img/wiki/arquitectura-recomendada.svg" alt="Arquitectura recomendada: réplica del TOS, producción, pruebas, copias en otra máquina, receptor AIS y puestos"></td>
 </tr>
 <tr>
@@ -84,22 +84,22 @@ Cada columna da los núcleos, la memoria y el disco del servidor, y en la redund
 
 **Para montarlo en una terminal**, sigue [Instalar OpenTerminal en Linux](docs/LINUX.md).
 
-**Para trabajar con el código** hace falta Node.js 24 o superior:
+**Para trabajar con el código** hace falta [Bun](https://bun.com/docs/installation) 1.5 o superior:
 
 ```sh
-npm ci
-npm run dev
+bun install
+bun run dev
 ```
 
 | Orden | Qué hace |
 | --- | --- |
-| `npm run dev` | Abre el visor y lo recarga con cada cambio |
-| `npm run build` | Genera la aplicación en `dist/` |
-| `npm run standalone` | Genera también `OpenTerminal.html`, en un solo archivo |
-| `npm run site` | Genera la web completa en `site/`, con la demo |
-| `npm start` | Sirve `dist/` en `http://127.0.0.1:8788` con el conector TOS |
-| `npm run check` | Revisa el estilo y los tipos |
-| `npm test` | Pasa las pruebas |
+| `bun run dev` | Abre el visor y lo recarga con cada cambio |
+| `bun run build` | Genera la aplicación en `dist/` |
+| `bun run standalone` | Genera también `OpenTerminal.html`, en un solo archivo |
+| `bun run site` | Genera la web completa en `site/`, con la demo |
+| `bun start` | Sirve `dist/` en `http://127.0.0.1:8788` con el conector TOS |
+| `bun run check` | Revisa el estilo y los tipos |
+| `bun run test` | Pasa las pruebas. Con `run`, porque `bun test` corta las que pasan de 5 segundos |
 
 ## Cómo está hecho
 

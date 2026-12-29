@@ -1,7 +1,7 @@
 // The renderer and what it says of the machine, without a browser.
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
+import { registerHooks } from "./hooks.js";
 
 const stands = {
   "ui/live.js": 'export const real = false, plan = undefined, fleet = null, zone = "UTC";',
@@ -45,9 +45,9 @@ test("reconoce los equipos sin tarjeta gráfica, que dibujan con el procesador",
     "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 (0x00002504) Direct3D11 vs_5_0 ps_5_0, D3D11)": false,
     "ANGLE (Intel, Intel(R) UHD Graphics 620 (0x00005917) Direct3D11 vs_5_0 ps_5_0, D3D11)": false,
   };
-  for (const [card, slow] of Object.entries(cards)) {
+  for (const [i, [card, slow]] of Object.entries(cards).entries()) {
     globalThis.card = card;
-    const { software } = await import(`../src/scene/stage.js?${encodeURIComponent(card)}`);
+    const { software } = await import(`../src/scene/stage.js?${i}`);
     assert.equal(software, slow, card);
   }
 });

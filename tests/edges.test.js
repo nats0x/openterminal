@@ -1,8 +1,8 @@
 // The edges of the ground: a quay only where ships berth, and rocks along the rest
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 import * as T from "three";
+import { registerHooks } from "./hooks.js";
 
 const stands = {
   "scene/plan.js": `import { terminal, validate } from "../model/layout.js";

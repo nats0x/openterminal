@@ -15,7 +15,7 @@ const packages = {
 // The command that installs a driver. The one of PostgreSQL comes with the rest of the packages.
 export const install = (engine) => {
   const { driver } = engines[engine];
-  return `npm install --omit=dev${driver ? ` --no-save ${driver}` : ""}`;
+  return `bun install --omit=dev${driver ? ` --no-save ${driver}` : ""}`;
 };
 
 // A driver, loaded when it is first needed. If it is not there, the fault says how to install it.

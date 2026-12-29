@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 import { validate } from "../src/model/layout.js";
 import { rotterdam } from "../src/model/rotterdam.js";
+import { registerHooks } from "./hooks.js";
 
 registerHooks({
   load: (url, context, next) =>

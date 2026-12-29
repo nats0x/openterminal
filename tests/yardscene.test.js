@@ -1,9 +1,9 @@
 // Drawing of a rail yard, without a browser: what the cranes and trains are made of and where it all
 // ends up.
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 import * as T from "three";
+import { registerHooks } from "./hooks.js";
 
 const stands = {
   "ui/live.js":

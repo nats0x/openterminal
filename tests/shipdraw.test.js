@@ -1,9 +1,9 @@
 // The ships as they are drawn, every model and every carrier, without a browser: the canvas only
 // takes note of what is written and filled.
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 import * as T from "three";
+import { registerHooks } from "./hooks.js";
 
 const stands = {
   "ui/live.js":

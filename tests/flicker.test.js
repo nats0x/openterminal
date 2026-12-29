@@ -1,11 +1,11 @@
 // Faces of different colours on the same plane. The graphics card cannot tell which one is in front,
 // and they flicker as the camera moves.
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 import * as T from "three";
 import { sizeOf, styles } from "../src/model/buildings.js";
 import { makers } from "../src/model/makers.js";
+import { registerHooks } from "./hooks.js";
 
 const stands = {
   "ui/live.js":

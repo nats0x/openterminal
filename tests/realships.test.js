@@ -1,8 +1,8 @@
 // The real ships of the scene, without a browser: what draws, the page and the connector give way to
 // the little that src/scene/realships.js asks of them.
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
+import { registerHooks } from "./hooks.js";
 
 const three = 'import * as T from "three"; export const',
   stands = {

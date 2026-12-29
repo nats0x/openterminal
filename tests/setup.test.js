@@ -800,9 +800,9 @@ test("De una carpeta se admiten listados largos y filas con mucho texto", async 
 });
 
 test("La orden que instala un controlador vale para todos los motores", () => {
-  assert.equal(install("mysql"), "npm install --omit=dev --no-save mysql2");
+  assert.equal(install("mysql"), "bun install --omit=dev --no-save mysql2");
   // The one of PostgreSQL comes with the rest of the packages.
-  assert.equal(install("postgres"), "npm install --omit=dev");
+  assert.equal(install("postgres"), "bun install --omit=dev");
 });
 
 test("Los errores de la base se explican sin la contraseña", () => {

@@ -96,14 +96,14 @@ En `examples/` hay mensajes ficticios para probar. Se ha comprobado contra los m
 El TOS deja sus exportaciones en una carpeta y el conector las carga por su cuenta:
 
 ```sh
-QUAY_FOLDER=/ruta/de/la/carpeta npm start
+QUAY_FOLDER=/ruta/de/la/carpeta bun start
 ```
 
 Los archivos leídos pasan a `leidos` y los que fallan a `errores`, con el motivo en un `.txt`. La guía para pedir los archivos al administrador del TOS, con un apartado para CATOS, Navis N4 y OPUS Terminal, está en [TOS.md](TOS.md).
 
 ### Enviar órdenes al conector
 
-`npm start` muestra un token temporal. Con él se envían las órdenes desde el mismo equipo:
+`bun start` muestra un token temporal. Con él se envían las órdenes desde el mismo equipo:
 
 ```sh
 read -rs -p "Token " QUAY_TOKEN

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import {
   existsSync,
   mkdirSync,
@@ -10,7 +10,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { request, createServer as web } from "node:http";
-import { createServer } from "node:net";
+import { connect, createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -85,6 +85,8 @@ async function start(extra = {}) {
   const base = `http://127.0.0.1:${port}`;
   return {
     port,
+    // MB of memory
+    memory: () => execFileSync("ps", ["-o", "rss=", "-p", String(child.pid)]) / 1024,
     post: (job, key = token, query = "") =>
       fetch(`${base}/api/jobs${query}`, {
         method: "POST",
@@ -510,4 +512,34 @@ test("Una lista completa sustituye a la anterior, y el plano llega a todos los e
   assert.equal((await server.get("/api/plan")).status, 500);
   writeFileSync(plan, '{"quay":500}');
   assert.deepEqual(await (await server.get("/api/plan")).json(), { quay: 500 });
+});
+
+test("Cien puestos que tardan en leer la lista no llenan la memoria", async (t) => {
+  const server = await start({
+      PGDATABASE: "",
+      OPENTERMINAL_WEB: new URL("../examples/", import.meta.url).href,
+    }),
+    screens = [];
+  t.after(async () => {
+    for (const s of screens) s.destroy();
+    await server.stop();
+  });
+  const list = Array.from({ length: 20000 }, (_, i) => ({
+    ...order,
+    id: `T-${i}`,
+    vessel: "x".repeat(99),
+  }));
+  assert.equal((await server.post(list, token, "?full")).status, 200);
+  await server.jobs(); // the answer is made once
+  const before = server.memory();
+  for (let i = 0; i < 100; i++) {
+    const s = connect(server.port, "127.0.0.1").pause();
+    s.write(
+      `GET /api/jobs HTTP/1.1\r\nHost: 127.0.0.1:${server.port}\r\nX-Quay-Client: viewer\r\n\r\n`,
+    );
+    screens.push(s);
+  }
+  await wait(1500);
+  const more = server.memory() - before;
+  assert.ok(more < 100, `${more.toFixed()} MB más`);
 });

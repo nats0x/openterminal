@@ -4,7 +4,7 @@ Estos pasos publican el visor en `https://openterminal.eu` con Nginx y un servic
 
 ## 1. Web y demo
 
-En tu equipo, `npm ci && npm run site`. Copia el contenido de `site/` a la carpeta pública. La web queda en `/` y la demo en `/demo/`.
+En tu equipo, `bun install --frozen-lockfile && bun run site`. Copia el contenido de `site/` a la carpeta pública. La web queda en `/` y la demo en `/demo/`.
 
 ### Avisar de versiones nuevas
 
@@ -14,9 +14,9 @@ No hace falta otro servidor. Junto a la web va `version.json`, con el número de
 - **Quien la deja abierta** en `https://openterminal.eu/demo/` ve **Actualizar a** en la cabecera al volver a ella. En otra dirección, como `demo.openterminal.eu`, no sale ese aviso, ni queda una copia para abrirla sin conexión: la versión nueva llega al recargar la página.
 - **El archivo único**, `OpenTerminal.html`, lee el número al abrirse. Si es mayor que el suyo, muestra **Descargar versión**, que lleva al repositorio.
 
-1. Sube el número en `package.json` con `npm version minor --no-git-tag-version`.
-2. Ejecuta `npm run standalone` y sube el repositorio.
-3. Ejecuta `npm run site` y copia `site/` como siempre, con `version.json` en último lugar. Así nadie recibe el aviso antes de que esté la descarga.
+1. Sube el número en `package.json` con `bun pm version minor --no-git-tag-version`.
+2. Ejecuta `bun run standalone` y sube el repositorio.
+3. Ejecuta `bun run site` y copia `site/` como siempre, con `version.json` en último lugar. Así nadie recibe el aviso antes de que esté la descarga.
 
 ## 2. Servicio de posiciones
 

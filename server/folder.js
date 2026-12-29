@@ -75,7 +75,7 @@ export async function watch(folder, receive, { every = 2000, settle = 10000, sig
   async function scan(warn) {
     const found = new Map(),
       ready = [];
-    for (const name of await readdir(folder)) {
+    for (const name of (await readdir(folder)).sort()) {
       if (ignored.test(name)) continue;
       const info = await lstat(join(folder, name)).catch(() => null);
       // Linux lists it, but a name in another encoding cannot be opened.

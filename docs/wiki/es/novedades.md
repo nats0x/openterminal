@@ -16,6 +16,10 @@ Las teclas del 1 al 8 abren los [botones de la barra](moverse.md), y solo queda 
 
 Los paneles se abren desde la barra, en el centro, y la ayuda para moverse ocupa mucho menos.
 
+### El servidor funciona con Bun
+
+El conector de la versión instalada usa [Bun](https://bun.com/) en lugar de Node.js. Si ya lo tienes instalado, sigue [estos pasos](https://github.com/nats0x/openterminal/blob/main/docs/LINUX.md#pasar-de-nodejs-a-bun) al actualizar.
+
 ## 28 de diciembre de 2026
 
 ### Una terminal real en la demo

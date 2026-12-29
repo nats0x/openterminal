@@ -16,6 +16,10 @@ The keys 1 to 8 open the [buttons of the bar](moverse.md), and only one stays op
 
 The panels open from the bar, in the middle, and the help to move around takes up much less room.
 
+### The server runs on Bun
+
+The connector of the installed version uses [Bun](https://bun.com/) instead of Node.js. If you already have it installed, follow [these steps](https://github.com/nats0x/openterminal/blob/main/docs/LINUX.md#pasar-de-nodejs-a-bun) when you update. They are in Spanish.
+
 ## 28 December 2026
 
 ### A real terminal in the demo

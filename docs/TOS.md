@@ -8,7 +8,7 @@ Para instalarlo en un servidor Linux, dar acceso a otros puestos o leer la base 
 
 1. Crea una carpeta a la que llegue el TOS. Puede ser local, compartida en red o el destino de un FTP. OpenTerminal necesita permiso para leer y mover archivos en ella.
 2. Copia en ella un listado de órdenes de muestra. Sirve `examples/example.csv`.
-3. Arranca el conector con `npm run build` y `npm start`, abre `http://127.0.0.1:8788` y entra en **Poner en marcha** con la clave que sale en la consola. En **Conexión** elige **Carpeta con ficheros** y sigue los pasos: ahí se dice qué columna es cada dato y qué es en el plano cada nombre del TOS.
+3. Arranca el conector con `bun run build` y `bun start`, abre `http://127.0.0.1:8788` y entra en **Poner en marcha** con la clave que sale en la consola. En **Conexión** elige **Carpeta con ficheros** y sigue los pasos: ahí se dice qué columna es cada dato y qué es en el plano cada nombre del TOS.
 4. Envía al administrador del TOS el texto del apartado siguiente.
 
 ## Qué pedir al administrador del TOS
@@ -75,7 +75,7 @@ Si arrancas el conector con variables en vez de con el asistente, guarda una pla
 4. Arranca el conector con las dos carpetas:
 
    ```sh
-   QUAY_FOLDER=/ruta/de/la/carpeta QUAY_MAPPING=/ruta/de/las/plantillas npm start
+   QUAY_FOLDER=/ruta/de/la/carpeta QUAY_MAPPING=/ruta/de/las/plantillas bun start
    ```
 
 Puedes tener varias plantillas. Para cada archivo se usa la que tiene todas sus columnas en él, y si encajan varias, la que aprovecha más. Las plantillas nuevas funcionan sin reiniciar.
