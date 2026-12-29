@@ -28,7 +28,8 @@ await import("../src/scene/surroundings.js");
 const { scene } = await import("../src/scene/stage.js"),
   { boulder } = await import("../src/scene/rocks.js"),
   { around } = await import("../src/scene/around.js"),
-  { G } = await import("../src/scene/plan.js");
+  { G } = await import("../src/scene/plan.js"),
+  { viaductHalf } = await import("../src/model/viaduct.js");
 
 test("Todo el césped del puerto que da al agua tiene rocas delante", () => {
   const rocks = [],
@@ -55,7 +56,9 @@ test("Todo el césped del puerto que da al agua tiene rocas delante", () => {
     );
     if (Math.abs(x - gx) > 22 && !quay) look(x, G.shore);
   }
-  for (let z = G.shore; z <= F; z += 2) look(right, z);
+  // and along the right side, but under the viaduct to the city
+  const under = (z) => around.viaduct && Math.abs(z - G.front) < viaductHalf;
+  for (let z = G.shore; z <= F; z += 2) if (!under(z)) look(right, z);
   for (let x = G.half + 3; x <= right; x += 2) look(x, F);
   assert.ok(rocks.length > 1000);
   assert.deepEqual(bare, []);
