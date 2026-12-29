@@ -81,7 +81,7 @@ export function preset() {
     bands: 6,
     cols: [1, 1, 1],
     road: 16,
-    gate: { x: 0, lanes: 3 },
+    gate: { x: 0, lanes: 3, type: "canopy" },
     side: true,
     rail: 2,
     queue: 2,

@@ -16,7 +16,7 @@ En la demo, **TOS de ejemplo**, debajo de la tabla, trae unas órdenes inventada
 
 ## Histórico
 
-Elige una franja de hasta 24 horas dentro de la última semana. La lista de arriba tiene **Última hora**, **8 horas** y **24 horas**, y con **Elegir horas** pones tú el principio y el final.
+La lista de arriba tiene **Última hora**, **8 horas**, **24 horas**, **7 días** y **30 días**, y con **Elegir horas** pones tú el principio y el final, dentro de los últimos 30 días. Con el TOS conectado llega a una semana atrás, en franjas de hasta 24 horas.
 
 ![El histórico, con el buscador y la tabla de movimientos](../../../web/img/historico.jpg)
 

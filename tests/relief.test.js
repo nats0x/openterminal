@@ -4,7 +4,7 @@ import { registerHooks } from "node:module";
 import test from "node:test";
 import { Matrix4 } from "three";
 import { automated } from "../src/model/automated.js";
-import { coastOf, serviceOf, serviceRoad } from "../src/model/coast.js";
+import { coastOf, roundabout, serviceOf, serviceRoad } from "../src/model/coast.js";
 import { hillsOf } from "../src/model/hills.js";
 import { preset, terminal, validate } from "../src/model/layout.js";
 import { cityOf } from "../src/model/outskirts.js";
@@ -110,6 +110,10 @@ for (const [name, plan] of [
           points.push([x0 + u * s - v * w, z0 + v * s + u * w]);
         }
     }
+    // The roundabout at its end
+    for (let r = 0; r < roundabout + 1.2; r += 2)
+      for (let a = 0; a < 6; a += 0.3)
+        points.push([service.round[0] + r * Math.cos(a), service.round[1] + r * Math.sin(a)]);
     for (let x = box[0] + 1; x < box[2] - 1; x += 3)
       for (let z = box[1] + 1; z < box[3] - 1; z += 3) points.push([x, z]);
     const over = heights(ground, points)

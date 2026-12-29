@@ -65,7 +65,7 @@ export function rotterdam() {
     front: front.map((s) => ({ ...s })),
     road,
     side: 0,
-    gate: { x: X(-150), z: -677, lanes: 6 },
+    gate: { x: X(-150), z: -677, lanes: 6, type: "canopy" },
     offices: "headquarters",
     rail: {
       ...{ tracks, z: loop - road / 2 - insetOf(tracks), dir: -1, cranes: 2 },
@@ -103,9 +103,9 @@ export function rotterdam() {
       zone(t("Espera de camiones"), "apron", 724, -615, 90, 36, 4),
       // Between the two streets of the land side
       zone(`${t("Semirremolques")} 1`, "apron", 0, -504.5, 180, 17, 4),
-      zone(`${t("Aparcamiento")} 2`, "parking", 180, -504.5, 120, 17, 4),
-      zone(`${t("Semirremolques")} 2`, "apron", 370, -504.5, 200, 17, 4),
-      zone(`${t("Aparcamiento")} 3`, "parking", 590, -504.5, 160, 17, 4),
+      zone(`${t("Semirremolques")} 2`, "apron", 180, -504.5, 120, 17, 4),
+      zone(`${t("Semirremolques")} 3`, "apron", 370, -504.5, 200, 17, 4),
+      zone(`${t("Semirremolques")} 4`, "apron", 590, -504.5, 160, 17, 4),
     ],
   };
 }

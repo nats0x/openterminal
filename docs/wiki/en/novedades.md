@@ -14,7 +14,15 @@ What has changed in OpenTerminal, with the latest first.
 
 The keys 1 to 8 open the [buttons of the bar](moverse.md), and only one stays open at a time. The time is at the top left with the time zone of the terminal, which changes by itself between summer and winter. In **Replay**, the day is chosen in a calendar, on the left of the line. Every window closes with the same button.
 
-The panels open from the bar, in the middle, and the help to move around takes up much less room.
+The panels open from the bar, in the middle, and the help to move around takes up much less room. When you let go of a machine, a ship or a container with Escape, the camera stays where it is.
+
+### A month of moves
+
+The [history](movimientos.md#historico) goes back 30 days, and you can see, search and download all of them at once.
+
+### Roads with bends and a roundabout
+
+The road of the tugs and the pilots ends in a roundabout and joins the one of the port with wide bends. Their quay is plainer, and the street of the quay turns at the corner of the terminal instead of being cut off. The gate of the demo is the great canopy, which is also the one of a new plan.
 
 ## 28 December 2026
 
@@ -40,7 +48,7 @@ The Kalmar crane, which is the one in the demo, now has two girders with a gap b
 
 ![The port police beside a roundabout, and behind them the curved bridge that goes to the city](../../../web/img/wiki/puente-curvo.jpg)
 
-A curved bridge goes from the right side of the port to the city, and there is a checkpoint of the port police at each entrance. Across the tracks there is a port area with its warehouses, its silos and its slipway. The base of the tugs and the pilots now has a workshop, a pontoon, a helipad and moored boats. At the gate, the logo goes beside the name.
+A curved bridge goes from the right side of the port to the city, and there is a checkpoint of the port police at each entrance. Across the tracks there is a port area with its warehouses, its silos and its slipway. The base of the tugs and the pilots now has a workshop, a pontoon and moored boats. At the gate, the logo goes beside the name.
 
 ### Trucks up to the train
 

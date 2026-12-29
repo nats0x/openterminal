@@ -20,7 +20,7 @@ Abajo a la derecha están los botones para acercar, alejar, volver a la vista ge
 
 Pulsa una grúa, un barco, un camión, un shuttle, el tren o la puerta. La cámara va hasta allí y lo sigue. Arriba sale su nombre y lo que está haciendo.
 
-La cruz o la tecla Escape vuelven a la vista general.
+La cruz o la tecla Escape dejan de seguirlo, y la cámara se queda donde está.
 
 ![La cámara sigue a un contenedor camino del patio y la ficha enseña su orden](../../../web/img/muelle.jpg)
 

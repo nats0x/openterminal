@@ -14,7 +14,15 @@ Qué ha cambiado en OpenTerminal, con lo más reciente primero.
 
 Las teclas del 1 al 8 abren los [botones de la barra](moverse.md), y solo queda abierto uno a la vez. La hora está arriba a la izquierda con la zona horaria de la terminal, que cambia sola entre verano e invierno. En **Historial**, el día se elige en un calendario, a la izquierda de la línea. Todas las ventanas se cierran con el mismo botón.
 
-Los paneles se abren desde la barra, en el centro, y la ayuda para moverse ocupa mucho menos.
+Los paneles se abren desde la barra, en el centro, y la ayuda para moverse ocupa mucho menos. Al soltar una máquina, un barco o un contenedor con Escape, la cámara se queda donde está.
+
+### Un mes de movimientos
+
+El [histórico](movimientos.md#historico) llega a los últimos 30 días, y se pueden ver, buscar y descargar todos a la vez.
+
+### Carreteras con curvas y rotonda
+
+La carretera de los remolcadores y los prácticos acaba en una rotonda y entra en la del puerto con curvas anchas. Su muelle es más sobrio, y la calle del muelle gira en la esquina de la terminal en lugar de cortarse. La puerta de la demo es la gran marquesina, que también es la de un plano nuevo.
 
 ## 28 de diciembre de 2026
 
@@ -40,7 +48,7 @@ La grúa de Kalmar, que es la de la demo, lleva ahora dos vigas con un hueco en 
 
 ![La policía portuaria junto a una rotonda, y detrás el puente curvo que lleva a la ciudad](../../../web/img/wiki/puente-curvo.jpg)
 
-Un puente curvo sale del lado derecho del puerto hacia la ciudad, y en cada acceso hay un control de la policía portuaria. Al otro lado de las vías hay una zona portuaria con sus naves, sus silos y su varadero. La base de remolcadores y prácticos tiene ahora taller, pantalán, helipuerto y barcos amarrados. En la puerta, el logo va junto al nombre.
+Un puente curvo sale del lado derecho del puerto hacia la ciudad, y en cada acceso hay un control de la policía portuaria. Al otro lado de las vías hay una zona portuaria con sus naves, sus silos y su varadero. La base de remolcadores y prácticos tiene ahora taller, pantalán y barcos amarrados. En la puerta, el logo va junto al nombre.
 
 ### Camiones hasta el tren
 

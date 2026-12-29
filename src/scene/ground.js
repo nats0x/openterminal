@@ -216,6 +216,19 @@ function mouths(r, side) {
 }
 // Whether a street goes on more than a hair past a place along it, towards the side of d
 const goes = (r, u, d) => (d < 0 ? r.from < u - slack : r.to > u + slack);
+// The same with the paving of a square crossing c, or of anything with its `at` and its `width`
+const leaves = (r, c, d) =>
+  d < 0 ? r.lo < c.at - c.width / 2 - slack : r.hi > c.at + c.width / 2 + slack;
+// Where a street along X only turns into one along Z, because both end there: the signs of X and Z of the
+// outer corner. Undefined if any of them goes on, by itself or with another one, or a gate comes to it.
+function bent(r, c) {
+  const ways = (a, b) => [-1, 1].filter((d) => leaves(a, b, d)),
+    [x, z] = [ways(r, c), ways(c, r)],
+    alone = (a, b) => a.cross.filter((o) => Math.abs(o.at - b.at) < slack).length === 1;
+  if (x.length === 1 && z.length === 1 && alone(r, c) && alone(c, r))
+    if (!G.gates.some((g) => g.rear === r.at && Math.abs(g.x - c.at) < R + corner))
+      return [-x[0], -z[0]];
+}
 // Corners of a crossing that is not square, one for each way of both streets that leaves it: `i` is
 // that of the first one. The kerb goes round `tip`, where the edges meet, `from` one edge `to` the
 // other.
@@ -244,6 +257,30 @@ for (const r of oblique)
       );
     }
   }
+// That of the ones that only turn, with their outer corner round
+const wideTurn = 12;
+const turnsOf = new Map(along.map((r) => [r, []]));
+for (const r of along)
+  for (const c of r.cross) {
+    const out = !c.point && !G.side && bent(r, c);
+    if (!out) continue;
+    const [sx, sz] = out,
+      [h, k] = [c.width / 2, r.width / 2],
+      at = (u, w) => [c.at + sx * u, -(r.at + sz * w)];
+    turnsOf.get(r).push({ c, sx, sz });
+    skewed.push(
+      new T.Shape()
+        .moveTo(...at(-h, -k))
+        .lineTo(...at(h, -k))
+        .lineTo(...at(h, k - wideTurn))
+        .bezierCurveTo(
+          ...at(h, k - 0.45 * wideTurn),
+          ...at(h - 0.45 * wideTurn, k),
+          ...at(h - wideTurn, k),
+        )
+        .lineTo(...at(-h, k)),
+    );
+  }
 if (skewed.length) {
   const mesh = new T.Mesh(new T.ShapeGeometry(skewed, 6), mat(asphalt));
   mesh.rotation.x = -Math.PI / 2;
@@ -264,17 +301,33 @@ for (const r of [...along, ...across, ...oblique]) {
       : [],
     square = r.cross.filter((c) => !c.point),
     skew = r.cross.filter((c) => c.point).map((c) => ({ ...c, corners: cornersOf(r, c) }));
-  // The crossings of the streets along the quay are paved by them.
-  const paving = r.axis === "v" ? square.map((c) => [c.at - c.width / 2, c.at + c.width / 2]) : [];
+  // Where this one only turns: the other street and the side of its outer corner, along this one and across
+  const turns = flat
+    ? turnsOf.get(r).map(({ c, sx, sz }) => ({ c, end: sx, out: sz }))
+    : square.flatMap((c) =>
+        (turnsOf.get(c) ?? [])
+          .filter((o) => o.c === r)
+          .map(({ sx, sz }) => ({ c, end: sz, out: sx })),
+      );
+  // The crossings of the streets along the quay are paved by them, but for those.
+  const paving = (flat ? turns.map(({ c }) => c) : r.axis === "v" ? square : []).map((c) => [
+    c.at - c.width / 2,
+    c.at + c.width / 2,
+  ]);
   for (const [a, b] of pieces(lo, hi, paving)) lay(r, (a + b) / 2, 0, b - a, W, asphalted);
-  // Streets that leave from each side
-  const leaves = (side) =>
-    square.filter((c) => (side < 0 ? c.from < at - slack : c.to > at + slack));
   for (const side of [-1, 1]) {
-    const gaps = leaves(side).map((c) => {
-      const w = c.width / 2 + corner;
-      return [c.at - w, c.at + w];
-    });
+    const gaps = square
+      .filter((c) => leaves(c, r, side))
+      .map((c) => {
+        const w = c.width / 2 + corner;
+        return [c.at - w, c.at + w];
+      });
+    // The outer line stops where the corner begins.
+    for (const { c, end, out } of turns)
+      if (out === side) {
+        const edge = c.at + (end * c.width) / 2;
+        gaps.push([edge - end * wideTurn, edge + end].sort((a, b) => a - b));
+      }
     // The outer edge of two roads that end at the same corner goes on up to where both meet.
     let [first, last] = [lo, hi];
     for (const c of skew) {
@@ -307,7 +360,10 @@ for (const r of [...along, ...across, ...oblique]) {
     if (!across.some((c) => c.at === x && r.cross.includes(c)))
       cuts.push([x - R / 2 - 1, x + R / 2 + 1]);
   // Nobody stops where the road only turns.
-  const bends = skew.filter((c) => c.elbow).map((c) => [c.at - c.width, c.at + c.width]);
+  const bends = [...skew.filter((c) => c.elbow), ...turns.map(({ c }) => c)].map((c) => [
+    c.at - c.width,
+    c.at + c.width,
+  ]);
   for (const [a, b] of pieces(lo, hi, cuts)) {
     if (b - a < 12) continue;
     for (const s of [-1, 1]) {
@@ -336,8 +392,25 @@ for (const r of [...along, ...across, ...oblique]) {
         [2, -1, 1],
         [3, 1, 1],
       ])
-        if (goes(r, c.at, sx) && goes(c, at, sz))
+        if (leaves(r, c, sx) && leaves(c, r, sz))
           rounded(c.at + (sx * c.width) / 2, at + (sz * W) / 2, turn);
+  // Both lines of a turn: the outer one and the broken one of the middle
+  if (flat)
+    for (const { c, end, out } of turns) {
+      const [h, k] = [c.width / 2, W / 2],
+        curve = (x, z, a, b, n, long) => {
+          for (let i = 0; i < n; i++) {
+            const u = ((i + 0.5) * Math.PI) / 2 / n;
+            strip(x + end * a * Math.sin(u), z + out * b * Math.cos(u), long, 0.16).rotation.y =
+              Math.atan2(out * b * Math.sin(u), end * a * Math.cos(u));
+          }
+        };
+      curve(
+        ...[c.at + end * (h - wideTurn), at + out * (k - wideTurn)],
+        ...[wideTurn - 0.4, wideTurn - 0.4, 8, 2.35],
+      );
+      curve(c.at - end * (h + corner), at - out * (k + corner), h + corner, k + corner, 2, 4);
+    }
 }
 // Ways to the zones, the offices and the belt, with a kerb on both sides. Those of a building or a car
 // park have pavements instead, where they come out straight, and a crossing between them.

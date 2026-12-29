@@ -229,7 +229,7 @@ export function relief({ F, S, C, left, west: apart, x0, x1, back, front, servic
     const [a, b, c, d] = service.box;
     // The first stretch of the road goes along the yard.
     let far = Math.hypot(
-      Math.max(Math.min(a, service.way[0][0]) - x, 0, x - c),
+      Math.max(Math.min(a, service.round[0]) - x, 0, x - c),
       Math.max(b - z, 0, z - d),
     );
     for (const [u, v] of service.way) far = Math.min(far, Math.hypot(u - x, v - z));

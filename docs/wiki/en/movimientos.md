@@ -16,7 +16,7 @@ In the demo, **Sample TOS**, under the table, brings some invented orders, with 
 
 ## History
 
-Choose a period of up to 24 hours within the last week. The list at the top has **Last hour**, **8 hours** and **24 hours**, and with **Choose hours** you set the start and the end.
+The list at the top has **Last hour**, **8 hours**, **24 hours**, **7 days** and **30 days**, and with **Choose hours** you set the start and the end, within the last 30 days. With the TOS connected it goes back a week, in periods of up to 24 hours.
 
 ![The log, with its search box and the table of moves](../../../web/img/historico-en.jpg)
 

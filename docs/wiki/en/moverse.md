@@ -20,7 +20,7 @@ The buttons at the bottom right zoom in and out, go back to the general view and
 
 Click a crane, a ship, a truck, a shuttle, the train or the gate. The camera goes there and follows it. Its name and what it is doing appear at the top.
 
-The cross or the Escape key go back to the general view.
+The cross or the Escape key stop following it, and the camera stays where it is.
 
 ![The camera follows a container on its way to the yard and the card shows its order](../../../web/img/muelle-en.jpg)
 

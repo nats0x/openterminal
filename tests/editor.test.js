@@ -1131,7 +1131,7 @@ test("Otra puerta se añade desde el panel de la primera, se mueve por la valla 
   assert.equal(button("Quitar"), undefined); // the only one
   assert.equal(tiles("Tipo").length, 10);
   button("Añadir otra puerta").onclick();
-  assert.deepEqual(kept().gates, [{ x: 99, lanes: 2 }]);
+  assert.deepEqual(kept().gates, [{ x: 99, lanes: 2, type: "canopy" }]);
   assert.equal(title(), "Puerta 2");
   assert.equal(tiles("Tipo").length, 9); // only the first one has an exchange
   write("Carriles", 3);

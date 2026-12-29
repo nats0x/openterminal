@@ -244,66 +244,66 @@ export function dieselEngine() {
           [d * 6.75, top, s * 1.42],
           [d * (d > 0 ? 6.1 : 3.1), top, s * 1.42],
         ],
-        0xf2b51d,
+        0xd5dbdc,
         { toe: false },
       );
     }
   }
-  // Bonnets: the long one towards +X, with its grilles, exhaust and fans
-  const bonnet = (a, b, y) =>
-    box(
-      0,
-      0,
-      0,
-      1,
-      1,
-      1,
-      paint,
-      null,
-      prism(
-        [
-          [a, top],
-          [b, top],
-          [b, y - 0.35],
-          [b - Math.sign(b - a) * 0.3, y],
-          [a, y],
-        ],
-        1.9,
-      ),
-    );
-  bonnet(-0.6, 6.3, 3.35);
-  bonnet(-3, -6.3, 2.95);
+  box(0, 1.36, 0, 13.72, 0.09, 2.94, 0xe9eeee);
+  // Bonnets with their upper edges cut: the long one towards +X, with its grilles, exhaust and fans
+  const bonnet = (a, b, y) => {
+    const outline = [
+      [-1, top],
+      [1, top],
+      [1, y - 0.42],
+      [0.66, y],
+      [-0.66, y],
+      [-1, y - 0.42],
+    ];
+    const body = box((a + b) / 2, 0, 0, 1, 1, 1, paint, null, prism(outline, Math.abs(b - a)));
+    body.rotation.y = Math.PI / 2;
+  };
+  bonnet(-0.5, 6.25, 3.3);
+  bonnet(-3.1, -6.25, 2.85);
   for (const s of [-1, 1]) {
     for (const [x, w] of [
-      [5.1, 1.5],
-      [3.2, 1.7],
-      [1.1, 1.7],
-      [-4.6, 1.9],
+      [5, 1.7],
+      [2.9, 1.7],
+      [-4.7, 1.9],
     ]) {
-      box(x, 2.35, s * 0.96, w, 0.95, 0.03, 0x39434a);
-      for (let y = 2; y < 2.8; y += 0.18) box(x, y, s * 0.985, w - 0.1, 0.05, 0.03, 0x151b1f);
+      box(x, 2.12, s * 1.01, w, 0.62, 0.03, 0x2a353b);
+      for (let y = 1.92; y < 2.4; y += 0.16) box(x, y, s * 1.035, w - 0.1, 0.05, 0.03, 0x151b1f);
     }
-    box(2.7, 3.08, s * 0.965, 6.4, 0.14, 0.02, 0xe9eeee);
+    // The stripe goes from one end to the other.
+    box(2.9, 2.6, s * 1.015, 6.6, 0.12, 0.03, 0xe9eeee);
+    box(-4.7, 2.36 + 0.2, s * 0.93, 2.9, 0.05, 0.03, 0xe9eeee);
   }
-  for (const x of [5, 3.6]) box(x, 3.38, 0, 1.2, 0.1, 1.2, iron, null, tread);
-  box(1.4, 3.62, 0.3, 0.3, 0.55, 0.3, iron, null, cylinder);
-  // Cab, higher than both bonnets
-  box(-1.8, 2.62, 0, 2.5, 2, 2.86, paint);
-  box(-1.8, 3.2, 0, 2.56, 0.86, 2.92, glass);
-  for (const a of [-1.23, 0, 1.23])
-    for (const s of [-1.42, 1.42]) box(-1.8 + a, 3.2, s, 0.12, 0.9, 0.12, paint);
-  for (const a of [-1.24, 1.24])
-    for (const s of [-0.5, 0.5]) box(-1.8 + a, 3.2, s, 0.1, 0.9, 0.1, paint);
-  box(-1.8, 3.78, 0, 2.9, 0.3, 3, 0xe9eeee);
-  box(-1.8, 3.97, 0, 1.2, 0.18, 0.9, 0x59666d);
-  box(-1.2, 4.12, 0.9, 0.2, 0.26, 0.2, 0xff8a1f, null, cylinder);
+  for (const x of [5, 3.6]) box(x, 3.33, 0, 1.1, 0.1, 1.1, iron, null, tread);
+  box(1.3, 3.5, 0.3, 0.26, 0.5, 0.26, iron, null, cylinder);
+  // Cab, higher than both bonnets, whose windows lean inwards all around
+  box(-1.8, 2.2, 0, 2.7, 1.16, 2.86, paint);
+  box(-1.8, 2.72, 0, 2.74, 0.1, 2.9, 0xe9eeee);
+  const windows = [
+    [-3.12, 2.77],
+    [-0.48, 2.77],
+    [-0.68, 3.66],
+    [-2.92, 3.66],
+  ];
+  box(0, 0, 0, 1, 1, 1, glass, null, prism(windows, 2.74));
+  for (const a of [-1, 1])
+    for (const s of [-1, 1])
+      box(-1.8 + a * 1.22, 3.2, s * 1.33, 0.13, 0.92, 0.13, paint).rotation.z = a * 0.22;
+  for (const s of [-1, 1]) box(-1.8, 3.2, s * 1.36, 0.1, 0.9, 0.06, paint);
+  box(-1.8, 3.72, 0, 2.62, 0.14, 2.96, 0xe9eeee);
+  box(-1.8, 3.86, 0, 1.3, 0.16, 1.1, 0x59666d);
+  box(-1, 3.92, 0.9, 0.16, 0.24, 0.16, 0xff8a1f, null, cylinder);
   // Lamps at both ends
   for (const [x, y] of [
-    [6.32, 2.55],
-    [-6.32, 2.3],
+    [6.28, 2.5],
+    [-6.28, 2.2],
   ])
     for (const s of [-0.6, 0.6])
       box(x, y, s, 0.05, 0.26, 0.26, 0xfff6d0, null, tread).rotation.z = Math.PI / 2;
   return bake();
 }
-export const dieselPaints = [0xf0a81c, 0xd8402a];
+export const dieselPaints = [0x1f5273, 0x9c2f2a];

@@ -188,6 +188,12 @@ function release() {
   camera.set(false, spot);
   showFocus();
 }
+// The same, folding the card and unmarking the ships
+function letGo() {
+  release();
+  for (const button of all("#ships button")) button.setAttribute("aria-pressed", "false");
+  $("#card").classList.add("fold");
+}
 // The bar of what is followed, the panel of the rail crane and the button of the card. Call it
 // after a change of `focus`. animate() writes the detail.
 function showFocus() {
@@ -406,10 +412,8 @@ function viewpoint() {
 function setView(next) {
   view = next;
   unpin();
-  release();
-  for (const button of all("#ships button")) button.setAttribute("aria-pressed", "false");
+  letGo();
   $("#labels").classList.toggle("overview", view === "above");
-  $("#card").classList.add("fold");
   const [x, y, z, a, b, c] = viewpoint();
   const dest = V(a, b, c),
     offset = V(x, y, z).sub(dest);
@@ -427,8 +431,8 @@ function setView(next) {
   } else glide(dest, offset);
 }
 setView("home");
-// The whole terminal again. setView() also stops following.
-$("#focusExit").onclick = () => setView("home");
+// The camera stays by what it was following.
+$("#focusExit").onclick = letGo;
 for (const button of all("[data-view]"))
   button.onclick = () => {
     // The usual view, from above or from the water. The settings close to leave the scene in sight.
@@ -548,7 +552,7 @@ r.domElement.addEventListener("pointerdown", () => toggleMenu(false));
 window.onkeydown = (e) => {
   // The assistant is only left with its button, which forgets the key.
   if (e.key !== "Escape" || !$("#setup").hidden || (many && $("#ships :popover-open"))) return;
-  if (all("aside").every((a) => a.hidden) && focus) setView("home");
+  if (all("aside").every((a) => a.hidden) && focus) letGo();
   if ($("#editor").hidden) closePanels();
   else leaveEditor();
 };

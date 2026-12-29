@@ -39,6 +39,7 @@ export const coastOf = (G) =>
   coast({ F: G.gate.fence, S: G.shore, C: G.city, left: -G.half - 14, west: G.west });
 
 export const serviceRoad = 4.5; // half the width of the road to the harbour services
+export const roundabout = 13; // radius of the one at its end, beside the yard
 const deep = 58, // metres of their yard inland
   inland = 24; // from the shore to the middle of the road
 // The yard of the harbour services, [x0, z0, x1, z1], on the coast next to the pontoons of the tugs and
@@ -59,15 +60,27 @@ export function serviceOf(G, base) {
     at = (k) => box[1] - k * ((box[1] - end) / n),
     shore = (k) =>
       Math.min(left - 26, ...[-6, -4, -2, 0, 2, 4, 6].map((i) => land(at(k + i)) - inland));
-  let way = Array.from({ length: n + 1 }, (_, k) => [k < 6 ? along : shore(k), at(k)]);
-  for (let i = 0; i < 26; i++)
-    way = way.map((p, k) =>
-      k < 2 || k > n - 3 ? p : p.map((v, j) => (way[k - 1][j] + 2 * v + way[k + 1][j]) / 4),
+  let coastal = Array.from({ length: n + 1 }, (_, k) => shore(k));
+  for (let i = 0; i < 60; i++)
+    coastal = coastal.map((x, k) =>
+      k > n - 3 ? x : (coastal[Math.max(0, k - 1)] + 2 * x + coastal[k + 1]) / 4,
     );
-  way.unshift([along, box[3] - 5]);
+  // Metres that it may be to a side of its start, s metres after it, with a wide bend. The steepness is the
+  // least that takes it to the other road.
+  const bend = 75,
+    aside = (s) => Math.hypot(s, bend) - bend,
+    steep = Math.max(1.5, (1.5 * Math.abs(coastal[n] - along)) / aside(box[1] - end)),
+    way = coastal.map((x, k) => {
+      const d = x - along,
+        most = steep * aside(Math.max(0, box[1] - at(k) - 4)) || 1e-6;
+      return [along + d / (1 + Math.abs(d / most) ** 8) ** (1 / 8), at(k)];
+    });
+  // It ends in a roundabout, which goes inland so as not to come into the yard.
+  const round = [along - roundabout + serviceRoad, box[3] - roundabout - 3];
+  way.unshift([along, round[1]]);
   const south = box[1] + 24;
   return {
-    ...{ box, way, z },
+    ...{ box, way, z, round },
     mole: [x1, box[1], x1 + 46, south],
     basin: [x1, south, x1 + 58, z - 3],
     quay: [x1, z + 3, x1 + 4, box[3]],

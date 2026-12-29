@@ -101,6 +101,8 @@ export default {
   "Última hora": "Last hour",
   "8 horas": "8 hours",
   "24 horas": "24 hours",
+  "7 días": "7 days",
+  "30 días": "30 days",
   "Elegir horas": "Choose hours",
   "Horas que se ven": "Hours shown",
   Hoy: "Today",

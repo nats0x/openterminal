@@ -58,7 +58,7 @@ test("Un plano dice qué puerta, qué oficinas y qué edificios tiene, y lo que 
     }
   const measured = { ...preset(), offices: "tower" };
   assert.equal(draw(validate(measured)).offices, "tower");
-  assert.ok(!("offices" in draw(preset())) && !("type" in draw(preset()).gate));
+  assert.ok(!("offices" in draw(preset())) && draw(preset()).gate.type === "canopy");
   for (const plan of [preset(), draw(preset())]) {
     assert.throws(() => validate(withGate(plan, "otra")));
     assert.throws(() => validate({ ...plan, offices: "otra" }));

@@ -350,6 +350,7 @@ export function search(log: Movement[], query: string, kind: string) {
   const words = query.toLocaleLowerCase("es").split(/\s+/).filter(Boolean);
   return log.filter((e) => {
     if (kind && e.kind !== kind) return false;
+    if (!words.length) return true;
     const all =
       `${e.unit} ${e.operator} ${e.equipment} ${e.from} ${e.to} ${e.text}`.toLocaleLowerCase("es");
     return words.every((w) => all.includes(w));

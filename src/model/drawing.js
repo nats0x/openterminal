@@ -110,14 +110,14 @@ export function network(plan, own) {
     }
   for (const r of all) {
     r.cross.sort((a, b) => a.at - b.at);
-    // Half the width of the street that crosses at that end, or 0 if there is none. One at another
-    // angle has enough with the middle.
-    const half = (u) => {
-      const c = r.cross.find((c) => Math.abs(c.at - u) < slack);
-      return !c || c.point ? 0 : c.width / 2;
+    // Edge of the street that crosses at that end, on the side of d, or the end itself if there is none.
+    // One at another angle has enough with the middle.
+    const edge = (u, d) => {
+      const c = r.cross.find((c) => !c.point && Math.abs(c.at - u) < c.width / 2);
+      return c ? c.at + (d * c.width) / 2 : u;
     };
-    r.lo = r.from - half(r.from);
-    r.hi = r.to + half(r.to);
+    r.lo = edge(r.from, -1);
+    r.hi = edge(r.to, 1);
   }
   return { h, v, o };
 }
