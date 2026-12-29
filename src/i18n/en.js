@@ -342,7 +342,6 @@ export default {
   Sitio: "Position",
   Eslora: "LOA",
   Grúas: "Cranes",
-  Hechos: "Done",
   "{n} de {total}": "{n} of {total}",
 
   // Ship list

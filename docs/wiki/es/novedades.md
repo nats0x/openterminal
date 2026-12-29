@@ -2,6 +2,14 @@
 
 Qué ha cambiado en OpenTerminal, con lo más reciente primero.
 
+## 29 de diciembre de 2026
+
+### Las STS de cada barco en Berthing
+
+![El plan de atraques, con los barcos que hay en cada muelle, sus grúas y la franja de trabajo de cada una](../../../web/img/berthing.jpg)
+
+[Berthing](atraques.md) enseña qué STS trabajan en cada barco, en qué punto del muelle están y hasta qué hora. Arriba se ve cada muelle como está en este momento y, al pulsar una escala, los movimientos que lleva cada grúa.
+
 ## 28 de diciembre de 2026
 
 ### Una terminal real en la demo

@@ -2,6 +2,14 @@
 
 What has changed in OpenTerminal, with the latest first.
 
+## 29 December 2026
+
+### The STS of each ship in Berthing
+
+![The berth plan, with the ships at each quay, their cranes and the stripe with the work of each one](../../../web/img/berthing-en.jpg)
+
+[Berthing](atraques.md) shows which STS work each ship, where on the quay they are and until what time. At the top you see each quay as it is at this moment and, when you click a call, the moves that each crane has done.
+
 ## 28 December 2026
 
 ### A real terminal in the demo

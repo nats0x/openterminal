@@ -3,13 +3,14 @@ import test from "node:test";
 import {
   admitted,
   clashes,
+  crew,
   heir,
   listed,
   occupancy,
   planned,
   quaysOf,
 } from "../src/model/berthing.js";
-import { callsBetween, portCalls } from "../src/model/calls.js";
+import { callsBetween, portCalls, teamAt } from "../src/model/calls.js";
 import { preset, terminal } from "../src/model/layout.js";
 import { dispatch } from "../src/model/traffic.js";
 
@@ -157,4 +158,29 @@ test("Una escala que cambia de hora sigue siendo la misma, y si se anula no pasa
       next && `FERRY@${3600 * next}`,
       `${hours}`,
     );
+});
+
+test("Cada STS de una escala sale en su sitio del muelle y sus movimientos suman los de la escala", () => {
+  const calls = planned(callsBetween(port, from, from + 7 * day), quays),
+    add = (team, way) => team.reduce((sum, o) => sum + o[way], 0);
+  for (const c of calls) {
+    assert.deepEqual(
+      crew(c, quays).map((k) => k.id),
+      c.cranes,
+    );
+    const berth = port.berths[c.berth],
+      all = teamAt(port, berth, c.call, c.etd),
+      half = teamAt(port, berth, c.call, (c.etb + c.etd) / 2);
+    assert.deepEqual(
+      all.map((o) => o.id),
+      c.cranes,
+    );
+    assert.deepEqual({ in: add(all, "in"), out: add(all, "out") }, c.moves);
+    for (const [i, o] of half.entries()) assert.ok(o.in > 0 && o.in < all[i].in, c.visit);
+  }
+  // A list names its cranes, and one that is not in front of the ship has no place in the plan.
+  const [first] = calls,
+    named = { ...first, cranes: [...first.cranes.map((n) => `STS-0${n}`), "STS-99"] };
+  assert.deepEqual(crew(named, quays), crew(first, quays));
+  assert.deepEqual(crew({ ...first, cranes: undefined }, quays), []);
 });

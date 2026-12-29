@@ -1214,7 +1214,15 @@ td button {
 
 /* Berth plan */
 #berthing {
+  --sea: #2a7f93;
+  --crane: #3f8fc4;
+  --edge: transparent;
   width: min(var(--wide), calc(100vw - 16px));
+}
+.dark #berthing {
+  --sea: #1a5b70;
+  --crane: #6fb4e0;
+  --edge: #ffffff66;
 }
 #berthing .row .tabs {
   flex: 1;
@@ -1225,11 +1233,10 @@ td button {
   max-height: min(56dvh, 620px);
   margin-top: 10px;
   overflow: auto;
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 10px;
 }
 #berthGrid {
-  min-width: calc(var(--wide) * 0.7);
+  min-width: max(900px, calc(var(--wide) * 0.7));
 }
 #berthGrid :is(.quays, .body) {
   display: flex;
@@ -1238,34 +1245,71 @@ td button {
 #berthGrid .quays {
   position: sticky;
   top: 0;
-  z-index: 4;
-  margin-bottom: 16px;
-  border-bottom: 1px solid var(--line);
+  z-index: 5;
+  padding-bottom: 8px;
   background: var(--bg);
 }
 #berthGrid .quays p {
+  height: 26px;
   margin: 0;
-  padding: 7px 0 22px;
   overflow: hidden;
-  font-weight: 600;
+  color: var(--ink);
+  font-weight: 640;
+  line-height: 24px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-#berthGrid .quays small {
-  font-weight: 400;
+/* The quay now, from above: its cranes on the edge and its ships in the water */
+#berthGrid .water {
+  position: relative;
+  height: 40px;
+  margin-top: 26px;
+  border-top: 4px solid var(--soft);
+  border-radius: 0 0 10px 10px;
+  background: var(--sea);
+}
+#berthGrid .hull {
+  position: absolute;
+  top: 2px;
+  background:
+    linear-gradient(90deg, #0000 7%, #fff 0 12%, #0000 0),
+    repeating-linear-gradient(90deg, #0003 0 1px, #0000 0 9px), var(--ship, var(--sink));
+  clip-path: polygon(0 12%, 3% 0, 86% 0, 96% 25%, 100% 50%, 96% 75%, 86% 100%, 3% 100%, 0 88%);
+}
+#berthGrid .blunt {
+  border-radius: 4px;
+  background: var(--ship, var(--sink));
+  clip-path: none;
 }
 #berthGrid i {
   position: absolute;
-  bottom: 3px;
-  width: 18px;
-  margin-left: -9px;
-  border-radius: 4px;
-  background: var(--sink);
-  color: var(--soft);
-  font-size: 12px;
+  width: 26px;
+  margin-left: -13px;
+  border-radius: 7px;
+  font-size: 13px;
   font-style: normal;
-  line-height: 17px;
+  font-weight: 640;
   text-align: center;
+}
+#berthGrid .quays i {
+  top: 26px;
+  background: var(--sink);
+  line-height: 24px;
+}
+#berthGrid .quays .on {
+  background: var(--crane);
+  color: #101b23;
+}
+#berthGrid .on::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 4px;
+  height: var(--boom);
+  margin-left: -2px;
+  border-radius: 0 0 2px 2px;
+  background: var(--crane);
 }
 #berthGrid .quay {
   position: relative;
@@ -1282,7 +1326,7 @@ td button {
 #berthGrid .hours {
   position: sticky;
   left: 0;
-  z-index: 2;
+  z-index: 4;
   flex: 0 0 56px;
   background: var(--bg);
 }
@@ -1311,74 +1355,160 @@ td button {
 #berthGrid hr.day {
   border-color: var(--soft);
 }
-#berthing .call {
+#berthing #berthGrid .call {
   position: absolute;
-  z-index: 1;
+  z-index: 2;
   display: flex;
   flex-direction: column;
-  gap: 0;
-  align-items: start;
+  align-items: stretch;
   justify-content: start;
   min-height: 0;
-  padding: 5px 7px;
+  padding: 0;
   overflow: clip;
-  border-radius: 6px;
-  font-size: 12px;
-  line-height: 15px;
+  container-type: size;
+  border-radius: 10px;
+  background: var(--ship, var(--line));
+  box-shadow: inset 0 0 0 1px var(--edge);
+  color: var(--text, var(--ink));
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 17px;
   text-align: start;
 }
-#berthing .call div {
+#berthing #berthGrid .call.past {
+  background: color-mix(in srgb, var(--ship, var(--line)) 34%, var(--sink));
+  color: var(--ink);
+}
+/* The work of a crane from its first move to the last one, and brighter what is done */
+#berthGrid .run {
+  --glow: #fff;
+  position: absolute;
+  width: 26px;
+  margin-left: -13px;
+  border-radius: 7px;
+  background: linear-gradient(
+    color-mix(in srgb, var(--glow) 44%, transparent) var(--done),
+    color-mix(in srgb, var(--glow) 17%, transparent) 0
+  );
+}
+#berthGrid .light:not(.past) .run {
+  --glow: #000;
+}
+#berthGrid .call div {
   position: sticky;
-  top: 61px;
-  max-width: 100%;
+  top: 100px;
 }
-#berthing .call b {
-  font-size: 13px;
-}
-#berthing .call :is(b, span) {
+#berthGrid .call div > :not(.team) {
   display: block;
   overflow: hidden;
+  padding: 0 6px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-#berthing .call.past {
-  opacity: 0.45;
+#berthGrid .team {
+  position: relative;
+  display: block;
+  height: 30px;
+}
+#berthGrid .team i {
+  top: 5px;
+  background: var(--text, var(--ink));
+  color: var(--ship, var(--line));
+  line-height: 22px;
+}
+#berthGrid .past .team i {
+  background: var(--soft);
+  color: var(--bg);
+}
+#berthGrid .call div:not(:has(.team)) {
+  padding-top: 5px;
+}
+#berthGrid .code {
+  font-weight: 680;
+}
+/* In a narrow block, the parts of a row go one under the other and there is no name. */
+#berthGrid .line span {
+  display: block;
+}
+#berthGrid .call div > .name {
+  display: none;
+}
+@container (min-width: 118px) {
+  #berthGrid .line span {
+    display: inline;
+  }
+  #berthGrid .line span + span::before {
+    content: " ";
+    white-space: pre;
+  }
+  #berthGrid .stay span + span::before {
+    content: " – ";
+  }
+  #berthGrid .call div > .name {
+    display: block;
+  }
+}
+/* What does not fit in a short one goes away from the end. */
+@container (max-height: 98px) or ((max-height: 115px) and (max-width: 117.9px)) {
+  #berthGrid .call div > :last-child {
+    display: none;
+  }
+}
+@container (max-height: 81px) or ((max-height: 98px) and (max-width: 117.9px)) {
+  #berthGrid .call div > .stay {
+    display: none;
+  }
+}
+@container (max-height: 64px) {
+  #berthGrid .call div > .name {
+    display: none;
+  }
+}
+@container (max-height: 64px) and (max-width: 117.9px) {
+  #berthGrid .line span + span {
+    display: none;
+  }
+}
+@container (max-height: 47px) {
+  #berthGrid .call div > :not(.team) {
+    display: none;
+  }
+}
+@container (max-height: 28px) {
+  #berthGrid .team {
+    display: none;
+  }
 }
 #berthing .call.clash {
   outline: 3px solid #d3122a;
   outline-offset: -3px;
 }
-#berthing .call[aria-pressed="true"] {
+#berthing #berthGrid .call[aria-pressed="true"] {
   box-shadow:
     0 0 0 2px var(--bg),
-    0 0 0 4px var(--ink);
-  z-index: 2;
-}
-#berthGrid .now {
-  position: absolute;
-  inset-inline: 0;
+    0 0 0 5px var(--ink);
   z-index: 3;
-  border-top: 2px solid var(--accent);
-  pointer-events: none;
 }
-#berthGrid .now span {
-  position: sticky;
-  left: 4px;
-  display: inline-block;
-  padding: 0 6px;
-  border-radius: 0 0 5px 5px;
+#berthGrid hr.now {
+  border-top: 2px solid var(--accent);
+}
+#berthGrid .body .hours .now {
+  right: 0;
+  width: 52px;
+  border-radius: 8px;
   background: var(--accent);
   color: #101b23;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 17px;
+  font-size: 13px;
+  font-weight: 680;
+  line-height: 22px;
+  text-align: center;
 }
 #berthCall {
   margin-top: 12px;
 }
-#berthing .call mark {
-  display: inline-block;
-  padding: 0 5px;
+#berthGrid .call div > mark {
+  width: max-content;
+  margin-left: 6px;
   border-radius: 4px;
   background: #101b23;
   color: #fff;
@@ -1413,7 +1543,7 @@ td button {
 }
 #berthCall dl {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
   gap: 8px 16px;
   margin: 10px 0;
 }
@@ -1423,6 +1553,24 @@ td button {
 }
 #berthCall dd {
   margin: 0;
+}
+#berthTeam {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+  gap: 8px 18px;
+  margin: 0 0 12px;
+}
+#berthTeam div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+#berthTeam i {
+  flex-basis: 100%;
+  height: 8px;
+  margin-top: 4px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--accent) var(--done), var(--line) 0);
 }
 
 /* Past movements */

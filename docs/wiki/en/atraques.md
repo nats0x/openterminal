@@ -6,9 +6,9 @@
 
 ## Details of each call
 
-Each block is a call. Its width is the quay that the ship takes up and its height is the time alongside. Inside are the code and voyage, the name, the times, the moves and the STS.
+Each block is a call. Its width is the quay that the ship takes up and its height is the time alongside. Inside are the code and voyage, the name if it fits, the times and the moves. Each STS that works the ship is in its place, with a stripe that goes from its first move to the last one and gets lighter, or darker on ships of a dark colour, up to the current time.
 
-Above each quay are its length, its occupancy over the days in view and the position of its cranes.
+At the top you see each quay as it is now, from the air, with the ships alongside and the number of each STS. The ones at work are blue and have their boom over the ship. Hover over the name of the quay to see its length and its occupancy over the days in view.
 
 ![The bollards on the edge of the quay, next to a ship alongside](../../../web/img/wiki/bolardo.jpg)
 
@@ -23,9 +23,10 @@ Click a block to open its card:
 | ETB and ETD | Expected time of berthing and of departure |
 | Place | Quay and bollards, from first to last |
 | Length | Length of the ship in metres |
-| Cranes | STS assigned |
-| Discharge and load | Planned moves of each kind |
-| Done | Moves done so far |
+| Discharge and load | Moves of each kind, and how many are done if it is berthed |
+| Each STS | Moves that it has to do, and how many it has done |
+
+With the calls of your TOS, the card says which STS the ship has assigned, without the moves of each one.
 
 ## Stowage plan
 

@@ -217,6 +217,9 @@ export function movesAt(port, berth, call, t) {
   }
   return moves;
 }
+// The same for each of its cranes, by the number of its STS.
+export const teamAt = (port, berth, call, t) =>
+  berth.cranes.map((id) => ({ id, ...movesAt(port, { ...berth, cranes: [id] }, call, t) }));
 // Calls whose ship is on its way in or at the quay at some moment between two times, by berthing
 // time. Both have to be finite numbers: with others it may throw or never end. `moves` are lifts of
 // the cranes, and `places` those of 40 ft on board that they empty and fill again.

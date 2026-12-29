@@ -162,7 +162,7 @@
 }
 /* The ship that is chosen shows under the plan without going down for it. */
 .lowbar #berthScroll {
-  max-height: min(42dvh, 620px);
+  max-height: min(48dvh, 620px);
 }
 .lowbar #findInput {
   border: 0;

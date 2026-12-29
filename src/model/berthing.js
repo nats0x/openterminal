@@ -29,6 +29,13 @@ export const planned = (calls, quays) =>
   });
 // Most cranes for a call: the ones that fit on its metres, or those that the model of its ship takes
 export const admitted = (c) => maxCranes(c.to - c.from, c.ship?.model);
+// Cranes of a call that stand in front of it, each one with its metres from the left end of the quay.
+// A list has their names, such as STS-04.
+export const crew = (c, quays) =>
+  (c.cranes ?? []).flatMap((name) => {
+    const id = Number(String(name).match(/\d+$/)?.[0]);
+    return quays[c.quay].cranes.filter((k) => k.id === id && k.at > c.from && k.at < c.to);
+  });
 // Calls of a list. They only have a place when their quay and both bollards are of the plan. The
 // ones that name no quay go to the first one, and with a single quay all of them do.
 export const listed = (calls, quays) =>

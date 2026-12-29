@@ -6,9 +6,9 @@
 
 ## Datos de cada escala
 
-Cada bloque es una escala. Su ancho es el muelle que ocupa el barco y su alto, el tiempo que está atracado. Dentro van el código y el viaje, el nombre, las horas, los movimientos y las STS.
+Cada bloque es una escala. Su ancho es el muelle que ocupa el barco y su alto, el tiempo que está atracado. Dentro van el código y el viaje, el nombre si cabe, las horas y los movimientos. Cada STS que trabaja en el barco sale en su sitio, con una franja que va de su primer movimiento al último y se aclara, o se oscurece en los barcos de color oscuro, hasta la hora actual.
 
-Sobre cada muelle salen su longitud, su ocupación en los días que se ven y la posición de sus grúas.
+Arriba se ve cada muelle como está ahora, desde el aire, con los barcos atracados y el número de cada STS. Las que trabajan salen en azul y con la pluma sobre su barco. Deja el ratón sobre el nombre del muelle para ver su longitud y su ocupación en los días que se ven.
 
 ![Los bolardos amarillos del borde del muelle, junto a un barco atracado](../../../web/img/wiki/bolardo.jpg)
 
@@ -23,9 +23,10 @@ Al pulsar un bloque sale su ficha:
 | ETB y ETD | Hora prevista de atraque y de salida |
 | Sitio | Muelle y bolardos, del primero al último |
 | Eslora | Largo del barco en metros |
-| Grúas | STS asignadas |
-| Descarga y carga | Movimientos previstos de cada tipo |
-| Hechos | Movimientos hechos hasta ahora |
+| Descarga y carga | Movimientos de cada tipo, y cuántos van hechos si está atracado |
+| Cada STS | Movimientos que le tocan, y cuántos lleva |
+
+Con las escalas de tu TOS, la ficha dice qué STS tiene asignadas el barco, sin los movimientos de cada una.
 
 ## Plan de estiba
 
