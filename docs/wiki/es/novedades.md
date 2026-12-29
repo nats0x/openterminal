@@ -82,7 +82,7 @@ La [ficha](moverse.md#ficha-del-contenedor) dice de dónde sale el contenedor, a
 
 ### Simulación de incidentes
 
-![Un tren se ha llevado la topera y los bomberos han cerrado la zona, con la línea de tiempo del incidente debajo](../../../web/img/wiki/simulacion.jpg)
+![Un vagón se ha salido de la vía junto a la topera y la zona está acordonada, con la línea de tiempo del incidente debajo](../../../web/img/wiki/simulacion.jpg)
 
 La [demo](https://demo.openterminal.eu/) simula [siete incidentes](simulacion.md) inventados: una grúa STS que se avería, un contenedor que cae bajo una STS, una pila volcada por una grúa de patio, un tren que no para, vacíos que tira el viento, contenedores que caen al mar y el choque de un shuttle con un camión. Con la línea de tiempo vas hacia delante y hacia atrás, desde lo que lo causó hasta que la terminal vuelve a trabajar, y ves cuántos movimientos por hora se pierden.
 

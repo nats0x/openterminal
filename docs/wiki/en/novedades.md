@@ -82,7 +82,7 @@ The [card](moverse.md#container-card) says where the container comes from, where
 
 ### Incident simulation
 
-![A train has gone through the buffers and the fire brigade has closed off the area, with the timeline of the incident below](../../../web/img/wiki/simulacion-en.jpg)
+![A wagon has come off the track next to the buffers and the area is taped off, with the timeline of the incident below](../../../web/img/wiki/simulacion-en.jpg)
 
 The [demo](https://demo.openterminal.eu/) simulates [seven made-up incidents](simulacion.md): an STS crane that breaks down, a container that falls under an STS crane, a stack knocked over by a yard crane, a train that does not stop, empties blown over by the wind, containers that fall overboard and a shuttle carrier that hits a truck. The timeline runs forwards and backwards, from what caused it until the terminal is back at work, and shows how many moves per hour are lost.
 

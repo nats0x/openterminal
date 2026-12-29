@@ -2,7 +2,7 @@
 
 **Simulación** prueba qué pasaría en la terminal si algo sale mal, el día y a la hora que elijas. Lo ves en 3D, hacia delante y hacia atrás, desde lo que lo causa hasta que vuelve el trabajo. Es una prueba: no cambia nada de tu terminal ni manda nada a tu TOS.
 
-![Un tren se ha llevado la topera y los bomberos han cerrado la zona, con la línea de tiempo del incidente debajo](../../../web/img/wiki/simulacion.jpg)
+![Un vagón se ha salido de la vía junto a la topera y la zona está acordonada, con la línea de tiempo del incidente debajo](../../../web/img/wiki/simulacion.jpg)
 
 ## Preparar una simulación
 

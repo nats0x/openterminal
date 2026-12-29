@@ -341,7 +341,7 @@ export const runaway = {
       views: [
         {
           ...{ key: "wide", name: t("General"), icon: "wide" },
-          at: () => view([-41, 16, 27], [10, 4 * side, 0]),
+          at: () => view([-46, 20, 30], [4, 3 * side, 0]),
         },
         {
           ...{ key: "near", name: t("De cerca"), icon: "near" },

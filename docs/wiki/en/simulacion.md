@@ -2,7 +2,7 @@
 
 **Simulation** tries what would happen in the terminal if something goes wrong, on the day and at the hour that you choose. You watch it in 3D, forwards and backwards, from what causes it until work resumes. It is a test: it changes nothing in your terminal and sends nothing to your TOS.
 
-![A train has gone through the buffers and the fire brigade has closed off the area, with the timeline of the incident below](../../../web/img/wiki/simulacion-en.jpg)
+![A wagon has come off the track next to the buffers and the area is taped off, with the timeline of the incident below](../../../web/img/wiki/simulacion-en.jpg)
 
 ## Set up a simulation
 
