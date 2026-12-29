@@ -6,14 +6,14 @@ OpenTerminal está en **beta**.
 
 ## Qué hay
 
-Lo que se ha añadido cada día está en [Novedades](wiki/es/novedades.md). La última versión con etiqueta es la 1.5.0, del 29 de diciembre.
+Lo que se ha añadido cada día está en [Novedades](wiki/es/novedades.md). La última versión con etiqueta es la 1.6.0, del 29 de diciembre.
 
 - Editor de planos en relieve, con catálogo, distancias y doce planos para empezar.
 - Terminales de hasta 7 km, con muelles en cualquier ángulo, hasta cuatro puertas y bloques manuales, semiautomáticos y automáticos.
 - Hasta doce pre-gates, con el recorrido de los camiones de cada puerta, y calles que llegan de cruce a cruce.
 - Diez tipos de puerta, elegidos con un dibujo de cada uno.
 - Treinta y un formatos de edificio, con su calle desde la carretera del puerto.
-- Simulación de nueve incidentes el día y a la hora que se elijan, con su línea de tiempo.
+- Simulación de nueve incidentes el día y a la hora que se elijan, con su línea de tiempo, lo que cuestan y el reparto del trabajo entre las grúas que quedan.
 - Línea temporal para ver en 3D las últimas 24 horas.
 - Demo con el trazado de una terminal real de Róterdam.
 - Treinta y seis modelos reales de portacontenedores, y los cascos y chimeneas de ocho navieras.
@@ -21,6 +21,7 @@ Lo que se ha añadido cada día está en [Novedades](wiki/es/novedades.md). La �
 - Contenedores de 20, 40 y 45 pies mezclados en bloques, barcos, camiones y trenes.
 - Reefers con sus tomas y mercancías peligrosas con su clase IMO.
 - Terminal ferroviaria de hasta diez vías, con once locomotoras de siete operadores.
+- Lista de trenes esperados, con su posición y su hora de llegada.
 - Berthing con los próximos 30 días y las STS de cada barco, la carga del barco en 3D y pruebas de retrasos y averías.
 - Señal GPS de cada máquina y posiciones de fuera con el tipo, el rumbo y la carga.
 - Lectura de COPRAR, COARRI, CODECO y BAPLIE, de CSV y JSON, y de la base de datos del TOS con un usuario sin permiso de escritura.

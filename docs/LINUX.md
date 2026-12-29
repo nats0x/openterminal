@@ -45,9 +45,9 @@ Tiene que salir `v24` o posterior.
 ### 2. Comprobar y descomprimir el paquete
 
 ```sh
-sha256sum -c openterminal-1.5.0.tar.gz.sha256
-tar xzf openterminal-1.5.0.tar.gz -C /opt
-ln -sfn openterminal-1.5.0 /opt/openterminal
+sha256sum -c openterminal-1.6.0.tar.gz.sha256
+tar xzf openterminal-1.6.0.tar.gz -C /opt
+ln -sfn openterminal-1.6.0 /opt/openterminal
 ```
 
 ### 3. Usuario y carpetas
@@ -398,8 +398,8 @@ systemd-tmpfiles --clean /etc/tmpfiles.d/openterminal.conf
 **Actualizar.** Descomprime la versión nueva al lado, repite el `npm install` si instalaste el controlador de otra base, y cambia el enlace:
 
 ```sh
-tar xzf openterminal-1.5.0.tar.gz -C /opt
-ln -sfn openterminal-1.5.0 /opt/openterminal
+tar xzf openterminal-1.6.0.tar.gz -C /opt
+ln -sfn openterminal-1.6.0 /opt/openterminal
 systemctl restart openterminal
 ```
 
