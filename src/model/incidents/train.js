@@ -4,7 +4,7 @@
 import { t } from "../../i18n/index.js";
 import { smooth, within } from "../motion.js";
 import { along, inSight, moveSeconds, railCrane, trainPeriod } from "../rail.ts";
-import { yardCrane, yardMoves, yardTrains } from "../railyard.ts";
+import { yardCrane, yardEngine, yardMoves, yardTrains } from "../railyard.ts";
 import { toYard } from "./block.js";
 import { figures, rate } from "./common.js";
 import { crash, lineOf } from "./crash.js";
@@ -106,7 +106,7 @@ export const runaway = {
       busy = (k) => r.yard && yardTrains(r, hour).some((n) => n.track === k && !n.shift),
       other = r.trackZ[id + side] === undefined ? null : r.trackZ[id] - r.trackZ[id + side],
       beside = busy(id + side)
-        ? [{ w: -Math.abs(other), wide: 2.9, high: 4, from: 4, to: 124 }]
+        ? [{ w: -Math.abs(other), wide: 2.9, high: 4, from: r.yard.first, to: 124 }]
         : // The stack, next to the first track of a few
           r.yard || id
           ? []
@@ -175,8 +175,7 @@ export const runaway = {
     });
     if (!engine) return null;
     crew.push(["engine", engine.at]);
-    const taken = r.trackZ.map((_, k) => k !== id && busy(k)),
-      foot = onFoot(world, { ...{ r, id, side, taken, stops, crew, wreck, van, engine } }),
+    const foot = onFoot(world, { ...{ r, id, side, stops, crew, wreck, van, engine } }),
       // The cranes stop when they have put down what they have, and all but the first one go on later. Their
       // trains go at the same hour.
       cranes = r.yard?.cranes ?? 1,
@@ -189,8 +188,8 @@ export const runaway = {
       hourOf = (j, time) =>
         waitOf(j) === Infinity ? ownHour(stopOf(j), 1e9, time) : ownHour(stopOf(j), delay, time);
 
-    // The wagons that are all right go away behind an engine: that of the end of the train, in a yard, or
-    // another one that comes for them.
+    // The wagons that are all right go away behind an engine: that of the train, which is at the other end
+    // in a yard, or another one that comes for them.
     const last = wreck.shift(wreck.still),
       { track } = line.train(turn, T),
       out = r.yard
@@ -216,10 +215,15 @@ export const runaway = {
         train: (n, time) =>
           n.turn === turn
             ? {
-                ...{ ...n, shift: shift(time), off: wreck.off, diesel: shift(time) },
+                ...{ ...n, shift: shift(time), off: wreck.off },
                 moving: time < wreck.still || (time > pull && time < gone),
               }
             : n,
+      },
+      // Without the colours of a company, as the one that comes
+      pusher = (time) => {
+        const p = yardEngine(r, { turn, track, shift: shift(time) }, { long: 22, bogie: 6 });
+        return p && { ...p, y: 0, pitch: 0, roll: 0 };
       },
       rescue = (time) => {
         if (time < pull - 12 - comes || time >= gone) return null;
@@ -234,9 +238,9 @@ export const runaway = {
           : null;
       };
 
-    // Hour at which it comes out of the tunnel, where its cab waits for it
+    // Hour at which it comes out of the tunnel, where the view of its front waits for it
     let seen = begins;
-    while (!wreck.engine(seen)) seen += 0.1;
+    while (!wreck.first.at(seen)) seen += 0.1;
     // What it costs
     const window = [begins, gone + 200],
       list = liftsOf(r, begins - 1800, window[1] + 900),
@@ -290,7 +294,7 @@ export const runaway = {
         ...foot.cones,
       ],
       rods: foot.tape,
-      engines: [wreck.engine, ...(r.yard ? [] : [rescue])],
+      engines: r.yard ? [pusher] : [wreck.engine, rescue],
       boxes: wreck.boxes.map(({ feet, at, hit }, i) => ({
         ...{ feet, at, color: plain[(turn + i) % plain.length] },
         dented: hit && i === 0 ? hit.t : undefined,
@@ -333,12 +337,17 @@ export const runaway = {
           at: () => view([-15, 9, 13], [14, 0, 1]),
         },
         {
-          ...{ key: "cab", name: t("Cabina"), icon: "cab", tied: true },
+          ...{
+            key: "cab",
+            name: r.yard ? t("Desde el tren") : t("Cabina"),
+            icon: "cab",
+            tied: true,
+          },
           at(time) {
-            const p = wreck.engine(Math.max(time, seen)),
-              // The engine looks to the buffers, against its angle.
+            const p = wreck.first.at(Math.max(time, seen)),
+              // It looks to the buffers, against its angle.
               ahead = (d, y) => [p.x - d * Math.cos(p.angle), y, p.z + d * Math.sin(p.angle)];
-            return { eye: ahead(10.9, 3.1), look: ahead(40, 1.2) };
+            return { eye: ahead(wreck.first.long - 0.1, 3.1), look: ahead(40, 1.2) };
           },
         },
       ],
@@ -347,9 +356,8 @@ export const runaway = {
 };
 
 // Those who work on foot: two of the van, who close the place with cones and look at the wagons, and three of
-// the fire brigade. `taken` tells which tracks have another train. Gives them, the cones, the tape between
-// those and the hour at which it is closed.
-function onFoot(world, { r, id, side, taken, stops, crew, wreck, van, engine }) {
+// the fire brigade. Gives them, the cones, the tape between those and the hour at which it is closed.
+function onFoot(world, { r, id, side, stops, crew, wreck, van, engine }) {
   const { at, still, lies, boxes } = wreck,
     [[nose]] = lies,
     room = r.yard ? 3 : 2.2,
@@ -361,15 +369,9 @@ function onFoot(world, { r, id, side, taken, stops, crew, wreck, van, engine }) 
         z + ahead * Math.sin(angle) + out * Math.cos(angle),
       ];
     },
-    // The buffers and the engines of the other tracks, and what is off the rails with its containers
+    // The buffers of the other tracks, and what is off the rails with its containers
     circles = [
-      ...r.trackZ.flatMap((z, k) =>
-        k === id
-          ? []
-          : [0.2, ...(taken[k] ? [2.2, 4.5, 7, 9.5, 12, 14.5, 17] : [])].map((u) => [
-              ...[r.end + r.dir * u, z, 1.65],
-            ]),
-      ),
+      ...r.trackZ.flatMap((z, k) => (k === id ? [] : [[r.end + r.dir * 0.2, z, 1.65]])),
       ...lies.slice(1).flatMap(([u, w], i) => {
         const [a, b] = lies[i],
           n = Math.ceil((u - a) / 2);
@@ -384,7 +386,7 @@ function onFoot(world, { r, id, side, taken, stops, crew, wreck, van, engine }) 
       }),
     ],
     round = walking(world, stops, crew, () => circles),
-    // Cones around the engine, from the side of the street, which is that of +Z
+    // Cones around the front of the train, from the side of the street, which is that of +Z
     spots = [
       [nose + 6, 3.3],
       [nose + 1, 3.3],

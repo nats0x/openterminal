@@ -16,6 +16,8 @@ With 4 tracks or more there are up to four cranes at once, each with its part of
 
 The trains belong to Renfe Mercancías, Alsa, Captrain, Medway, Continental Rail, Logitren and Transfesa, which move freight in Spain with those same engines. Up to 3 tracks they come with a diesel one, and from 4 tracks also with electric ones, which raise the pantograph where there is a wire.
 
+Each train has a single engine. Up to 3 tracks it comes in pulling the wagons, uncouples, runs round them on another track and couples at the other end to leave in front. From 4 tracks it runs round them before arriving and pushes them in, so it is already at the end by which it leaves.
+
 ![Eight engines of several operators, each at the end of its track with its train behind](../../../web/img/wiki/locomotoras.jpg)
 
 ## Manual

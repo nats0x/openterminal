@@ -88,6 +88,7 @@ export default {
   General: "Overview",
   "De cerca": "Close up",
   Cabina: "Cab",
+  "Desde el tren": "From the train",
   // What it costs
   "grúa parada": "crane stopped",
   "grúas paradas": "cranes stopped",

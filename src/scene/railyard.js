@@ -13,7 +13,7 @@ import {
   ridePose,
   trackOf,
   yardCargo,
-  yardEngines,
+  yardEngine,
   yardKey,
   yardManual,
   yardPoint,
@@ -32,7 +32,7 @@ import { engines } from "./locos.js";
 import { glass, handrail, hazard, iron, panel, pipe, stairs, zinc } from "./makers/parts.js";
 import { G } from "./plan.js";
 import { cableWay, gantries } from "./railgantry.js";
-import { bogie, dieselEngine, dieselPaints, pantographs, tank, wagonBodies } from "./railstock.js";
+import { bogie, pantographs, tailLamps, tank, wagonBodies } from "./railstock.js";
 import { ballast, bar, bufferStops, gauge, mainland, sleeper, slim } from "./railtrack.js";
 import { label } from "./signage.js";
 import { lamps, scene, V } from "./stage.js";
@@ -775,8 +775,8 @@ export function railYard(r) {
     { up, down } = pantographs(),
     raised = layer(up, tinted, trains),
     folded = layer(down, tinted, trains),
-    shunter = layer(dieselEngine(), tinted, 3),
-    pullers = [...fleet.map(({ mesh }) => mesh), raised, folded, shunter],
+    tails = layer(tailLamps(), tinted, trains, false),
+    pullers = [...fleet.map(({ mesh }) => mesh), raised, folded, tails],
     // Containers: of 40 ft and of 20 for each carrier, reefers and tanks
     room = Math.ceil(total / 3),
     boxes = [
@@ -855,26 +855,29 @@ export function railYard(r) {
     for (const m of [...kinds, bogies]) commit(m);
     for (const m of kinds) if (m.instanceColor) m.instanceColor.needsUpdate = true;
   }
-  // Engines of all the trains. The pantograph goes up where there is a wire.
+  // Engines of all the trains, and the lamps at the other end. The pantograph goes up where there is a wire.
   function haul(list) {
     for (const m of pullers) m.count = 0;
     const wire = Math.abs(r.curve.x - r.end);
     for (const n of list) {
-      const [e, s] = yardEngines(r, n);
-      if (e && !n.off) {
+      if (n.off) continue;
+      const e = yardEngine(r, n),
+        [b] = consist(r, n.turn).bodies,
+        p = bodyPose(r, n, b);
+      if (e) {
         const own = fleet[haulerOf(n.turn)],
           out = (e.x - r.end) * r.dir > wire || e.z < r.curve.z,
           top = out ? raised : folded;
         place(own.mesh, own.mesh.count++, e);
         if (own.wire) place(top, top.count++, e);
       }
-      if (s) {
-        shunter.setColorAt(shunter.count, tone.setHex(dieselPaints[((n.turn % 2) + 2) % 2]));
-        place(shunter, shunter.count++, s, 0, back);
+      if (p) {
+        const d = r.dir * (r.yard.first + 0.45 - b.u),
+          end = { x: p.x + d * Math.cos(p.angle), z: p.z - d * Math.sin(p.angle), angle: p.angle };
+        place(tails, tails.count++, end, 0, back);
       }
     }
     for (const m of pullers) commit(m);
-    if (shunter.instanceColor) shunter.instanceColor.needsUpdate = true;
   }
   const parked = yardManual(r);
   let last = r;
@@ -899,7 +902,7 @@ export function railYard(r) {
       if (manual) {
         if (known !== key) {
           const list = r.trackZ.map((_, turn) => ({
-            ...{ turn, shift: 0, diesel: null, moving: false },
+            ...{ turn, shift: 0, moving: false },
             track: trackOf(r, turn),
           }));
           couple(list);

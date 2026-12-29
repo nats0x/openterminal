@@ -16,6 +16,8 @@ Con 4 vías o más hay hasta cuatro grúas a la vez y cada una atiende su parte 
 
 Los trenes son de Renfe Mercancías, Alsa, Captrain, Medway, Continental Rail, Logitren y Transfesa, que mueven mercancías en España con esas mismas locomotoras. Hasta 3 vías llegan con una diésel, y desde 4 también con eléctricas, que suben el pantógrafo donde hay cable.
 
+Cada tren lleva una sola locomotora. Hasta 3 vías entra tirando de los vagones, se suelta, los rodea por otra vía y se engancha en el otro extremo para salir delante. Desde 4 vías los rodea antes de llegar y entra empujándolos, así que ya está en el extremo por el que sale.
+
 ![Ocho locomotoras de varios operadores, cada una al final de su vía y con su tren detrás](../../../web/img/wiki/locomotoras.jpg)
 
 ## Manual

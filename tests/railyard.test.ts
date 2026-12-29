@@ -9,14 +9,13 @@ import {
   bodyPose,
   consist,
   craneWide,
-  diesel,
   haulerOf,
   haulers,
   wagonKinds,
   type YardTrain,
   yardCargo,
   yardCrane,
-  yardEngines,
+  yardEngine,
   yardInset,
   yardKey,
   yardManual,
@@ -153,6 +152,12 @@ const body = (p: { x: number; z: number; angle: number }, size: number) =>
 const gap = (a: number[][], b: number[][]) =>
   Math.min(...a.flatMap(([x, z]) => b.map(([u, v]) => Math.hypot(x - u, z - v))));
 
+// The engine of a train as its points, or none when it is not in sight
+const engineOf = (r: RailSite, n: YardTrain) => {
+  const p = yardEngine(r, n);
+  return p ? [body(p, haulers[haulerOf(n.turn)].long)] : [];
+};
+
 test("Ningún tren ni locomotora toca a otro en el haz, los desvíos, la curva o el viaducto", () => {
   for (const [quay, tracks] of [
     [2200, 10],
@@ -162,15 +167,13 @@ test("Ningún tren ni locomotora toca a otro en el haz, los desvíos, la curva o
     const r = site(quay, tracks),
       { period } = r.yard as NonNullable<RailSite["yard"]>;
     let moves = 0;
-    // The wagons of a train and its engines, each one as its points
+    // The wagons of a train and its engine, each one as its points
     const pieces = (n: YardTrain) => [
       ...consist(r, n.turn).bodies.flatMap((b) => {
         const p = bodyPose(r, n, b);
         return p ? [body(p, 2 * b.pivot + 2.6)] : [];
       }),
-      ...yardEngines(r, n).flatMap((p, i) =>
-        p ? [body(p, (i ? diesel : haulers[haulerOf(n.turn)]).long)] : [],
-      ),
+      ...engineOf(r, n),
     ];
     for (let t = start; t < start + tracks * period; t += quay > 2000 ? 23 : 11) {
       const list = yardTrains(r, t),
@@ -194,28 +197,55 @@ test("Ningún tren ni locomotora toca a otro en el haz, los desvíos, la curva o
   }
 });
 
+test("Un tren, una locomotora: entra detrás, empujando, y sale delante", () => {
+  for (const [quay, tracks] of [
+    [2200, 10],
+    [1100, 4],
+  ]) {
+    const r = site(quay, tracks),
+      { period, first, runway } = r.yard as NonNullable<RailSite["yard"]>,
+      // Metres from the buffers along the straight
+      far = ({ x }: { x: number }) => (x - r.end) * r.dir,
+      seen = { comes: 0, goes: 0, stands: 0 };
+    assert.ok(first > craneWide / 2 + runway[0]);
+    for (let t = start; t < start + 2 * period; t += 7)
+      for (const n of yardTrains(r, t)) {
+        const engine = yardEngine(r, n),
+          own = consist(r, n.turn).bodies,
+          wagons = own.flatMap((b) => bodyPose(r, n, b) ?? []);
+        // It is never seen without its wagons, which are the first ones in and the last ones out.
+        if (engine) assert.ok(wagons.length, `sola en ${t}`);
+        else if (wagons.length) seen[n.s < 0 ? "comes" : "goes"]++;
+        if (n.shift) continue;
+        // At rest it touches the last wagon, away from the buffers and from the cranes.
+        assert.ok(engine && wagons.length === own.length);
+        const near = far(engine) - haulers[haulerOf(n.turn)].long / 2,
+          gap = near - first - (r.yard?.part ?? 0) * (r.yard?.cranes ?? 0);
+        assert.ok(gap > 0 && gap < 0.5, `${gap} m en ${t}`);
+        assert.ok(Math.max(...wagons.map(far)) < near && Math.min(...wagons.map(far)) > first);
+        seen.stands++;
+      }
+    assert.ok(seen.comes > 3 && seen.goes > 3 && seen.stands > 100, JSON.stringify(seen));
+  }
+});
+
 test("Los trenes y las locomotoras aceleran poco a poco y no pasan de 45 km/h", () => {
   const r = site(2200, 10, 4),
     { period } = r.yard as NonNullable<RailSite["yard"]>,
     dt = 0.5,
-    last = new Map<string, { x: number; z: number; angle: number }>();
+    last = new Map<number, { x: number; z: number; angle: number }>();
   let top = 0;
   for (let t = start; t < start + 2 * period; t += dt)
     for (const n of yardTrains(r, t)) {
       if (!n.moving) continue;
-      for (const [i, p] of yardEngines(r, n).entries()) {
-        const key = `${n.turn} ${i}`,
-          old = last.get(key);
-        if (p && old) {
-          const v = Math.hypot(p.x - old.x, p.z - old.z) / dt;
-          // It may have been away.
-          if (v < 100) top = Math.max(top, v);
-          else assert.ok(p.z < r.tunnel || old.z < r.tunnel);
-          if (v < 100) assert.ok(Math.abs(p.angle - old.angle) < 0.3 * dt, `giro en ${t}`);
-        }
-        if (p) last.set(key, p);
-        else last.delete(key);
+      const p = yardEngine(r, n),
+        old = last.get(n.turn);
+      if (p && old) {
+        top = Math.max(top, Math.hypot(p.x - old.x, p.z - old.z) / dt);
+        assert.ok(Math.abs(p.angle - old.angle) < 0.3 * dt, `giro en ${t}`);
       }
+      if (p) last.set(n.turn, p);
+      else last.delete(n.turn);
     }
   assert.ok(top > 9 && top < 14, `${top} m/s`);
 });
