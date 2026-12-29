@@ -358,6 +358,31 @@
   font-size: 12px;
   line-height: 16px;
 }
+/* The project on GitHub, in the other corner */
+#star {
+  position: fixed;
+  top: var(--gap);
+  right: var(--gap);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 18px 0 14px;
+  border-radius: var(--round);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 560;
+  text-decoration: none;
+  white-space: nowrap;
+}
+#star svg {
+  width: 20px;
+  height: 20px;
+}
+#star:hover svg {
+  fill: #ffcc00;
+}
 .lowbar #findList {
   top: auto;
   bottom: calc(100% + 98px);
@@ -470,6 +495,7 @@
     --bar: 60px;
   }
   /* The hour of the past says its day too, and needs the room of the logo. */
+  #star,
   .lowbar .wordmark,
   .lowbar:has(#timeline.past) .logo {
     display: none;

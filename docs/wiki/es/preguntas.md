@@ -40,7 +40,7 @@ Los que abres a mano en **Movimientos > Importar** no salen de tu equipo, y los 
 
 ## ¿Usa cookies?
 
-No usa cookies. Tu plano y tus ajustes se guardan en el navegador y no se envían a ningún sitio.
+Solo una, con tu idioma. No hay cookies de publicidad ni de seguimiento. Tu plano y tus ajustes se guardan en el navegador y no se envían a ningún sitio.
 
 ## ¿En qué idiomas está?
 

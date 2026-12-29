@@ -250,6 +250,22 @@ header .boton {
   padding: 0 38px;
   font-size: 20px;
 }
+.puertas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0;
+}
+.estrella {
+  gap: 10px;
+  border: 1px solid #ffffff8c;
+  background: #0b162659;
+}
+.estrella svg {
+  width: 22px;
+  height: 22px;
+  fill: #ffcc00;
+}
 section {
   padding-block: clamp(72px, 10vw, 168px);
 }

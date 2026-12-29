@@ -40,7 +40,7 @@ Files you open by hand in **Moves > Import** do not leave your computer, and tho
 
 ## Does it use cookies?
 
-It uses no cookies. Your layout and your settings are kept in the browser and are not sent anywhere.
+Only one, with your language. There are no advertising or tracking cookies. Your layout and your settings are kept in the browser and are not sent anywhere.
 
 ## Which languages is it in?
 
