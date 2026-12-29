@@ -12,7 +12,7 @@ El movimiento de grúas y camiones es simulado, también con un TOS conectado. N
 
 ## ¿Es open source?
 
-El código está en [GitHub](https://github.com/nats0x/openterminal) con una licencia MIT que pide nombrar al autor. Puedes usarlo, cambiarlo y distribuirlo, también en una empresa, como se explica en [Licencia](licencia.md).
+El código está en [GitHub](https://github.com/nats0x/openterminal) con licencia Apache 2.0, que pide conservar el nombre de su autor. Puedes usarlo, cambiarlo y distribuirlo, también en una empresa, como se explica en [Licencia](licencia.md).
 
 ## ¿Está probado con un TOS real?
 
@@ -40,7 +40,7 @@ Los que abres a mano en **Movimientos > Importar** no salen de tu equipo, y los 
 
 ## ¿Usa cookies?
 
-No usa cookies. Tu plano y tus ajustes se guardan en el navegador y no se envían a ningún sitio.
+Solo una, con tu idioma. No hay cookies de publicidad ni de seguimiento. Tu plano y tus ajustes se guardan en el navegador y no se envían a ningún sitio.
 
 ## ¿En qué idiomas está?
 

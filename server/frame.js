@@ -6,10 +6,11 @@ export const texts = {
   es: {
     home: "/",
     wiki: "/wiki/",
+    blog: "/blog/",
     news: "/wiki/novedades/",
     about: "/sobre-mi/",
     contactUrl: "/contacto/",
-    demo: "https://demo.openterminal.eu/",
+    demo: "https://demo.openterminal.eu/?lang=es",
     newsName: "Novedades",
     aboutName: "Sobre mí",
     contact: "Contacto",
@@ -18,11 +19,12 @@ export const texts = {
     main: "Principal",
     language: "Idioma",
     licence: ["/wiki/licencia/", "Licencia"],
-    note: 'OpenTerminal es un proyecto open source de <a href="https://github.com/nats0x">nats0x</a> y esta web no usa cookies. Los logotipos son de sus dueños, que no participan en el proyecto.',
+    note: 'OpenTerminal es un proyecto open source de <a href="https://github.com/nats0x">nats0x</a> y esta web solo guarda una cookie, con el idioma que elijas. Los logotipos son de sus dueños, que no participan en el proyecto.',
   },
   en: {
     home: "/en/",
     wiki: "/en/wiki/",
+    blog: "/en/blog/",
     news: "/en/wiki/updates/",
     about: "/en/about/",
     contactUrl: "/en/contact/",
@@ -35,7 +37,7 @@ export const texts = {
     main: "Main",
     language: "Language",
     licence: ["/en/wiki/licence/", "Licence"],
-    note: 'OpenTerminal is an open source project by <a href="https://github.com/nats0x">nats0x</a> and this website uses no cookies. Logos belong to their owners, who take no part in the project.',
+    note: 'OpenTerminal is an open source project by <a href="https://github.com/nats0x">nats0x</a> and this website keeps a single cookie, with the language that you choose. Logos belong to their owners, who take no part in the project.',
   },
 };
 const logo =
@@ -50,19 +52,22 @@ const flags = {
 export function header(lang, pair) {
   const t = texts[lang],
     here = pair[lang],
-    // Link of the menu, marked if it is this page. The one of the wiki is marked in all its pages, but in
-    // the updates, which have their own link.
+    // Link of the menu, marked if it is this page. Those of the wiki and the blog are marked in all their
+    // pages, but in the updates, which have their own link.
     item = (url, name) => {
-      const inside = url === here || (url === t.wiki && here.startsWith(url) && here !== t.news);
+      const inside =
+        url === here ||
+        ((url === t.wiki || url === t.blog) && here.startsWith(url) && here !== t.news);
       return `<a href="${url}"${inside ? ' aria-current="page"' : ""}>${name}</a>`;
     },
     // Flag that leads to this same page in a language.
     tongue = (code, name) =>
       `<a href="${pair[code]}" hreflang="${code}" lang="${code}" aria-label="${name}" title="${name}"${code === lang ? ' aria-current="true"' : ""}>${flags[code]}</a>`;
   return `<header>
-      <a class="marca" href="${t.home}">${logo}<span>open<b>terminal</b></span><small>Beta</small></a>
+      <a class="marca" href="${t.home}" aria-label="openterminal.eu, Beta">${logo}<span>open<b>terminal</b><i></i><span class="eu">eu</span></span><small>Beta</small></a>
       <nav id="menu" popover aria-label="${t.main}">
         ${item(t.wiki, "Wiki")}
+        ${item(t.blog, "Blog")}
         ${item(t.news, t.newsName)}
         ${item(t.about, t.aboutName)}
         ${item(t.contactUrl, t.contact)}
@@ -80,6 +85,7 @@ export function footer(lang) {
   return `<footer>
       <nav aria-label="OpenTerminal">
         <a href="${t.wiki}">Wiki</a>
+        <a href="${t.blog}">Blog</a>
         <a href="${t.news}">${t.newsName}</a>
         <a href="${t.about}">${t.aboutName}</a>
         <a href="${t.contactUrl}">${t.contact}</a>
@@ -89,9 +95,9 @@ export function footer(lang) {
       <p>${t.note}</p>
     </footer>`;
 }
-// For search engines: this page in both languages, and the Spanish one for any other language.
+// For search engines: this page in both languages, and the English one for any other language.
 export const alternates = (lang, pair) =>
   `<link rel="canonical" href="${origin}${pair[lang]}" />
     <link rel="alternate" hreflang="es" href="${origin}${pair.es}" />
     <link rel="alternate" hreflang="en" href="${origin}${pair.en}" />
-    <link rel="alternate" hreflang="x-default" href="${origin}${pair.es}" />`;
+    <link rel="alternate" hreflang="x-default" href="${origin}${pair.en}" />`;

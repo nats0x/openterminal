@@ -21,6 +21,12 @@ export function guide({ canvas, ignored, first }) {
       if (steps.every((e) => e.classList.contains("done"))) setTimeout(close, 1200);
     };
   $("#guideClose").onclick = close;
+  // Its keys go down with those of the keyboard.
+  for (const type of ["keydown", "keyup"])
+    addEventListener(type, (e) => {
+      for (const cap of all("#guide kbd"))
+        if (e.code === `Key${cap.textContent}`) cap.classList.toggle("on", type === "keydown");
+    });
   $("#guideOpen").onclick = () => {
     for (const e of steps) e.classList.remove("done");
     card.hidden = false;

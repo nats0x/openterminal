@@ -1,39 +1,35 @@
 // English of the simulated incidents, by their Spanish original. It loads with them.
 export default {
-  // The wall and the line of time
+  // The menu and the line of time
   "Simulación de incidentes": "Incident simulation",
-  "Prueba qué pasaría en la terminal. Es solo una prueba: no cambia nada.":
-    "Try what would happen in the terminal. It is only a test: nothing changes.",
   "¿Qué pasa?": "What happens?",
-  "¿Cuándo?": "When?",
-  "¿Qué día?": "Which day?",
-  "¿Dónde?": "Where?",
-  "¿Qué grúas?": "Which cranes?",
-  "¿Qué grúa?": "Which crane?",
-  "¿Qué barco?": "Which vessel?",
-  "¿Cuánto tiempo?": "For how long?",
-  "¿Cuánto se retrasa?": "How late is it?",
+  Simular: "Simulate",
+  "A medida": "Custom",
+  Cualquiera: "Any",
+  "{size} pies": "{size} ft",
+  Retraso: "Delay",
+  Parada: "Stop",
+  "Mantenimiento en": "Maintenance in",
+  "Bomberos en": "Fire brigade in",
+  "Grúa flotante en": "Floating crane in",
+  Reparación: "Repair",
+  "Revisión de la grúa": "Crane check",
+  "Revisión del shuttle": "Shuttle check",
+  "Viento fuerte": "Strong wind",
   Día: "Day",
-  Tiempo: "Time",
   Mañana: "Tomorrow",
   Todas: "All",
   "Donde mejor se vea": "Where it is seen best",
-  "Ese día no llega ningún barco. Prueba con otro día.":
-    "No vessel arrives that day. Try another day.",
-  "A esa hora no hay ningún barco trabajando. Prueba con otra hora.":
-    "No vessel is being worked at that hour. Try another hour.",
-  "{day} a las {time}.": "{day} at {time}.",
-  "Llega {time} tarde.": "It arrives {time} late.",
-  "Dura {time}.": "It lasts {time}.",
-  "Ver qué pasa": "See what happens",
-  Cambiar: "Change",
+  "Ese día no llega ningún barco.": "No vessel arrives that day.",
+  "A esa hora no hay ningún barco trabajando.": "No vessel is being worked at that hour.",
+  "A esa hora no puede pasar.": "It cannot happen at that hour.",
+  "En {asked} no hay sitio. Pasa en {chosen}.":
+    "There is no room at {asked}. It happens at {chosen}.",
+  "Con el {asked} no puede ser. Pasa con el {chosen}.":
+    "It cannot be with {asked}. It happens with {chosen}.",
+  "{name} y {n} más": "{name} and {n} more",
   "Cambiar la simulación": "Change the simulation",
-  Plan: "Plan",
   "Ver en el plan de atraques": "See it in the berth plan",
-  "En {asked} no hay sitio para verlo. Pasa en {chosen}.":
-    "There is no room to see it at {asked}. It happens at {chosen}.",
-  "A esa hora no podía ser. Pasa a las {time}.":
-    "It could not be at that hour. It happens at {time}.",
   "Aquí no se puede ver. Prueba en otro sitio o a otra hora.":
     "It cannot be shown here. Try another place or another hour.",
   // What can happen
@@ -67,7 +63,6 @@ export default {
   "grúas esperando": "cranes waiting",
   "barco más que sale tarde": "more vessel leaves late",
   "barcos más que salen tarde": "more vessels leave late",
-  "Salir de la simulación": "Leave the simulation",
   Dónde: "Where",
   Cámaras: "Cameras",
   "De día o de noche": "Day or night",
@@ -75,11 +70,10 @@ export default {
   Velocidad: "Speed",
   "Línea de tiempo": "Timeline",
   "Hacia atrás": "Backwards",
-  "Hacia delante": "Forwards",
   "Hito anterior": "Previous milestone",
   "Hito siguiente": "Next milestone",
-  "Sin el incidente": "Without the incident",
   "Trabajo normal": "Normal work",
+  "de {n} mov. por hora": "of {n} moves/h",
   Antes: "Before",
   Incidente: "Incident",
   Respuesta: "Response",
@@ -88,6 +82,7 @@ export default {
   General: "Overview",
   "De cerca": "Close up",
   Cabina: "Cab",
+  "Desde el tren": "From the train",
   // What it costs
   "grúa parada": "crane stopped",
   "grúas paradas": "cranes stopped",
@@ -96,17 +91,25 @@ export default {
   "movimiento sin hacer": "move not made",
   "movimientos sin hacer": "moves not made",
   "min de retraso": "min delay",
+  "min de retraso, {n} sin reparto": "min delay, {n} without sharing",
+  "Reparto calculado": "Calculated work sharing",
+  "{time}, {crane} coge {n} movimientos de la {from}":
+    "{time}, {crane} takes {n} moves from {from}",
+  "{time}, {crane} coge un movimiento de la {from}": "{time}, {crane} takes one move from {from}",
+  ", y {n} cambios más": ", and {n} more changes",
+  ", y un cambio más": ", and one more change",
+  "La {crane} acaba {time} antes que el barco": "{crane} ends {time} before the vessel",
   "Movimientos por hora del barco": "Moves per hour of the vessel",
   // A crane of the quay that breaks down
   "Hace falta un muelle con grúas": "It needs a quay with cranes",
-  "La {crane} se para": "{crane} stops",
+  "La {crane} se para con el {unit}": "{crane} stops with {unit}",
   "Sale mantenimiento": "Maintenance sets off",
   "Llega mantenimiento": "Maintenance arrives",
   "Avería reparada": "Fault repaired",
   "Prueba con la carga": "Test with the load",
   "Vuelve a trabajar": "Back to work",
   // A container that falls under a crane of the quay
-  "Cae un contenedor de la {crane}": "A container falls from {crane}",
+  "Cae el {unit} de la {crane}": "{unit} falls from {crane}",
   "Zona cerrada": "Area closed off",
   "Llegan los bomberos": "The fire brigade arrives",
   "Zona segura": "Area made safe",
@@ -129,7 +132,8 @@ export default {
   "Salen los vagones sanos": "The undamaged wagons leave",
   "Una vía cerrada": "One track closed",
   "Vías cerradas": "Tracks closed",
-  "vagones descarrilados": "wagons derailed",
+  "vehículo descarrilado": "vehicle derailed",
+  "vehículos descarrilados": "vehicles derailed",
   "Movimientos por hora del tren": "Rail moves per hour",
   // A pile of empty containers that the wind throws down
   "Hace falta una zona de vacíos de cuatro alturas":
@@ -161,7 +165,7 @@ export default {
   // A shuttle of an exchange that runs into a truck
   "Bahía {n}": "Bay {n}",
   "Hace falta una puerta con intercambio de shuttles": "It needs a gate with a shuttle exchange",
-  "El shuttle golpea el remolque": "The shuttle hits the trailer",
+  "El shuttle golpea el remolque con el {unit}": "The shuttle hits the trailer with {unit}",
   "Intercambio parado": "Exchange stopped",
   "El shuttle sale de la bahía": "The shuttle leaves the bay",
   "El shuttle queda revisado": "The shuttle has been checked",

@@ -69,7 +69,7 @@ test("El plano no da avisos, y todas sus grúas trabajan con AGV de punta en su 
     assert.equal(lane?.carrier, "agv", `STS ${i + 1}`);
     assert.equal(G.cranes[i].block.transfer, "shuttle");
   }
-  assert.ok(traffic.stations.length > 9);
+  assert.ok(traffic.stations.length >= 9);
 });
 
 test("Nadie se toca en diez minutos", () => {

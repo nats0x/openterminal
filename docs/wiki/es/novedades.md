@@ -4,6 +4,24 @@ Qué ha cambiado en OpenTerminal, con lo más reciente primero.
 
 ## 29 de diciembre de 2026
 
+### Trenes esperados, con su posición y su hora de llegada
+
+La nueva [lista de trenes](tren.md#lista-de-trenes) está junto a la de barcos. Dice qué hace cada tren, cuántos kilómetros le faltan, a qué hora llegaría y su retraso, y al pulsar uno que ya está en la terminal la cámara va a él. La aplicación instalada admite la [posición GPS](tren.md#trenes-reales-gps) que da el operador ferroviario.
+
+### Elige qué falla, cuándo y cuánto tarda en arreglarse
+
+![El menú de Simulación, con una tarjeta por incidente, el calendario, las grúas y lo que costaría](../../../web/img/wiki/simulacion-menu.jpg)
+
+[Simulación](simulacion.md#preparar-una-simulacion) se abre con la fecha y la hora actuales, y se cambian en un calendario y en una línea como la de Historial. Eliges el incidente, las grúas, el barco, el bloque o la vía, el contenedor exacto al que le pasa, lo que tarda en llegar la ayuda y lo que dura la reparación. Antes de verlo en 3D sale lo que costaría: grúas paradas, vehículos en cola, movimientos sin hacer y retraso.
+
+### Reparto entre grúas y accidentes con física
+
+Cuando se para una grúa de muelle, [Simulación](simulacion.md#reparto-del-trabajo-entre-gruas) calcula qué movimientos cogen las demás y da el retraso del barco con ese reparto y sin él. Las caídas, el viento, el agua y el descarrilamiento salen de los pesos, los rozamientos y las fuerzas de cada caso.
+
+### Una sola locomotora en cada tren
+
+Los trenes [llevan una sola locomotora](tren.md#locomotoras). Rodea los vagones por otra vía, los empuja hasta su sitio y sale por delante.
+
 ### Las STS de cada barco en Berthing
 
 ![El plan de atraques, con cada STS como una franja de su color dentro del barco y la ficha de una escala](../../../web/img/berthing.jpg)
@@ -12,9 +30,17 @@ Qué ha cambiado en OpenTerminal, con lo más reciente primero.
 
 ### Teclas y hora de la terminal en la demo
 
-Las teclas del 1 al 8 abren los [botones de la barra](moverse.md), y solo queda abierto uno a la vez. La hora está arriba a la izquierda con la zona horaria de la terminal, que cambia sola entre verano e invierno. En **Historial**, el día se elige en un calendario, a la izquierda de la línea. Todas las ventanas se cierran con el mismo botón.
+Las teclas del 1 al 8 abren los [botones de la barra](moverse.md), y solo queda abierto uno a la vez. La hora está arriba a la izquierda con la zona horaria de la terminal, que cambia sola entre verano e invierno. En **Historial**, el día se elige en un calendario, a la izquierda de la línea. Todas las ventanas se cierran con el mismo botón, siempre en su esquina de arriba a la derecha.
 
-Los paneles se abren desde la barra, en el centro, y la ayuda para moverse ocupa mucho menos.
+Los paneles se abren desde la barra, en el centro, y la ayuda para moverse ocupa mucho menos. Al soltar una máquina, un barco o un contenedor con Escape, la cámara se queda donde está.
+
+### Un mes de movimientos
+
+El [histórico](movimientos.md#historico) llega a los últimos 30 días, y se pueden ver, buscar y descargar todos a la vez.
+
+### Un botón para mover las piezas
+
+En [Diseñar](disenar.md#herramientas), al pulsar una pieza se elige y no se mueve. Para cambiarla de sitio o de tamaño está el botón **Mover** de su panel, y **Listo** al acabar. Al arrastrar sin pulsarlo se desplaza el plano, también encima de las piezas.
 
 ### El servidor funciona con Bun
 
@@ -34,29 +60,11 @@ La [demo](https://demo.openterminal.eu/) se abre con el trazado de una terminal 
 
 La demo tiene toda la pantalla para la terminal y una barra abajo, con un dibujo y un nombre en cada botón. **Historial** abre la [línea temporal](moverse.md#linea-temporal), con un botón para cada uno de los últimos siete días, y la ficha solo sale cuando eliges un contenedor. **Movimientos** y **Ajustes** tienen menos botones: el tipo de orden y las horas se eligen en una lista.
 
-### Grúas de muelle con dos vigas
-
-![La pluma de una grúa de muelle vista desde el barco, con sus dos vigas y el carro entre ellas](../../../web/img/wiki/pluma.jpg)
-
-La grúa de Kalmar, que es la de la demo, lleva ahora dos vigas con un hueco en medio, y el carro corre entre ellas. Las ruedas de todas las máquinas tienen la llanta clara y el eje de color, para que se distingan del suelo.
-
-### El puerto alrededor de la terminal
-
-![La policía portuaria junto a una rotonda, y detrás el puente curvo que lleva a la ciudad](../../../web/img/wiki/puente-curvo.jpg)
-
-Un puente curvo sale del lado derecho del puerto hacia la ciudad, y en cada acceso hay un control de la policía portuaria. Al otro lado de las vías hay una zona portuaria con sus naves, sus silos y su varadero. La base de remolcadores y prácticos tiene ahora taller, pantalán, helipuerto y barcos amarrados. En la puerta, el logo va junto al nombre.
-
 ### Camiones hasta el tren
 
 ![Un camión con su contenedor bajo la grúa del tren, en los carriles que van junto a la calle](../../../web/img/wiki/camion-tren.jpg)
 
 Los camiones entran por un ramal a los [carriles de las grúas del tren](disenar.md#limites), dejan o recogen su contenedor y salen por el otro extremo.
-
-### Las grúas automáticas recorren todo el bloque
-
-![Grúas automáticas en mitad del patio, lejos de donde entregan los contenedores](../../../web/img/wiki/asc-fondo.jpg)
-
-En los bloques con dos grúas automáticas, las pilas van seguidas de un extremo al otro. La que atiende a los barcos o a los camiones se queda cerca de ellos, y la otra trabaja en el resto del bloque. Si ninguna tiene vehículos, se turnan para ir al fondo. Antes no pasaban de los primeros contenedores. En [Simulación](simulacion.md#incidentes) hay un incidente nuevo, **Se avería una grúa del patio**: la averiada se aparta a su extremo y la otra llega hasta el final del bloque para hacer su trabajo.
 
 ### Seis puertas nuevas
 
@@ -70,21 +78,11 @@ La puerta puede tener un gran arco, velas tensadas, un tejado en dientes de sier
 
 La barra de abajo enseña las últimas 24 horas. Al arrastrarla hacia atrás, la terminal [se ve en 3D como estaba entonces](moverse.md#linea-temporal), y puedes parar o ir más rápido. En directo ya no hay velocidades: va a la hora real.
 
-### Simulación el día y a la hora que elijas
-
-![El menú de simulación, con las preguntas en orden y la prueba escrita abajo](../../../web/img/wiki/simulacion-menu.jpg)
-
-El [menú de simulación](simulacion.md#preparar-una-simulacion) pregunta qué pasa, cuándo, dónde y cuánto dura, y escribe la prueba en una frase. Puedes parar una grúa de muelle, varias o todas, y ver en 3D lo que tarda en llegar un barco con retraso.
-
 ### Bloques y calles en ángulo
 
 ![Un muelle en ángulo con sus calles y sus bloques en línea con él](../../../web/img/wiki/bloques-angulo.jpg)
 
 En [Diseñar](disenar.md#medidas-de-un-bloque), los bloques y las calles se inclinan hasta 45 grados a cada lado para seguir a un muelle que no es recto. Además, un lado del patio puede llegar [más atrás que la puerta](disenar.md#fondo-y-patio) y las vías van de donde digas a donde digas. En **Planos** tienes un ejemplo, la terminal del Báltico.
-
-### AGV hasta el extremo del bloque
-
-Los AGV entran ahora de frente en la [zona de transferencia](disenar.md#medidas-de-un-bloque) de los bloques automáticos, esperan debajo de la grúa y salen marcha atrás. Antes solo podían ir los shuttles.
 
 ### Ficha del contenedor
 
@@ -96,7 +94,7 @@ La [ficha](moverse.md#ficha-del-contenedor) dice de dónde sale el contenedor, a
 
 ### Simulación de incidentes
 
-![Un tren se ha llevado la topera y los bomberos han cerrado la zona, con la línea de tiempo del incidente debajo](../../../web/img/wiki/simulacion.jpg)
+![Un vagón se ha salido de la vía junto a la topera y la zona está acordonada, con la línea de tiempo del incidente debajo](../../../web/img/wiki/simulacion.jpg)
 
 La [demo](https://demo.openterminal.eu/) simula [siete incidentes](simulacion.md) inventados: una grúa STS que se avería, un contenedor que cae bajo una STS, una pila volcada por una grúa de patio, un tren que no para, vacíos que tira el viento, contenedores que caen al mar y el choque de un shuttle con un camión. Con la línea de tiempo vas hacia delante y hacia atrás, desde lo que lo causó hasta que la terminal vuelve a trabajar, y ves cuántos movimientos por hora se pierden.
 
@@ -135,10 +133,6 @@ En [Diseñar](disenar.md#calles) una calle se pone de un toque y llega de cruce 
 ![El panel de un bloque, con su dibujo, su grúa y sus contenedores](../../../web/img/wiki/panel-bloque.jpg)
 
 El [panel de un bloque](disenar.md#medidas-de-un-bloque) lo dibuja con su grúa y sus contenedores, y sus filas y alturas se eligen pulsando en el dibujo. El manejo, el contenido, las zonas de transferencia y el fabricante de la grúa tienen botones que enseñan cada opción.
-
-### Fluidez de la cámara
-
-Al mover la cámara, la imagen va a 60 fotogramas por segundo en los equipos que pueden, el doble que antes.
 
 ## 26 de diciembre de 2026
 
@@ -238,7 +232,7 @@ Los bloques y los barcos [los llevan mezclados](terminal.md#contenedores-de-20-4
 
 ### Operadores ferroviarios
 
-![Locomotoras de varios operadores, cada una al final de su vía](../../../web/img/wiki/locomotoras.jpg)
+![Locomotoras de varios operadores, cada una con su tren detrás](../../../web/img/wiki/locomotoras.jpg)
 
 Once locomotoras con los colores de Renfe Mercancías, Alsa, Captrain, Medway, Continental Rail, Logitren y Transfesa.
 

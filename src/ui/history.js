@@ -17,7 +17,10 @@ const stamp = new Intl.DateTimeFormat(locale, {
   minute: "2-digit",
   second: "2-digit",
 });
-const week = 7 * 24 * 3600;
+const day = 24 * 3600,
+  // What the simulated movements go back, also in one go. The log of the TOS keeps a week and gives a day.
+  back = connected ? 7 * day : 30 * day,
+  widest = connected ? maxWindow : back;
 // When the plan of this browser was saved, in UTC seconds, or 0 if it never was. No simulated
 // movement is told from before it.
 export const since = () => {
@@ -50,39 +53,67 @@ export function history(replay) {
   let log = [],
     rows = [],
     range = [0, 0],
+    first = 0, // moment from which it has been read, while the rest comes
     seen = 0, // when it was read
-    asked = 0; // times that the connector was asked, to know the last one
+    asked = 0, // times that the connector was asked, to know the last one
+    reads = 0; // the same with the windows
   for (const k of kinds) $("#logKind").add(new Option(t(k), k));
   if (connected) $("#logKind").add(new Option("TOS", "TOS"));
+  for (const o of [...$("#logSpan").options]) if (o.value * 3600 > widest) o.remove();
 
-  // Reads a window, in UTC seconds, cut to its last 24 hours, to a week ago and to the present. If
-  // nothing is left it only says so. What is simulated shows at once, and what the TOS sent is
-  // added when it comes.
-  function load(from, to) {
+  // Reads a window, in UTC seconds, cut to the longest one, to how far back it goes and to the present. If
+  // nothing is left it only says so. What is simulated shows at once, but for that of several days, which
+  // comes day by day from the last one, and what the TOS sent is added when it comes.
+  async function load(from, to) {
     const now = serverNow(),
       // What the TOS sent does not depend on the plan of this browser.
-      first = connected ? now - week : Math.max(now - week, since());
-    let [a, b] = [Math.max(from, first), Math.min(to, now)];
+      oldest = connected ? now - back : Math.max(now - back, since());
+    let [a, b] = [Math.max(from, oldest), Math.min(to, now)];
     if (!(b > a)) {
-      const date = stamp.format(first * 1000);
+      const date = stamp.format(oldest * 1000);
       return notice(
-        first > now - week
+        oldest > now - back
           ? t("Con este plano hay histórico desde el {date}.", { date })
           : t("Hay histórico desde el {date}.", { date }),
       );
     }
-    if (b - a > maxWindow) {
-      a = b - maxWindow;
+    if (b - a > widest) {
+      a = b - widest;
       notice(t("La franja máxima es de 24 horas."));
     }
     range = [a, b];
     seen = now;
     $("#logFrom").value = local(a);
     $("#logTo").value = local(b);
-    log = movements(G, traffic, Math.max(a, since()), b, port);
+    const turn = ++reads,
+      start = Math.max(a, since()),
+      days = [];
+    for (let end = b; end > start || !days.length; end -= day) {
+      days.unshift(movements(G, traffic, Math.max(start, end - day), end, port));
+      if (days.length === 1) {
+        log = days[0];
+        first = Math.max(start, end - day);
+        show();
+      }
+      if (end - day <= start) break;
+      // The scene goes on between one day and the next.
+      await new Promise((go) => setTimeout(go));
+      if (turn !== reads) return;
+    }
+    if (days.length > 1) {
+      log = days.flat();
+      first = start;
+      show();
+    }
     addOrders(a, b);
-    show();
   }
+  // The part of the window that the line of time shows around a moment: a day at the most
+  const around = (at) => {
+    const [a, b] = range;
+    if (b - a <= maxWindow) return range;
+    const from = Math.min(Math.max(a, at - maxWindow / 2), b - maxWindow);
+    return [from, from + maxWindow];
+  };
   // Orders recorded by the local TOS connector, when the viewer runs on it.
   async function addOrders(a, b) {
     if (!connected) return;
@@ -112,7 +143,7 @@ export function history(replay) {
     rows = search(log, $("#logQuery").value, $("#logKind").value);
     const body = $("#logRows"),
       // With a plan that somebody has put in the middle of the range, only since then
-      hours = Math.max(0, range[1] - Math.max(range[0], since())) / 3600 || 1;
+      hours = Math.max(0, range[1] - Math.max(range[0], since(), first)) / 3600 || 1;
     body.replaceChildren();
     for (const e of rows.slice(-shown).reverse()) {
       const row = body.insertRow();
@@ -132,28 +163,28 @@ export function history(replay) {
       }
       row.title = t("Ver este momento en 3D");
       // Twelve seconds before, to see it happen
-      row.onclick = () => replay(e.t - 12, range);
+      row.onclick = () => replay(e.t - 12, around(e.t));
       // The same with the keyboard
-      row.onkeydown = (k) => k.key === "Enter" && replay(e.t - 12, range);
+      row.onkeydown = (k) => k.key === "Enter" && replay(e.t - 12, around(e.t));
     }
     // Movements of a kind in the whole window, whatever the filter says
     const count = (k) => log.filter((e) => e.kind === k).length;
     text(
       $("#logSummary"),
       t("{n} movimientos, {rate} por hora en muelle, {gate} pasos de puerta", {
-        n: log.length,
+        n: log.length.toLocaleString(locale),
         rate: ((count("Descarga") + count("Carga")) / hours).toFixed(0),
-        gate: count("Puerta"),
-      }) + (G.rail ? `, ${t("{n} de tren", { n: count("Tren") })}` : ""),
+        gate: count("Puerta").toLocaleString(locale),
+      }) + (G.rail ? `, ${t("{n} de tren", { n: count("Tren").toLocaleString(locale) })}` : ""),
     );
     text(
       $("#logCount"),
       rows.length > shown
         ? t("Se muestran los {shown} más recientes de {n}, y el CSV los lleva todos.", {
             shown,
-            n: rows.length,
+            n: rows.length.toLocaleString(locale),
           })
-        : t("{n} resultados", { n: rows.length }),
+        : t("{n} resultados", { n: rows.length.toLocaleString(locale) }),
     );
     $("#logCsv").disabled = !rows.length;
     draw($("#logChart"), 34);
@@ -193,9 +224,9 @@ export function history(replay) {
     const texts = [$("#logFrom"), $("#logTo")].map((e) => e.value);
     if (!texts.every(Boolean)) return;
     let [a, b] = texts.map(instant);
-    if (b <= a || b - a > maxWindow) {
-      if (target === $("#logFrom")) b = a + maxWindow;
-      else a = b - maxWindow;
+    if (b <= a || b - a > widest) {
+      if (target === $("#logFrom")) b = a + widest;
+      else a = b - widest;
     }
     load(a, b);
   };
@@ -207,10 +238,16 @@ export function history(replay) {
     const now = serverNow();
     if (value) load(now - Number(value) * 3600, now);
   };
-  $("#logQuery").oninput = show;
+  // With several days in it, only when the typing stops
+  let typing;
+  $("#logQuery").oninput = () => {
+    clearTimeout(typing);
+    if (log.length < 1e5) return show();
+    typing = setTimeout(show, 300);
+  };
   $("#logKind").onchange = show;
-  // All the window, from its start
-  $("#logReplay").onclick = () => replay(range[0], range);
+  // The window from its start
+  $("#logReplay").onclick = () => replay(range[0], around(range[0]));
   // Downloads all that passes the filter, not only the 300 in sight. The address is freed later, so
   // that the download has already begun.
   $("#logCsv").onclick = () => {

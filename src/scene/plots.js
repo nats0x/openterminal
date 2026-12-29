@@ -1441,4 +1441,4 @@ export function build(draw, { x, z }, angle = 0) {
   m.at(x, z, angle, draw);
 }
 // For the yard of the tugs, in tugyard.js
-export { board, car, carPark, crate, floor, light, line, mast, offices, tank, tree };
+export { board, car, carPark, crate, docks, floor, light, line, mast, offices, tank, tree };

@@ -299,6 +299,6 @@ test("Otra puerta se abre en el hueco más ancho de la valla, delante de una cal
   // On empty ground too, and not where there is no room
   const empty = { ...compose(shapes.straight(), { tracks: 0 }), roads: [], blocks: [] };
   assert.equal(openGate(empty), true);
-  assert.deepEqual(empty.gates, [{ x: 126, lanes: 2 }]);
+  assert.deepEqual(empty.gates, [{ x: 126, lanes: 2, type: "canopy" }]);
   assert.equal(openGate(compose([{ dir: 0, length: 200, berth: true }], { tracks: 0 })), false);
 });

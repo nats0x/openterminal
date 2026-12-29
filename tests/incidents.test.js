@@ -27,7 +27,7 @@ import {
   consist,
   wagonKinds,
   yardCrane,
-  yardEngines,
+  yardEngine,
   yardTrains,
 } from "../src/model/railyard.ts";
 import { rotterdam } from "../src/model/rotterdam.js";
@@ -433,16 +433,22 @@ railed("Lo que se sale de la vía no toca a los demás trenes ni a las máquinas
             ...consist(r, n.turn).bodies.map((b) => {
               const { long, bodies } = wagonKinds[b.kind],
                 p = bodyPose(r, n, b);
-              return p && solid(p, bodies.length > 1 ? long - 3 : long, 3.8, 2.9);
+              if (!p || bodies.length < 2) return p && solid(p, long, 3.8, 2.9);
+              // Half of the wagon, which goes further out from its pivots than towards the other half
+              const d = r.dir * b.look * (b.pivot - long / 4);
+              return solid(
+                { x: p.x + d * Math.cos(p.angle), z: p.z - d * Math.sin(p.angle), angle: p.angle },
+                ...[long / 2, 3.8, 2.9],
+              );
             }),
-            ...yardEngines(r, n).map((p) => p && solid(p, 22, 4.2, 2.9)),
+            ...[yardEngine(r, n)].map((p) => p && solid(p, 22, 4.2, 2.9)),
           ]
         : Array.from({ length: r.wagons }, (_, i) => wagonPose(r, n, i)).map(
             (p) => inSight(r, p.z) && solid(p, 14, 3.8, 2.6),
           );
   for (let t = window[0]; t < window[1]; t += 3) {
     const others = trainsAt(r, t)
-        .filter((n) => !n.off)
+        .filter((n) => n.off === undefined)
         .flatMap(outline)
         .filter(Boolean),
       own = [
@@ -474,7 +480,7 @@ railed("Los trenes arrancan y paran como un tren", ({ incident }) => {
     for (const n of b) {
       const [p, q] = [a, c].map((list) => list.find((m) => m.turn === n.turn));
       // But for that of the accident against the buffers
-      if (!p || !q || (n.off && Math.abs(t - at) < 8)) continue;
+      if (!p || !q || (n.off !== undefined && Math.abs(t - at) < 8)) continue;
       const harder = Math.abs(p.shift - 2 * n.shift + q.shift) / 0.25;
       assert.ok(harder < 0.8, `${harder} m/s² en la vía ${n.track + 1} a los ${t - at} s`);
     }
@@ -519,7 +525,8 @@ railed("Las cifras del tren son las que salen al contar a mano", ({ world, incid
   assert.equal(effect(at).length, rail.yard ? 4 : 3);
   for (const s of [100, 200, window[1] - at - 10]) {
     const [[stopped], [off], [moves]] = effect(at + s);
-    assert.equal(off, 2);
+    // What goes first: the others stop behind it, on the rails.
+    assert.equal(off, 1);
     assert.ok(Math.abs(moves - lifts(site, at + s) + lifts(rail, at + s)) <= 1);
     assert.ok(stopped <= halted(at + s), `${stopped} grúas paradas a los ${s} s`);
   }

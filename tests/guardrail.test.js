@@ -1,11 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { automated } from "../src/model/automated.js";
+import { turnsIn, wideTurn } from "../src/model/drawing.js";
 import { exchange, period, truckAt } from "../src/model/exchange.js";
 import { guardRails } from "../src/model/guardrail.js";
 import { preset, terminal } from "../src/model/layout.js";
-import { bodies, dispatch, stationTrucks } from "../src/model/traffic.js";
+import { rotterdam } from "../src/model/rotterdam.js";
+import { compose } from "../src/model/shapes.js";
+import { bodies, craneTrucks, dispatch, stationTrucks } from "../src/model/traffic.js";
 import { waterside } from "../src/model/waterside.js";
-import { fenced, gated } from "./outlines.js";
+import { angled, fenced, gated } from "./outlines.js";
 
 const away = ([px, pz], [ax, az], [bx, bz]) => {
   const dx = bx - ax,
@@ -64,5 +68,40 @@ for (const [name, plan] of [
     // Half a truck is 1.3 m wide.
     assert.ok(least > 1.6, `Pasan a ${least.toFixed(2)} m en ${where}`);
     assert.ok(least < 6);
-    if (plan.gate.type) assert.ok(trucks.length > 3, "faltan camiones");
+    if (plan.gate.type === "exchange") assert.ok(trucks.length > 3, "faltan camiones");
+  });
+
+for (const [name, make] of [
+  ["la de Róterdam", rotterdam],
+  ["la de varios muelles", waterside],
+  ["la automática", automated],
+  ...["en bisel", "en uve", "que vuelve hacia atrás"].map((k) => [k, () => compose(angled[k]())]),
+])
+  test(`Ningún camión se sale por fuera de una esquina curva, ${name}`, () => {
+    const G = terminal(make()),
+      { cranes, stations } = dispatch(G),
+      turns = turnsIn(G).map(({ r, c, sx, sz }) => ({
+        ...{ sx, sz },
+        x: c.at + sx * (c.width / 2 - wideTurn),
+        z: r.at + sz * (r.width / 2 - wideTurn),
+      }));
+    let near = 0,
+      least = Infinity;
+    const look = (pose) => {
+      for (const b of bodies(pose))
+        for (let i = 0; i < b.length; i += 2)
+          for (const { x, z, sx, sz } of turns) {
+            const [u, v] = [(b[i] - x) * sx, (b[i + 1] - z) * sz];
+            if (u < 0 || v < 0 || u > wideTurn + 3 || v > wideTurn + 3) continue;
+            near++;
+            least = Math.min(least, wideTurn - Math.hypot(u, v));
+          }
+    };
+    for (const s of stations)
+      for (let t = 0; t < s.period * s.boxes; t++)
+        for (const { pose } of stationTrucks(s, t)) look(pose);
+    for (const lane of cranes)
+      if (lane) for (let t = 0; t < 4000; t++) for (const pose of craneTrucks(lane, t)) look(pose);
+    assert.ok(turns.length && near > 100, `${turns.length} esquinas, ${near} pasos`);
+    assert.ok(least > 0, `${name}: ${least.toFixed(2)} m`);
   });

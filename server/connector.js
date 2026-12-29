@@ -22,6 +22,7 @@ import { follow } from "./ais.js";
 import { watch } from "./folder.js";
 import { between, kept, note } from "./log.js";
 import * as setup from "./setup.js";
+import { trainDesk, turn } from "./trains.js";
 
 const mapping = process.env.QUAY_MAPPING,
   several = mapping && statSync(mapping).isDirectory(),
@@ -57,7 +58,8 @@ const jobs = new Map();
 let revision = Date.now(), // it goes on growing after a restart
   at = null, // when the last orders came
   answer = {}, // to the screens, with the list of its revision
-  seen = {}; // the same for the ships
+  seen = {}, // the same for the ships
+  coming = {}; // and for the trains
 // Every change of an order is logged, so past shifts can be consulted. Tells how many there are.
 function store(rows) {
   const news = rows.filter((j) => JSON.stringify(j) !== JSON.stringify(jobs.get(j.id)));
@@ -214,6 +216,13 @@ async function look() {
     setTimeout(look, ais.turn * 1000);
   }
 }
+const { QUAY_TRAINS, QUAY_TRAINS_KEY, QUAY_RAIL } = process.env,
+  trains = trainDesk({ rail: QUAY_RAIL, address: QUAY_TRAINS, key: QUAY_TRAINS_KEY });
+// Asks for the trains, and again a minute after it ends
+async function askTrains() {
+  await trains.update();
+  setTimeout(askTrains, turn * 1000);
+}
 // The body of /api/ships: the calls with their ship, and the positions that the viewer draws. It
 // goes through all the calls and ships, so `seen` keeps it for every screen.
 function fleet() {
@@ -341,6 +350,13 @@ async function reply(req, res) {
       seen = { revision: changes, t: Date.now(), body: Buffer.from(JSON.stringify(fleet())) };
     return send(200, seen.body);
   }
+  if (path === "/api/trains" && req.method === "GET" && req.headers["x-quay-client"] === "viewer") {
+    const now = trains.revision();
+    if (req.url.endsWith(`?revision=${now}`)) return send(204);
+    if (coming.revision !== now || Date.now() - coming.t > 60000)
+      coming = { revision: now, t: Date.now(), body: Buffer.from(JSON.stringify(trains.body())) };
+    return send(200, coming.body);
+  }
   // The plan that «Empezar» gave or, without it, the file of QUAY_PLAN. It is read each time, so a
   // new one needs no restart.
   if (path === "/api/plan" && req.method === "GET")
@@ -360,7 +376,8 @@ async function reply(req, res) {
       console.error(`Poner en marcha: ${e.message}`);
       return send(e.status || 400, { error: e.message });
     }
-  if (path !== "/api/jobs") return send(404, { error: "Ruta no encontrada" });
+  if (path !== "/api/jobs" && path !== "/api/trains")
+    return send(404, { error: "Ruta no encontrada" });
   if (req.method === "GET" && req.headers["x-quay-client"] === "viewer") {
     if (at) res.setHeader("X-Quay-At", at);
     if (setup.overdue(at)) res.setHeader("X-Quay-Overdue", "1");
@@ -383,7 +400,11 @@ async function reply(req, res) {
   if (req.method !== "POST" || req.headers.authorization !== `Bearer ${token}`)
     return send(401, { error: "Se requiere token" });
   try {
-    await send(200, receive(await bodyOf(req, maxSize), req.url.endsWith("?full")));
+    const body = await bodyOf(req, maxSize);
+    await send(
+      200,
+      path === "/api/trains" ? trains.receive(body) : receive(body, req.url.endsWith("?full")),
+    );
   } catch (e) {
     send(e.status || 400, { error: e.message });
   }
@@ -403,6 +424,7 @@ createServer((req, res) =>
   if (!kept) console.log("Sin histórico: falta PGDATABASE, la base de PostgreSQL.");
   if (!process.env.QUAY_TOKEN) console.log("Token temporal de escritura (no compartir)", token);
   if (ais) look();
+  if (QUAY_TRAINS) askTrains();
   if (process.env.QUAY_FOLDER) {
     console.log(`Carpeta vigilada ${process.env.QUAY_FOLDER}`);
     watch(process.env.QUAY_FOLDER, receive);

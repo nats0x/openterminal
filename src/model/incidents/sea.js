@@ -14,6 +14,7 @@ import {
   busyPair,
   figures,
   lanesAt,
+  lasting,
   quayEffect,
   quayOf,
   shipRate,
@@ -77,16 +78,16 @@ const reaches = ({ G, port, traffic }, i) =>
   port.berths[traffic.cranes[i].berth].ships.some((ship) => brink(ship, G.cranes[i].x));
 // First hour from `now` on at which the load of a crane goes down beside such a row, with no ship under
 // way in the harbour. fits(hour) can refuse some of them.
-function firstHour(world, i, now, fits) {
+function firstHour(world, i, now, fits, more = 0) {
   const lane = world.traffic.cranes[i];
-  return busyPair(world, i, now, { at: low, before: 600, after: 3000 }, (hour) => {
+  return busyPair(world, i, now, { at: low, before: 600, after: 3000 + more }, (hour) => {
     const cycle = Math.floor((hour + lane.phase) / cycleSeconds),
       { slot } = jobAt(cycle, lane.calls);
     return (
       slot === outer &&
       !splitAt(lane, cycle) &&
       brink(shipThen(world, lane.berth, hour).ship, world.G.cranes[i].x) &&
-      calm(world, hour - 180, hour + 3600) &&
+      calm(world, hour - 180, hour + 3600 + more) &&
       fits(hour)
     );
   });
@@ -95,9 +96,9 @@ function firstHour(world, i, now, fits) {
 // the others and then it turns.
 const turning = (near) => near * (2 - near);
 // How a container goes on in the water from the hour `from`, at which it is as `was`, until it is where
-// the boats keep it, `rest` = [x, z, angle]. It takes in water, so it sinks slowly down to three fifths
-// of its height, one end deeper than the other. Gives its angles too, for whoever lifts it.
-function afloat(was, rest, from, k) {
+// the boats keep it, `rest` = [x, z, angle]. It floats as deep as its weight makes it, one end a bit deeper
+// than the other, and takes in some water. Gives its angles too, for whoever lifts it.
+function afloat(was, rest, from, k, { size, mass }) {
   const [ahead, up, side] = axesOf(was.q),
     roll = quarter * Math.round(Math.atan2(-side[1], up[1]) / quarter),
     tall = Math.round(roll / quarter) % 2 ? box.width : box.height,
@@ -111,8 +112,14 @@ function afloat(was, rest, from, k) {
     turn = 2 * Math.acos(Math.min(1, sign * left[3])),
     axis = left.slice(0, 3).map((v) => (sign * v) / (Math.sin(turn / 2) || 1)),
     first = 0.5 + (level - was.y) / tall,
-    deep = 0.58 + 0.06 * noise("deep", k),
-    lean = (k % 2 ? -1 : 1) * (0.05 + 0.05 * noise("lean", k)),
+    // What it goes down is the water that weighs as much as it does, with what gets in by its doors in some
+    // minutes: from a fifth to two fifths of its weight, a guess.
+    sinks =
+      (mass * (1.2 + 0.2 * noise("deep", k))) /
+      (1025 * size[0] * (tall === size[1] ? size[2] : size[1])),
+    deep = sinks / tall,
+    // Its cargo is some 30 to 90 cm from its middle, another guess, which a long box hardly feels.
+    lean = ((k % 2 ? -1 : 1) * 12 * sinks * (0.3 + 0.6 * noise("lean", k))) / size[0] ** 2,
     beat = 0.9 + 0.3 * noise("beat", k);
   return {
     ...{ roll, tall },
@@ -236,6 +243,7 @@ export const overboard = {
   key: "sea",
   title: () => t("Caen contenedores al mar"),
   asks: "crane",
+  times: [lasting("comes", () => t("Grúa flotante en"), [15, 30, 45, 60], 15)],
   // The ones that can be seen sooner go first.
   first(world, now) {
     const hours = new Map(
@@ -252,7 +260,7 @@ export const overboard = {
       ? { list }
       : { list, why: t("Hace falta un muelle con barcos de hasta 33 m de manga") };
   },
-  make(world, id, now) {
+  make(world, id, now, { comes: asked = 0 } = {}) {
     const { G, traffic } = world,
       lane = traffic.cranes[id],
       { x: u, ship: berth } = G.cranes[id],
@@ -262,7 +270,7 @@ export const overboard = {
       ledge,
       away,
       tries = 0;
-    const T = firstHour(world, id, now, (hour) => {
+    const seek = (hour) => {
       ledge = brink(shipThen(world, lane.berth, hour).ship, u);
       fleet = null;
       // To one side of the crane or to the other one
@@ -279,7 +287,8 @@ export const overboard = {
         });
       // Where it does not fit in several calls it is not going to.
       return stops || ++tries > 8;
-    });
+    };
+    const T = firstHour(world, id, now, seek, Math.max(0, asked - 900));
     if (!stops) return null;
     const { frame } = quay,
       { ship } = shipThen(world, lane.berth, T),
@@ -314,16 +323,18 @@ export const overboard = {
     fixed.push(block(u, 90, design.centre, design.beam, -14, deckY));
     const middle = pose(0, 0),
       start = place(frame, u, edge + 3),
+      // From 9 to 13 t those of 40 ft and from 6 to 10 those of 20, a guess: what an average one weighs
+      falling = boxes.map((b, k) => {
+        const { x, z } = place(frame, b.u, b.v);
+        return {
+          size: [longOf(b.feet), box.height, box.width],
+          at: [x, height, z],
+          angle: frame.angle,
+          mass: (b.feet === 40 ? 9000 : 6000) + 4000 * noise("mass", id, k),
+        };
+      }),
       fall = tumble({
-        boxes: boxes.map((b, k) => {
-          const { x, z } = place(frame, b.u, b.v);
-          return {
-            size: [longOf(b.feet), box.height, box.width],
-            at: [x, height, z],
-            angle: frame.angle,
-            mass: (b.feet === 40 ? 9000 : 6000) + 4000 * noise("mass", id, k),
-          };
-        }),
+        boxes: falling,
         fixed,
         movers: [
           {
@@ -345,7 +356,7 @@ export const overboard = {
     // Each one goes on to one of the places inside the boom.
     const ended = boxes.map((_, k) => fall.at(k, fall.ends)),
       rests = spreadOut(ended, pose, frame.angle),
-      floats = ended.map((was, k) => afloat(was, rests[k], fall.ends, k));
+      floats = ended.map((was, k) => afloat(was, rests[k], fall.ends, k, falling[k]));
 
     // The launch goes round the place and drops a buoy on each side. Then it takes the end of the boom
     // from the tug and lays it, and at the end it takes it in, back by the same way. Both stay there.
@@ -389,7 +400,7 @@ export const overboard = {
       ),
       whole = laying.to - set,
       // The barge does not come until the boom is closed.
-      wait = Math.max(0, laying.to + 20 - barges.to),
+      wait = Math.max(0, laying.to + 20 - barges.to, T + asked - barges.to),
       tow = { to: barges.to + wait, at: (time) => barges.at(time - wait) },
       begins = tow.to + 60,
       saved = begins + n * lift,
@@ -674,11 +685,11 @@ export const overboard = {
         })),
       ],
       effect(time) {
-        const { vehicles, moves, sails } = effect(time),
+        const all = effect(time),
           wetNow = floating(time);
         return [
           [wetNow, wetNow === 1 ? t("contenedor en el agua") : t("contenedores en el agua")],
-          ...figures({ cranes: 0, vehicles, moves, sails }).slice(1),
+          ...figures({ ...all, cranes: 0 }).slice(1),
         ];
       },
       scope: t("Movimientos por hora del barco"),

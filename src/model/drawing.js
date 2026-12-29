@@ -61,6 +61,30 @@ export const overlap = ([a, b, c, d], [e, f, g, h], by = 0.3) =>
 // Whether a street gets to u, which is an X if it runs along X and a Z if it runs along Z
 export const reaches = (r, u) => u > r.from - slack && u < r.to + slack;
 
+export const corner = 7; // radius of the kerb where two streets meet
+export const wideTurn = 12; // and that of the outer one where a street only turns
+// Whether the paving of a street goes on past a square crossing c, or anything with its `at` and its `width`,
+// towards the side of d
+export const leaves = (r, c, d) =>
+  d < 0 ? r.lo < c.at - c.width / 2 - slack : r.hi > c.at + c.width / 2 + slack;
+// Where a street r along X only turns into one c along Z, because both end there, with the signs of X and Z
+// of the outer corner. Not where any of them goes on, by itself or with another one, or a gate comes to it.
+export function turnsIn({ roads, gates, side, R }) {
+  const only = (r, c) => {
+    const ways = [-1, 1].filter((d) => leaves(r, c, d)),
+      alone = r.cross.filter((o) => Math.abs(o.at - c.at) < slack).length === 1;
+    return ways.length === 1 && alone ? -ways[0] : 0;
+  };
+  return roads.h.flatMap((r) =>
+    r.cross.flatMap((c) => {
+      if (side || c.point) return [];
+      const [sx, sz] = [only(r, c), only(c, r)],
+        gate = gates.some((g) => g.rear === r.at && Math.abs(g.x - c.at) < R + corner);
+      return sx && sz && !gate ? [{ r, c, sx, sz }] : [];
+    }),
+  );
+}
+
 // Streets with their crossings: `h`, the ones along X, `v`, the ones along Z, and `o`, the ones at another
 // angle: a street of the plan with `angle`, in degrees from X towards the land, or the road of a quay. `lo`
 // and `hi` are the ends of the paving, which covers the whole crossing. The roads of the quays, which nobody draws, have the indexes -1, -2…
@@ -110,14 +134,14 @@ export function network(plan, own) {
     }
   for (const r of all) {
     r.cross.sort((a, b) => a.at - b.at);
-    // Half the width of the street that crosses at that end, or 0 if there is none. One at another
-    // angle has enough with the middle.
-    const half = (u) => {
-      const c = r.cross.find((c) => Math.abs(c.at - u) < slack);
-      return !c || c.point ? 0 : c.width / 2;
+    // Edge of the street that crosses at that end, on the side of d, or the end itself if there is none.
+    // One at another angle has enough with the middle.
+    const edge = (u, d) => {
+      const c = r.cross.find((c) => !c.point && Math.abs(c.at - u) < c.width / 2);
+      return c ? c.at + (d * c.width) / 2 : u;
     };
-    r.lo = r.from - half(r.from);
-    r.hi = r.to + half(r.to);
+    r.lo = edge(r.from, -1);
+    r.hi = edge(r.to, 1);
   }
   return { h, v, o };
 }
@@ -382,8 +406,8 @@ export function overWater(
   return Math.abs(x) < half && z > gate.fence && !inside(land, x, z);
 }
 
-// What is wrong with a drawing. The ones with `stop` have to be solved before the 3D view, and with `mend`
-// there is a street missing, which mended() may lay.
+// What is wrong with a drawing. The ones with `stop` have to be solved before the 3D view, with `mend` there
+// is a street missing, which mended() may lay, and with `out` the piece is off the ground of the terminal.
 export function problems(G) {
   const { plan, gate, half } = G,
     // Whether two streets at an angle go different ways
@@ -391,9 +415,9 @@ export function problems(G) {
     list = [],
     all = pieces(G);
   // Only the first problem with `stop` of each piece stays. Warnings, all of them.
-  const say = (piece, text, stop, mend) =>
+  const say = (piece, text, stop, more) =>
     list.some((p) => p.kind === piece.kind && p.index === piece.index && p.stop && stop) ||
-    list.push({ kind: piece.kind, index: piece.index, text, stop, ...(mend && { mend }) });
+    list.push({ kind: piece.kind, index: piece.index, text, stop, ...more });
   for (const kind of ["roads", "blocks", "zones"])
     if (plan[kind].length > drawLimits.items)
       say({ kind }, t("Caben {n} piezas de cada clase.", { n: drawLimits.items }), true);
@@ -406,15 +430,18 @@ export function problems(G) {
         [a, b, c] = frameOf(common(shape ?? cornersOf(box), beyond));
       return a < G.wing[0] - slack || b < G.wing[1] - slack || c > G.wing[2] + slack;
     };
-  for (const a of all)
-    if (a.kind !== "quay" && overWater(G, a.box, slack, a.shape))
-      say(a, t("Encima del agua: {a}", { a: a.name }), true);
+  for (const a of all) {
+    if (a.kind === "quay") continue;
+    const [x0, , x1, z1] = a.box;
+    if (overWater(G, a.box, slack, a.shape))
+      say(a, t("Encima del agua: {a}", { a: a.name }), true, { out: true });
+    else if (
+      a.kind !== "gate" &&
+      (x0 < site[0] - slack || past(a) || x1 > site[2] + slack || z1 > slack)
+    )
+      say(a, t("Fuera de la terminal: {a}", { a: a.name }), true, { out: true });
+  }
   for (const [i, a] of all.entries()) {
-    if (!["quay", "gate"].includes(a.kind)) {
-      const [x0, , x1, z1] = a.box;
-      if (x0 < site[0] - slack || past(a) || x1 > site[2] + slack || z1 > slack)
-        say(a, t("Fuera de la terminal: {a}", { a: a.name }), true);
-    }
     for (const b of all.slice(i + 1)) {
       if (a.kind === b.kind && a.index === b.index) continue;
       if (a.kind === "roads" && b.kind === "roads" && (a.axis !== b.axis || cross(a.way, b.way)))
@@ -442,7 +469,7 @@ export function problems(G) {
           ? t("{a} no tiene calle en su zona de transferencia", { a: b.name })
           : t("{a} no tiene calle en los dos extremos", { a: b.name }),
         false,
-        true,
+        { mend: true },
       );
     // An exchange has shuttles of its own for its blocks.
     const served = G.exchange?.doors.some((o) => o.b === b);
@@ -502,7 +529,7 @@ export function problems(G) {
         { kind: "ships", index },
         t("{a} necesita una calle a cada lado de sus grúas", { a: ship.name }),
         false,
-        true,
+        { mend: true },
       );
   }
   const names = new Set();
@@ -661,12 +688,13 @@ export function surfaces(G) {
   }
   return out;
 }
-// TEU with the block full: a 40 ft container, two TEU, for every 13 m, row and tier. The bays of
-// reefers do not have the `extra` rows of a transfer area, where the stairs of their racks are.
+// TEU with the block full: a 40 ft container, two TEU, for every 13 m, row and tier. Of the `extra`
+// rows of a transfer area, the bays of reefers do not have the one with the stairs of their racks.
 export const capacity = (b) => {
   const bays = b.bays?.length ?? Math.floor(b.w / 13),
-    cold = b.face?.filter((f) => f !== undefined).length ?? 0;
-  return 2 * (bays * b.rows + (bays - cold) * (b.extra ?? 0)) * b.tiers;
+    cold = b.face?.filter((f) => f !== undefined).length ?? 0,
+    extra = b.extra ?? 0;
+  return 2 * (bays * (b.rows + extra) - cold * (extra - (b.fore ?? 0))) * b.tiers;
 };
 
 // What the checks do with the first fault. Its text reaches the screen, so it comes translated.

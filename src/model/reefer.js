@@ -123,6 +123,7 @@ export function coldYard({ name, x, z, w, d, h }) {
     face: bays.map((_, i) => (i % 2 ? -1 : 1)),
     racks: racks.map((r) => ({ ...r, tiers })),
     rows,
+    fore: 0,
     tiers,
     step,
     lane,
@@ -172,30 +173,35 @@ export function visitAt(t, b) {
 }
 // Somebody goes over a rack tier by tier, with as many seconds for each one. The stairs are next to
 // the lane, before the first row. They go along one bay to the last row and come back along the other.
+// Rows of a rack, with the `fore` ones that some have before row 0
+export const rowsOf = (b) => b.rows + b.fore;
 const perTier = (b) => (stay - leave) / b.tiers,
   // Seconds from the start of the visit until a plug gets its turn. `side` is 0 or 1, as in `bays`.
   turnOf = (b, side, row, tier) => {
-    const far = side ? 2 * b.rows - 1 - row : row + 1;
-    return perTier(b) * (tier + climb + ((1 - climb) * far) / (2 * b.rows));
+    const n = rowsOf(b),
+      far = side ? 2 * n - 1 - b.fore - row : row + b.fore + 1;
+    return perTier(b) * (tier + climb + ((1 - climb) * far) / (2 * n));
   };
 // Where whoever plugs in is at second t: the rack, the side they work on, the row and the tier. The
-// row has decimals and is -1 at the stairs, and the tier only has them there. It is null between two
-// visits.
+// row has decimals and is the one before the first at the stairs, and the tier only has them there. It
+// is null between two visits.
 export function workerAt(t, b) {
   const v = visitAt(t, b);
   if (!v) return null;
   const s = t - v.from,
     { rack } = v,
+    n = rowsOf(b),
+    foot = -b.fore - 1,
     out = (s - stay + leave) / leave; // from 0 to 1 while they go down
-  if (out > 0) return { rack, side: 1, row: -1, tier: (b.tiers - 1) * (1 - out) };
+  if (out > 0) return { rack, side: 1, row: foot, tier: (b.tiers - 1) * (1 - out) };
   const tier = Math.min(b.tiers - 1, Math.floor(s / perTier(b))),
     here = s / perTier(b) - tier,
-    far = (Math.max(0, here - climb) / (1 - climb)) * 2 * b.rows,
-    side = far > b.rows ? 1 : 0;
+    far = (Math.max(0, here - climb) / (1 - climb)) * 2 * n,
+    side = far > n ? 1 : 0;
   return {
     rack,
     side,
-    row: side ? 2 * b.rows - 1 - far : far - 1,
+    row: foot + (side ? 2 * n - far : far),
     tier: tier && tier - 1 + Math.min(1, here / climb),
   };
 }

@@ -53,7 +53,7 @@ La carga es de ejemplo. Suma los movimientos de la escala y respeta el orden: na
 
 ## Retrasos y averías en el plan
 
-Los retrasos y las paradas de grúa se prueban en [Simulación](simulacion.md): elige **Un barco llega tarde** o **Se paran grúas** y pulsa **Plan** para ver cómo quedan los días siguientes.
+Los retrasos y las paradas de grúa se prueban en [Simulación](simulacion.md): elige **Un barco llega tarde** o **Se paran grúas** y pulsa **Ver en el plan de atraques** para ver cómo quedan los días siguientes.
 
 El plan sale ya cambiado. El hueco de puntos es donde estaba cada barco, las rayas son el tiempo que espera y la etiqueta negra, lo que se retrasa su salida. Arriba salen los barcos afectados, el retraso total y hasta tres decisiones que lo reducen, con lo que ahorra cada una. Púlsalas para aplicarlas y otra vez para quitarlas. **Volver al plan** lo deja como estaba.
 

@@ -23,7 +23,7 @@ execFileSync("tar", [
     "docs/TOS.md",
     "docs/BARCOS.md",
   ],
-  ...["docs/MANUAL.md", "package.json", "bunfig.toml", "LICENSE"],
+  ...["docs/MANUAL.md", "package.json", "bunfig.toml", "LICENSE", "NOTICE"],
   ...readdirSync("node_modules")
     .filter((name) => /^(papaparse|pg|pg-.*|pgpass|postgres-.*|split2|xtend)$/.test(name))
     .sort()

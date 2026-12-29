@@ -13,7 +13,7 @@
 .lowbar :is(header, aside:not(#editor, #setup), section:not(#cargoPanel), #focus, #toast, #guide) {
   border-radius: var(--round);
 }
-.lowbar :is(header .pill, .fill, #clock, #rate, #expand, #shipCount, .tools) {
+.lowbar :is(header :is(.pill, .fill), #clock, #rate, #expand, #shipCount, .tools) {
   display: none;
 }
 .lowbar header {
@@ -22,7 +22,7 @@
   height: auto;
   padding: 6px;
 }
-.lowbar header button {
+.lowbar header button:not(.close) {
   min-width: 44px;
   min-height: 44px;
   border-radius: 20px;
@@ -70,8 +70,18 @@
   padding: 8px;
   transform: none;
 }
-.lowbar #shipList button {
+.lowbar :is(#shipList, #shipList .seg) > button {
   border-radius: 18px;
+}
+.lowbar #shipList .row {
+  padding: 8px 8px 4px 12px;
+}
+.lowbar #shipList.trains > button,
+.lowbar #shipList:not(.trains) > #trainBoard {
+  display: none;
+}
+.lowbar #trainBoard {
+  padding: 0 8px 8px;
 }
 /* The card is there once a container is chosen, and then it also says what the camera follows. */
 .lowbar #card.fold,
@@ -80,7 +90,7 @@
 }
 .lowbar section {
   width: 320px;
-  padding: 16px 18px;
+  padding: 16px;
 }
 /* Under the hour */
 .lowbar section:not(#timeline, #cargoPanel) {
@@ -128,10 +138,13 @@
 .lowbar #timeline {
   display: none;
   flex-wrap: wrap;
-  gap: 4px 10px;
+  gap: 4px 8px;
   align-items: center;
   height: auto;
-  padding: 8px 10px;
+  padding: 8px 12px 8px 10px;
+}
+.lowbar #timeline .close {
+  margin: 0;
 }
 /* The day, on its left. All of it opens the calendar of the browser. */
 #timeDay {
@@ -139,7 +152,7 @@
   display: flex;
   gap: 8px;
   align-items: center;
-  min-width: 128px;
+  width: 148px;
   height: 44px;
   padding: 0 14px;
   border-radius: 18px;
@@ -170,8 +183,24 @@
   height: 100%;
   cursor: pointer;
 }
-.lowbar #timeLive:disabled {
+/* The cross goes back to the present. */
+.lowbar #timeLive {
   display: none;
+}
+.lowbar #speed {
+  order: 1;
+  width: 66px;
+  height: 44px;
+  padding: 0 8px;
+  border-radius: 18px;
+  background: var(--sink);
+}
+.lowbar #speed:disabled {
+  color: var(--soft);
+  opacity: 1;
+}
+.lowbar #timeline .close {
+  order: 2;
 }
 .lowbar:is(.timed, :has(#timeline.past)) #timeline {
   display: flex;
@@ -253,7 +282,7 @@
 .lowbar #barShips::after {
   content: attr(title);
 }
-.lowbar #find:not(.open) input {
+.lowbar #find:not(.open) :is(input, .close) {
   display: none;
 }
 .lowbar #find {
@@ -265,20 +294,30 @@
 }
 .lowbar #find.open input {
   position: absolute;
-  inset: auto auto calc(100% + 14px) 50%;
+  inset: auto auto calc(100% + 18px) 50%;
   display: block;
-  width: 300px;
+  width: 320px;
   max-width: none;
-  height: 48px;
-  padding: 0 18px;
-  border-radius: 24px;
+  height: 72px;
+  padding: 0 64px 0 20px;
+  border-radius: var(--round);
   background: var(--bg);
   transform: translateX(-50%);
+}
+.lowbar #findInput::-webkit-search-cancel-button {
+  display: none;
+}
+.lowbar #find .close {
+  position: absolute;
+  bottom: calc(100% + 74px);
+  left: calc(50% + 144px);
+  z-index: 1;
+  translate: -100% 100%;
 }
 .lowbar #findList {
   left: 50%;
   right: auto;
-  width: 300px;
+  width: 320px;
   max-height: calc(100dvh - 156px);
   overflow-y: auto;
   transform: translateX(-50%);
@@ -326,9 +365,36 @@
   font-size: 12px;
   line-height: 16px;
 }
+/* The project on GitHub, in the other corner */
+#code {
+  position: fixed;
+  top: var(--gap);
+  right: var(--gap);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 18px 0 14px;
+  border-radius: var(--round);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 560;
+  text-decoration: none;
+  white-space: nowrap;
+}
+#code svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+  stroke: none;
+}
+#code:hover {
+  text-decoration: underline;
+}
 .lowbar #findList {
   top: auto;
-  bottom: calc(100% + 68px);
+  bottom: calc(100% + 98px);
 }
 .lowbar #shipList {
   inset: auto 0 calc(var(--gap) + var(--line-tall)) 0;
@@ -438,6 +504,7 @@
     --bar: 60px;
   }
   /* The hour of the past says its day too, and needs the room of the logo. */
+  #code,
   .lowbar .wordmark,
   .lowbar:has(#timeline.past) .logo {
     display: none;
@@ -478,7 +545,7 @@
     line-height: 20px;
   }
   /* Only their icons, one beside the other up to the right edge */
-  .lowbar header :is(#barPast, #barShips, #find button) {
+  .lowbar header :is(#barPast, #barShips, #find button:not(.close)) {
     display: inline-flex;
     width: 48px;
     min-width: 0;
@@ -503,7 +570,12 @@
   }
   .lowbar header #find.open {
     position: fixed;
-    width: min(300px, calc(100vw - 2 * var(--gap)));
+    width: min(400px, calc(100vw - 2 * var(--gap)));
+    height: 72px;
+  }
+  .lowbar #find .close {
+    inset: 16px 16px auto auto;
+    translate: none;
   }
   .lowbar #find.open input {
     inset: 0;
@@ -532,22 +604,16 @@
   .lowbar #timeline {
     gap: 4px 6px;
   }
-  /* The day and the cross first, and the line under the buttons, with all the width for the finger */
+  /* The line goes under the buttons, with all the width for the finger. */
   #timeDay {
-    flex: 1 0 calc(100% - 56px);
-    order: -2;
-  }
-  .lowbar #timeline .close {
-    order: -1;
+    flex: 1;
+    width: auto;
   }
   .lowbar #timeline .line {
     flex: 1 0 calc(100% - 28px);
-    order: 1;
+    order: 3;
   }
-  .lowbar.timed {
+  .lowbar:is(.timed, :has(#timeline.past)) {
     --foot: 128px;
-  }
-  .lowbar:has(#timeline.past) {
-    --foot: 176px;
   }
 }

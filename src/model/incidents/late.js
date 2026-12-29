@@ -3,7 +3,7 @@
 import { t } from "../../i18n/index.js";
 import { callsBetween, crewOf, postponed, retime, shipAt, shipOf, timesOf } from "../calls.js";
 import { place } from "../motion.js";
-import { lifts, quayOf, rate, shot } from "./common.js";
+import { lasting, lifts, quayOf, rate, shot } from "./common.js";
 
 const hour = 3600,
   day = 24 * hour,
@@ -21,7 +21,7 @@ export const late = {
   key: "late",
   title: () => t("Un barco llega tarde"),
   asks: "ship",
-  lasts: [1, 2, 4, 8, 12].map((h) => h * hour),
+  times: [lasting("long", () => t("Retraso"), [1, 2, 4, 8, 12], 0.5, 24, hour)],
   first: (world, now) => calls(world, now).map(({ id }) => id),
   places(world, now = 0) {
     const list = calls(world, now).map(({ id, ship, etb }) => ({ id, name: ship.vessel, at: etb }));
@@ -35,6 +35,7 @@ export const late = {
       { plan, list, slips } = postponed(berth, call, long),
       then = { ...berth, plan }, // the berth with its new times
       comes = etb + long,
+      waits = (time) => time >= etb && time < comes, // the cranes of the ship
       window = [etb - hour / 2, comes + 0.75 * hour],
       usual = berth.cranes
         .flatMap((n) => lifts(traffic.cranes[n - 1], etb, window[1] + span))
@@ -79,7 +80,7 @@ export const late = {
       lamps: [],
       effect: (time) => [
         [clock(Math.min(long, Math.max(0, time - etb))), t("h de retraso")],
-        [time >= etb && time < comes ? n : 0, n === 1 ? t("grúa esperando") : t("grúas esperando")],
+        [waits(time) ? n : 0, waits(time) && n === 1 ? t("grúa esperando") : t("grúas esperando")],
         [done(usual, time) - done(real, time), t("movimientos sin hacer")],
         [
           time >= etb ? others : 0,

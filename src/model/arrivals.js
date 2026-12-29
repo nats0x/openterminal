@@ -6,8 +6,8 @@ import { knot } from "./site.js";
 export const mile = 1852;
 const minute = 60,
   hour = 3600,
-  late = 15 * minute,
-  stale = 15 * minute;
+  late = 15 * minute;
+export const stale = 15 * minute;
 
 // Metres from the hull to the quay that x and z start from: the main one, or its own if simulated.
 export const away = (hull, half) =>
@@ -129,8 +129,10 @@ export function status(call, hull, { half, now, ais, stay }) {
   return row(closing && far <= 3 * mile ? "Entrando" : "En camino", more);
 }
 
-// A late arrival. For a ship at the quay it is already past.
-export const tardy = (r) => r.state !== "Atracado" && !r.over && r.late >= late;
+// Whether it has come: a ship to the quay or, with the rows of trainway.js, a train to the terminal
+const here = (r) => r.state === "Atracado" || r.state === "En la terminal";
+// A late arrival. For who is already here it is past.
+export const tardy = (r) => !here(r) && !r.over && r.late >= late;
 // Warnings first, then the next ones to come and to leave, and the past ones at the end.
 export const groups = ["Atención", "Llegadas", "En el muelle", "Pasados"];
 // New rows in the order of the panel, each one with its `group`, which is an index of `groups`.
@@ -138,7 +140,7 @@ export function sort(rows) {
   // What is over goes last even with a warning
   const group = (r) => {
       if (r.over) return 3;
-      return r.warn.length || tardy(r) ? 0 : r.state === "Atracado" ? 2 : 1;
+      return r.warn.length || tardy(r) ? 0 : here(r) ? 2 : 1;
     },
     // Hour to sort by, in UTC seconds: the departure of a ship at the quay and the arrival of the
     // rest. Without one, the row goes to the end of its group.

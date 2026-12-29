@@ -720,7 +720,7 @@ export function openGate(p) {
     far = (x) => Math.abs(x - middle),
     streets = p.roads.flatMap(({ x }) => x ?? []).sort((a, b) => far(a) - far(b));
   if (all.length > drawLimits.gates) return false;
-  return gateAt(p, { lanes: 2 }, [...streets, ...around(middle, p.quay, 20)]);
+  return gateAt(p, { lanes: 2, type: "canopy" }, [...streets, ...around(middle, p.quay, 20)]);
 }
 // Adds a pre-gate for the trucks of gate k of p, by its place in entriesOf(): in front of it or, without room
 // there, to one side, where it brings nothing wrong and the trucks do not go back. False without a place

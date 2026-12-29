@@ -12,7 +12,7 @@ On the keyboard, **W**, **A**, **S** and **D** take you forward, left, back and 
 
 **Q** and **E** turn the view to the left and to the right without leaving the spot, and **R** and **F** raise and lower it. While you drive the rail crane by hand, **R** and **F** hoist and lower its load.
 
-In the demo, the keys **1** to **8** open the buttons of the bar, in their order: **Replay** with 1, **Vessels** with 2, **Search** with 3 and so on up to **Settings**. Only one stays open at a time. At the top left is the time at the terminal with its time zone, which changes by itself between summer and winter.
+In the demo, the keys **1** to **8** open the buttons of the bar, in their order: **Replay** with 1, **Vessels and trains** with 2, **Search** with 3 and so on up to **Settings**. Only one stays open at a time. At the top left is the time at the terminal with its time zone, which changes by itself between summer and winter.
 
 The buttons at the bottom right zoom in and out, go back to the general view and switch to full screen. In the demo they are in **Settings**, next to **Camera**.
 
@@ -20,7 +20,7 @@ The buttons at the bottom right zoom in and out, go back to the general view and
 
 Click a crane, a ship, a truck, a shuttle, the train or the gate. The camera goes there and follows it. Its name and what it is doing appear at the top.
 
-The cross or the Escape key go back to the general view.
+The cross or the Escape key stop following it, and the camera stays where it is.
 
 ![The camera follows a container on its way to the yard and the card shows its order](../../../web/img/muelle-en.jpg)
 
@@ -46,7 +46,7 @@ The bar at the bottom shows the last 24 hours, with more or less work at each mo
 
 In the demo, **Replay** opens it, and on its left is the day. Click it and choose another one in the calendar, up to a year back: you see that day at the same hour, with a line that goes from midnight to midnight. Today's date takes you back to the present.
 
-Drag the orange dot back, or press any hour, and the terminal shows in 3D as it was then: the ships that were there, the cranes at work and the load that they moved. While you watch the past you can pause, or go at 4× or 12×. **Back to live** takes you to the current time, and it also goes back on its own when you catch up with it.
+Drag the orange dot back, or press any hour, and the terminal shows in 3D as it was then: the ships that were there, the cranes at work and the load that they moved. While you watch the past you can pause, or go at 4× or 12×. **Back to live**, which in the demo is the cross on the right, takes you to the current time, and it also goes back on its own when you catch up with it.
 
 To go straight to a move, look for the hour in the [history](movimientos.md) and press **Replay in 3D**. What you see is the simulated operation: the real positions of the ships are not kept.
 

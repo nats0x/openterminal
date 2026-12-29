@@ -171,6 +171,20 @@ header .boton {
 .marca b {
   font-weight: 740;
 }
+/* The end of the address has the colours of the flag of the European Union. */
+.marca i {
+  display: inline-block;
+  width: 0.25em;
+  height: 0.25em;
+  margin: 0 0.08em 0 0.1em;
+  border-radius: 50%;
+  background: #ffcc00;
+}
+.marca .eu {
+  color: #003399;
+  font-weight: 740;
+  letter-spacing: -0.03em;
+}
 .marca small {
   color: var(--soft);
   font-size: 15px;
@@ -235,6 +249,22 @@ header .boton {
   min-height: 60px;
   padding: 0 38px;
   font-size: 20px;
+}
+.puertas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0;
+}
+.codigo {
+  gap: 10px;
+  border: 1px solid #ffffff8c;
+  background: #0b162659;
+}
+.codigo svg {
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
 }
 section {
   padding-block: clamp(72px, 10vw, 168px);

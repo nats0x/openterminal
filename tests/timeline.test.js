@@ -129,6 +129,13 @@ test("El día se elige en un calendario: se ve a la misma hora, en una línea de
     if (ago === 1) assert.equal(chosen.textContent, "Ayer");
     else assert.match(chosen.textContent, new RegExp(` ${at.getDate()} `));
   }
+  // Its buttons stay in their place in the present too, where there is only one speed.
+  line.live();
+  assert.ok(!part("#speed").hidden && !part("#timePlay").hidden && part("#speed").disabled);
+  part("#timePlay").onclick();
+  assert.deepEqual([clock.live, clock.scale, part("#speed").disabled], [false, 0, false]);
+  near(clock.time, serverNow());
+  choose(name(40));
   // Neither an empty field nor a day out of the calendar changes anything.
   const { time } = clock;
   for (const value of ["", name(-1), name(400)]) choose(value);

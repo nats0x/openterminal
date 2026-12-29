@@ -1,4 +1,4 @@
-// Pieces of the simulation: elements with a name for the screen readers and buttons
+// Pieces of the simulation: elements with a name for the screen readers, buttons and figures
 import { make } from "../dom.js";
 import { icon } from "./icons.js";
 
@@ -24,4 +24,10 @@ export function press(className, picture, name, action, label = "") {
     action();
   };
   return b;
+}
+// New figure with its words under it
+export function tile(figure = "", words = "", className = "") {
+  const e = make("li", className);
+  e.append(make("b", "", figure), make("span", "", words));
+  return e;
 }

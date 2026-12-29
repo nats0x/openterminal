@@ -179,6 +179,19 @@ function open({ plan = preset(), common, own } = {}) {
       const [a, b, c, d, left, top] = from,
         at = { clientX: x * a + z * c + left, clientY: x * b + z * d + top };
       canvas[`onpointer${type}`]({ pointerId, button: 0, ...at, ...more });
+    },
+    button = (text) => find("button", text),
+    // Goes down at the first point, over the others and up at the last one.
+    drag = (...points) => {
+      point("down", points[0]);
+      for (const p of points.slice(1)) point("move", p);
+      point("up", points.at(-1));
+    },
+    // The same with what is picked, which is let loose before and held again after.
+    pull = (...points) => {
+      button("Mover").onclick();
+      drag(...points);
+      button("Listo").onclick();
     };
   return {
     ...page,
@@ -188,7 +201,7 @@ function open({ plan = preset(), common, own } = {}) {
     sight: () => sight,
     stops: () => stops,
     title: () => find("h3", "").textContent,
-    button: (text) => find("button", text),
+    button,
     // One of the drawings of the panel of a block
     drawing: (name) => all(part("#inspector")).find((n) => n.className?.split(" ").includes(name)),
     // A button that only has a drawing
@@ -233,13 +246,14 @@ function open({ plan = preset(), common, own } = {}) {
       Object.defineProperty(e, "target", { value: canvas });
       part("#editor").dispatchEvent(e);
     },
-    // Goes down at the first point, over the others and up at the last one.
-    drag(...points) {
-      point("down", points[0]);
-      for (const p of points.slice(1)) point("move", p);
-      point("up", points.at(-1));
+    drag,
+    pull,
+    // Picks what is at the first point and takes it over the others.
+    carry(...points) {
+      drag(points[0]);
+      pull(...points);
     },
-    // The same on one point with the Shift key down
+    // Picks one more, with the Shift key down
     add(p) {
       point("down", p, 1, { shiftKey: true });
       point("up", p, 1, { shiftKey: true });
@@ -269,7 +283,7 @@ test("Con un plano común que no se puede abrir se aplica otro, y no se ofrece v
 test("Lo que no cambia el plano no gasta un paso ni quita lo que se podía rehacer", () => {
   const plan = draw(preset());
   plan.gate.x = 200;
-  const { part, said, write, tool, press, drag } = open({ plan }),
+  const { part, said, write, tool, press, drag, pull, carry } = open({ plan }),
     { x } = plan.ships[0],
     steps = (what) =>
       assert.deepEqual(
@@ -277,10 +291,10 @@ test("Lo que no cambia el plano no gasta un paso ni quita lo que se podía rehac
         [true, false],
         what,
       );
-  drag([x, 20], [x - 9, 20]);
+  carry([x, 20], [x - 9, 20]);
   part("#undoPlan").onclick();
   steps("al deshacer");
-  drag([x, 20], [x - 9, 20], [x, 20]);
+  carry([x, 20], [x - 9, 20], [x, 20]);
   steps("un arrastre que acaba donde empezó");
   write("Eslora", 400);
   assert.deepEqual(said.splice(0), ["No cabe en el muelle con la separación mínima."]);
@@ -292,7 +306,7 @@ test("Lo que no cambia el plano no gasta un paso ni quita lo que se podía rehac
   tool("select");
   const end = 2 - plan.quay / 2;
   drag([end, 0]);
-  drag([end, 0], [end + 7, 0]); // the stretches grow 10 m at a time
+  pull([end, 0], [end + 7, 0]); // the stretches grow 10 m at a time
   steps("un tramo que no llega a cambiar");
   press("y", { ctrlKey: true });
   assert.deepEqual([part("#undoPlan").disabled, part("#redoPlan").disabled], [false, true]);
@@ -324,8 +338,9 @@ test("Al interrumpirse el estirado de un tramo, la vista vuelve con el plano", (
     ["cancel", 1],
     ["down", 2],
   ]) {
-    const { drag, point, sight } = open();
+    const { button, drag, point, sight } = open();
     drag([end, 0]);
+    button("Mover").onclick();
     const before = sight();
     point("down", [end, 0]);
     point("move", [end - 60, 0]);
@@ -603,7 +618,7 @@ test("Con el plano girado las piezas siguen al puntero, y en relieve se coge la 
       turn: 0,
     },
   ];
-  const { press, frames, drag, kept, title, part, sight } = open({ plan }),
+  const { press, frames, drag, carry, kept, title, part, sight } = open({ plan }),
     before = sight();
   // Beyond the block, on the ground, there is nothing.
   drag([100, -140]);
@@ -611,7 +626,7 @@ test("Con el plano girado las piezas siguen al puntero, y en relieve se coge la 
   for (const k of ["q", "q", "r", "r", "r", "r", "r"]) press(k);
   frames();
   assert.notDeepEqual(sight(), before);
-  drag([-100, -130], [-60, -100], [-37, -92]);
+  carry([-100, -130], [-60, -100], [-37, -92]);
   assert.deepEqual(places(kept().zones), [[-37, -92]]);
   press("Escape");
   part("#planLean").onclick(); // back to the plan from above
@@ -622,6 +637,56 @@ test("Con el plano girado las piezas siguen al puntero, y en relieve se coge la 
   frames();
   drag([100, -134]);
   assert.equal(title(), "Bloque");
+});
+test("Arrastrar sobre una pieza desplaza el plano, y solo se mueve tras pulsar «Mover»", () => {
+  const { drag, press, point, button, kept, title, sight, part } = open({
+      plan: bare([-100, -130], [80, -130]),
+    }),
+    before = sight(),
+    from = [-100, -130],
+    to = [-60, -100];
+  assert.equal(button("Mover"), undefined); // of the whole terminal
+  drag(from, to);
+  assert.notDeepEqual(sight(), before);
+  assert.deepEqual([title(), kept()], ["Terminal", null]);
+  // Picked, neither it nor its corner go with the pointer, nor with the arrows.
+  drag(from);
+  assert.equal(title(), "Zona");
+  drag(from, to);
+  drag([-80, -110], [-60, -100]);
+  press("ArrowLeft");
+  assert.deepEqual([title(), kept()], ["Zona", null]);
+  assert.equal(part("#undoPlan").disabled, true);
+  button("Mover").onclick();
+  drag(from, to);
+  assert.deepEqual(places(kept().zones), [to, [80, -130]]);
+  // Around it the plan still moves, and it can be moved again.
+  drag([0, -60], [20, -50]);
+  drag(to, [-95, -100]);
+  press("ArrowUp");
+  assert.deepEqual(places(kept().zones), [
+    [-95, -101],
+    [80, -130],
+  ]);
+  // Escape holds it, and it stays picked.
+  press("Escape");
+  assert.equal(title(), "Zona");
+  assert.ok(button("Mover"));
+  drag([-95, -101], from);
+  assert.deepEqual(places(kept().zones)[0], [-95, -101]);
+  // So does picking another one, which has to be let loose too.
+  button("Mover").onclick();
+  drag([80, -130]);
+  assert.ok(button("Mover"));
+  drag([80, -130], [90, -130]);
+  assert.deepEqual(places(kept().zones)[1], [80, -130]);
+  // A second finger zooms, and the piece goes on loose.
+  button("Mover").onclick();
+  point("down", [0, -60]);
+  point("down", [20, -60], 2);
+  point("up", [20, -60], 2);
+  point("up", [0, -60]);
+  assert.ok(button("Listo"));
 });
 test("El botón derecho gira e inclina el plano sin tocar las piezas", () => {
   const { point, frames, sight, kept, title } = open({ plan: bare([-100, -130]) }),
@@ -647,9 +712,50 @@ test("Al poner un segundo dedo se deja de elegir y queda lo que había", () => {
   press("Delete");
   assert.equal(kept(), null);
 });
+test("Una pieza no sale de la terminal, ni arrastrada, ni con las flechas ni al dibujarla", () => {
+  const plan = bare([-100, -130], [80, -130]),
+    { half, gate } = terminal(plan),
+    { drag, press, button, kept, tool } = open({ plan }),
+    outside = () => problems(terminal(kept() ?? plan)).filter((f) => f.out).length,
+    { w, d } = plan.zones[0];
+  drag([-100, -130]);
+  button("Mover").onclick();
+  // It stays at the edge and goes along it with the pointer.
+  drag([-100, -130], [-half - 200, -100]);
+  assert.deepEqual(places(kept().zones)[0], [w / 2 - half, -100]);
+  press("ArrowLeft");
+  assert.deepEqual(places(kept().zones)[0], [w / 2 - half, -100]);
+  drag([w / 2 - half, -100], [0, gate.fence - 300]);
+  const [x, z] = places(kept().zones)[0];
+  assert.equal(x, 0);
+  assert.ok(Math.abs(z - d / 2 - gate.fence) < 0.5, `queda a ${z}`);
+  assert.equal(outside(), 0);
+  press("Escape");
+  press("Escape");
+  tool("zones");
+  drag([half - 30, -60], [half + 300, -20]);
+  assert.equal(kept().zones.length, 3);
+  assert.equal(outside(), 0);
+});
+test("Al desplazar o alejar el plano, la terminal no se pierde de vista", () => {
+  const plan = bare([-100, -130], [80, -130]),
+    { drag, sight, part } = open({ plan }),
+    { half } = terminal(plan),
+    [scale] = sight(),
+    // Point of the ground in the middle of the canvas
+    middle = () => {
+      const [a, , , d, left, top] = sight();
+      return [(360 - left) / a, (240 - top) / d];
+    };
+  drag([0, -60], [5000, -5000]);
+  const [x, z] = middle();
+  assert.ok(x > -half - 1 && z < 67, `${x} ${z}`);
+  for (let k = 0; k < 40; k++) part("#planOut").onclick();
+  assert.ok(sight()[0] > 0.6 * scale && sight()[0] < scale);
+});
 test("Varias piezas se eligen rodeándolas o con Mayúsculas, y se mueven, se igualan y se quitan en un paso", () => {
   const plan = bare([-200, -130], [-120, -110], [0, -140], [200, -120]),
-    { tool, drag, add, title, kept, press, write, button } = open({ plan });
+    { tool, drag, pull, add, title, kept, press, write, button } = open({ plan });
   tool("several");
   // Around two zones and one end of a street, which does not come along
   drag([-310, -195], [-100, -80], [-80, -70]);
@@ -659,7 +765,7 @@ test("Varias piezas se eligen rodeándolas o con Mayúsculas, y se mueven, se ig
   add([0, -140]); // once more takes it out
   assert.equal(title(), "2 piezas");
   // From one of them, which catches level with the fourth one, and the distance between them stays.
-  drag([-200, -130], [-170, -120], [-163, -118]);
+  pull([-200, -130], [-170, -120], [-163, -118]);
   assert.deepEqual(places(kept().zones), [
     [-163, -120],
     [-83, -100],
@@ -987,10 +1093,10 @@ test("El extremo de un tramo va adonde lo lleva el puntero, y el otro no se muev
     ["el final", end, beyond(start, 50, 340), 1],
     ["el principio", start, beyond(end, 180 + 50, 340), 2],
   ]) {
-    const { drag, kept, sight, said } = open({ plan });
+    const { drag, pull, kept, sight, said } = open({ plan });
     drag(spotOn(G, 1));
     const before = pixel(sight(), outline(plan.front)[fixed]);
-    drag(from, to);
+    pull(from, to);
     const { front } = kept();
     assert.deepEqual(
       front.map((s) => [Math.round(s.dir * 90 * 1e6) / 1e6, s.length]),
@@ -1018,9 +1124,9 @@ test("El ángulo de un tramo se engancha al que tenía y a los rectos", () => {
     [88, 260, 1, 260],
     [30, 300, 30 / 90, 300],
   ]) {
-    const { drag, kept } = open({ plan });
+    const { drag, pull, kept } = open({ plan });
     drag(spotOn(G, 1));
-    drag(onQuay(two, two.length), beyond(start, degrees, metres));
+    pull(onQuay(two, two.length), beyond(start, degrees, metres));
     const [, now] = kept().front;
     assert.deepEqual([now.dir, now.length], [dir, length], `${degrees} grados`);
   }
@@ -1034,9 +1140,9 @@ test("Donde el muelle se cruzaría o se saldría, el extremo se queda en el últ
     const plan = compose(angled[name]()),
       G = terminal(plan),
       own = G.stretches[index],
-      { drag, kept, said } = open({ plan });
+      { drag, pull, kept, said } = open({ plan });
     drag(spotOn(G, index));
-    drag(onQuay(own, own.length), beyond(onQuay(own, 0), degrees, 300));
+    pull(onQuay(own, own.length), beyond(onQuay(own, 0), degrees, 300));
     const { front, quay } = kept();
     checkFront({ front, quay });
     assert.notDeepEqual(front[index], plan.front[index], name);
@@ -1121,7 +1227,7 @@ test("Si al acortar el muelle no caben todas las puertas, el aviso lo dice", () 
 });
 test("Otra puerta se añade desde el panel de la primera, se mueve por la valla y se quita", () => {
   const plan = compose(shapes.straight()),
-    { drag, kept, write, press, button, title, tiles, said } = open({ plan }),
+    { drag, carry, kept, write, press, button, title, tiles, said } = open({ plan }),
     at = (k) => {
       const { x, portal } = terminal(kept() ?? plan).gates[k];
       return [x, portal];
@@ -1131,7 +1237,7 @@ test("Otra puerta se añade desde el panel de la primera, se mueve por la valla 
   assert.equal(button("Quitar"), undefined); // the only one
   assert.equal(tiles("Tipo").length, 10);
   button("Añadir otra puerta").onclick();
-  assert.deepEqual(kept().gates, [{ x: 99, lanes: 2 }]);
+  assert.deepEqual(kept().gates, [{ x: 99, lanes: 2, type: "canopy" }]);
   assert.equal(title(), "Puerta 2");
   assert.equal(tiles("Tipo").length, 9); // only the first one has an exchange
   write("Carriles", 3);
@@ -1141,10 +1247,11 @@ test("Otra puerta se añade desde el panel de la primera, se mueve por la valla 
   // By hand, inland as well: the fence is the same for both
   drag([0, -100]);
   const [x, z] = at(1);
-  drag([x, z], [x + 20, z - 12]);
+  carry([x, z], [x + 20, z - 12]);
   assert.equal(title(), "Puerta 2");
   const fence = Math.round(plan.gate.z - 12);
   assert.deepEqual([kept().gates[0].x, kept().gate.z], [80, fence]);
+  button("Mover").onclick();
   press("ArrowLeft");
   assert.equal(kept().gates[0].x, 79);
   // Without the first one, the other takes its place.
@@ -1205,7 +1312,7 @@ test("Con la herramienta de pre-gate y el plano entero a la vista se ve lo de fu
 });
 test("Un pre-gate se arrastra, se gira con G y se quita, y las puertas siguen por los demás", () => {
   const plan = gated["la de ejemplo"](),
-    { tool, drag, kept, title, press, write, tick } = open({ plan }),
+    { tool, drag, carry, kept, title, press, write, tick, button } = open({ plan }),
     { fence } = terminal(plan).gate;
   for (const at of [
     [-120, fence - 200],
@@ -1214,9 +1321,10 @@ test("Un pre-gate se arrastra, se gira con G y se quita, y las puertas siguen po
     tool("pregates");
     drag(at);
   }
-  drag([-120, fence - 200], [-150, fence - 230]);
+  carry([-120, fence - 200], [-150, fence - 230]);
   assert.equal(title(), "Pre-gate 1");
   assert.deepEqual(kept().pregates[0], { x: -150, out: 230, turn: 0 });
+  button("Mover").onclick();
   press("ArrowUp"); // further from the fence
   assert.equal(kept().pregates[0].out, 231);
   for (const turn of [1, -1, 0]) {
@@ -1328,7 +1436,7 @@ test("Un pre-gate nuevo no se pone si su carretera pisa otro, y se dice", () => 
 });
 test("Desde el panel un pre-gate no pasa de donde se puede arrastrar", () => {
   const plan = preset(),
-    { tool, drag, kept, write, said } = open({ plan }),
+    { tool, drag, carry, kept, write, said } = open({ plan }),
     { fence } = terminal(plan).gate,
     at = () => kept().pregates[0];
   tool("pregates");
@@ -1343,7 +1451,7 @@ test("Desde el panel un pre-gate no pasa de donde se puede arrastrar", () => {
     assert.deepEqual(stops(kept()), [], `${name}: ${least.x}, ${least.out}`);
   }
   const { x } = at();
-  drag([x, fence - 200], [x + 200, fence - 200]);
+  carry([x, fence - 200], [x + 200, fence - 200]);
   assert.equal(at().x, x);
   assert.ok(said.every((text) => /^Valor ajustado al límite de /.test(text)));
 });
@@ -1387,12 +1495,12 @@ test("Al arrastrar una calle, o al escribir dónde va, la siguen las que acaban 
   const plan = draw(preset()),
     z = Math.min(...plan.roads.map((r) => r.z ?? 0)),
     k = plan.roads.findIndex((r) => r.z === z),
-    { drag, kept, write, press } = open({ plan }),
+    { carry, kept, write, press } = open({ plan }),
     ends = () =>
       kept()
         .roads.filter((r) => r.x !== undefined)
         .map((r) => r.from);
-  drag([-200, z], [-196, z - 12], [-190, z - 30]);
+  carry([-200, z], [-196, z - 12], [-190, z - 30]);
   assert.deepEqual(new Set([kept().roads[k].z, ...ends()]).size, 1);
   assert.ok(Math.abs(kept().roads[k].z - z + 30) < 1);
   assert.deepEqual(
@@ -1853,7 +1961,7 @@ test("Un bloque girado se coge por donde se ve, se mueve, se estira y cambia de 
       ...{ dir: 1, turn: 0, angle: 30 },
     },
   ];
-  const { drag, kept, title, value, write } = open({ plan }),
+  const { drag, pull, carry, kept, title, value, write } = open({ plan }),
     // u metres along the block and v across it, from its middle
     at = (u, v = 0, { x, z } = kept()?.blocks[0] ?? plan.blocks[0]) => [
       x + u * Math.cos(Math.PI / 6) + v * Math.sin(Math.PI / 6),
@@ -1865,11 +1973,11 @@ test("Un bloque girado se coge por donde se ve, se mueve, se estira y cambia de 
   drag(at(60));
   assert.equal(title(), "Bloque");
   assert.equal(value("Ángulo (°)"), 30);
-  drag(at(0), at(0, 0, { x: 70, z: -160 }));
+  carry(at(0), at(0, 0, { x: 70, z: -160 }));
   assert.deepEqual(places(kept().blocks), [[70, -160]]);
   // By the middle of its right side, along itself. The left side stays.
   const left = at(-80);
-  drag(at(80), at(100));
+  pull(at(80), at(100));
   const { w, angle } = kept().blocks[0];
   assert.deepEqual([w, angle], [180, 30]);
   assert.deepEqual(at(-90).map(Math.round), left.map(Math.round));
@@ -1907,7 +2015,7 @@ test("Un lado de la terminal se hace más hondo desde su panel, y vuelve a la va
 });
 
 test("Las vías van de un lado de la puerta o entre dos puntos, que se mueven con ellas", () => {
-  const { drag, kept, title, write } = open(),
+  const { drag, carry, kept, title, write } = open(),
     { rail } = terminal(draw(preset())),
     at = [(rail.end + rail.curve.x) / 2, rail.trackZ[0]];
   drag(at);
@@ -1917,7 +2025,7 @@ test("Las vías van de un lado de la puerta o entre dos puntos, que se mueven co
   assert.deepEqual([from, to], [rail.end, rail.curve.x].map(Math.round));
   write("Topes, desde el centro (m)", from - 10 * rail.dir);
   assert.equal(kept().rail.from, from - 10 * rail.dir);
-  drag(at, [at[0] - 6, at[1]]);
+  carry(at, [at[0] - 6, at[1]]);
   assert.deepEqual([kept().rail.from, kept().rail.to], [from - 10 * rail.dir - 6, to - 6]);
   write("Lado", "1");
   assert.deepEqual([kept().rail.from, kept().rail.dir], [undefined, 1]);

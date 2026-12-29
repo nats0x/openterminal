@@ -183,20 +183,25 @@ function gantryShade(p, { u, v0, v1, high }, base = 0) {
 // ---- Blocks
 // The stacks of a block, by its bays and its rows from the lane
 const stock = (b) =>
-  keep(["bloque", b.name, b.bays.length, b.rows, b.extra, b.tiers, b.face, b.end].join("|"), () =>
-    b.bays.map((_, i) => {
-      const chilled = isCold(b, i),
-        extra = chilled ? 0 : b.extra;
-      return Array.from({ length: b.rows + extra }, (_, j) => {
-        const k = j - extra,
-          levels = Math.max(1, Math.round(b.tiers * (0.42 + 0.58 * noise("plano", b.name, i, k))));
-        return {
-          k,
-          tiers: chilled ? Array(levels).fill(cold) : hues(levels, noise("color", b.name, i, k)),
-          short: !chilled && pairsIn(levels, b.name, i, k) === levels,
-        };
-      });
-    }),
+  keep(
+    ["bloque", b.name, b.bays.length, b.rows, b.extra, b.fore, b.tiers, b.face, b.end].join("|"),
+    () =>
+      b.bays.map((_, i) => {
+        const chilled = isCold(b, i),
+          extra = chilled ? b.fore : b.extra;
+        return Array.from({ length: b.rows + extra }, (_, j) => {
+          const k = j - extra,
+            levels = Math.max(
+              1,
+              Math.round(b.tiers * (0.42 + 0.58 * noise("plano", b.name, i, k))),
+            );
+          return {
+            k,
+            tiers: chilled ? Array(levels).fill(cold) : hues(levels, noise("color", b.name, i, k)),
+            short: !chilled && pairsIn(levels, b.name, i, k) === levels,
+          };
+        });
+      }),
   );
 // `tint` is the colour of its way of working, `color` that of its crane and `inks` the ones of the plan
 export function block(b, { tint, color, inks }) {
@@ -285,7 +290,10 @@ export function block(b, { tint, color, inks }) {
       if (behind) served();
       const rack = (r) => ({
           u: r.u,
-          draw: () => p.prism([r.u - 0.6, s0, r.u + 0.6, s1], 0, top1, inks.cold, "#6f9fc4"),
+          draw: () => {
+            const [v0, v1] = [s0 - (dir > 0 ? 3 * b.fore : 0), s1 + (dir > 0 ? 0 : 3 * b.fore)];
+            p.prism([r.u - 0.6, v0, r.u + 0.6, v1], 0, top1, inks.cold, "#6f9fc4");
+          },
         }),
         // What it keeps on the ground of its transfer area, for the shuttles
         handed = (b.end ? transferPlaces(b).places : [])

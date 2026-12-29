@@ -10,8 +10,9 @@ const words = { en: { __proto__: null, ...en, ...plan, ...setup } },
   store = "ot3d.lang";
 // The texts of a part of the page that loads on its own
 export const addWords = (more) => Object.assign(words.en, more);
-// Runs once, when the module loads. The address goes first, then what was kept and then the
-// browser, which gets English unless it is in Spanish.
+// Runs once, when the module loads. The address goes first, then what was kept, then the language of
+// the country, which the server of the demo leaves in a cookie, and then the browser, which gets
+// English unless it is in Spanish.
 function choose() {
   const { location, navigator } = globalThis;
   if (!location) return "es"; // tests and server
@@ -22,6 +23,8 @@ function choose() {
     const kept = localStorage.getItem(store);
     if (Object.hasOwn(languages, kept ?? "")) return kept;
   } catch {}
+  const local = /(?:^|; )idioma=(es|en)/.exec(globalThis.document?.cookie ?? "");
+  if (local) return local[1];
   return navigator.language?.startsWith("es") ? "es" : "en";
 }
 export const lang = choose();

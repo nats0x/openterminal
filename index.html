@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- OpenTerminal, by nats0x (https://github.com/nats0x/openterminal). Copyright 2026 nats0x. Apache License 2.0. Keep this notice. -->
 <html lang="es">
   <head>
     <meta charset="utf-8" />
@@ -21,6 +22,7 @@
       <svg class="logo" viewBox="0 0 64 64" aria-hidden="true">
         <path fill="currentColor" d="M8 6H56a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4H51V54a4 4 0 0 1-4 4H42a4 4 0 0 1-4-4V19H8a4 4 0 0 1-4-4V10A4 4 0 0 1 8 6z"/><path fill="#f05222" fill-rule="evenodd" d="M10 27H26a6 6 0 0 1 6 6V52a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6V33a6 6 0 0 1 6-6zM15 36.5a1.5 1.5 0 0 0-1.5 1.5V47a1.5 1.5 0 0 0 1.5 1.5h6A1.5 1.5 0 0 0 22.5 47V38a1.5 1.5 0 0 0-1.5-1.5z"/></svg
       ><span class="wordmark">open<b>terminal</b></span>
+      <a id="code" data-demo data-icon="github" href="https://github.com/nats0x/openterminal" target="_blank" rel="noopener">GitHub</a>
       <span class="pill" data-demo>Demo</span><a id="update" class="pill" rel="noreferrer" hidden></a
       ><b
         id="rate"
@@ -166,6 +168,21 @@
         «Por posición» es una estimación en línea recta que no sirve para navegar.
       </p>
     </aside>
+    <aside id="trains" data-app hidden>
+      <div class="row">
+        <h2>Trenes</h2>
+        <button data-close class="close" data-icon="cross" aria-label="Cerrar trenes"></button>
+      </div>
+      <div id="trainBoard">
+        <p id="trainSource" role="status" data-app></p>
+        <div id="trainLine" aria-hidden="true"></div>
+        <div id="trainRows"></div>
+        <p id="trainEmpty" hidden>No hay trenes esperados.</p>
+        <p data-app>
+          «Por posición» sale de la velocidad media del tren, contando sus paradas.
+        </p>
+      </div>
+    </aside>
     <aside id="tos" data-app hidden>
       <div class="row">
         <h2>Importar órdenes</h2>
@@ -203,6 +220,7 @@
         <h2>Berthing</h2>
         <div class="tabs">
           <button data-app data-panel="fleet">Lista de barcos</button>
+          <button data-app data-panel="trains">Lista de trenes</button>
         </div>
         <button data-close class="close" data-icon="cross" aria-label="Cerrar plan de atraques"></button>
       </div>
@@ -247,6 +265,8 @@
           <option value="1">Última hora</option>
           <option value="8">8 horas</option>
           <option value="24">24 horas</option>
+          <option value="168">7 días</option>
+          <option value="720">30 días</option>
           <option value="">Elegir horas</option>
         </select>
         <select id="logKind" aria-label="Tipo de movimiento"><option value="">Todo</option></select>
@@ -377,7 +397,7 @@
       </div>
       <div class="board">
         <div id="drawTools" role="toolbar" aria-label="Herramientas de dibujo">
-          <button data-tool="select" data-icon="pointer">Mover</button>
+          <button data-tool="select" data-icon="pointer">Elegir</button>
           <button data-tool="several" data-icon="several">Varias</button>
           <button data-tool="roads" data-icon="road">Calle</button>
           <button data-tool="blocks" data-icon="grid">Bloque</button>
@@ -415,15 +435,23 @@
     <div id="guide" role="group" aria-label="Cómo moverse" hidden>
       <ul>
         <li data-step="move">
+          <i class="keys mouse" aria-hidden="true"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></i><svg class="touch" viewBox="0 0 64 48" aria-hidden="true"><circle class="hot" cx="24" cy="30" r="8" /><circle class="hot" cx="42" cy="30" r="8" /><path d="M33 16V4M28 8l5-5 5 5M10 30H2M6 25l-5 5 5 5M54 30h8M58 25l5 5-5 5" /></svg>
+          <b aria-hidden="true">Mover</b>
           <span class="mouse">W, A, S y D para moverte</span><span class="touch">Dos dedos para moverte</span>
         </li>
         <li data-step="turn">
+          <i class="pair mouse" aria-hidden="true"><svg class="" viewBox="0 0 58 48" aria-hidden="true"><g transform="translate(14 2)"><path class="hot" d="M1 17V15A14 14 0 0 1 14 1v16z" /><rect x="1" y="1" width="28" height="42" rx="14" /><path d="M1 17h28M15 1v16" /></g><path d="M9 14A22 22 0 0 0 9 34M4 29l5 6 6-5M49 14A22 22 0 0 1 49 34M54 29l-5 6-6-5" /></svg><i class="keys " aria-hidden="true"><kbd>Q</kbd><kbd>E</kbd><kbd>R</kbd><kbd>F</kbd></i></i><svg class="touch" viewBox="0 0 64 48" aria-hidden="true"><circle class="hot" cx="32" cy="26" r="8" /><path d="M16 12A22 22 0 0 0 16 40M11 35l5 6 6-5M48 12A22 22 0 0 1 48 40M53 35l-5 6-6-5" /></svg>
+          <b aria-hidden="true">Girar</b>
           <span class="mouse">Arrastra, o Q, E, R y F, para girar</span><span class="touch">Un dedo para girar</span>
         </li>
         <li data-step="zoom">
+          <svg class="mouse" viewBox="0 0 58 48" aria-hidden="true"><g transform="translate(14 2)"><rect x="1" y="1" width="28" height="42" rx="14" /><rect class="hot" x="12" y="8" width="6" height="13" rx="3" /></g><path d="M52 18V6M47 11l5-6 5 6M52 30v12M47 37l5 6 5-6" /></svg><svg class="touch" viewBox="0 0 64 48" aria-hidden="true"><circle class="hot" cx="22" cy="32" r="8" /><circle class="hot" cx="42" cy="16" r="8" /><path d="M12 42l-7 5M4 40v7h8M52 8l7-6M52 1h8v7" /></svg>
+          <b aria-hidden="true">Acercar</b>
           <span class="mouse">Rueda para acercarte</span><span class="touch">Pellizca para acercarte</span>
         </li>
         <li data-step="follow">
+          <svg class="" viewBox="0 0 64 48" aria-hidden="true"><path d="M10 46V12h26v34M4 46h12m14 0h12M10 24h26M10 12L2 16M36 12l22 4M24 24v6M19 30h10v7H19z" /><path class="hot" d="M44 26l16 9-7 2-3 7z" /></svg>
+          <b aria-hidden="true">Seguir una grúa</b>
           <span class="mouse">Pulsa una grúa para seguirla</span><span class="touch">Toca una grúa para seguirla</span>
         </li>
       </ul>

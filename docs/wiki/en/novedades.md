@@ -4,6 +4,24 @@ What has changed in OpenTerminal, with the latest first.
 
 ## 29 December 2026
 
+### Expected trains, with their position and arrival time
+
+The new [train list](tren.md#train-list) is next to that of the vessels. It says what each train is doing, how many kilometres it has left, when it would arrive and its delay, and when you click one that is already in the terminal the camera goes to it. The installed application takes the [GPS position](tren.md#real-trains-gps) that the rail operator gives.
+
+### Choose what fails, when and how long it takes to repair
+
+![The Simulation menu, with a card for each incident, the calendar, the cranes and what it would cost](../../../web/img/wiki/simulacion-menu-en.jpg)
+
+[Simulation](simulacion.md#set-up-a-simulation) opens on the current date and time, and you change them on a calendar and on a line like the one in History. You choose the incident, the cranes, the ship, the block or the track, the exact container involved, how long help takes to arrive and how long the repair lasts. Before you watch it in 3D you see what it would cost: cranes stopped, vehicles queuing, moves not made and delay.
+
+### Work sharing between cranes and accidents with physics
+
+When a quay crane stops, [Simulation](simulacion.md#sharing-the-work-among-cranes) works out which moves the others take and gives the delay of the vessel with that sharing and without it. The falls, the wind, the water and the derailment come from the weights, frictions and forces of each case.
+
+### A single locomotive on each train
+
+Trains [have a single locomotive](tren.md#engines). It runs round the wagons on another track, pushes them into place and leaves in front.
+
 ### The STS of each ship in Berthing
 
 ![The berth plan, with each STS as a strip in its colour inside the ship and the card of a call](../../../web/img/berthing-en.jpg)
@@ -12,9 +30,17 @@ What has changed in OpenTerminal, with the latest first.
 
 ### Keys and terminal time in the demo
 
-The keys 1 to 8 open the [buttons of the bar](moverse.md), and only one stays open at a time. The time is at the top left with the time zone of the terminal, which changes by itself between summer and winter. In **Replay**, the day is chosen in a calendar, on the left of the line. Every window closes with the same button.
+The keys 1 to 8 open the [buttons of the bar](moverse.md), and only one stays open at a time. The time is at the top left with the time zone of the terminal, which changes by itself between summer and winter. In **Replay**, the day is chosen in a calendar, on the left of the line. Every window closes with the same button, always in its top right corner.
 
-The panels open from the bar, in the middle, and the help to move around takes up much less room.
+The panels open from the bar, in the middle, and the help to move around takes up much less room. When you let go of a machine, a ship or a container with Escape, the camera stays where it is.
+
+### A month of moves
+
+The [history](movimientos.md#history) goes back 30 days, and you can see, search and download all of them at once.
+
+### A button to move the pieces
+
+In [Design](disenar.md#tools), clicking a piece chooses it and does not move it. To change its place or its size there is the **Move** button in its panel, and **Done** when you finish. If you drag without it, the plan pans, also over the pieces.
 
 ### The server runs on Bun
 
@@ -34,29 +60,11 @@ The [demo](https://demo.openterminal.eu/?lang=en) opens with the layout of a rea
 
 The demo leaves the whole screen to the terminal, with one bar at the bottom and a drawing and a name on each button. **Replay** opens the [timeline](moverse.md#timeline), with a button for each of the last seven days, and the card only shows once you choose a container. **Moves** and **Settings** have fewer buttons: the kind of order and the hours are chosen from a list.
 
-### Quay cranes with two girders
-
-![The boom of a quay crane seen from the ship, with its two girders and the trolley between them](../../../web/img/wiki/pluma.jpg)
-
-The Kalmar crane, which is the one in the demo, now has two girders with a gap between them, and the trolley runs in it. The wheels of every machine have a light rim and a coloured hub, so that they stand out from the ground.
-
-### The port around the terminal
-
-![The port police beside a roundabout, and behind them the curved bridge that goes to the city](../../../web/img/wiki/puente-curvo.jpg)
-
-A curved bridge goes from the right side of the port to the city, and there is a checkpoint of the port police at each entrance. Across the tracks there is a port area with its warehouses, its silos and its slipway. The base of the tugs and the pilots now has a workshop, a pontoon, a helipad and moored boats. At the gate, the logo goes beside the name.
-
 ### Trucks up to the train
 
 ![A truck with its container under the rail crane, in the lanes that go beside the street](../../../web/img/wiki/camion-tren.jpg)
 
 The trucks go by a slip road into the [lanes of the rail cranes](disenar.md#limits), leave or pick up their container and go out at the other end.
-
-### Automatic cranes go over the whole block
-
-![Automatic cranes in the middle of the yard, far from where they hand over the containers](../../../web/img/wiki/asc-fondo.jpg)
-
-In the blocks with two automatic cranes, the stacks go on from one end to the other. The crane that serves the ships or the trucks stays near them, and the other one works in the rest of the block. If neither has vehicles, they take turns to go to the far end. Before, they did not go past the first containers. [Simulation](simulacion.md#incidents) has a new incident, **A yard crane breaks down**: the broken one is taken to its end, and the other one goes up to the far end of the block to do its work.
 
 ### Six new gates
 
@@ -70,21 +78,11 @@ The gate can have a great arch, tensile sails, a saw-tooth roof with solar panel
 
 The bar at the bottom shows the last 24 hours. Drag it back and the terminal [is seen in 3D as it was then](moverse.md#timeline), and you can pause or go faster. Live there are no speeds any more: it goes at the real hour.
 
-### Simulation on the day and at the hour you choose
-
-![The simulation menu, with the questions in order and the test in words below](../../../web/img/wiki/simulacion-menu-en.jpg)
-
-The [simulation menu](simulacion.md#set-up-a-simulation) asks what happens, when, where and for how long, and writes the test as a sentence. You can stop one quay crane, several or all of them, and see in 3D how long a late vessel takes to arrive.
-
 ### Blocks and streets at an angle
 
 ![A quay at an angle with its streets and its blocks in line with it](../../../web/img/wiki/bloques-angulo.jpg)
 
 In [Design](disenar.md#measurements-of-a-block), blocks and streets lean up to 45 degrees each way to follow a quay that is not straight. One side of the yard can also go [further back than the gate](disenar.md#depth-and-yard), and the tracks go from wherever you say to wherever you say. **Plans** has an example, the Baltic terminal.
-
-### AGVs up to the end of the block
-
-AGVs now drive forwards into the [transfer area](disenar.md#measurements-of-a-block) of the automatic blocks, wait under the crane and come out in reverse. Only shuttles could do it before.
 
 ### Container card
 
@@ -96,7 +94,7 @@ The [card](moverse.md#container-card) says where the container comes from, where
 
 ### Incident simulation
 
-![A train has gone through the buffers and the fire brigade has closed off the area, with the timeline of the incident below](../../../web/img/wiki/simulacion-en.jpg)
+![A wagon has come off the track next to the buffers and the area is taped off, with the timeline of the incident below](../../../web/img/wiki/simulacion-en.jpg)
 
 The [demo](https://demo.openterminal.eu/) simulates [seven made-up incidents](simulacion.md): an STS crane that breaks down, a container that falls under an STS crane, a stack knocked over by a yard crane, a train that does not stop, empties blown over by the wind, containers that fall overboard and a shuttle carrier that hits a truck. The timeline runs forwards and backwards, from what caused it until the terminal is back at work, and shows how many moves per hour are lost.
 
@@ -135,10 +133,6 @@ In [Design](disenar.md#streets) a street is laid with one click and goes from cr
 ![The panel of a block, with its drawing, its crane and its containers](../../../web/img/wiki/panel-bloque-en.jpg)
 
 The [panel of a block](disenar.md#measurements-of-a-block) draws it with its crane and its containers, and you choose its rows and tiers by clicking on the drawing. The handling, the contents, the transfer areas and the maker of the crane have buttons that show each option.
-
-### Camera smoothness
-
-While the camera moves, the picture runs at 60 frames per second on computers that can, twice as many as before.
 
 ## 26 December 2026
 
@@ -238,7 +232,7 @@ Blocks and ships [carry them mixed](terminal.md#containers-of-20-40-and-45-ft), 
 
 ### Rail operators
 
-![Engines of several operators, each at the end of its track](../../../web/img/wiki/locomotoras.jpg)
+![Engines of several operators, each with its train behind](../../../web/img/wiki/locomotoras.jpg)
 
 Eleven engines in the colours of Renfe Mercancías, Alsa, Captrain, Medway, Continental Rail, Logitren and Transfesa.
 

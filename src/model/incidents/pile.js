@@ -8,13 +8,13 @@ import { laneRtg, nearOf, stacked } from "../sim.js";
 import { longOf } from "../sizes.js";
 import { box } from "../stowage.js";
 import { besideExit, intoTransfer, toYard, workOf } from "./block.js";
-import { busyPair, figures, lanesAt, quayEffect, quayOf, shipRate } from "./common.js";
+import { busyPair, figures, lanesAt, lasting, quayEffect, quayOf, shipRate } from "./common.js";
 import { ownHour, track } from "./hours.js";
 import { jam } from "./jam.js";
 import { person } from "./people.js";
 import { busiest } from "./quay.js";
-import { flashing, roadway, walking } from "./response.js";
-import { after, axesOf, cornersOf, tumble, upright } from "./tumble.js";
+import { flashing, inTime, roadway, walking } from "./response.js";
+import { after, axesOf, cornersOf, dent, tumble, upright } from "./tumble.js";
 
 const long = longOf(40),
   tier = 2.64,
@@ -25,6 +25,7 @@ const long = longOf(40),
   pushes = 0.9, // more until it moves it, still low
   hits = 1.4, // more until it touches the pile
   up = 0.85, // metres that it is up by then
+  mass = 3800, // kg of an empty one, as in gale.js
   under = 1.31, // from the middle of a container to the spreader that holds it
   sling = 2.7, // from the spreader to what hangs from it with slings
   half = box.width / 2, // height of the middle of the one that has fallen, on its side
@@ -59,7 +60,7 @@ function fallOf(work, { u, over, T }) {
       return [x, y, z];
     };
   return tumble({
-    boxes: [{ size, at: at(row(0), stacked), angle, mass: 5200 }],
+    boxes: [{ size, at: at(row(0), stacked), angle, mass }],
     fixed: [0, 1].map((k) => ({
       ...{ size: [long, 2 * tier, box.width], angle },
       at: at(row(k), floor + tier),
@@ -87,7 +88,7 @@ const along = (u, w, r) => [-5, -2.5, 0, 2.5, 5].map((d) => [u + d, w, r]);
 // What the two people of the van do and what the crane does in between. They go in when the power is
 // cut, and are out again before the crane moves. Gives their steps, the hours at which each thing is
 // done and the keys of the crane, for track(): metres `ahead`, `over` the stacks and `height`.
-function response(world, { work, b, bay, stops, van, lies, off, over, go }) {
+function response(world, { work, b, bay, stops, van, lies, off, over, go, mends }) {
   const { point } = work,
     parked = van.at(van.to),
     doors = [1.55, -1.55].map((side) => [
@@ -217,7 +218,7 @@ function response(world, { work, b, bay, stops, van, lies, off, over, go }) {
     coned = [0, 1].flatMap((k) => [0, 1].map((n) => walk(k).hours[last + to.length + 2 + n] + 1.5)),
     // The empty crane goes back to its place.
     home = Math.max(free, b.end ? 0 : done) + 6,
-    fixed = home + 26,
+    fixed = home + mends,
     lift = b.end ? 3.2 : 1.1; // metres of the container over the ground on its way
   return {
     people: [walk(0), walk(1)],
@@ -284,6 +285,10 @@ function response(world, { work, b, bay, stops, van, lies, off, over, go }) {
 export const toppled = {
   key: "pile",
   title: () => t("Cae un contenedor en el patio"),
+  times: [
+    lasting("comes", () => t("Mantenimiento en"), [5, 10, 20, 30], 4),
+    lasting("mends", () => t("Revisión de la grúa"), [5, 15, 30, 60], 1),
+  ],
   first(world, now) {
     const own = new Set(sites(world).map((s) => s.id));
     return busiest(world, now).filter((id) => own.has(id));
@@ -292,7 +297,7 @@ export const toppled = {
     const list = sites(world);
     return list.length ? { list } : { list, why: t("Hace falta un bloque que sirva a un muelle") };
   },
-  make(world, id, now) {
+  make(world, id, now, { comes, mends = 26 } = {}) {
     const { G, traffic } = world,
       lane = traffic.cranes[id],
       { block: b, ship, x: u } = G.cranes[id],
@@ -314,7 +319,10 @@ export const toppled = {
     let stops,
       begin,
       tries = 0;
-    const span = { at: second - clock + lane.phase, before: 900, after: 3600 },
+    const span = {
+        at: second - clock + lane.phase,
+        ...{ before: 900, after: 3600 + (comes ?? 0) + mends },
+      },
       T = busyPair(world, id, now, span, (hour) => {
         // Each visit to a bay undoes the one before: it has to be one that brings it nearer to the lane.
         const visits = (Math.floor((hour + clock) / 300) - bay.k) / nearOf(b.stops);
@@ -339,13 +347,20 @@ export const toppled = {
       fall = fallOf(work, { u: bay.u, over: track([[go, row(1)], ...over]), T }),
       rest = fall.at(0, fall.ends),
       [lies, off] = work.from(rest),
-      van = toYard(world, {
-        ...{ quay, stops, kind: "van", u, leaves: Math.ceil(T + 60) },
-        far: [130, 150, 170, 190, 110, 220, 250, 90],
-        doors: b.end ? intoTransfer(b, [18.6, 12.4]) : besideExit(b, [9, 13, 18, 24, 30, -9, -13]),
-      });
+      van = inTime(
+        (leaves) =>
+          toYard(world, {
+            ...{ quay, stops, kind: "van", u, leaves },
+            far: [130, 150, 170, 190, 110, 220, 250, 90],
+            doors: b.end
+              ? intoTransfer(b, [18.6, 12.4])
+              : besideExit(b, [9, 13, 18, 24, 30, -9, -13]),
+          }),
+        Math.ceil(T + 60),
+        comes && T + comes,
+      );
     if (!van) return null;
-    const plan = response(world, { work, b, bay, stops, van, lies, off, over, go }),
+    const plan = response(world, { work, b, bay, stops, van, lies, off, over, go, mends }),
       { hours } = plan,
       { cut: resumes } = stops.get(name),
       earliest = Math.min(T, ...[...stops.values()].map((s) => s.cut)),
@@ -468,7 +483,7 @@ export const toppled = {
       props: plan.cones,
       rods: slings,
       boxes: [
-        { feet: 40, color, at: fallen, dented: hit.t },
+        { feet: 40, color, at: fallen, dented: hit.t, deep: dent(hit, mass) },
         { feet: 40, color: 0xa9762f, at: load },
         ...pile,
       ],

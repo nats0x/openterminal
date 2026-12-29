@@ -20,7 +20,7 @@ import { crowdOf, roadAt } from "./jam.js";
 import { around } from "./people.js";
 import { meet, solidOf, wider } from "./road.js";
 
-const never = 7200, // seconds of a delay that is not known yet, more than what anybody takes to come
+const never = 8 * 3600, // seconds of a delay that is not known yet, more than what anybody takes to come
   strip = [-13.9, -14.4, -15.2], // V of the free ground between the legs of the cranes, beside the lane
   // Lamps on the roof of each kind, as [colour, metres ahead of its middle, to its side, up]
   roofs = {
@@ -117,6 +117,15 @@ export const walking = (world, stops, crew, more) => (a, b, t) => {
   );
 };
 
+// The trip of somebody who gets there at the hour `to`, or as soon as possible without one or when it takes
+// longer. trip(leaves) gives it from the hour at which it leaves, and `soonest` is the first one.
+export function inTime(trip, soonest, to = 0) {
+  const first = trip(soonest),
+    late = first ? Math.floor(to - first.to) : 0;
+  if (late <= 0) return first;
+  // The road may not be free at that hour. After some rounds of the traffic it is as at the first one.
+  return trip(soonest + late) ?? trip(soonest + 600 * Math.floor(late / 600));
+}
 // Those who come go round the bodies of `taken`, a list for each one of what stands still.
 
 // Some places of a quay for a vehicle, first those that are free for ever and then, as `brief`, those
@@ -142,7 +151,8 @@ export function fromQuay(world, given) {
     for (const home of spotsBy(quay, spot.u, far)) {
       const d = Math.sign(spot.u - home.u),
         [a, b] = [home, spot].map((s) => ({ ...s, d }));
-      if (!freeSpot(world, quay, kind, [a], taken)) continue;
+      // One that has to look to a side comes from the other one.
+      if ((spot.d && spot.d !== d) || !freeSpot(world, quay, kind, [a], taken)) continue;
       const points = between(road, a, b, soft, plain),
         trip = drive(way(points), kind, leaves, crowd, { most: 240, solid });
       if (trip) return { ...trip, spot: b };

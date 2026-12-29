@@ -1,6 +1,6 @@
 {
   "name": "openterminal",
-  "version": "1.4.0",
+  "version": "1.6.0",
   "description": "Simulador 3D open source para terminales de contenedores",
   "scripts": {
     "dev": "vite",
@@ -23,7 +23,7 @@
     "edifact"
   ],
   "author": "nats0x (https://github.com/nats0x)",
-  "license": "SEE LICENSE IN LICENSE",
+  "license": "Apache-2.0",
   "type": "module",
   "dependencies": {
     "papaparse": "^5.7.2",

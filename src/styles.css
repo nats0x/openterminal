@@ -137,13 +137,14 @@ button:disabled {
 :is(aside, section) button:not([data-icon="down"], td button) {
   background: var(--sink);
 }
-:is(aside, section) button:is(.primary, .active, [aria-pressed="true"]) {
+:is(aside, section, #shipList .seg) button:is(.primary, .active, [aria-pressed="true"]) {
   background: var(--ink);
   color: var(--bg);
 }
-/* What closes a panel is always the same cross, at the end of its first row. */
+/* What closes a panel is always the same cross, in its top right corner: 16 px from both sides. */
 :is(button, aside button).close {
   flex: none;
+  align-self: start;
   width: 40px;
   min-height: 40px;
   padding: 0;
@@ -200,7 +201,7 @@ label {
   border-radius: 12px;
   background: var(--sink);
 }
-aside .seg button:not(.active) {
+:is(aside, #shipList) .seg button:not(.active) {
   background: none;
 }
 
@@ -599,10 +600,10 @@ summary {
   background: var(--bg);
   transform: translateX(-50%);
 }
-#ships button {
+:is(#ships, #shipList) > button {
   min-height: 40px;
 }
-#ships button::before {
+:is(#ships, #shipList) > button::before {
   content: "";
   flex: none;
   width: 8px;
@@ -610,7 +611,7 @@ summary {
   border-radius: 2px;
   background: var(--ship);
 }
-#ships button[aria-pressed="true"] {
+:is(#ships, #shipList) > button[aria-pressed="true"] {
   background: var(--sink);
 }
 #ships.many {
@@ -636,7 +637,7 @@ summary {
   color: var(--ink);
   transform: translateX(-50%);
 }
-#shipList button {
+#shipList > button {
   display: grid;
   grid-template-columns: 8px 78px 1fr auto;
   gap: 10px;
@@ -644,14 +645,14 @@ summary {
   font-size: 14px;
   text-align: left;
 }
-#shipList small {
+#shipList > button small {
   overflow: hidden;
   color: var(--soft);
   font-weight: 400;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-#shipList span {
+#shipList > button span {
   font-variant-numeric: tabular-nums;
 }
 #shipList [data-state="due"] span {
@@ -943,34 +944,34 @@ td button {
 }
 
 /* Ships: what each one is doing. It stays next to the scene when both fit. */
-#fleet {
+:is(#fleet, #trains) {
   width: min(400px, calc(100vw - 16px));
 }
 #fleetZone {
   flex: 1;
 }
-#fleetSource.bad {
+:is(#fleetSource, #trainSource).bad {
   padding: 8px 10px;
   border-radius: 8px;
   background: var(--sink);
   color: var(--ink);
   font-weight: 600;
 }
-#fleetRows h3 {
+:is(#fleetRows, #trainRows) h3 {
   margin: 16px 0 4px;
   color: var(--soft);
   font-size: 14px;
   font-weight: 600;
 }
-#fleetRows ul {
+:is(#fleetRows, #trainRows) ul {
   margin: 0;
   padding: 0;
   list-style: none;
 }
-#fleetRows li {
+:is(#fleetRows, #trainRows) li {
   border-top: 1px solid var(--line);
 }
-#fleetRows button {
+:is(#fleetRows, #trainRows) button {
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 2px 10px;
@@ -983,16 +984,16 @@ td button {
   text-align: left;
   white-space: normal;
 }
-#fleetRows button:hover {
+:is(#fleetRows, #trainRows) button:hover {
   background: var(--sink);
 }
-#fleetRows .name {
+:is(#fleetRows, #trainRows) .name {
   grid-area: 1 / 1;
   font-size: 17px;
   font-weight: 640;
   overflow-wrap: anywhere;
 }
-#fleetRows .state {
+:is(#fleetRows, #trainRows) .state {
   grid-area: 1 / 2;
   display: flex;
   align-items: center;
@@ -1000,38 +1001,75 @@ td button {
   gap: 6px;
   font-weight: 600;
 }
-#fleetRows .times {
+:is(#fleetRows, #trainRows) .times {
   grid-area: 2 / 1;
 }
-#fleetRows .late {
+:is(#fleetRows, #trainRows) .late {
   grid-area: 2 / 2;
   font-weight: 600;
   text-align: right;
 }
-#fleetRows :is(.where, .warn) {
+:is(#fleetRows, #trainRows) :is(.where, .warn) {
   grid-column: 1 / -1;
   color: var(--soft);
 }
-#fleetRows .alert {
+:is(#fleetRows, #trainRows) .alert {
   padding-left: 14px;
   background: var(--sink);
   box-shadow: inset 4px 0 var(--accent);
 }
-#fleetRows .alert .warn,
-#fleetRows .late.bad {
+:is(#fleetRows, #trainRows) .alert .warn,
+:is(#fleetRows, #trainRows) .late.bad {
   color: var(--ink);
   font-weight: 700;
 }
-#fleetRows :is(.late, .warn) svg {
+:is(#fleetRows, #trainRows) :is(.late, .warn) svg {
   margin-right: 5px;
   stroke: var(--accent);
   vertical-align: -3px;
 }
-#fleetRows span:empty {
+:is(#fleetRows, #trainRows) span:empty {
   display: none;
 }
-#fleetRows .over {
+:is(#fleetRows, #trainRows) .over {
   color: var(--soft);
+}
+/* The kilometres that each train has left, up to the terminal on the right */
+#trainLine {
+  position: relative;
+  height: 52px;
+  margin: 8px 28px 0;
+  background: linear-gradient(var(--line), var(--line)) 0 23px / 100% 2px no-repeat;
+  color: var(--soft);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+#trainLine > * {
+  position: absolute;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+#trainLine small {
+  bottom: 0;
+}
+#trainLine i {
+  top: 18px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 0 0 2px var(--bg);
+  font-style: normal;
+}
+#trainLine i::before {
+  content: attr(data-name);
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+#trainLine .alert {
+  background: var(--accent);
 }
 /* Machines with signal: a dot in the colour of its ring, and what it does */
 #signalRows {
@@ -1081,7 +1119,12 @@ td button {
   color: var(--soft);
 }
 /* Warnings are seen with the panel closed too. */
-.alerting:is([data-panel="berthing"], [data-panel="fleet"], #menuButton)::after {
+.alerting:is(
+  [data-panel="berthing"],
+  [data-panel="fleet"],
+  [data-panel="trains"],
+  #menuButton
+)::after {
   content: "";
   width: 9px;
   height: 9px;
@@ -1397,7 +1440,7 @@ td button {
   padding: 0;
   overflow: clip;
   container-type: size;
-  border-radius: 14px;
+  border-radius: 10px;
   background: linear-gradient(
     var(--ship, var(--line)) 40%,
     color-mix(in srgb, var(--ship, var(--line)) 86%, #000)
@@ -1420,14 +1463,14 @@ td button {
 #berthGrid .call div {
   position: sticky;
   top: 68px;
-  margin-right: calc(3px + 22px * var(--team));
+  margin-right: calc(4px + 22px * var(--team));
   padding-top: 5px;
   container-type: inline-size;
 }
 #berthGrid .call div > * {
   display: block;
   overflow: hidden;
-  padding: 0 1px 0 7px;
+  padding: 0 1px 0 6px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1435,7 +1478,8 @@ td button {
   font-size: 16px;
   font-weight: 680;
 }
-/* The hours of a crane at the ship, in its colour and with its number */
+/* The hours of a crane at the ship, in its colour and with its number: 4 px inside its block, whose
+   corners go around the ones of the strip */
 #berthGrid .gang {
   position: absolute;
   width: 20px;
@@ -1718,12 +1762,12 @@ td button {
   max-height: 44vh;
 }
 @media (min-width: 1001px) {
-  /* The panels end above the ships and the controls of the lower edge. */
+  /* The panels end above the card, the ships and the controls of the lower edge. */
   aside {
-    max-height: calc(100dvh - var(--bar) - var(--line-tall) - 56px - 2 * var(--gap));
+    max-height: calc(100dvh - var(--bar) - var(--line-tall) - 69px - 2 * var(--gap));
   }
   #history .scroll {
-    max-height: max(200px, calc(100dvh - 501px - var(--line-tall)));
+    max-height: max(200px, calc(100dvh - 514px - var(--line-tall)));
   }
 }
 /* The load of a ship: only the ship and its panel are left on the screen */
@@ -1861,7 +1905,7 @@ td button {
   }
 }
 
-/* How to move around, the first time */
+/* How to move around, the first time: a drawing for each thing, that is ticked once it is done */
 #guide {
   position: fixed;
   bottom: calc(var(--gap) + var(--line-tall) + 60px);
@@ -1870,11 +1914,9 @@ td button {
   display: flex;
   gap: 8px;
   max-width: calc(100vw - 2 * var(--gap));
-  padding: 8px 6px 8px 12px;
+  padding: 10px;
   border-radius: 14px;
   background: var(--bg);
-  font-size: 12px;
-  line-height: 17px;
   transform: translateX(-50%);
 }
 #guide[hidden],
@@ -1882,18 +1924,97 @@ body:has(aside:not([hidden])) #guide {
   display: none;
 }
 #guide ul {
+  display: flex;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-#guide li.done {
-  color: var(--soft);
-  text-decoration: line-through;
+#guide li {
+  position: relative;
+  display: grid;
+  grid-template-rows: 56px auto;
+  gap: 8px;
+  place-items: center;
+  min-width: 96px;
+  padding: 12px 12px 10px;
+  border-radius: 18px;
+  background: var(--sink);
+  transition: background-color 0.3s;
 }
-#guide .close {
-  align-self: start;
-  width: 28px;
-  min-height: 28px;
+#guide li b {
+  font-weight: 600;
+  text-align: center;
+}
+#guide svg {
+  height: 52px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#guide .hot {
+  fill: var(--accent);
+  stroke: none;
+}
+#guide .pair {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+#guide .keys {
+  display: grid;
+  grid-template-columns: repeat(2, 25px);
+  gap: 4px;
+}
+/* W goes over the other three, as in the keyboard. */
+#guide li > .keys {
+  grid-template-columns: repeat(3, 25px);
+}
+#guide li > .keys kbd:first-child {
+  grid-column: 1 / -1;
+  justify-self: center;
+}
+#guide kbd {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  border-radius: 7px;
+  background: var(--bg);
+  box-shadow: 0 2px 0 var(--line);
+  font:
+    650 13px / 1 Archivo,
+    system-ui,
+    sans-serif;
+  transition:
+    translate 0.1s,
+    background-color 0.1s;
+}
+#guide kbd.on {
+  background: var(--accent);
+  box-shadow: none;
+  color: #101b23;
+  translate: 0 2px;
+}
+#guide li.done {
+  background: #1f9d6b;
+  color: #fff;
+}
+#guide li.done .hot {
+  fill: #fff;
+}
+#guide li.done kbd {
+  color: var(--ink);
+}
+/* What the drawings say, for who does not see them */
+#guide li > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 #guide .touch {
   display: none;
@@ -1952,8 +2073,11 @@ body:has(aside:not([hidden])) #guide {
   align-items: center;
   gap: 8px;
 }
+#editor > .bar {
+  padding: 6px 6px 0;
+}
 #editor h2 {
-  margin: 0 8px 0 6px;
+  margin: 0 8px 0 0;
   font-size: 18px;
 }
 .board {
@@ -2087,13 +2211,24 @@ aside .zoom button:not([data-icon="down"], td button, [aria-pressed="true"]) {
   margin: 0 0 10px;
   font-size: 17px;
 }
+/* A piece, with the button that lets it be moved always in sight */
+#inspector > .row {
+  position: sticky;
+  top: -2px;
+  z-index: 1;
+  padding-bottom: 12px;
+  background: var(--bg);
+}
+#inspector .row h3 {
+  margin: 0;
+}
 #inspector h4 {
   margin: 16px 0 10px;
   padding-top: 13px;
   border-top: 1px solid var(--line);
   font-size: 15px;
 }
-#inspector h3 + h4 {
+#inspector :is(h3, .row) + h4 {
   margin-top: 0;
   padding-top: 0;
   border: 0;
@@ -2472,15 +2607,24 @@ aside .zoom button:not([data-icon="down"], td button, [aria-pressed="true"]) {
     min-width: 0;
   }
 }
+@media (max-width: 660px) {
+  #editor h2 {
+    display: none;
+  }
+  /* The buttons with a name go in a second row, under the cross. */
+  #editor > .bar > .fill {
+    flex-basis: calc(100% - 160px);
+  }
+  #editor > .bar > :is(#plans, #dismiss, #save) {
+    order: 1;
+  }
+}
 @media (max-width: 600px) {
   #editor .bar {
     gap: 5px;
   }
   #editor .bar button:not([data-icon]) {
     padding-inline: 9px;
-  }
-  #editor h2 {
-    display: none;
   }
   #drawTools {
     gap: 3px;
@@ -2963,7 +3107,8 @@ aside .zoom button:not([data-icon="down"], td button, [aria-pressed="true"]) {
   #ships:not(.many) {
     width: 100%;
   }
-  #ships:not(.many) button {
+  #ships:not(.many) > button,
+  #ships:not(.many) > #shipList > button {
     flex: 1 0 104px;
     padding: 4px 6px;
     font-size: 13px;

@@ -3,7 +3,7 @@
 // between the legs of the crane, and the crane is checked before it works again.
 import { t } from "../../i18n/index.js";
 import { place, within } from "../motion.js";
-import { cycleSeconds, laneFeet, stsAt } from "../sim.js";
+import { colors, cycleSeconds, laneFeet, stsAt } from "../sim.js";
 import { longOf } from "../sizes.js";
 import { box } from "../stowage.js";
 import { touching } from "../traffic.js";
@@ -13,6 +13,7 @@ import {
   figures,
   freeSpot,
   lanesAt,
+  lasting,
   lifts,
   quayEffect,
   quayOf,
@@ -25,13 +26,14 @@ import { ownHour, track } from "./hours.js";
 import { jam } from "./jam.js";
 import { boomOf, lifter, openTo } from "./lifter.js";
 import { person } from "./people.js";
-import { busiest, craneName, cranes } from "./quay.js";
+import { busiest, craneName, cranes, hookOf, loadsOf } from "./quay.js";
 import {
   blocked,
   crowdWith,
   flashing,
   fromCity,
   fromQuay,
+  inTime,
   inWay,
   parked,
   roadway,
@@ -40,7 +42,7 @@ import {
   waiting,
   walking,
 } from "./response.js";
-import { after, axesOf, thuds, tumble, upright } from "./tumble.js";
+import { after, axesOf, dent, thuds, tumble, upright } from "./tumble.js";
 
 const ground = 0.1,
   long = longOf(40),
@@ -52,10 +54,10 @@ const ground = 0.1,
   homes = [110, 130, 150, 170, 190, 210, 240, 270, 300, 90, 340], // and to where it waits before
   checking = 200, // seconds that it takes to check the crane
   soft = 0.6, // and to stop it
+  mass = 11000, // kg of the container, a guess
   line = 11.3, // metres from the container to the cones, on both sides
   guide = 11.82, // from the middle of the crane to the guide of its cable, as reels.js gives it
-  aisle = -11.9, // V by which the people go, between the lane and the vehicles
-  color = 0x2f6f9e;
+  aisle = -11.9; // V by which the people go, between the lane and the vehicles
 
 // Whether the crane of a block goes over a point of the ground
 const underYard = ({ blocks }, [x, z]) =>
@@ -69,7 +71,7 @@ const underYard = ({ blocks }, [x, z]) =>
 
 // Where the container ends up: it comes off at one end first, so it goes down with that end and lies
 // flat, a bit across the lane. It was going up at `rise` m/s. Of some falls that are alike, the first
-// one that ends so.
+// one that ends so, and some 70 cm towards the water, where the reach stacker has room to turn to it.
 function fallOf(quay, { u, v, y, T, rise }) {
   const { frame } = quay,
     { x, z } = place(frame, u, v),
@@ -86,18 +88,18 @@ function fallOf(quay, { u, v, y, T, rise }) {
       }),
     );
   let best = null;
-  for (const pitch of [0.6, 0.3, 0.5, 0.2, 0.4, 0.7])
-    for (const roll of [0.03, 0, -0.03]) {
+  for (const pitch of [0.2, 0.25, 0.3, 0.35, 0.4])
+    for (const roll of [-0.03, -0.02, -0.01, 0]) {
       const fall = tumble({
           boxes: [
             {
               size: [long, box.height, box.width],
               at: [x, y, z],
               angle: frame.angle,
-              mass: 11000,
+              mass,
               speed: [0, rise, 0],
               // Around its side, its long axis and the vertical
-              spin: [pitch * sin + roll * cos, 0.05, pitch * cos - roll * sin],
+              spin: [pitch * sin + roll * cos, -0.05, pitch * cos - roll * sin],
             },
           ],
           fixed,
@@ -111,9 +113,10 @@ function fallOf(quay, { u, v, y, T, rise }) {
         // Of its long axis from that of the quay, less than a quarter turn
         turned = Math.atan(Math.tan(Math.atan2(-ahead[2], ahead[0]) - frame.angle));
       if (up[1] < 0.98 || Math.abs(local.z - v) > 1) continue;
-      const found = { fall, rest, u: local.x, v: local.z, turned };
-      best ??= found;
-      if (Math.abs(turned) > 0.03 && Math.abs(turned) < 0.25) return found;
+      const found = { fall, rest, u: local.x, v: local.z, turned },
+        off = Math.abs(local.z - v - 0.7);
+      if (off < 0.35) return found;
+      if (!best || off < Math.abs(best.v - v - 0.7)) best = found;
     }
   return best;
 }
@@ -172,7 +175,7 @@ function removal(world, { quay, stops, crew, taken, fallen, s, leaves }) {
 }
 // Everybody who comes and when, with the stacker on the side `s` of the crane and the others on the other
 // one, or where they leave it room. Null when somebody has no place or no way.
-function answer(world, { quay, u, stops, T, fallen, s }) {
+function answer(world, { quay, u, stops, T, fallen, s, comes }) {
   const crew = [],
     taken = waiting(world, stops),
     base = { quay, stops, crew, taken },
@@ -193,16 +196,26 @@ function answer(world, { quay, u, stops, T, fallen, s }) {
   });
   if (!van) return null;
   add("van", van);
-  const engine = fromCity(world, {
-    ...{ ...base, kind: "engine", leaves: Math.ceil(T + 90) },
-    near: near([30, 33, 36, 40, 44, 48, 52, 56], [60, 64, 68, 72, 76]),
-  });
+  const engine = inTime(
+    (leaves) =>
+      fromCity(world, {
+        ...{ ...base, kind: "engine", leaves },
+        near: near([30, 33, 36, 40, 44, 48, 52, 56], [60, 64, 68, 72, 76]),
+      }),
+    Math.ceil(T + 90),
+    comes && T + comes,
+  );
   if (!engine) return null;
   add("engine", engine);
-  const ambulance = fromCity(world, {
-    ...{ ...base, kind: "ambulance", leaves: Math.ceil(T + 100) },
-    near: near([42, 45, 48, 52, 56, 60, 66, 72], [70, 74, 78, 82, 86, 90]),
-  });
+  const ambulance = inTime(
+    (leaves) =>
+      fromCity(world, {
+        ...{ ...base, kind: "ambulance", leaves },
+        near: near([42, 45, 48, 52, 56, 60, 66, 72], [70, 74, 78, 82, 86, 90]),
+      }),
+    Math.ceil(T + 100),
+    comes && T + comes + 10,
+  );
   if (!ambulance) return null;
   add("ambulance", ambulance);
   const safe = Math.max(engine.to, ambulance.to) + 160,
@@ -335,23 +348,33 @@ function onFoot(quay, team, at, c, fallen, round) {
   };
 }
 
+// Second of a pair of cycles at which it falls, on its way up with a load for the ship. A truck has already
+// left from under it by then.
+const falls = (lane) => (lane.hands ? 230 : 235);
+
 export const dropped = {
   key: "drop",
   title: () => t("Cae un contenedor en el muelle"),
   asks: "crane",
+  times: [
+    lasting("comes", () => t("Bomberos en"), [5, 10, 20, 30], 5),
+    lasting("mends", () => t("Revisión de la grúa"), [5, 15, 30, 60], 4),
+  ],
+  // Only those of 40 ft
+  loads: (world, id, now) =>
+    loadsOf(world, id, now, falls(world.traffic.cranes[id])).filter((o) => o.size === "40"),
   first: busiest,
   places(world) {
     const list = cranes(world);
     return list.length ? { list } : { list, why: t("Hace falta un muelle con grúas") };
   },
-  make(world, id, now) {
+  make(world, id, now, { comes: asked, mends = checking } = {}) {
     const { G, traffic } = world,
       lane = traffic.cranes[id],
       crane = G.cranes[id],
       quay = quayOf(G, crane.ship),
       { frame } = quay,
-      // On its way up with a load for the ship. A truck has already left from under it by then.
-      second = lane.hands ? 230 : 235,
+      second = falls(lane),
       v = lane.laneZ ?? -10,
       // Bodies along the quay on both sides of the crane, that nobody goes through
       wall = (reach, list) =>
@@ -389,7 +412,8 @@ export const dropped = {
       ];
     let stops,
       tries = 0;
-    const T = busyPair(world, id, now, { at: second, before: 900, after: 3600 }, (hour) => {
+    const span = { at: second, before: 900, after: 3600 + (asked ?? 0) + mends };
+    const T = busyPair(world, id, now, span, (hour) => {
       if (laneFeet(lane, Math.floor((hour + lane.phase) / cycleSeconds)) !== 40) return false;
       stops = null;
       for (const [list, free] of ways)
@@ -415,7 +439,7 @@ export const dropped = {
     let team = null,
       s;
     for (s of [1, -1]) {
-      team = answer(world, { quay, u: crane.x, stops, T, fallen, s });
+      team = answer(world, { quay, u: crane.x, stops, T, fallen, s, comes: asked });
       if (team) break;
     }
     if (!team) return null;
@@ -426,7 +450,7 @@ export const dropped = {
         return [x, z];
       },
       gone = backs.to, // hour at which nothing is left under the crane
-      fixed = gone + checking,
+      fixed = gone + mends,
       packed = fixed + 24, // hour at which they begin to take the cones away
       stacker = (time) =>
         time < lifted ? comes.at(time) : time < carries.from ? backs.at(time) : carries.at(time),
@@ -558,10 +582,12 @@ export const dropped = {
       lanes = lanesAt(world, stops, delay, { [id]: hook }),
       lost = lifts(lane, T, T + 75).slice(0, 1),
       effect = quayEffect(world, stops, delay, T, lost);
-    const name = craneName(id),
+    const { n, unit } = hookOf(world, id, T),
+      color = colors[n % 8],
       hits = thuds(fallen.fall, 0, { from: T, floor: ground, long, high: box.height });
     return {
       at: T,
+      unit,
       window,
       delay,
       stops,
@@ -574,7 +600,7 @@ export const dropped = {
         ["normal", ends],
       ],
       marks: [
-        [T, t("Cae un contenedor de la {crane}", { crane: name })],
+        [T, t("Cae el {unit} de la {crane}", { unit, crane: craneName(id) })],
         [foot.closed, t("Zona cerrada")],
         [engine.to, t("Llegan los bomberos")],
         [safe, t("Zona segura")],
@@ -586,7 +612,7 @@ export const dropped = {
       people: foot.people,
       props: [...foot.cones, ...boom.props],
       rods: [...foot.tape, ...boom.rods],
-      boxes: [{ feet: 40, color, at: boxAt, dented: hits[0].t }],
+      boxes: [{ feet: 40, color, at: boxAt, dented: hits[0].t, deep: dent(hits[0], mass) }],
       dust: hits,
       hides: {
         ship: shipThen(world, lane.berth, T).ship,

@@ -28,7 +28,8 @@ const { t } = await import("../src/i18n/index.js"),
   { models } = await import("../src/model/shipmodels.js"),
   { statuses, types } = await import("../src/model/names.js"),
   { causes, unknown } = await import("../server/tos.js"),
-  { dispatch } = await import("../src/model/traffic.js");
+  { dispatch } = await import("../src/model/traffic.js"),
+  { trainGroups } = await import("../src/model/trainway.js");
 
 const words = { ...en, ...plan, ...setup, ...incidents, ...bar },
   root = new URL("../", import.meta.url),
@@ -40,7 +41,7 @@ const words = { ...en, ...plan, ...setup, ...incidents, ...bar },
 const found = (text, form) => [...text.matchAll(new RegExp(form, "g"))].map((m) => m[1]);
 const sources = [
   ...files.map((f) => `src/${f}`),
-  ...["ais", "setup", "tos"].map((name) => `server/${name}.js`),
+  ...["ais", "setup", "tos", "trains"].map((name) => `server/${name}.js`),
 ];
 // The connector answers in Spanish, and fault() keeps the text for the viewer to translate.
 const calls = sources.flatMap((f) =>
@@ -65,6 +66,7 @@ const G = terminal(preset()),
 const data = [
   ...patterns,
   ...groups,
+  ...trainGroups,
   ...kinds,
   ...["modeNames", "zoneNames", "cargoNames"].flatMap((name) =>
     found(read("src/ui/editor.js").split(`${name} = {`)[1].split("}")[0], `(${quoted})`).map(
@@ -83,9 +85,10 @@ const data = [
   ...types,
   ...causes.map(([, text]) => text),
   unknown,
-  ...found(read("src/model/arrivals.js"), `\\brow\\([^"\\n]*(${quoted})`).map(JSON.parse),
-  ...found(read("src/model/arrivals.js"), `\\brow\\([^"\\n]*${quoted} : (${quoted})`).map(
-    JSON.parse,
+  ...["arrivals", "trainway"].flatMap((name) =>
+    [`(${quoted})`, `${quoted} : (${quoted})`].flatMap((form) =>
+      found(read(`src/model/${name}.js`), `\\brow\\([^"\\n]*${form}`).map(JSON.parse),
+    ),
   ),
   ...[undefined, "agv", "shuttle"].flatMap((carrier) =>
     [true, false].flatMap((loading) =>
@@ -104,6 +107,14 @@ const data = [
     .flatMap((f) => readEdifact(read(`examples/${f}`)).rows.flatMap((r) => [r.type, r.status])),
 ].filter(Boolean);
 
+// page.js translates index.html before the dictionary of the bar comes, which only loads in the demo.
+test("Los textos de index.html están en el diccionario que se lee primero", () => {
+  const first = { ...en, ...plan, ...setup, ...incidents };
+  assert.deepEqual(
+    statics.filter((s) => s in bar && !(s in first)),
+    [],
+  );
+});
 test("Cada texto de la interfaz tiene su versión en inglés", () => {
   const missing = [...new Set([...calls, ...statics, ...data])].filter(
     (s) => !Object.hasOwn(words, s),
@@ -153,4 +164,35 @@ test("Las frases del conector se traducen al mostrarlas", () => {
   assert.equal(phrase(""), "");
   assert.equal(t("Muelle 1"), "Muelle 1");
   assert.equal(phrase("constructor"), "constructor"); // a quay may be called like that
+});
+
+test("El idioma sale de la dirección, de lo elegido, del país y del navegador, en ese orden", async () => {
+  const before = ["location", "document", "localStorage", "navigator"].map((name) => [
+    name,
+    Object.getOwnPropertyDescriptor(globalThis, name),
+  ]);
+  let n = 0;
+  const chosen = async ({ search = "", kept = null, cookie = "", language }) => {
+    for (const [name, value] of Object.entries({
+      location: { search },
+      document: { cookie },
+      localStorage: { getItem: () => kept },
+      navigator: { language },
+    }))
+      Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
+    return (await import(`../src/i18n/index.js?caso=${n++}`)).lang;
+  };
+  assert.equal(await chosen({ language: "es-MX" }), "es");
+  assert.equal(await chosen({ language: "de-DE" }), "en");
+  assert.equal(await chosen({ language: "en-US", cookie: "otra=1; idioma=es" }), "es");
+  assert.equal(await chosen({ language: "es-ES", cookie: "idioma=en" }), "en");
+  assert.equal(await chosen({ language: "es-ES", cookie: "idioma=fr" }), "es");
+  assert.equal(await chosen({ language: "en-US", cookie: "idioma=en", kept: "es" }), "es");
+  assert.equal(
+    await chosen({ language: "en", cookie: "idioma=en", kept: "en", search: "?lang=es" }),
+    "es",
+  );
+  for (const [name, own] of before)
+    if (own) Object.defineProperty(globalThis, name, own);
+    else delete globalThis[name];
 });

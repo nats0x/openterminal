@@ -24,8 +24,8 @@ function zoneText(at) {
   return /^GMT./.test(letters) ? hours : `${letters}, ${hours}`;
 }
 
-// `past` is the line of time, and closePanels() closes all the panels.
-export function bar(past, closePanels) {
+// `past` is the line of time, closePanels() closes all the panels, and `rail` tells whether trains come.
+export function bar(past, closePanels, rail) {
   const { body } = document,
     header = $("header"),
     find = $("#find"),
@@ -85,25 +85,49 @@ export function bar(past, closePanels) {
   open(false);
   $("#timeline").prepend(past.day());
   // Without the line the scene is in the present.
-  $("#timeline").append(
-    cross(() => {
-      if (!clock.live) past.live();
-      open(false);
-    }),
-  );
+  const now = cross(() => {
+    if (!clock.live) past.live();
+    open(false);
+  });
+  now.title = now.ariaLabel = t("Cerrar y volver al directo");
+  $("#timeline").append(now);
 
   ships.id = "barShips";
-  ships.title = ships.ariaLabel = t("Barcos");
+  ships.title = ships.ariaLabel = rail ? t("Barcos y trenes") : t("Barcos");
   ships.append(icon("ship"));
   if (own) {
     const berths = all("#ships button:not(#shipCount)");
     own.id = "shipList";
     own.popover = "auto";
-    own.addEventListener("click", () => own.hidePopover());
+    for (const b of berths) b.addEventListener("click", () => own.hidePopover());
     own.append(...berths);
     row.append(own);
   }
   ships.popoverTargetElement = shipList;
+  // The ships and the trains share the list, which begins with the ships.
+  function tabs() {
+    const box = make("div", "seg"),
+      buttons = [t("Barcos"), t("Trenes")].map((name) => make("button", "", name)),
+      choose = (chosen) => {
+        shipList.classList.toggle("trains", chosen === buttons[1]);
+        for (const b of buttons) {
+          b.classList.toggle("active", b === chosen);
+          b.ariaPressed = String(b === chosen);
+        }
+      };
+    for (const b of buttons) b.onclick = () => choose(b);
+    choose(buttons[0]);
+    box.append(...buttons);
+    shipList.append($("#trainBoard"));
+    return box;
+  }
+  const title = make("div", "row");
+  title.append(
+    rail ? tabs() : make("h2", "", t("Barcos")),
+    cross(() => shipList.hidePopover()),
+  );
+  shipList.prepend(title);
+  find.append(cross(() => find.classList.remove("open")));
   header.insertBefore(time, find);
   header.insertBefore(replay, find);
   header.insertBefore(ships, find);
@@ -164,8 +188,7 @@ export function bar(past, closePanels) {
   addEventListener("keydown", (e) => {
     // Neither a tick box nor a slider takes any text.
     const writes = typing(e) && !/^(checkbox|range)$/.test(e.target.type),
-      covered =
-        body.matches(".simulating, .stowing") || !$("#editor").hidden || !$("#setup").hidden,
+      covered = body.matches(".stowing") || !$("#editor").hidden || !$("#setup").hidden,
       // By its place on the keyboard, because in some of them the numbers go with the shift key
       button = keyed[e.code.match(/^(?:Digit|Numpad)([1-9])$/)?.[1] - 1];
     if (e.key === "Escape") open(false);

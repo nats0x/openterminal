@@ -99,13 +99,13 @@ export function fireboat(m, l, color = 0xc8281f) {
   }
   m.block(-l * 0.36, y, 0, l * 0.16, 0.9, w * 0.5, 0xf2b632);
 }
-// Buoy tender l metres long: wheelhouse ahead, and a crane and `load(x)` on the clear deck aft
+// Harbour tender l metres long: wheelhouse ahead, and a crane and `load(x)` on the clear deck aft
 export function tender(m, l, load) {
   const w = l * 0.27,
     y = -0.3;
   m.prism(hull(l, w, 0.76, 0.88), y - 2.8, y, { to: hull(l, w), color: 0x17303f, cap: 0x6d5a45 });
   m.prism(rect(l * 0.24, w * 0.78, l * 0.2, 0, 0.6), y, y + 3, {
-    ...{ style: "ribbon", bay: 1.8, floor: 3, share: 0.5, color: 0xf2b632, cap: 0xd7dbd9 },
+    ...{ style: "ribbon", bay: 1.8, floor: 3, share: 0.5, color: white, cap: 0xd7dbd9 },
   });
   m.prism(rect(l * 0.17, w * 0.62, l * 0.21, 0, 0.7), y + 3, y + 5.6, {
     to: rect(l * 0.2, w * 0.7, l * 0.22, 0, 0.7),
@@ -116,9 +116,9 @@ export function tender(m, l, load) {
   for (const e of [-1, 1])
     m.rod([-l * 0.46, y + 1, e * w * 0.44], [l * 0.06, y + 1, e * w * 0.47], 0.05, white, { n: 3 });
   // Its crane, folded over the deck
-  m.rod([l * 0.03, y, 0], [l * 0.03, y + 4, 0], 0.4, 0xf2b632);
-  m.rod([l * 0.03, y + 4, 0], [-l * 0.2, y + 6.4, 0], 0.28, 0xf2b632);
-  m.rod([-l * 0.2, y + 6.4, 0], [-l * 0.36, y + 5.4, 0], 0.2, 0xf2b632);
+  m.rod([l * 0.03, y, 0], [l * 0.03, y + 4, 0], 0.4, 0xc9cfd0);
+  m.rod([l * 0.03, y + 4, 0], [-l * 0.2, y + 6.4, 0], 0.28, 0xc9cfd0);
+  m.rod([-l * 0.2, y + 6.4, 0], [-l * 0.36, y + 5.4, 0], 0.2, 0xc9cfd0);
   m.rod([-l * 0.36, y + 5.4, 0], [-l * 0.36, y + 4.2, 0], 0.05, 0x24323b, { n: 3 });
   for (const u of [-0.36, -0.24, -0.12]) load(u * l, y);
 }

@@ -134,7 +134,8 @@ test("La barra de cada carril de la puerta se dibuja de una vez, y sube para sus
     lamps = new T.MeshBasicMaterial(),
     before = scene.children.length,
     painted = { sign: skip, arrow: skip, surface: skip, strip: skip },
-    move = entrance({ ...kit, ...painted, G, stations, lamps, corner: 9 }),
+    booths = { ...G, gates: [{ ...G.gate, type: undefined }] },
+    move = entrance({ ...kit, ...painted, G: booths, stations, lamps, corner: 9 }),
     arms = scene.children.slice(before).filter((o) => o.position.y === 1.8);
   assert.equal(arms.length, 2 * G.gate.lanes);
   for (const { children } of arms)
@@ -152,7 +153,8 @@ test("La barra de cada carril de la puerta se dibuja de una vez, y sube para sus
 
 test("Con dos puertas, cada barra sube para los camiones de la suya", () => {
   const skip = () => {},
-    twin = terminal(gated["la de ejemplo"]()),
+    plan = gated["la de ejemplo"](),
+    twin = terminal({ ...plan, gate: { ...plan.gate, type: undefined } }),
     { stations } = dispatch(twin),
     lamps = new T.MeshBasicMaterial(),
     before = scene.children.length,

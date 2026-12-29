@@ -1,6 +1,6 @@
 // What is outside the fence on the plan: the road of the port, the avenues from the bridges, the ways of the
 // trucks through their pre-gates, these ones, and the places where trucks wait beside them.
-import { besides, leaves, plazaOf } from "../model/circuit.js";
+import { besides, edgesOf, leaves, plazaOf, ring } from "../model/circuit.js";
 import { viaductHalf, viaductOf } from "../model/viaduct.js";
 import { brush } from "./planbrush.js";
 import { footing, truck } from "./planstacks.js";
@@ -10,8 +10,9 @@ const ribbon = (way) => [
   ...way.map((q) => besides(q, 10)),
   ...way.toReversed().map((q) => besides(q, -10)),
 ];
-// `left` and `right` are the ends of the ground. The roads go in the colour `road` and their middle in `line`.
-export function roadsOutside(p, G, [left, right], road, line) {
+// `left` and `right` are the ends of the ground. The roads go in the colour `road`, their middle in `line` and
+// the islands of the roundabouts in `land`.
+export function roadsOutside(p, G, [left, right], { road, land }, line) {
   const { g, px } = p,
     { front, city } = G,
     { portal } = G.gate,
@@ -22,6 +23,8 @@ export function roadsOutside(p, G, [left, right], road, line) {
     middles = ways.map((way) => way.map(({ x, z }) => [x, z]));
   for (const o of G.gates) p.shape(plazaOf(o), road);
   for (const way of ways) p.shape(ribbon(way), road);
+  const rings = G.gates.flatMap((o) => o.ring ?? []);
+  for (const o of rings) p.shape(edgesOf(o, 10).flat(), road);
   const over = viaductOf(G);
   if (over) p.shape(curved(over), road);
   // The road of the port, which comes out of its tunnel on the left
@@ -48,6 +51,15 @@ export function roadsOutside(p, G, [left, right], road, line) {
   }
   g.stroke();
   g.setLineDash([]);
+  // The island of each roundabout
+  for (const { x, z } of rings)
+    p.shape(
+      Array.from({ length: 24 }, (_, k) => {
+        const a = (k * Math.PI) / 12;
+        return [x + ring.island * Math.cos(a), z + ring.island * Math.sin(a)];
+      }),
+      land,
+    );
   p.flat([left - 57, front - 10, left - 48, front + 10], "#b9b4a6");
 }
 // The viaduct to the city, as its outline on the plan

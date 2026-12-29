@@ -2,6 +2,7 @@
 // the hour of the day and the camera, and asks for one frame at a time.
 import { currentCall, shipAt, timesOf } from "../model/calls.js";
 import { railCrane, trains } from "../model/rail.ts";
+import { yardCrane, yardTrains } from "../model/railyard.ts";
 import { clocks, stsAt } from "../model/sim.js";
 import { craneTrucks } from "../model/traffic.js";
 import { waterside } from "../model/waterside.js";
@@ -126,14 +127,16 @@ export async function escena(plan = waterside()) {
     stations,
     // Shuttles, AGV or trucks of a quay crane, in the frame of its quay
     carriers: (i, t) => craneTrucks(lanes[i], start + t),
-    // The crane of the railway, or nothing in a plan without one
-    railCrane: (t) => G.rail && railCrane(G.rail, start + t),
+    // Crane j of the railway, or nothing in a plan without one
+    railCrane: (t, j = 0) =>
+      G.rail && (G.rail.yard ? yardCrane(G.rail, j, start + t) : railCrane(G.rail, start + t)),
     // Those on their way in, at work and on their way out
-    trains: (t) => (G.rail ? trains(G.rail, start + t) : []),
+    trains: (t) => (G.rail ? (G.rail.yard ? yardTrains : trains)(G.rail, start + t) : []),
     // Ship of a call by the index of its berth, or null while it is out of sight
     ship: (berth, call, t) => shipAt(port, port.berths[berth], call, start + t),
     start,
     info: r.info,
   };
 }
+export { planos } from "./planos.js";
 export { tomas } from "./tomas.js";

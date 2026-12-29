@@ -8,7 +8,7 @@ En **Diseñar** dibujas tu terminal sobre un plano a escala. Al pulsar **Aplicar
 
 | Herramienta | Cómo se usa |
 | --- | --- |
-| **Mover** | Pulsa una pieza para ver sus medidas. Arrástrala para moverla, o arrastra sus cuadros blancos para cambiar el tamaño |
+| **Elegir** | Pulsa una pieza para ver sus medidas. Para cambiarla de sitio pulsa **Mover** en su panel y arrástrala, o arrastra sus cuadros blancos para cambiar el tamaño. Al acabar, pulsa **Listo** |
 | **Varias** | Rodea las piezas que quieras elegir, o púlsalas una a una |
 | **Calle** | Pulsa donde falta una y se pone la que cabe, de cruce a cruce. También puedes arrastrar para dibujarla y doblar la esquina sin soltar |
 | **Bloque** | Elige uno del catálogo y pulsa donde va |
@@ -21,17 +21,17 @@ Con un bloque o una zona del catálogo, el plano enseña cómo quedaría debajo 
 
 ![Una nave del catálogo antes de ponerla en su sitio](../../../web/img/wiki/catalogo.jpg)
 
-Mientras dibujas o mueves ves los metros, los m² y la distancia hasta las piezas de al lado. Las piezas se pegan a las calles y entre ellas, y una línea marca con cuáles quedan a ras.
+Mientras dibujas o mueves ves los metros, los m² y la distancia hasta las piezas de al lado. Las piezas se pegan a las calles y entre ellas, y una línea marca con cuáles quedan a ras. Ninguna sale de la terminal: si la llevas más allá, se queda en el borde.
 
 ### Selección múltiple
 
-Con varias elegidas puedes moverlas juntas, alinearlas, repartirlas con los mismos huecos, duplicarlas, quitarlas o cambiar las medidas que tienen en común. Con la herramienta **Mover** se añaden más pulsándolas con **Mayús**.
+Con varias elegidas puedes moverlas juntas con **Mover**, alinearlas, repartirlas con los mismos huecos, duplicarlas, quitarlas o cambiar las medidas que tienen en común. Con la herramienta **Elegir** se añaden más pulsándolas con **Mayús**.
 
 ### Vista
 
 | Qué quieres hacer | Con ratón | En pantalla táctil |
 | --- | --- | --- |
-| Desplazarte | Arrastrar un hueco vacío | Arrastrar con dos dedos |
+| Desplazarte | Arrastrar | Arrastrar |
 | Acercarte o alejarte | Rueda | Pellizcar |
 | Girar e inclinar | Arrastrar con el botón derecho | Los botones de abajo a la derecha |
 
@@ -64,7 +64,7 @@ Con el plano inclinado se ve la altura de las pilas, las grúas y los edificios,
 
 El muelle es una fila de tramos rectos, cada uno con su ángulo. Pulsa uno en el borde del agua, o en la lista de la derecha, y podrás:
 
-- Cambiarle el largo y el ángulo. Arrastra sus cuadros blancos, que se pegan a los ángulos rectos, o escribe los metros y los grados: 0 va a lo largo, 90 hacia tierra y −90 hacia el agua.
+- Cambiarle el largo y el ángulo. Pulsa **Mover** y arrastra sus cuadros blancos, que se pegan a los ángulos rectos, o escribe los metros y los grados: 0 va a lo largo, 90 hacia tierra y −90 hacia el agua.
 - Ponerlo a lo largo, hacia tierra, hacia el agua o hacia atrás, en **Dirección**.
 - Añadir otro tramo antes o después, o quitarlo.
 - Abrir una dársena en medio, si mide 330 m o más.
@@ -126,7 +126,7 @@ Cuando a un bloque o a un buque le falta una calle, su panel tiene el botón **P
 
 ## Puertas, pre-gates y recorrido
 
-La puerta se arrastra como una pieza más. Tiene de uno a seis carriles por sentido.
+La puerta se mueve como una pieza más. Tiene de uno a seis carriles por sentido.
 
 **Añadir otra puerta**, en el panel de la puerta, abre una más en la valla, hasta cuatro. Cada una tiene sus carriles, su tipo y su acceso por carretera, y los camiones de calle entran por la que les queda más cerca de su bloque, o por otra si esa ya tiene muchos. El intercambio y las oficinas van solo en la primera.
 
@@ -171,7 +171,7 @@ Un edificio de gente sin paso libre hasta la carretera queda dentro de su valla,
 
 El panel de un bloque lo dibuja a escala, visto desde un extremo, con su grúa y sus contenedores. Al pulsar una casilla, el bloque pasa a tener esas filas y esas alturas. Los TEU y los m² cambian a la vez.
 
-En **Ángulo** se gira, hasta 45 grados a cada lado, para ponerlo en línea con un muelle que no es recto. Sus cuadros blancos lo estiran a lo largo de su propio lado.
+En **Ángulo** se gira, hasta 45 grados a cada lado, para ponerlo en línea con un muelle que no es recto. Al pulsar **Mover**, sus cuadros blancos lo estiran a lo largo de su propio lado.
 
 ![El panel de un bloque, con su dibujo, su grúa y sus contenedores](../../../web/img/wiki/panel-bloque.jpg)
 
@@ -256,9 +256,9 @@ Pon a cada bloque el nombre que usa tu TOS. Así las [órdenes del TOS](tos.md) 
 | N, Mayús N | Eligen la pieza siguiente o la anterior, también las puertas, las vías y los muelles |
 | Intro | Pone la pieza de la herramienta en medio de la vista |
 | G | Da un cuarto de vuelta al bloque, la zona o el pre-gate, y cambia el sentido de la calle |
-| Flechas | Mueven un metro. Con Mayús, diez |
+| Flechas | Después de pulsar **Mover**, llevan la pieza un metro. Con Mayús, diez |
 | Supr | Quita lo elegido |
 | Ctrl A | Elige todos los bloques, las zonas y las calles |
 | Ctrl D | Duplica bloques y zonas |
 | Ctrl Z, Ctrl Y | Deshacer y rehacer |
-| Escape | Suelta la herramienta o la pieza |
+| Escape | Termina de mover la pieza. Después, suelta la herramienta o la pieza |

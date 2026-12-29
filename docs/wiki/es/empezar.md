@@ -17,7 +17,7 @@ El 3D lo dibuja tu ordenador. Si va a tirones, activa la aceleración gráfica d
 1. Pulsa una grúa de muelle y mira cómo descarga.
 2. Pulsa **Historial**, elige un día o arrastra hacia atrás el punto naranja y mira lo que pasó hace unas horas.
 3. Pulsa un contenedor en movimiento y síguelo hasta su sitio.
-4. Abre **Simulación**, elige una hora y pulsa **Ver qué pasa**.
+4. Abre **Simulación**, elige una hora y pulsa **Simular**.
 5. Entra en **Diseñar**, mueve un bloque y pulsa **Aplicar en 3D**.
 
 ![La cámara sigue a un contenedor camino del patio](../../../web/img/muelle.jpg)

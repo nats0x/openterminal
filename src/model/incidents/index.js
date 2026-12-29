@@ -3,15 +3,22 @@
 //   title()   its name on the screen
 //   asks      what its places are: "cranes" of the quay, of which several can be chosen, one "crane"
 //             or a "ship" that berths that day. Without it, any other thing
-//   lasts     the seconds that it can last, when they are to be chosen
+//   times     what lasting() gives for each time that can be chosen: `comes`, the seconds that those who
+//             answer take to get there, `mends`, the ones that the repair takes, or `long`, how late the ship
+//             comes or how long the wind blows
+//   loads(world, id, now)  the containers with which it can happen at one of its places around the hour
+//             `now`, as { at, from, unit, line, size }: its hour, the one that make() needs to find it, its
+//             number, its carrier and its feet
 //   places(world, now)  { list, why }: the places { id, name } where it can happen or, without any, what
 //             the terminal lacks. The ships are those of the day that begins at `now`, with their hour `at`
 //   first(world, now)  the ids of those places, the ones that are seen better first
-//   make(world, id, now, { ids, long })  the incident at one of them, the first time that it can be from
-//             the hour `now` on, or null. `ids` are all the cranes, with `id` first, and `long` how long
+//   make(world, id, now, { ids, comes, mends, long })  the incident at one of them, the first time that it
+//             can be from the hour `now` on, or null. `ids` are all the cranes, with `id` first. Without a time
+//             it takes as little as it can
 // where `world` is { G, port, traffic }, the terminal, its ships and its traffic. An incident is a
 // function of the hour, so it is the same forwards and backwards:
 //   at, window  the hour at which it happens and those at which its line of time begins and ends
+//   unit      number of the container with which it happens, when `loads` gives them
 //   stops, delay  what jam() gives, who waits and since when, and the seconds that all of them wait
 //   phases    [key, hour] of each one, from the beginning of the window
 //   ends      name of the last phase, when it is not that all goes on as always
@@ -28,8 +35,8 @@
 //             `vest`. The boats are `afloat` and give their `y` too
 //   props     [{ kind, x, z, angle, from, to }], what is put on the ground and the hours between which
 //             it is there. One that moves has at(t) instead, with `y`, `pitch` and `roll`
-//   boxes     [{ feet, color, at(t), dented }], the containers that fall, with their pose { x, y, z, q }
-//             and the hour from which the end that hit first is crushed
+//   boxes     [{ feet, color, at(t), dented, deep }], the containers that fall, with their pose
+//             { x, y, z, q }, the hour from which the end that hit first is crushed and its metres
 //   dust      [{ t, x, z, speed }], when and where something hits the ground
 //   rods      [{ kind, wide, color, at(t) }], ropes and bars, or tape, with their two ends or null
 //   splashes  [{ t, x, z, angle, long, speed }], when and where something falls into the water

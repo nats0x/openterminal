@@ -22,9 +22,10 @@ const now = Date.parse("2026-12-28T09:00:00Z") / 1000,
   worlds = { demo: worldOf(rotterdam()), muelles: worldOf(waterside()) },
   known = new Map(),
   // The incident at a place of a plan, kept for all the tests
-  sample = (name, id, long) => {
-    const key = `${name} ${id} ${long}`;
-    if (!known.has(key)) known.set(key, takeover.make(worlds[name], id, now, { long }));
+  sample = (name, id, mends) => {
+    const key = `${name} ${id} ${mends}`;
+    if (!known.has(key))
+      known.set(key, takeover.make(worlds[name], id, now, { comes: 300, mends }));
     return known.get(key);
   },
   // Some places of each plan with their incident, their two blocks and what both cranes do at an hour
@@ -33,7 +34,7 @@ const now = Date.parse("2026-12-28T09:00:00Z") / 1000,
       .places(world, now)
       .list.slice(0, 3)
       .flatMap(({ id, name: place }) => {
-        const incident = sample(name, id, 1800);
+        const incident = sample(name, id, 1350);
         if (!incident) return [];
         const { block: b } = world.G.cranes[id],
           [{ block: mate, at }] = incident.cranes;
@@ -158,12 +159,14 @@ test("La que se avería se aparta a su extremo, y nadie toca sus patas", () => {
 
 test("Cuesta movimientos, y la avería dura lo que se pide", () => {
   const { id } = all[0];
-  for (const long of takeover.lasts) {
-    const incident = sample("demo", id, long);
-    assert.equal(incident.delay, long);
-    const [cranes, vehicles, moves] = incident.effect(incident.at + long - 60).map(([n]) => n);
+  for (const mends of takeover.times.find((o) => o.key === "mends").list) {
+    const incident = sample("demo", id, mends),
+      { delay } = incident;
+    // The arrival, the repair and what it takes to leave, in whole beats
+    assert.ok(delay >= 450 + mends && delay < 750 + mends && delay % 300 === 0, `${delay} s`);
+    const [cranes, vehicles, moves] = incident.effect(incident.at + delay - 60).map(([n]) => n);
     assert.ok(cranes >= 1 && vehicles >= 1 && moves > 5, `${cranes} ${vehicles} ${moves}`);
-    const [without, within] = incident.rate(incident.at + 1500);
+    const [without, within] = incident.rate(incident.at + delay - 60);
     assert.ok(within < without);
     assert.equal(incident.effect(incident.at - 1)[0][0], 0);
   }

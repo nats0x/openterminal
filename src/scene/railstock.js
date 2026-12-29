@@ -1,7 +1,6 @@
 import * as T from "three";
-import { prism } from "./cabs.js";
 import { bake, beam, box, cylinder } from "./kit.js";
-import { floor, glass, handrail, hazard, iron, panel, prismZ, zinc } from "./makers/parts.js";
+import { floor, iron, panel, prismZ } from "./makers/parts.js";
 import { gauge, slim } from "./railtrack.js";
 
 // Rolling stock of a rail yard, in the frame of each piece: x along it, 0 in the middle between its
@@ -162,6 +161,15 @@ export function flatWagon() {
   return bake();
 }
 
+// The two red lamps of the last wagon of a train, over its headstock at X 0 and looking to -X
+export function tailLamps() {
+  for (const s of [-1, 1]) {
+    box(0, 1.45, s * 0.98, 0.1, 0.4, 0.3, black);
+    box(-0.06, 1.48, s * 0.98, 0.24, 0.05, 0.24, 0xe0301e, null, cylinder).rotation.z = Math.PI / 2;
+  }
+  return bake();
+}
+
 // Barrel and frame of a 20 ft tank container, 1 m of the box being a metre
 export function tank() {
   const w = 6.02,
@@ -218,92 +226,3 @@ export function pantographs() {
   shoe(-5.9, wire - 0.05);
   return { up: bake(), down };
 }
-
-// Diesel shunter of 14.8 m: a long bonnet, the cab over the frame and a short bonnet, with walkways
-// at both sides
-export function dieselEngine() {
-  const top = 1.62;
-  box(0, 1.36, 0, 13.7, 0.36, 2.9, black);
-  box(0, 1.58, 0, 13.7, 0.08, 3, 0x76858d);
-  box(0.3, 0.86, 0, 3.4, 0.66, 2.5, 0x2a353b); // tank
-  for (const d of [-1, 1]) {
-    for (const w of [-1.15, 1.15]) axle(d * 4 + w, 1);
-    for (const s of [-1, 1]) {
-      box(d * 4, 0.94, s * 1.12, 3.5, 0.32, 0.16, 0x2a353b);
-      for (const w of [-0.5, 0.5])
-        box(d * 4 + w, 1.02, s * 1.22, 0.34, 0.4, 0.34, 0x59666d, null, cylinder);
-    }
-    buffers(d * 6.86, d, 1.12);
-    hazard(d * 6.88, 1.42, 0, 2.7, 0.36, (d * Math.PI) / 2, 0.05);
-    for (const s of [-1, 1]) {
-      // Steps and handrails at the corners
-      for (const y of [0.55, 0.9]) box(d * 6.4, y, s * 1.36, 0.6, 0.05, 0.3, zinc);
-      handrail(
-        [
-          [d * 6.75, top, s * 0.4],
-          [d * 6.75, top, s * 1.42],
-          [d * (d > 0 ? 6.1 : 3.1), top, s * 1.42],
-        ],
-        0xf2b51d,
-        { toe: false },
-      );
-    }
-  }
-  // Bonnets: the long one towards +X, with its grilles, exhaust and fans
-  const bonnet = (a, b, y) =>
-    box(
-      0,
-      0,
-      0,
-      1,
-      1,
-      1,
-      paint,
-      null,
-      prism(
-        [
-          [a, top],
-          [b, top],
-          [b, y - 0.35],
-          [b - Math.sign(b - a) * 0.3, y],
-          [a, y],
-        ],
-        1.9,
-      ),
-    );
-  bonnet(-0.6, 6.3, 3.35);
-  bonnet(-3, -6.3, 2.95);
-  for (const s of [-1, 1]) {
-    for (const [x, w] of [
-      [5.1, 1.5],
-      [3.2, 1.7],
-      [1.1, 1.7],
-      [-4.6, 1.9],
-    ]) {
-      box(x, 2.35, s * 0.96, w, 0.95, 0.03, 0x39434a);
-      for (let y = 2; y < 2.8; y += 0.18) box(x, y, s * 0.985, w - 0.1, 0.05, 0.03, 0x151b1f);
-    }
-    box(2.7, 3.08, s * 0.965, 6.4, 0.14, 0.02, 0xe9eeee);
-  }
-  for (const x of [5, 3.6]) box(x, 3.38, 0, 1.2, 0.1, 1.2, iron, null, tread);
-  box(1.4, 3.62, 0.3, 0.3, 0.55, 0.3, iron, null, cylinder);
-  // Cab, higher than both bonnets
-  box(-1.8, 2.62, 0, 2.5, 2, 2.86, paint);
-  box(-1.8, 3.2, 0, 2.56, 0.86, 2.92, glass);
-  for (const a of [-1.23, 0, 1.23])
-    for (const s of [-1.42, 1.42]) box(-1.8 + a, 3.2, s, 0.12, 0.9, 0.12, paint);
-  for (const a of [-1.24, 1.24])
-    for (const s of [-0.5, 0.5]) box(-1.8 + a, 3.2, s, 0.1, 0.9, 0.1, paint);
-  box(-1.8, 3.78, 0, 2.9, 0.3, 3, 0xe9eeee);
-  box(-1.8, 3.97, 0, 1.2, 0.18, 0.9, 0x59666d);
-  box(-1.2, 4.12, 0.9, 0.2, 0.26, 0.2, 0xff8a1f, null, cylinder);
-  // Lamps at both ends
-  for (const [x, y] of [
-    [6.32, 2.55],
-    [-6.32, 2.3],
-  ])
-    for (const s of [-0.6, 0.6])
-      box(x, y, s, 0.05, 0.26, 0.26, 0xfff6d0, null, tread).rotation.z = Math.PI / 2;
-  return bake();
-}
-export const dieselPaints = [0xf0a81c, 0xd8402a];

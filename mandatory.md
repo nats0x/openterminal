@@ -220,7 +220,7 @@ Las pantallas son equipos modestos, muchos con gráfica integrada, y la demo la 
 | --- | --- |
 | La costa | `src/scene/harbour.js` y `coastOf()` en `src/model/coast.js`, de donde salen los remolcadores |
 | Una naviera | `lines`, `colors`, `hulls`, `funnels` y `code()` en `src/model/sim.js`, `fleets` y `registry` en `src/scene/ships.js`, `flagships` en `src/model/stowage.js`, la lista de `src/model/fleet.js` y el logotipo de `src/scene/brands.js`. Todas van por posición |
-| Una locomotora | `operators` en `src/scene/operators.js`, su forma en `kinds` de `src/scene/locos.js`, el logotipo en `liveries.js` y `plates` de `brands.js`, y su turno en `visitors` de `src/scene/rail.js` o en `haulers` de `src/model/railyard.ts`, con sus metros |
+| Una locomotora | `operators` en `src/scene/operators.js`, su forma en `kinds` de `src/scene/locos.js`, el logotipo en `liveries.js` y `plates` de `brands.js`, y su turno en `visitors` de `src/model/rail.ts` o en `haulers` de `src/model/railyard.ts`, con sus metros |
 | La distancia máxima de la cámara | `ctrl.maxDistance` en `src/scene/stage.js`, `cam.far` y el radio del cielo en `src/scene/harbour.js` |
 | La altura de las pilas en la bahía de trabajo | `src/scene/blocks.js` deja dos alturas porque la grúa de `src/model/sim.js` cuenta con ese hueco |
 | Un fabricante | `makers` y `makerNames` en `src/model/makers.js`, su fichero en `src/scene/makers`, la lista de `yard.js` o `quay.js` de esa carpeta y sus colores en `colores.js` |

@@ -6,6 +6,7 @@ export default {
   "Prueba OpenTerminal en el navegador: diseña el muelle, los bloques y la puerta de una terminal de contenedores y mira cómo trabajan grúas, camiones y tren en 3D.":
     "Try OpenTerminal in the browser: lay out the quay, the blocks and the gate of a container terminal and see cranes, trucks and trains at work in 3D.",
   Demo: "Demo",
+  GitHub: "GitHub",
   Menú: "Menu",
   Berthing: "Berthing",
   "Plan de atraques": "Berth plan",
@@ -52,6 +53,8 @@ export default {
   Histórico: "History",
   Pausa: "Pause",
   "Volver al directo": "Back to live",
+  Girar: "Turn",
+  "Seguir una grúa": "Follow a crane",
   "Línea temporal": "Timeline",
   "En directo": "Live",
   "Momento que se ve en 3D": "Time seen in 3D",
@@ -101,6 +104,8 @@ export default {
   "Última hora": "Last hour",
   "8 horas": "8 hours",
   "24 horas": "24 hours",
+  "7 días": "7 days",
+  "30 días": "30 days",
   "Elegir horas": "Choose hours",
   "Horas que se ven": "Hours shown",
   Hoy: "Today",
@@ -396,6 +401,33 @@ export default {
   "Avisos: {n}": "Warnings: {n}",
   "Horas de {place}": "{place} time",
 
+  // Trains
+  Trenes: "Trains",
+  "Lista de trenes": "Train list",
+  "Cerrar trenes": "Close trains",
+  "No hay trenes esperados.": "No trains expected.",
+  "«Por posición» sale de la velocidad media del tren, contando sus paradas.":
+    "“By position” comes from the average speed of the train, with its stops.",
+  "Simulado. Para ver trenes reales hacen falta su listado y sus posiciones.":
+    "Simulated. Real trains need their list and their positions.",
+  "Listado de las {time}.": "List from {time}.",
+  "Aún no hay listado de trenes.": "There is no train list yet.",
+  "Aún no hay posiciones.": "There are no positions yet.",
+  "Los trenes del 3D son simulados.": "The trains in 3D are simulated.",
+  "en línea recta": "in a straight line",
+  "se aleja": "moving away",
+  "Desde {place}": "From {place}",
+  "{n} vagones": "{n} wagons",
+  "En la terminal": "At the terminal",
+  Salió: "Left",
+  "No está en el listado de trenes.": "It is not in the train list.",
+  "Ese tren no está en la escena.": "That train is not in the scene.",
+  "El registro {n} no tiene número de tren.": "Record {n} has no train number.",
+  "No se entiende la hora del registro {n}.": "The time of record {n} cannot be read.",
+  "Máximo {n} trenes a la vez.": "At most {n} trains at once.",
+  "Falta QUAY_RAIL, la entrada del tren en la terminal.":
+    "QUAY_RAIL is missing, the way of the trains into the terminal.",
+
   // Sentences of the connector
   "Hay {n} barcos con {what} de esta escala.": "{n} vessels have the {what} of this call.",
   "Coincide {what} de {ship}, pero no {other}.": "{ship} matches by {what}, but not by {other}.",
@@ -606,7 +638,6 @@ export default {
   "Esperando al siguiente tren": "Waiting for the next train",
   "Entra un tren en la vía {track}": "A train is coming in on track {track}",
   "Sale el tren de la vía {track}": "The train on track {track} is leaving",
-  "Maniobra en la vía {track}": "Shunting on track {track}",
   "{n} trenes en las vías": "{n} trains on the tracks",
   "Grúa {n}, vía {track}: {work}": "Crane {n}, track {track}: {work}",
   "El spreader no está alineado.": "The spreader is not aligned.",

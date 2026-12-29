@@ -2,20 +2,33 @@
 
 **Simulación** prueba qué pasaría en la terminal si algo sale mal, el día y a la hora que elijas. Lo ves en 3D, hacia delante y hacia atrás, desde lo que lo causa hasta que vuelve el trabajo. Es una prueba: no cambia nada de tu terminal ni manda nada a tu TOS.
 
-![Un tren se ha llevado la topera y los bomberos han cerrado la zona, con la línea de tiempo del incidente debajo](../../../web/img/wiki/simulacion.jpg)
+![Un vagón se ha salido de la vía junto a la topera y la zona está acordonada, con la línea de tiempo del incidente debajo](../../../web/img/wiki/simulacion.jpg)
 
 ## Preparar una simulación
 
-El menú hace las preguntas en orden y ya trae una respuesta en cada una, así que puedes pulsar **Ver qué pasa** desde el principio.
+Todo tiene ya una respuesta, así que puedes pulsar **Simular** desde el principio.
 
-1. **¿Qué pasa?** Pulsa una imagen.
-2. **¿Cuándo?** Elige el día, desde ayer hasta dentro de seis, y mueve la barra hasta la hora. **Ahora** vuelve a la hora actual.
-3. **¿Dónde?** Según lo que pase, eliges las grúas, el barco o el sitio. Las grúas salen debajo del barco que están trabajando a esa hora, y puedes parar una, varias o todas.
-4. **¿Cuánto tiempo?** Lo que dura el parón, de 15 minutos a 2 horas, o lo que se retrasa el barco, de 1 a 12 horas.
+1. **Qué pasa.** Pulsa una tarjeta. Solo salen los incidentes que pueden pasar en tu terminal.
+2. **Cuándo.** Se abre con la fecha y la hora actuales. Pulsa el día para elegir otro en el calendario, hasta un año atrás o adelante, y arrastra el punto naranja sobre la línea hasta la hora. Las barras son los movimientos de las grúas de muelle a lo largo de ese día. **Ahora** vuelve a la hora actual. Si un barco llega tarde, solo se elige el día, porque la hora es la de su escala.
+3. **Dónde.** Según lo que pase, eliges las grúas, el barco, el bloque, la vía o la bahía. Las grúas salen por el barco que están trabajando a esa hora, y puedes parar una, varias o todas.
+4. **Con qué contenedor.** Si se para una sola grúa, cae un contenedor en el muelle o chocan un shuttle y un camión, la lista tiene los que pasan por ahí desde media hora antes hasta hora y media después, con su hora, número, naviera y tamaño. Al elegir uno, la hora es la suya.
+5. **Cuánto tardan.** Lo que tarda en llegar la ayuda y lo que dura la reparación, o lo que se retrasa el barco. Con **A medida** escribes otro tiempo.
 
-Abajo sale la prueba en una frase. Si a esa hora no puede ser, se pasa a la siguiente en que sí y te lo dice. Con los accidentes pasa igual: si donde lo pides no caben los que acuden, ocurre en otro sitio donde sí caben.
+Abajo sale lo que costaría antes de verlo: una línea con la hora a la que pasa, sus fases y la hora a la que se vuelve al trabajo, las mismas cifras en su peor momento y los barcos siguientes que saldrían tarde. Cambia con cada cosa que eliges.
 
-Si abres **Simulación** mientras miras un momento pasado en la [línea temporal](moverse.md#linea-temporal), el menú empieza en esa hora.
+Si a esa hora no puede ser, se pasa a la siguiente en que sí. La franja roja de la línea del día va desde que ocurre hasta que se vuelve al trabajo. Con los accidentes pasa igual: si donde lo pides no caben los que acuden, ocurre en otro sitio donde sí caben y te lo dice.
+
+| Incidente | Qué tiempos se eligen |
+| --- | --- |
+| **Se paran grúas**, **Se avería una grúa del patio** | Cuándo llega mantenimiento y cuánto dura la reparación |
+| **Un barco llega tarde** | El retraso, de media hora a un día |
+| **Cae un contenedor en el muelle** | Cuándo llegan los bomberos y cuánto se tarda en revisar la grúa |
+| **Cae un contenedor en el patio**, **Chocan un shuttle y un camión** | Cuándo llega mantenimiento y cuánto se tarda en revisar la máquina |
+| **Un tren no frena** | Cuándo llegan los bomberos |
+| **El viento tira contenedores** | Cuánto dura el viento fuerte |
+| **Caen contenedores al mar** | Cuándo llega la grúa flotante |
+
+Si abres **Simulación** mientras miras un momento pasado en la [línea temporal](moverse.md#linea-temporal), empieza en esa hora.
 
 ## Incidentes
 
@@ -31,9 +44,7 @@ Si abres **Simulación** mientras miras un momento pasado en la [línea temporal
 | **El viento tira contenedores** | El viento pasa del límite, las grúas paran y suben las plumas, y una racha tira los vacíos de arriba |
 | **Caen contenedores al mar** | Varios contenedores caen de un buque. Se baliza el agua, se cierra una barrera anticontaminación y una grúa flotante los recupera |
 
-Si a tu terminal le falta algo para un incidente, su imagen dice qué es.
-
-En los dos primeros, **Plan** abre el [plan de atraques](atraques.md#retrasos-y-averias-en-el-plan) con ese retraso ya puesto. Con las escalas o los barcos reales de tu terminal van directos al plan, porque en 3D no hay a quién parar.
+En los dos primeros, si el barco sale tarde, el botón **Ver en el plan de atraques** abre el [plan de atraques](atraques.md#retrasos-y-averias-en-el-plan) con ese retraso ya puesto. Con las escalas o los barcos reales de tu terminal van directos al plan, porque en 3D no hay a quién parar.
 
 ## Línea de tiempo
 
@@ -41,13 +52,13 @@ En los dos primeros, **Plan** abre el [plan de atraques](atraques.md#retrasos-y-
 | --- | --- | --- |
 | Ir a un momento | Arrastra la línea | Flechas, de 5 en 5 segundos |
 | Ir al principio o al final | Arrastra la línea hasta el borde | `Inicio` y `Fin` |
-| Saltar al hito anterior o al siguiente | Pulsa el hito o los botones de los extremos | `RePág` y `AvPág` |
-| Reproducir hacia delante o hacia atrás | Los botones del centro | `L` y `J`. Si repites, va más rápido |
+| Saltar al hito anterior o al siguiente | Los botones a los lados de la pausa | `RePág` y `AvPág` |
+| Reproducir hacia delante o hacia atrás | El botón redondo, solo hacia delante | `L` y `J`. Si repites, va más rápido |
 | Ir más rápido | Los botones de velocidad: hasta 12× y, si dura horas, hasta 240× | `L` otra vez |
-| Parar y seguir | El botón de pausa | `Espacio` |
-| Probar otra cosa | **Cambiar**, junto al título | `Esc` |
+| Parar y seguir | El botón redondo | `Espacio` |
+| Probar otra cosa | La flecha, junto al título | `Esc` |
 
-Arriba a la derecha están las cámaras de cada incidente y el botón que cambia de día a noche. También puedes mover la cámara a mano, como en el [resto de la terminal](moverse.md).
+Encima de las cifras están las cámaras de cada incidente y el botón que cambia de día a noche. También puedes mover la cámara a mano, como en el [resto de la terminal](moverse.md).
 
 ## Cifras
 
@@ -58,10 +69,31 @@ Salen de contar lo que hace cada grúa y cada vehículo en ese momento, con el i
 | **Grúas paradas** | Las que esperan por culpa del incidente |
 | **Vehículos en cola** | Los camiones y shuttles que no pueden seguir |
 | **Movimientos sin hacer** | Los que ya se habrían hecho y siguen pendientes |
-| **Minutos de retraso** | Lo que tardará de más en salir el buque o el tren. Al buque se le descuentan los seis minutos que lleva de margen |
+| **Minutos de retraso** | Lo que tardará de más en salir el buque o el tren. Al buque se le descuentan los seis minutos que lleva de margen. Si sus grúas se reparten el trabajo, al lado sale lo que se retrasaría **sin reparto** |
 
-La gráfica compara los movimientos por hora con los que habría sin el incidente. Lo que queda entre las dos líneas es el trabajo perdido.
+La última cifra son los movimientos por hora en ese momento, junto a los que habría sin el incidente.
+
+## Reparto del trabajo entre grúas
+
+Cuando se paran grúas de muelle, las demás del mismo barco pueden coger parte de lo que les quedaba, y el barco sale antes que si cada una siguiera solo con lo suyo. La simulación busca el reparto con el que sale antes y dice cuál es el primer cambio: a qué hora, qué grúa coge movimientos, cuántos y de cuál.
+
+- Las grúas van por los mismos raíles y no se cruzan. Entre dos que trabajan hay al menos tres bahías, unos 38 metros.
+- La averiada no se mueve de su sitio. Mientras no se repara, nadie la pasa ni trabaja en las bahías que tapa.
+- Cada vez que una grúa va a las bahías de otra, o vuelve a las suyas, pierde tres minutos.
+- Ninguna va más deprisa. Los movimientos sin hacer son los mismos con reparto o sin él, y lo que cambia es quién los hace.
+- La que acaba su turno antes que el barco termina lo suyo y no coge más. Si es la que se para, acaba más tarde, y el barco solo se retrasa si llega a acabar después que las demás.
+- Con una sola grúa, o si se paran todas a la vez, no hay reparto y el barco se retrasa lo que dure la parada.
+
+Lo mismo se aplica cuando las grúas de muelle se paran por otro incidente: un contenedor que cae, una grúa del patio averiada o el viento.
+
+**En 3D no se ve el reparto.** Cada grúa sigue en su bahía, porque el recorrido de sus camiones pasa por ella. Los cambios se calculan para después de lo que ves, salvo que esperar tanto retrase el barco.
+
+El cálculo compara muchos repartos y se queda con el mejor que encuentra. En casos pequeños casi siempre es el mejor posible, y en barcos con muchas grúas puede haber otro algo mejor. No cuenta con grúas libres ni de otros barcos, ni mira si el patio da abasto.
 
 ## Qué es inventado
 
 Los incidentes, sus causas y sus horas son inventados. Los pasos son los habituales en una terminal, con los medios cerca y todo a la primera: en la realidad, levantar una locomotora o revisar una grúa puede llevar horas o días. No sirve como plan de emergencia.
+
+Lo que cae, vuelca, flota o descarrila sale de un cálculo con pesos, rozamientos y fuerzas publicados: el viento solo tira los contenedores que puede mover, y del tren se sale lo que pasa del final de la vía. Son supuestos el rebote, la carga de cada contenedor y la velocidad a la que llega el tren.
+
+También son inventados las bahías en las que está el trabajo de cada grúa, que se reparte según los contenedores que hay en cubierta, la distancia entre grúas y los tres minutos de cada cambio. El reparto no sirve para operar una terminal real. Con los barcos reales de tu terminal no hay reparto, porque no se sabe qué le queda a cada grúa.

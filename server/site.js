@@ -3,6 +3,7 @@
 // every file but the font, because servers and browsers keep files for years.
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { blog, blogPairs, latest } from "./blog.js";
 import { alternates, footer, header, origin, texts } from "./frame.js";
 import { groups, news, pairOf, wiki } from "./wiki.js";
 
@@ -29,6 +30,7 @@ for (const pair of own)
       read(file)
         .replace("<!--idiomas-->", () => alternates(lang, pair))
         .replace("<!--cabecera-->", () => header(lang, pair))
+        .replace("<!--blog-->", () => latest(lang))
         .replace("<!--novedades-->", () => news(lang))
         .replace("<!--pie-->", () => footer(lang)),
     ]);
@@ -43,7 +45,7 @@ for (const lang of ["es", "en"]) {
       .replace("<!--pie-->", () => footer(lang)),
   ]);
 }
-for (const [file, content] of wiki())
+for (const [file, content] of [...wiki(), ...blog()])
   if (file.endsWith(".html")) pages.push([file, content]);
   else write(file, content);
 
@@ -75,6 +77,7 @@ const pairs = [
   ...own,
   { es: texts.es.wiki, en: texts.en.wiki },
   ...groups.flatMap((g) => g.pages.map(([file]) => pairOf(file))),
+  ...blogPairs,
 ];
 write(
   "sitemap.xml",
@@ -84,7 +87,7 @@ ${pairs
   .flatMap((pair) =>
     ["es", "en"].map(
       (lang) =>
-        `  <url><loc>${origin}${pair[lang]}</loc>${["es", "en"].map((l) => `<xhtml:link rel="alternate" hreflang="${l}" href="${origin}${pair[l]}"/>`).join("")}<xhtml:link rel="alternate" hreflang="x-default" href="${origin}${pair.es}"/></url>`,
+        `  <url><loc>${origin}${pair[lang]}</loc>${["es", "en"].map((l) => `<xhtml:link rel="alternate" hreflang="${l}" href="${origin}${pair[l]}"/>`).join("")}<xhtml:link rel="alternate" hreflang="x-default" href="${origin}${pair.en}"/></url>`,
     ),
   )
   .join("\n")}

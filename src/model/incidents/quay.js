@@ -1,20 +1,26 @@
 // A crane of the quay that breaks down with a container on its hook
 import { t } from "../../i18n/index.js";
+import { crewOf } from "../calls.js";
+import { laneMate, laneUnit } from "../history.ts";
 import { place } from "../motion.js";
-import { stsAt } from "../sim.js";
+import { cycleSeconds, jobAt, laneFeet, lines, splitAt, stsAt, unitText } from "../sim.js";
+import { sizeOf } from "../sizes.js";
 import {
   busyPair,
   figures,
   lanesAt,
+  lasting,
   quayEffect,
   quayOf,
   shipRate,
   shipThen,
   shot,
+  spare,
 } from "./common.js";
 import { beat, jam } from "./jam.js";
 import { person } from "./people.js";
-import { flashing, fromQuay, spotsBy, walking } from "./response.js";
+import { recover } from "./recover.js";
+import { flashing, fromQuay, inTime, spotsBy, walking } from "./response.js";
 
 // Name of a crane, as on its machinery house
 export const craneName = (i) => `STS-${String(i + 1).padStart(2, "0")}`;
@@ -50,24 +56,52 @@ export function atWork(world, now, after = 3000) {
   return [...ships.values()];
 }
 
+// What a crane has on its hook at an hour, as { n, unit, line, size }: its number as laneUnit() gives it and
+// as it is written, its carrier and its feet
+export function hookOf({ traffic }, i, hour) {
+  const lane = traffic.cranes[i],
+    cycle = Math.floor((hour + lane.phase) / cycleSeconds),
+    n = laneUnit(cycle, i),
+    feet = laneFeet(lane, cycle),
+    mate = feet === 20 && !splitAt(lane, cycle) ? laneMate(cycle, i) : undefined;
+  return { n, unit: unitText(n, mate), line: lines[n % 8], size: sizeOf(feet, mate !== undefined) };
+}
+// The ones that it has on its hook at the second `at` of each pair of cycles, from half an hour before `now`
+// to an hour and a half later, with the hour `at` and the one `from` which make() has to look for it
+export function loadsOf(world, i, now, at) {
+  const { phase, calls } = world.traffic.cranes[i],
+    first = Math.ceil((now - 1800 + phase - at) / beat);
+  return Array.from({ length: 24 }, (_, k) => (first + k) * beat - phase + at)
+    .filter((hour) => jobAt(Math.floor((hour + phase) / cycleSeconds), calls))
+    .map((hour) => ({ at: hour, from: hour - 1, ...hookOf(world, i, hour) }));
+}
+// Second of a pair of cycles at which a crane breaks down. It is on its way down to a shuttle, which waits
+// for the container on the ground. A truck would be under the load, so with trucks it stops on the way up
+// from one, once that has left.
+const stuck = (lane) => (lane.hands ? 55 : 230);
+
 export const breakdown = {
   key: "sts",
   title: () => t("Se paran grúas"),
   asks: "cranes",
-  lasts: [900, 1800, 3600, 7200],
+  times: [
+    lasting("comes", () => t("Mantenimiento en"), [5, 10, 20, 30], 4),
+    lasting("mends", () => t("Reparación"), [15, 30, 60, 120], 5),
+  ],
   first: busiest,
   places(world) {
     const list = cranes(world);
     return list.length ? { list } : { list, why: t("Hace falta un muelle con grúas") };
   },
-  make(world, id, now, { ids = [id], long: delay = 900 } = {}) {
+  loads: (world, id, now) => loadsOf(world, id, now, stuck(world.traffic.cranes[id])),
+  make(world, id, now, { ids = [id], comes, mends } = {}) {
     const { G, traffic } = world,
       lane = traffic.cranes[id],
       crane = G.cranes[id],
-      quay = quayOf(G, crane.ship);
-    // On its way down to a shuttle, which waits for it on the ground. A truck would be under the load,
-    // so with trucks it stops on the way up from one, once that has left.
-    const at = lane.hands ? 55 : 230,
+      quay = quayOf(G, crane.ship),
+      // After the repair they try the brake.
+      delay = beat * Math.ceil(((comes ?? 195) + (mends ?? 555) + 150) / beat),
+      at = stuck(lane),
       // The other ones stop at that same moment of their own work, within five minutes.
       cutOf = (i, hour) => {
         const wait = (at - traffic.cranes[i].phase - hour) % beat;
@@ -88,11 +122,16 @@ export const breakdown = {
     const u = crane.x + stsAt(T + lane.phase, lane.calls, lane).dx,
       // The van of maintenance stands by another crane, comes when it is called and stays until this one
       // has worked for a while.
-      trip = fromQuay(world, {
-        ...{ quay, stops, kind: "van", leaves: Math.ceil(T + 150) },
-        near: spotsBy(quay, u, [17, 20, 24, 28, 14, 33]),
-        far: [150, 170, 190, 210, 130, 230, 110, 250, 280, 90, 310],
-      });
+      trip = inTime(
+        (leaves) =>
+          fromQuay(world, {
+            ...{ quay, stops, kind: "van", leaves },
+            near: spotsBy(quay, u, [17, 20, 24, 28, 14, 33]),
+            far: [150, 170, 190, 210, 130, 230, 110, 250, 280, 90, 310],
+          }),
+        Math.ceil(T + 150),
+        comes && T + comes,
+      );
     if (!trip) return null;
     const { spot, to: arrives } = trip,
       // Point of the quay as [x, z]
@@ -107,7 +146,7 @@ export const breakdown = {
       by = (far, v) => point(spot.u - side * far, spot.v + v),
       doors = [-1.55, 1.55].map((v) => point(spot.u + d * 1.1, spot.v + v)),
       cones = [by(-5.2, 1.3), by(-5.2, -1.6), by(5, -1.6), by(5, 1.3)],
-      fixed = T + delay - 150,
+      fixed = Math.min(arrives + (mends ?? delay), T + delay - 150),
       tested = fixed + 45,
       ends = T + delay;
     // One goes to the switchgear at the foot of the crane and the other one marks out the place.
@@ -137,9 +176,17 @@ export const breakdown = {
       effect = quayEffect(world, stops, delay, T),
       ships = [...new Set(ids.map((i) => traffic.cranes[i].berth))],
       rates = ships.map((b) => shipRate(world, b, stops, delay, window)),
-      lanes = lanesAt(world, stops, delay, { [id]: trial });
+      lanes = lanesAt(world, stops, delay, { [id]: trial }),
+      { unit } = hookOf(world, id, T),
+      own = recover(world, stops, delay).find((o) => o.berth === lane.berth),
+      // The plan shares the seconds of a stop among all the cranes of the ship.
+      down = own
+        ? Math.max(0, own.late - spare) *
+          crewOf(world.port, world.port.berths[own.berth], own.call).length
+        : 0;
     return {
       at: T,
+      unit,
       window,
       delay,
       stops,
@@ -156,7 +203,7 @@ export const breakdown = {
           T,
           ids.length > 1
             ? t("Se paran {n} grúas", { n: ids.length })
-            : t("La {crane} se para", { crane: craneName(id) }),
+            : t("La {crane} se para con el {unit}", { crane: craneName(id), unit }),
         ],
         [trip.from, t("Sale mantenimiento")],
         [arrives, t("Llega mantenimiento")],
@@ -175,10 +222,7 @@ export const breakdown = {
           ? t("Movimientos por hora de los barcos")
           : t("Movimientos por hora del barco"),
       rate: (time) => rates.map((of) => of(time)).reduce(([a, b], [c, d]) => [a + c, b + d]),
-      plan: {
-        id: `${lane.berth}/${shipThen(world, lane.berth, T).call}`,
-        set: { down: delay * ids.filter((i) => traffic.cranes[i].berth === lane.berth).length },
-      },
+      plan: down > 0 && { id: `${lane.berth}/${own.call}`, set: { down } },
       views: [
         {
           key: "wide",
