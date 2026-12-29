@@ -37,19 +37,13 @@
   font-size: 20px;
   white-space: nowrap;
 }
-.lowbar .wordmark svg {
-  width: 0.385em;
-  height: 0.17em;
-  overflow: visible;
-  fill: #ffcc00;
-}
-/* A dot at each of its nine steps */
-.lowbar .wordmark path {
-  fill: none;
-  stroke: #ffcc00;
-  stroke-width: 14;
-  stroke-linecap: round;
-  stroke-dasharray: 0 1;
+.lowbar .wordmark .dot {
+  display: inline-block;
+  width: 0.25em;
+  height: 0.25em;
+  margin: 0 0.08em 0 0.1em;
+  border-radius: 50%;
+  background: #ffcc00;
 }
 .lowbar .eu {
   color: #003399;
