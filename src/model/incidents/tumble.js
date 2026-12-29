@@ -76,34 +76,59 @@ export const cornersOf = ({ p, half, axes }) =>
 // fifteen directions in which there may be one, the least deep tells how they touch: a face against
 // a face, or an edge across another one.
 export function contacts(a, b, gap = 0) {
-  const d = sum(b.p, a.p, -1);
+  const d = sum(b.p, a.p, -1),
+    // Their middles and the axes of b, as a has them
+    [da, db] = [a, b].map(({ axes }) => [dot(axes[0], d), dot(axes[1], d), dot(axes[2], d)]),
+    turn = a.axes.map((u) => [dot(u, b.axes[0]), dot(u, b.axes[1]), dot(u, b.axes[2])]),
+    [p, q] = [a.half, b.half],
+    abs = Math.abs;
   let best = Infinity,
-    normal,
-    kind,
-    deep;
-  // Whether there is a gap in a direction
-  const apart = (axis, k) => {
-    const long = Math.sqrt(dot(axis, axis));
-    if (long < 1e-4) return false;
-    const n = times(axis, 1 / long),
-      s = dot(d, n);
-    let depth = -Math.abs(s);
-    for (let i = 0; i < 3; i++)
-      depth += a.half[i] * Math.abs(dot(n, a.axes[i])) + b.half[i] * Math.abs(dot(n, b.axes[i]));
+    kind = 0,
+    deep = 0,
+    far = 0;
+  // Keeps a direction when it is the least deep one. Whether there is a gap in it
+  const apart = (depth, s, k) => {
     if (depth < -gap) return true;
     // With almost the same depth a face goes first: it gives a steadier contact.
     const cost = depth + (k < 6 ? 0 : 0.02);
     if (cost < best) {
       best = cost;
-      normal = times(n, s > 0 ? -1 : 1);
       kind = k;
       deep = depth;
+      far = s;
     }
     return false;
   };
-  for (let i = 0; i < 3; i++) if (apart(a.axes[i], i) || apart(b.axes[i], 3 + i)) return [];
-  for (let i = 0; i < 3; i++)
-    for (let j = 0; j < 3; j++) if (apart(cross(a.axes[i], b.axes[j]), 6 + 3 * i + j)) return [];
+  for (let i = 0; i < 3; i++) {
+    const [x, y, z] = turn[i],
+      long = q[0] * abs(x) + q[1] * abs(y) + q[2] * abs(z),
+      across = p[0] * abs(turn[0][i]) + p[1] * abs(turn[1][i]) + p[2] * abs(turn[2][i]);
+    if (apart(p[i] + long - abs(da[i]), da[i], i)) return [];
+    if (apart(q[i] + across - abs(db[i]), db[i], 3 + i)) return [];
+  }
+  for (let i = 0; i < 3; i++) {
+    const [m, n] = [(i + 1) % 3, (i + 2) % 3];
+    for (let j = 0; j < 3; j++) {
+      // An edge of a across one of b
+      const long = Math.sqrt(Math.max(0, 1 - turn[i][j] * turn[i][j]));
+      if (long < 1e-4) continue;
+      const [k, l] = [(j + 1) % 3, (j + 2) % 3],
+        s = turn[m][j] * da[n] - turn[n][j] * da[m],
+        reach =
+          p[m] * abs(turn[n][j]) +
+          p[n] * abs(turn[m][j]) +
+          q[k] * abs(turn[i][l]) +
+          q[l] * abs(turn[i][k]);
+      if (apart((reach - abs(s)) / long, s, 6 + 3 * i + j)) return [];
+    }
+  }
+  const axis =
+      kind < 3
+        ? a.axes[kind]
+        : kind < 6
+          ? b.axes[kind - 3]
+          : cross(a.axes[Math.floor((kind - 6) / 3)], b.axes[(kind - 6) % 3]),
+    normal = times(axis, (far > 0 ? -1 : 1) / Math.sqrt(dot(axis, axis)));
   if (kind > 5) {
     // The nearest points of both edges
     const [i, j] = [Math.floor((kind - 6) / 3), (kind - 6) % 3],
@@ -126,8 +151,8 @@ export function contacts(a, b, gap = 0) {
     out = times(normal, kind < 3 ? -1 : 1),
     own = kind % 3,
     facing = other.axes.map((axis) => dot(axis, out)),
-    far = facing.map(Math.abs),
-    k = far.indexOf(Math.max(...far)),
+    sizes = facing.map(Math.abs),
+    k = sizes.indexOf(Math.max(...sizes)),
     [i, j] = [0, 1, 2].filter((n) => n !== k),
     middle = sum(other.p, other.axes[k], facing[k] > 0 ? -other.half[k] : other.half[k]);
   let points = [
@@ -171,8 +196,8 @@ export function contacts(a, b, gap = 0) {
 // list of { size, at, angle }, and `movers` are the boxes that push them, { size, at(t) } with { x,
 // y, z, angle }. `floor` is the height of the ground and `water` { level, flow }, that of the sea
 // and the metres per second, along X and Z, at which it carries what floats. push(t, act, bodies)
-// runs four times in each step for all that pulls from outside: act(o, force, at) puts some newtons
-// on a body, at a point or at its middle. Returns { ends, at(i, t), hits }: when they are still,
+// runs in each step for all that pulls from outside: act(o, force, at) puts some newtons on a body,
+// at a point or at its middle. Returns { ends, at(i, t), hits }: when they are still,
 // the pose { x, y, z, q } of box i at t and the first time that each one touches the ground or the
 // water, as { i, t, x, z, speed, wet }.
 export function tumble({
@@ -216,6 +241,7 @@ export function tumble({
     ground = body({ size: [1, 1, 1], at: [0, 0, 0] }),
     keys = [],
     hits = [],
+    dry = [new Float64Array(3), new Float64Array(3)], // what the water does out of it
     seen = new Set();
   let known = new Map(); // what each two of them pushed each other in the last step, by their numbers
   // What a turning push does to a body: its inertia, along the axes of the world
@@ -343,7 +369,9 @@ export function tumble({
   }
   // What pulls from outside on a body, at a point of the world or at its middle
   const act = (o, f, at) => {
-    const [x, y, z] = f.map(exact);
+    const x = exact(f[0]),
+      y = exact(f[1]),
+      z = exact(f[2]);
     o.force[0] += x;
     o.force[1] += y;
     o.force[2] += z;
@@ -356,16 +384,14 @@ export function tumble({
   // Takes all that pulls on a body for a part of a step.
   const pull = (o) => {
     const { v, w, force, torque, light, heavy, wet } = o;
-    if (wet)
-      for (let i = 0; i < 3; i++) {
-        force[i] += wet[0][i];
-        torque[i] += wet[1][i];
-      }
-    const turns = yields(o, torque);
+    const [lifts, turning] = wet ?? dry,
+      turns = yields(
+        o,
+        [0, 1, 2].map((i) => torque[i] + turning[i]),
+      );
     for (let i = 0; i < 3; i++) {
-      v[i] += (force[i] * light - (i === 1 ? gravity : 0)) * heavy * h;
+      v[i] += ((force[i] + lifts[i]) * light - (i === 1 ? gravity : 0)) * heavy * h;
       w[i] += turns[i] * heavy * h;
-      force[i] = torque[i] = 0;
     }
     o.fast = Math.sqrt(dot(v, v));
   };
@@ -511,8 +537,12 @@ export function tumble({
       for (const [k, { body }] of pushers.entries()) meet(body, count + walls.length + k);
     }
     known = now;
+    for (const o of bodies) {
+      o.force.fill(0);
+      o.torque.fill(0);
+    }
+    push?.(begins, act, bodies);
     for (let part = 0; part < parts; part++) {
-      push?.(begins + part * h, act, bodies);
       for (const [i, o] of bodies.entries()) {
         if (water && part % 2 === 0) swim(o, i, begins + part * h);
         pull(o);

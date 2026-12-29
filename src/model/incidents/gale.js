@@ -123,10 +123,13 @@ function fallOf({ x, z, tiers }, wind, T) {
         ...{ size, at, mass },
         angle: 0.02 * Math.sin(5 * c + 2 * l + 1),
       })),
-      fixed: all.map(([c, r]) => ({
-        size: [long, tier * low, box.width],
-        at: [...at(c, r, 0)].map((v, i) => (i === 1 ? floor + (tier * low) / 2 : v)),
-      })),
+      // Nothing gets to the rows behind the second one.
+      fixed: all
+        .filter(([, r]) => r < 2)
+        .map(([c, r]) => ({
+          size: [long, tier * low, box.width],
+          at: [...at(c, r, 0)].map((v, i) => (i === 1 ? floor + (tier * low) / 2 : v)),
+        })),
       push(time, act, bodies) {
         for (const [i, o] of bodies.entries()) {
           const [px, y, pz] = o.p,
@@ -151,8 +154,8 @@ function fallOf({ x, z, tiers }, wind, T) {
           }
         }
       },
-      // Until the gust has got to all of them
-      ...{ floor, from: T, least: 8, most: 25 },
+      // From when the gust can move something until it has got to all of them
+      ...{ floor, from: T + 0.5, least: 7, most: 25 },
     });
   return {
     boxes,
