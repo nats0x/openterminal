@@ -1262,7 +1262,7 @@ td button {
     min-height: min(58dvh, 460px);
   }
   #berthGrid {
-    min-width: 1200px;
+    min-width: 1300px;
   }
   #berthing #berthJump {
     flex-basis: 100%;
@@ -1495,7 +1495,7 @@ td button {
     display: none;
   }
 }
-@container (min-width: 86px) and (max-width: 107.9px) {
+@container (min-width: 92px) and (max-width: 107.9px) {
   #berthGrid .code {
     font-size: 15px;
   }
@@ -1519,7 +1519,10 @@ td button {
     }
   }
 }
-@container (max-width: 85.9px) {
+@container (max-width: 91.9px) {
+  #berthGrid .call div > .moves {
+    font-size: 14px;
+  }
   @container (max-height: 114px) {
     #berthGrid .call div > .moves {
       display: none;

@@ -330,6 +330,7 @@ export default {
   "{m} m, ocupación {share} %": "{m} m, {share}% occupancy",
   "Ritmo de cada STS": "Rate of each STS",
   "{n} mov/h": "{n} moves/h",
+  "{n} mov.": "{n} moves",
   "Último movimiento": "Last move",
   "{visit} {name}, {quay}, del {day} a las {time} al {day2} a las {time2}":
     "{visit} {name}, {quay}, from {day} at {time} to {day2} at {time2}",

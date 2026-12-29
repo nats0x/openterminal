@@ -138,12 +138,25 @@ test("Las STS mueven lo mismo y el histórico cuadra contenedor a contenedor", (
   };
   const one = log({}),
     two = log(both);
-  // Containers, because not all the cranes take two of 20 ft at once
-  const quay = (l) =>
+  // Containers, because not all the cranes take two of 20 ft at once. The clocks of the two terminals
+  // are some seconds apart, so one of the first or last minutes may be only in one of them.
+  const quay = (l, edge) =>
     l
-      .filter((e) => e.kind === "Descarga" || e.kind === "Carga")
-      .reduce((sum, e) => sum + e.unit.split(" + ").length, 0);
-  assert.equal(quay(two), quay(one));
+      .filter((e) => ["Descarga", "Carga"].includes(e.kind))
+      .filter((e) => e.t >= edge && e.t < 24 * 3600 - edge)
+      .flatMap((e) => e.unit.split(" + ").map((unit) => `${e.kind} ${unit}`));
+  for (const [a, b] of [
+    [one, two],
+    [two, one],
+  ]) {
+    const others = new Set(quay(b, 0)),
+      own = quay(a, 600);
+    assert.ok(own.length > 1000);
+    assert.deepEqual(
+      own.filter((unit) => !others.has(unit)),
+      [],
+    );
+  }
   // Each container appears once in every step, and in order.
   const steps = new Map();
   for (const e of two) {

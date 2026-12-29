@@ -45,7 +45,8 @@ const { half, long } = await import("../src/model/sizes.js"),
   { pickables, stations } = await import("../src/scene/selection.js"),
   { updateShips, vessels } = await import("../src/scene/ships.js");
 
-const noon = Date.UTC(2026, 11, 24, 12) / 1000,
+// A day on which most of the cranes are at work at that hour
+const noon = Date.UTC(2027, 0, 9, 12) / 1000,
   tall = 2.62,
   wide = 2.44;
 // Boxes with their ends in the scene. The ones of a turned block lie along Z.
