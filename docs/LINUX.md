@@ -415,7 +415,7 @@ Los ajustes, las contraseñas y el histórico no cambian.
 3. Cambia el enlace y el servicio:
 
    ```sh
-   ln -sfn openterminal-1.4.0 /opt/openterminal
+   ln -sfn openterminal-1.7.0 /opt/openterminal
    install -m 644 /opt/openterminal/server/openterminal.service /etc/systemd/system/
    systemctl daemon-reload
    systemctl restart openterminal
