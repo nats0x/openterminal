@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { automated } from "../src/model/automated.js";
-import { callsBetween, postponed, shipsAt, timesOf } from "../src/model/calls.js";
+import { callsBetween, crewOf, postponed, shipsAt, timesOf } from "../src/model/calls.js";
 import { rammed } from "../src/model/incidents/bays.js";
 import { lifts, spare } from "../src/model/incidents/common.js";
 import { dropped } from "../src/model/incidents/drop.js";
@@ -12,8 +12,11 @@ import { roadAt } from "../src/model/incidents/jam.js";
 import { late } from "../src/model/incidents/late.js";
 import { toppled } from "../src/model/incidents/pile.js";
 import { atWork, breakdown } from "../src/model/incidents/quay.js";
+import { recover } from "../src/model/incidents/recover.js";
 import { takeover } from "../src/model/incidents/twin.js";
 import { readLayout } from "../src/model/layout.js";
+import { replan } from "../src/model/ripple.js";
+import { rotterdam } from "../src/model/rotterdam.js";
 import { touching } from "../src/model/traffic.js";
 import { waterside } from "../src/model/waterside.js";
 import { worldOf } from "../src/model/world.js";
@@ -157,6 +160,54 @@ test("Lo que cuesta es lo que luego se ve, y los barcos que esperan son los del 
     postponed(world.port.berths[index], call, long).slips.slice(1),
   );
   assert.ok(found.figures[3][0] * 60 <= incident.delay - spare + 60);
+});
+
+test("Si se para una grúa las demás cogen parte de lo suyo, y el barco sale antes que sin reparto", () => {
+  // The five cranes of a ship of the demo, STS-04 to STS-08. The last three leave with their shift.
+  const demo = worldOf(readLayout(rotterdam())),
+    at = Date.parse("2026-12-29T17:20:00Z") / 1000,
+    times = { comes: 900, mends: 3600 },
+    stop = (ids) => {
+      const incident = breakdown.make(demo, ids[0], at, { ids, ...times }),
+        [ship] = recover(demo, incident.stops, incident.delay);
+      return { incident, ship, last: incident.effect(incident.window[1])[3] };
+    };
+  const { incident, ship, last } = stop([4]),
+    usual = Math.round((incident.delay - spare) / 60);
+  assert.equal(Math.round(ship.alone), incident.delay);
+  assert.ok(last[0] <= 0.55 * usual && last[1].includes(String(usual)), last.join(" "));
+  assert.ok(ship.takes.length && ship.takes[0].from === 4);
+  // Not while it is seen, with each crane at its bay
+  assert.ok(ship.takes.every((o) => o.moves > 0 && o.at >= incident.window[1]));
+  // The berth plan says the same delay.
+  const calls = callsBetween(demo.port, at - day, at + 3 * day).map((c) => ({
+      ...{ ...c, quay: 0, from: c.berth, to: c.berth + 0.5 },
+    })),
+    { slip } = replan(calls, { [incident.plan.id]: incident.plan.set }, at).get(incident.plan.id);
+  assert.ok(Math.abs(slip / 60 - last[0]) < 1, `${slip / 60} y ${last[0]}`);
+  // One that ends before its ship does not make it late, and with all of them stopped nobody can help.
+  const early = stop([7]);
+  assert.deepEqual([early.last[0], early.ship.takes, early.incident.plan], [0, [], false]);
+  const all = stop([3, 4, 5, 6, 7]);
+  assert.deepEqual([all.last, all.ship.takes], [[usual, "min de retraso"], []]);
+});
+
+test("Con una sola grúa el barco se retrasa lo que dura la parada, menos lo que tiene de margen", () => {
+  let alone = 0;
+  for (let d = 0; d < 5; d++)
+    for (const { ids } of atWork(world, now + d * day)) {
+      const incident = breakdown.make(world, ids[0], now + d * day),
+        [ship] = recover(world, incident?.stops ?? new Map(), incident?.delay),
+        berth = ship && world.port.berths[ship.berth];
+      if (!ship || crewOf(world.port, berth, ship.call).length > 1) continue;
+      alone++;
+      const [n, words] = incident.effect(incident.window[1])[3];
+      assert.deepEqual(
+        [n, words, ship.takes],
+        [...[Math.round((incident.delay - spare) / 60), "min de retraso", []]],
+      );
+    }
+  assert.ok(alone > 0);
 });
 
 test("Se puede simular cualquier día, de un año atrás a un año adelante", () => {

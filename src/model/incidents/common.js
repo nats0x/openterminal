@@ -7,6 +7,7 @@ import { cycleSeconds, jobAt, splitAt } from "../sim.js";
 import { air, discs } from "./crew.js";
 import { ownHour, timeOf, waits } from "./hours.js";
 import { beat, stationAt } from "./jam.js";
+import { recover } from "./recover.js";
 import { meet, roadOf, solidOf, wider } from "./road.js";
 
 // A time that can be chosen for an incident: its key in the options of make(), the function that gives its
@@ -84,19 +85,25 @@ const queues = ({ traffic }, [id, { cut }]) => {
 };
 // Figures of the cranes of a quay and their vehicles at t: how many cranes wait, how many vehicles,
 // the lifts that they would have done by then and have not, and the seconds that the ship will leave
-// later, but for the ones that it had to spare. `lost` are the hours of the lifts that nobody does.
+// later, but for the ones that it had to spare: `sails` when its cranes share what is left, and `alone`
+// when each one goes on with its own work. `lost` are the hours of the lifts that nobody does.
 // Whoever has to wait before the hour `at` of the incident does not count until then.
 export function quayEffect(world, stops, delay, at, lost = []) {
   const { traffic } = world,
     cranes = [...stops.keys()].filter((id) => id.startsWith("sts")),
     vehicles = [...stops].filter((stop) => queues(world, stop)).map(([id]) => id),
+    ships = recover(world, stops, delay),
     queue = cranes.map((id) => {
       const lane = traffic.cranes[Number(id.split(" ")[1])],
         stop = stops.get(id);
       return { id, stop, list: lifts(lane, at - 1800, stop.cut + 2 * delay + 3600) };
     });
   return (t) => {
-    const late = Math.max(0, ...cranes.map((id) => t - ownHour(stops.get(id), delay, t))),
+    // Seconds that the last move of each ship is late if its cranes work again at once
+    const alone = ships.map(({ slack }) =>
+        Math.max(...[...slack].map(([i, s]) => t - ownHour(stops.get(`sts ${i}`), delay, t) - s)),
+      ),
+      later = (list) => Math.max(0, Math.max(0, ...list) - spare),
       waiting = (list) => (t < at ? 0 : list.filter((id) => waits(stops.get(id), delay, t)).length);
     return {
       cranes: waiting(cranes),
@@ -108,7 +115,8 @@ export function quayEffect(world, stops, delay, at, lost = []) {
           list.filter((at) => !lost.includes(at) && timeOf(stop, delay, at) <= t).length,
         0,
       ),
-      sails: Math.max(0, late - spare),
+      sails: later(ships.map(({ late }, k) => Math.min(late, alone[k]))),
+      alone: later(alone),
     };
   };
 }
@@ -133,12 +141,15 @@ export function shipRate({ port, traffic }, berth, stops, delay, [from, to], los
   return (t) => [rate(usual, t), rate(real, t)];
 }
 // What quayEffect() counts, with its words, as [number, words]
-export const figures = ({ cranes, vehicles, moves, sails }) => [
-  [cranes, cranes === 1 ? t("grúa parada") : t("grúas paradas")],
-  [vehicles, vehicles === 1 ? t("vehículo en cola") : t("vehículos en cola")],
-  [moves, moves === 1 ? t("movimiento sin hacer") : t("movimientos sin hacer")],
-  [Math.round(sails / 60), t("min de retraso")],
-];
+export function figures({ cranes, vehicles, moves, sails, alone }) {
+  const [late, n] = [sails, alone].map((s) => Math.round(s / 60));
+  return [
+    [cranes, cranes === 1 ? t("grúa parada") : t("grúas paradas")],
+    [vehicles, vehicles === 1 ? t("vehículo en cola") : t("vehículos en cola")],
+    [moves, moves === 1 ? t("movimiento sin hacer") : t("movimientos sin hacer")],
+    [late, n > late ? t("min de retraso, {n} sin reparto", { n }) : t("min de retraso")],
+  ];
+}
 
 // The quay of a crane or a ship
 export const quayOf = (G, { quay }) => G.quays.find((q) => q.name === quay);

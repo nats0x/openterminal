@@ -6,6 +6,7 @@ import words from "../i18n/en-incidents.js";
 import { addWords, locale, t } from "../i18n/index.js";
 import { stationsAt } from "../model/incidents/common.js";
 import { placesOf } from "../model/incidents/impact.js";
+import { recover } from "../model/incidents/recover.js";
 import { stage } from "../scene/incident/index.js";
 import { G, port, traffic } from "../scene/plan.js";
 import { cam, ctrl, r, V, zone } from "../scene/stage.js";
@@ -13,7 +14,7 @@ import { clock, serverNow } from "./clock.js";
 import { midnight } from "./dayfield.js";
 import { $, make, notice, text } from "./dom.js";
 import { icon } from "./incidents/icons.js";
-import { menu } from "./incidents/menu.js";
+import { answer, menu } from "./incidents/menu.js";
 import { named, press, tile } from "./incidents/parts.js";
 import "./simulation.css";
 
@@ -126,6 +127,7 @@ export function simulation({ at: first, berths, leave }) {
 
   // What it costs, and the line of time
   const tiles = make("ul", "tiles"),
+    share = make("p", "share"),
     now = tile("", "", "at"),
     [past, told] = now.children,
     at = make("small", ""), // the hour, where there is no bar that says it
@@ -146,7 +148,7 @@ export function simulation({ at: first, berths, leave }) {
   line.tabIndex = 0;
   line.append(phases, make("i", "knob"));
   controls.append(keys, line, rates);
-  dock.append(top, tiles, controls);
+  dock.append(top, tiles, share, controls);
   box.append(wall.box, dock);
   document.body.append(box);
 
@@ -254,6 +256,7 @@ export function simulation({ at: first, berths, leave }) {
     where.hidden = ids.length > 1;
     tiles.replaceChildren(now, ...incident.effect(incident.at).map(() => tile()), pace);
     pace.title = incident.scope;
+    answer(share, recover(world, incident.stops, incident.delay));
     inPlan.hidden = !incident.plan;
     rates.replaceChildren(
       ...speeds.map((n) => {

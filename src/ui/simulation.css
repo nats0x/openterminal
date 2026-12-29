@@ -339,7 +339,8 @@
 }
 #incident .costs {
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 8px 12px;
   align-items: stretch;
   margin-top: 12px;
 }
@@ -412,6 +413,25 @@
 }
 #incident .costs .wait li {
   opacity: 0.45;
+}
+/* Which crane takes work from another one. Its line in the menu is always there, so that nothing jumps. */
+#incident .share {
+  flex: 1 0 100%;
+  order: 1;
+  min-height: 20px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+#incident .share b {
+  margin-right: 8px;
+  font-weight: 680;
+}
+#incident .see .share {
+  margin: -14px 0 20px;
+}
+#incident .see .share:empty {
+  display: none;
 }
 #incident .see .tiles {
   grid-template-columns: 1.6fr repeat(5, 1fr);
@@ -662,6 +682,9 @@
     display: contents;
   }
   #incident .costs .tiles {
+    margin-top: 8px;
+  }
+  #incident .costs .share {
     margin-top: 8px;
   }
   #incident :is(.costs, .see) .tiles {

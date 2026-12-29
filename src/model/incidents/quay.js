@@ -1,5 +1,6 @@
 // A crane of the quay that breaks down with a container on its hook
 import { t } from "../../i18n/index.js";
+import { crewOf } from "../calls.js";
 import { laneMate, laneUnit } from "../history.ts";
 import { place } from "../motion.js";
 import { cycleSeconds, jobAt, laneFeet, lines, splitAt, stsAt, unitText } from "../sim.js";
@@ -14,9 +15,11 @@ import {
   shipRate,
   shipThen,
   shot,
+  spare,
 } from "./common.js";
 import { beat, jam } from "./jam.js";
 import { person } from "./people.js";
+import { recover } from "./recover.js";
 import { flashing, fromQuay, inTime, spotsBy, walking } from "./response.js";
 
 // Name of a crane, as on its machinery house
@@ -174,7 +177,13 @@ export const breakdown = {
       ships = [...new Set(ids.map((i) => traffic.cranes[i].berth))],
       rates = ships.map((b) => shipRate(world, b, stops, delay, window)),
       lanes = lanesAt(world, stops, delay, { [id]: trial }),
-      { unit } = hookOf(world, id, T);
+      { unit } = hookOf(world, id, T),
+      own = recover(world, stops, delay).find((o) => o.berth === lane.berth),
+      // The plan shares the seconds of a stop among all the cranes of the ship.
+      down = own
+        ? Math.max(0, own.late - spare) *
+          crewOf(world.port, world.port.berths[own.berth], own.call).length
+        : 0;
     return {
       at: T,
       unit,
@@ -213,10 +222,7 @@ export const breakdown = {
           ? t("Movimientos por hora de los barcos")
           : t("Movimientos por hora del barco"),
       rate: (time) => rates.map((of) => of(time)).reduce(([a, b], [c, d]) => [a + c, b + d]),
-      plan: {
-        id: `${lane.berth}/${shipThen(world, lane.berth, T).call}`,
-        set: { down: delay * ids.filter((i) => traffic.cranes[i].berth === lane.berth).length },
-      },
+      plan: down > 0 && { id: `${lane.berth}/${own.call}`, set: { down } },
       views: [
         {
           key: "wide",

@@ -92,6 +92,14 @@ export default {
   "movimiento sin hacer": "move not made",
   "movimientos sin hacer": "moves not made",
   "min de retraso": "min delay",
+  "min de retraso, {n} sin reparto": "min delay, {n} without sharing",
+  "Reparto calculado": "Calculated work sharing",
+  "{time}, {crane} coge {n} movimientos de la {from}":
+    "{time}, {crane} takes {n} moves from {from}",
+  "{time}, {crane} coge un movimiento de la {from}": "{time}, {crane} takes one move from {from}",
+  ", y {n} cambios más": ", and {n} more changes",
+  ", y un cambio más": ", and one more change",
+  "La {crane} acaba {time} antes que el barco": "{crane} ends {time} before the vessel",
   "Movimientos por hora del barco": "Moves per hour of the vessel",
   // A crane of the quay that breaks down
   "Hace falta un muelle con grúas": "It needs a quay with cranes",

@@ -44,7 +44,7 @@ If you open **Simulation** while you watch a past moment on the [timeline](mover
 | **The wind blows containers down** | The wind goes over the limit, the cranes stop and raise their booms, and a gust throws down the empties at the top |
 | **Containers fall into the sea** | Several containers fall from a vessel. The water is marked with buoys, an oil boom is closed and a floating crane recovers them |
 
-In the first two, the button **See it in the berth plan** opens the [berth plan](atraques.md#delays-and-breakdowns-in-the-plan) with that delay already in it. With the calls or the real vessels of your terminal they go straight to the plan, because in 3D there is nobody to stop.
+In the first two, when the vessel leaves late, the button **See it in the berth plan** opens the [berth plan](atraques.md#delays-and-breakdowns-in-the-plan) with that delay already in it. With the calls or the real vessels of your terminal they go straight to the plan, because in 3D there is nobody to stop.
 
 ## Timeline
 
@@ -69,10 +69,29 @@ They come from counting what each crane and each vehicle does at that moment, wi
 | **Cranes stopped** | Those that wait because of the incident |
 | **Vehicles queuing** | The trucks and shuttles that cannot go on |
 | **Moves not made** | Those that would be done by then and are still pending |
-| **Minutes of delay** | How much later the vessel or the train will leave. The six minutes that a vessel has to spare are taken off |
+| **Minutes of delay** | How much later the vessel or the train will leave. The six minutes that a vessel has to spare are taken off. When its cranes share the work, next to it is how late it would be **without sharing** |
 
 The last figure is the moves per hour at that moment, next to those that there would be without the incident.
+
+## Sharing the work among cranes
+
+When quay cranes stop, the others of the same vessel can take part of what they had left, and the vessel leaves sooner than if each one went on only with its own work. The simulation looks for the way of sharing it that lets the vessel leave soonest and tells you the first change: at what time, which crane takes moves, how many and from which one.
+
+- The cranes run on the same rails and cannot pass each other. Between two that work there are at least three bays, about 38 metres.
+- The broken one stays where it is. Until it is repaired nobody goes past it or works in the bays that it covers.
+- Each time that a crane goes to the bays of another one, or comes back to its own, it loses three minutes.
+- None of them goes faster. The moves not made are the same with sharing or without it, and what changes is who makes them.
+- One that ends its shift before the vessel leaves finishes its own work and takes no more. If it is the one that stops, it ends later, and the vessel is only late if it comes to end after the others.
+- With a single crane, or when all of them stop at once, there is nothing to share and the vessel is as late as the stop lasts.
+
+The same goes for quay cranes that stop because of another incident: a container that falls, a broken yard crane or the wind.
+
+**You do not see the sharing in 3D.** Each crane stays at its bay, because the route of its trucks goes through it. The changes are worked out for after what you watch, unless waiting that long makes the vessel later.
+
+The calculation compares many ways of sharing the work and keeps the best one that it finds. In small cases it is nearly always the best possible, and for vessels with many cranes there may be a slightly better one. It does not count on idle cranes or those of other vessels, nor does it check whether the yard can keep up.
 
 ## What is made up
 
 The incidents, their causes and their times are made up. The steps are the usual ones in a terminal, with the means nearby and everything right first time: in real life, lifting an engine or inspecting a crane can take hours or days. It is not an emergency plan.
+
+Also made up are the bays where the work of each crane is, which is spread by the containers on deck, the distance between cranes and the three minutes of each change. The sharing is no use for operating a real terminal. With the real vessels of your terminal there is no sharing, because what each crane has left is not known.
