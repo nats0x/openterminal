@@ -1,10 +1,10 @@
 # Instalar OpenTerminal en Linux y conectarlo al TOS
 
-Para el departamento de informática de la terminal. Los pasos de instalación se probaron en un Debian 13 limpio, salvo el de PostgreSQL y el de **Poner en marcha**, que es posterior, con una base de datos inventada que imita las tablas de N4. **Todavía no se ha probado con ningún TOS real.**
+Para el departamento de informática de la terminal. Los pasos de instalación se probaron en un Debian 13 limpio, salvo el de Bun y PostgreSQL y el de **Poner en marcha**, que son posteriores, con una base de datos inventada que imita las tablas de N4. **Todavía no se ha probado con ningún TOS real.**
 
 ## Cómo queda montado
 
-![Arquitectura mínima: el TOS, un servidor con nginx, Node.js y PostgreSQL, y los puestos](../web/img/wiki/arquitectura-minima.svg)
+![Arquitectura mínima: el TOS, un servidor con nginx, Bun y PostgreSQL, y los puestos](../web/img/wiki/arquitectura-minima.svg)
 
 - El **conector** lee el TOS, guarda la lista de órdenes y sirve la página. Solo escucha en el propio servidor. Anota los cambios en **PostgreSQL**.
 - **nginx** da acceso a los demás equipos, con HTTPS y contraseña.
@@ -28,19 +28,20 @@ La arquitectura recomendada, con copias y una máquina de pruebas, y el cálculo
 
 Todo se hace como `root`. Cambia la versión por la de tu paquete.
 
-### 1. Node.js 24, nginx y PostgreSQL
+### 1. Bun 1.5.0, nginx y PostgreSQL
 
 ```sh
 apt-get update
-apt-get install -y ca-certificates curl nginx openssl postgresql
-curl -fsSL https://deb.nodesource.com/setup_24.x -o nodesource.sh
-less nodesource.sh
-bash nodesource.sh
-apt-get install -y nodejs
-node -v
+apt-get install -y ca-certificates curl nginx openssl postgresql unzip
+bun=bun-linux-x64
+url=https://github.com/oven-sh/bun/releases/download/bun-v1.5.0
+curl -fLO $url/$bun.zip
+curl -fsSL $url/SHASUMS256.txt | grep " $bun.zip$" | sha256sum -c
+unzip -jo $bun.zip -d /usr/local/bin
+bun -v
 ```
 
-Tiene que salir `v24` o posterior.
+La comprobación tiene que decir `OK`, y la última orden, `1.5.0`. En un servidor ARM, la primera línea es `bun=bun-linux-aarch64`. Bun es un solo archivo y `apt` no lo actualiza: usa la versión que diga esta guía y no ejecutes `bun upgrade`.
 
 ### 2. Comprobar y descomprimir el paquete
 
@@ -142,7 +143,7 @@ Para PostgreSQL no hace falta instalar nada. Las demás necesitan un paquete: `o
 
 ```sh
 cd /opt/openterminal
-npm install --omit=dev --no-save oracledb
+bun install --omit=dev --no-save oracledb
 ```
 
 Si el servidor no sale a internet, hazlo en otro equipo con el mismo paquete descomprimido y copia la carpeta `node_modules`. Después, `systemctl restart openterminal`.
@@ -259,7 +260,7 @@ Quien prefiera ficheros de configuración puede dejar el plano, la zona horaria 
    systemd-run --wait --pipe -q -p User=openterminal -p WorkingDirectory=/opt/openterminal \
      -p EnvironmentFile=/etc/openterminal/openterminal.env \
      -p EnvironmentFile=/etc/openterminal/puente.env \
-     /usr/bin/node server/bridge.js --once
+     /usr/local/bin/bun server/bridge.js --once
    ```
 
    Dice cuántas órdenes ha leído, cuántas no traían datos suficientes y cuánto ha tardado la consulta.
@@ -395,7 +396,7 @@ echo 'e /srv/openterminal/tos/leidos - - - 30d' > /etc/tmpfiles.d/openterminal.c
 systemd-tmpfiles --clean /etc/tmpfiles.d/openterminal.conf
 ```
 
-**Actualizar.** Descomprime la versión nueva al lado, repite el `npm install` si instalaste el controlador de otra base, y cambia el enlace:
+**Actualizar.** Descomprime la versión nueva al lado, repite el `bun install` si instalaste el controlador de otra base, y cambia el enlace. Si la que tienes funciona con Node.js, sigue [Pasar de Node.js a Bun](#pasar-de-nodejs-a-bun).
 
 ```sh
 tar xzf openterminal-1.6.0.tar.gz -C /opt
@@ -404,6 +405,27 @@ systemctl restart openterminal
 ```
 
 **Volver atrás.** Apunta el enlace a la carpeta de antes y reinicia.
+
+### Pasar de Node.js a Bun
+
+Los ajustes, las contraseñas y el histórico no cambian.
+
+1. Instala Bun, como en el [primer paso](#1-bun-150-nginx-y-postgresql). Node.js puede seguir instalado.
+2. Descomprime la versión nueva en `/opt` y, si la base del TOS no es PostgreSQL, instala en ella su [controlador](#el-controlador-de-la-base).
+3. Cambia el enlace y el servicio:
+
+   ```sh
+   ln -sfn openterminal-1.4.0 /opt/openterminal
+   install -m 644 /opt/openterminal/server/openterminal.service /etc/systemd/system/
+   systemctl daemon-reload
+   systemctl restart openterminal
+   systemctl status openterminal
+   ```
+
+   En `status` tiene que salir `/usr/local/bin/bun`. Si usas el servicio `openterminal-puente`, copia también su archivo y reinícialo.
+4. Cuando lleve unos días bien, quita Node.js con `apt-get remove nodejs`, si no lo usa otro programa.
+
+Para volver atrás, apunta el enlace a la carpeta de antes y copia otra vez el servicio desde ella.
 
 ## Si algo falla
 

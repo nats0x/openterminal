@@ -64,28 +64,28 @@ The demo runs on made-up data. In the installed application, the orders of your 
 
 **To set it up in a terminal**, follow [Installing OpenTerminal](docs/wiki/en/instalar.md) and [Connecting a TOS](docs/wiki/en/tos.md).
 
-**To work on the code** you need Node.js 24 or later:
+**To work on the code** you need [Bun](https://bun.com/docs/installation) 1.5 or later:
 
 ```sh
-npm ci
-npm run dev
+bun install
+bun run dev
 ```
 
 | Command | What it does |
 | --- | --- |
-| `npm run dev` | Opens the viewer and reloads it on every change |
-| `npm run build` | Builds the application in `dist/` |
-| `npm run standalone` | Also builds `OpenTerminal.html`, in a single file |
-| `npm run site` | Builds the whole website in `site/`, with the demo |
-| `npm start` | Serves `dist/` at `http://127.0.0.1:8788` with the TOS connector |
-| `npm run check` | Checks style and types |
-| `npm test` | Runs the tests |
+| `bun run dev` | Opens the viewer and reloads it on every change |
+| `bun run build` | Builds the application in `dist/` |
+| `bun run standalone` | Also builds `OpenTerminal.html`, in a single file |
+| `bun run site` | Builds the whole website in `site/`, with the demo |
+| `bun start` | Serves `dist/` at `http://127.0.0.1:8788` with the TOS connector |
+| `bun run check` | Checks style and types |
+| `bun run test` | Runs the tests. With `run`, because `bun test` stops the ones that take over 5 seconds |
 
 ## Infrastructure
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="web/img/wiki/arquitectura-minima-en.svg" alt="Minimum architecture: the TOS, a server with nginx, Node.js and PostgreSQL, and the workstations"></td>
+<td width="50%" valign="top"><img src="web/img/wiki/arquitectura-minima-en.svg" alt="Minimum architecture: the TOS, a server with nginx, Bun and PostgreSQL, and the workstations"></td>
 <td width="50%" valign="top"><img src="web/img/wiki/arquitectura-recomendada-en.svg" alt="Recommended architecture: a replica of the TOS, production, testing, backups on another machine, an AIS receiver and workstations"></td>
 </tr>
 <tr>
@@ -106,7 +106,7 @@ Each column gives the cores, memory and disk of the server. In the redundant one
 
 ## How it is built
 
-The viewer is JavaScript and TypeScript with [three.js](https://threejs.org), and the connector runs on Node.js with PostgreSQL. Everything in the port is a function of time, so any second of the past can be drawn again.
+The viewer is JavaScript and TypeScript with [three.js](https://threejs.org), and the connector runs on [Bun](https://bun.com) with PostgreSQL. Everything in the port is a function of time, so any second of the past can be drawn again.
 
 | Folder | Contents |
 | --- | --- |

@@ -1,7 +1,6 @@
 // Whole terminals without a browser. The page and what draws give way to the little that the scene
 // asks of them.
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 import * as T from "three";
 import { automated } from "../src/model/automated.js";
@@ -25,6 +24,7 @@ import { plug, plugAt, visitAt, workerAt } from "../src/model/reefer.js";
 import { compose, shapes } from "../src/model/shapes.js";
 import { waterside } from "../src/model/waterside.js";
 import { wayBoxes } from "../src/model/ways.js";
+import { registerHooks } from "./hooks.js";
 import { angled, ashore, fenced, gated } from "./outlines.js";
 
 const stands = {

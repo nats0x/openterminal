@@ -32,30 +32,30 @@ Si un encargo obliga a saltarse una norma, dilo antes de escribir código.
 
 | Orden | Cuándo |
 | --- | --- |
-| `npm run check` | Siempre. Estilo con Biome y tipos con TypeScript, sin errores |
-| `npm test` | Siempre. Todas las pruebas, también las que tardan |
-| `npm run build` | Si cambia algo del visor |
-| `npm run standalone` | Antes de publicar, para rehacer `OpenTerminal.html` |
-| `npm run site` | Si cambian `web/`, `src/web/` o `docs/wiki/`. Falla si falta un recurso |
-| `npm start` | Para ver la aplicación instalada, con el conector, en `http://127.0.0.1:8788` |
+| `bun run check` | Siempre. Estilo con Biome y tipos con TypeScript, sin errores |
+| `bun run test` | Siempre. Todas las pruebas, también las que tardan. Con `run`, porque `bun test` corta las que pasan de 5 segundos |
+| `bun run build` | Si cambia algo del visor |
+| `bun run standalone` | Antes de publicar, para rehacer `OpenTerminal.html` |
+| `bun run site` | Si cambian `web/`, `src/web/` o `docs/wiki/`. Falla si falta un recurso |
+| `bun start` | Para ver la aplicación instalada, con el conector, en `http://127.0.0.1:8788` |
 
 ## 2. Cómo está hecho
 
 | Carpeta | Qué hay | Qué no puede haber |
 | --- | --- | --- |
-| `src/model` | La operación: plano, grúas, camiones, barcos, tren, órdenes y ficheros del TOS | DOM, three.js, red, `Date.now()`, `Math.random()`. También lo ejecuta el conector en Node.js |
+| `src/model` | La operación: plano, grúas, camiones, barcos, tren, órdenes y ficheros del TOS | DOM, three.js, red, `Date.now()`, `Math.random()`. También lo ejecuta el conector con Bun |
 | `src/scene` | Las mallas de three.js y cómo se mueven | Reglas de la operación, que van en `src/model` |
 | `src/ui` | Paneles, editor, asistente y conexión con el conector | Cálculos de la operación |
 | `src/i18n` | Los textos en inglés, con el español como clave | |
 | `server` | Conector, lectura del TOS y del AIS, histórico, empaquetado y web | |
 | `src/web`, `web`, `docs/wiki` | Web de presentación y wiki, en español e inglés | |
-| `tests` | Pruebas con `node --test` | |
+| `tests` | Pruebas de `node:test`, que pasa Bun | |
 
 **La operación simulada es una función de la hora.** Con el mismo plano y la misma hora sale siempre lo mismo. Por eso se puede adelantar el reloj, repetir el pasado, calcular el histórico al pedirlo y ver lo mismo en todas las pantallas. Una función nueva del modelo recibe la hora y no guarda nada entre llamadas. La única excepción es `src/model/drive.ts`, la grúa que se lleva a mano.
 
 **Al abrir la página**, `src/ui/live.js` pide el plano y los barcos al conector, `src/scene/plan.js` calcula la terminal, reparte los camiones y las escalas, y cada módulo de `src/scene` monta sus mallas al importarse. **En cada fotograma**, `animate` de `src/main.js` lo mueve todo a partir de la hora.
 
-**El conector**, `server/connector.js`, es un solo proceso de Node.js detrás de nginx. Tiene en memoria la lista de órdenes y la de escalas, las reparte a las pantallas y guarda los cambios en PostgreSQL. Lee del TOS por una carpeta (`folder.js`), por su base de datos (`setup.js` y `tos.js`) o por el puente (`bridge.js`).
+**El conector**, `server/connector.js`, es un solo proceso de Bun detrás de nginx. Tiene en memoria la lista de órdenes y la de escalas, las reparte a las pantallas y guarda los cambios en PostgreSQL. Lee del TOS por una carpeta (`folder.js`), por su base de datos (`setup.js` y `tos.js`) o por el puente (`bridge.js`).
 
 La demo pública es la misma página compilada con `--mode demo`: `__DEMO__` vale `true` y no hay conector. `connected`, de `src/ui/connector.js`, dice si lo hay.
 
@@ -307,7 +307,7 @@ Las pantallas son equipos modestos, muchos con gráfica integrada, y la demo la 
 
 ## 15. Antes de entregar
 
-1. `npm run check` y `npm test` pasan enteros.
+1. `bun run check` y `bun run test` pasan enteros.
 2. Hay una prueba que falla sin tu cambio.
 3. Has probado los casos de la tabla del [apartado 4](#4-la-pantalla-no-se-para) que tocan a tu cambio.
 4. Si corre en cada fotograma, en cada lectura o en cada petición, lo has medido con el plano y la lista más grandes.

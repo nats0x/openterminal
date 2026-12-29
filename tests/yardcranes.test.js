@@ -1,9 +1,9 @@
 // The yard cranes of each maker, without a browser. The stage gives way to the little they ask of it.
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 import * as T from "three";
 import { makers } from "../src/model/makers.js";
+import { registerHooks } from "./hooks.js";
 
 const stands = {
   "scene/stage.js": `import * as T from "three"; export const scene = new T.Scene(), software = false,

@@ -1,11 +1,11 @@
 // The open sea around the ship of the load, without a browser
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 import * as T from "three";
 import { stemAt } from "../src/model/hull.js";
 import { breadthIn } from "../src/model/stow.js";
 import { water } from "../src/model/stowage.js";
+import { registerHooks } from "./hooks.js";
 
 const stands = {
   "ui/live.js":

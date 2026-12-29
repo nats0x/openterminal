@@ -1,9 +1,9 @@
 // The shuttles and the AGV of each maker, measured from their own geometry.
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 import * as T from "three";
 import { makers } from "../src/model/makers.js";
+import { registerHooks } from "./hooks.js";
 
 const stands = {
   "scene/stage.js": `import * as T from "three"; export const scene = new T.Scene(), software = false,

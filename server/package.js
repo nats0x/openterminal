@@ -23,9 +23,10 @@ execFileSync("tar", [
     "docs/TOS.md",
     "docs/BARCOS.md",
   ],
-  ...["docs/MANUAL.md", "package.json", "LICENSE", "NOTICE"],
+  ...["docs/MANUAL.md", "package.json", "bunfig.toml", "LICENSE", "NOTICE"],
   ...readdirSync("node_modules")
     .filter((name) => /^(papaparse|pg|pg-.*|pgpass|postgres-.*|split2|xtend)$/.test(name))
+    .sort()
     .map((name) => `node_modules/${name}`),
 ]);
 const sum = createHash("sha256")

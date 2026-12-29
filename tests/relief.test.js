@@ -1,6 +1,5 @@
 // The ground around the terminal, without a browser
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 import { Matrix4 } from "three";
 import { automated } from "../src/model/automated.js";
@@ -10,6 +9,7 @@ import { preset, terminal, validate } from "../src/model/layout.js";
 import { cityOf } from "../src/model/outskirts.js";
 import { tugBase } from "../src/model/tugs.js";
 import { waterside } from "../src/model/waterside.js";
+import { registerHooks } from "./hooks.js";
 
 const stands = {
   "ui/live.js":

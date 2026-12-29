@@ -46,7 +46,8 @@ function start(name, before = () => {}, signal = undefined) {
     received,
     path: (...parts) => join(folder, ...parts),
     put: (file, text) => writeFileSync(join(folder, file), text),
-    list: (place) => (existsSync(join(folder, place)) ? readdirSync(join(folder, place)) : []),
+    list: (place) =>
+      existsSync(join(folder, place)) ? readdirSync(join(folder, place)).sort() : [],
   };
 }
 // Every call of the watcher to one of the functions of the disk goes through `instead`, which gets

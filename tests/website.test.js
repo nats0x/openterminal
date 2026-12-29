@@ -1,9 +1,9 @@
 // The scene of the website's clips, without a browser: the page takes whatever is asked of it and
 // the renderer draws nothing.
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 import { waterside } from "../src/model/waterside.js";
+import { registerHooks } from "./hooks.js";
 
 const renderer = `export * from "${import.meta.resolve("three")}";
   export class WebGLRenderer {

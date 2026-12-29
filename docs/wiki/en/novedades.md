@@ -42,6 +42,10 @@ The [history](movimientos.md#history) goes back 30 days, and you can see, search
 
 In [Design](disenar.md#tools), clicking a piece chooses it and does not move it. To change its place or its size there is the **Move** button in its panel, and **Done** when you finish. If you drag without it, the plan pans, also over the pieces.
 
+### The server runs on Bun
+
+The connector of the installed version uses [Bun](https://bun.com/) instead of Node.js. If you already have it installed, follow [these steps](https://github.com/nats0x/openterminal/blob/main/docs/LINUX.md#pasar-de-nodejs-a-bun) when you update. They are in Spanish.
+
 ## 28 December 2026
 
 ### A real terminal in the demo

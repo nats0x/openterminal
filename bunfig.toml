@@ -1,0 +1,7 @@
+# Un servidor no descarga código al arrancar ni lee un .env que haya en la carpeta.
+env = false
+[install]
+auto = "disable"
+# Vite, Biome y TypeScript también se ejecutan con Bun.
+[run]
+bun = true

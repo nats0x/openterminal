@@ -201,7 +201,7 @@ const readable = /^[^.~].*\.(csv|tsv|txt|json)$/i;
 async function filesIn(folder) {
   const found = [];
   for (const place of ["", "leidos"])
-    for (const name of await readdir(join(folder, place)).catch(() => [])) {
+    for (const name of (await readdir(join(folder, place)).catch(() => [])).sort()) {
       if (!readable.test(name)) continue;
       const info = await lstat(join(folder, place, name)).catch(() => null);
       if (info?.isFile() && info.size && info.size <= maxSize)

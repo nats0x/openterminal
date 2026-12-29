@@ -12,11 +12,11 @@ Las horas por posición son una estimación. No sirven para navegar ni para dar 
 4. Arranca el conector:
 
    ```sh
-   npm run build
+   bun run build
    QUAY_FOLDER=/ruta/de/la/carpeta \
    QUAY_AIS=http://192.168.1.50:8100 \
    QUAY_ENDS="60.2111324, 25.1941971; 60.2159992, 25.1859245" \
-   TZ=Europe/Madrid npm start
+   TZ=Europe/Madrid bun start
    ```
 
 5. Deja en la carpeta el listado de escalas y abre `http://127.0.0.1:8788`.

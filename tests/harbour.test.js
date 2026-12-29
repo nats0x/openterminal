@@ -1,8 +1,8 @@
 // The surroundings of the terminal of several quays, without a browser
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 import * as T from "three";
+import { registerHooks } from "./hooks.js";
 
 const stands = {
   "ui/live.js": `import { waterside } from "../model/waterside.js";

@@ -4,7 +4,7 @@ OpenTerminal se instala en un servidor de la terminal y se usa desde el navegado
 
 ## Arquitectura mínima
 
-![Arquitectura mínima: el TOS, un servidor con nginx, Node.js y PostgreSQL, y los puestos](../../../web/img/wiki/arquitectura-minima.svg)
+![Arquitectura mínima: el TOS, un servidor con nginx, Bun y PostgreSQL, y los puestos](../../../web/img/wiki/arquitectura-minima.svg)
 
 | M TEU al año | ![](../../../web/img/wiki/icono-nucleos.svg) Núcleos | ![](../../../web/img/wiki/icono-memoria.svg) Memoria | ![](../../../web/img/wiki/icono-disco.svg) Disco |
 | --- | --- | --- | --- |

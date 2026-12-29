@@ -10,10 +10,10 @@ Never attach real data. Replace container numbers, vessels, companies and people
 
 ## If you write code
 
-1. Install Node.js 24 or later and run `npm ci`.
-2. `npm run dev` opens the viewer and reloads it on every change.
+1. Install [Bun](https://bun.com/docs/installation) 1.5 or later and run `bun install`.
+2. `bun run dev` opens the viewer and reloads it on every change.
 3. Make your change, with a test that fails without it.
-4. Run `npm run check` and `npm test`. The whole suite takes a while: to run one file, use `node --test tests/name.test.js`.
+4. Run `bun run check` and `bun run test`. The whole suite takes a while: to run one file, use `bun test --timeout 500000 tests/name.test.js`.
 5. Open a pull request that does one thing.
 
 For anything large, open an issue first, so that nobody works for nothing.

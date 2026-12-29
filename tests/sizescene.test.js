@@ -1,9 +1,9 @@
 // Containers of 20, 40 and 45 ft as the scene has them, without a browser: nothing goes through
 // anything else, all of it stands on something, and no unit changes its size.
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 import * as T from "three";
+import { registerHooks } from "./hooks.js";
 import { aboard } from "./outlines.js";
 
 const stands = {

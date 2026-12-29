@@ -5,12 +5,12 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "standalone": "vite build && node server/standalone.js",
-    "start": "node server/connector.js",
+    "standalone": "vite build && bun server/standalone.js",
+    "start": "bun server/connector.js",
     "check": "biome check src server tests && tsc",
-    "test": "node --test \"tests/*.test.*\"",
-    "site": "vite build --mode demo && rm -rf site && cp -r web site && cp -r dist site/demo && vite build -c src/web/vite.config.js && node server/site.js",
-    "package": "vite build && node server/package.js"
+    "test": "bun test --parallel --timeout 500000",
+    "site": "vite build --mode demo && rm -rf site && cp -r web site && cp -r dist site/demo && vite build -c src/web/vite.config.js && bun server/site.js",
+    "package": "vite build && bun server/package.js"
   },
   "homepage": "https://openterminal.eu",
   "keywords": [
@@ -39,6 +39,6 @@
     "vite": "8.4.5"
   },
   "engines": {
-    "node": ">=24"
+    "bun": ">=1.5.0"
   }
 }

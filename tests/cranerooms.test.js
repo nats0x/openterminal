@@ -1,11 +1,11 @@
 // The rooms over the girder of the quay cranes: no bar of the crane goes through them, nor the stays
 // or the ropes of the boom while it goes up.
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 import { Matrix4, Vector3 } from "three";
 import { hinge, onBoom, stayAt, top } from "../src/model/boom.js";
 import { makers } from "../src/model/makers.js";
+import { registerHooks } from "./hooks.js";
 
 const stands = {
   "ui/live.js":

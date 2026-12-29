@@ -42,6 +42,10 @@ El [histórico](movimientos.md#historico) llega a los últimos 30 días, y se pu
 
 En [Diseñar](disenar.md#herramientas), al pulsar una pieza se elige y no se mueve. Para cambiarla de sitio o de tamaño está el botón **Mover** de su panel, y **Listo** al acabar. Al arrastrar sin pulsarlo se desplaza el plano, también encima de las piezas.
 
+### El servidor funciona con Bun
+
+El conector de la versión instalada usa [Bun](https://bun.com/) en lugar de Node.js. Si ya lo tienes instalado, sigue [estos pasos](https://github.com/nats0x/openterminal/blob/main/docs/LINUX.md#pasar-de-nodejs-a-bun) al actualizar.
+
 ## 28 de diciembre de 2026
 
 ### Una terminal real en la demo

@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, isAbsolute, join, relative, sep } from "node:path";
+import { pipeline } from "node:stream/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   choose,
@@ -32,6 +33,7 @@ function templates() {
   // One that is not valid keeps every CSV and JSON out, and the reason says which one it is.
   return readdirSync(mapping)
     .filter((name) => /^[^.].*\.json$/i.test(name))
+    .sort()
     .map((name) => {
       let map;
       try {
@@ -291,6 +293,19 @@ const policy = [
   "form-action 'none'",
   "frame-ancestors 'none'",
 ].join("; ");
+// Ends an answer. A long one goes in pieces, each when the one before has left: Bun copies all that is
+// still to be sent, and a list of 6 MB for each of 200 screens would fill the memory.
+const piece = 65536;
+async function finish(res, body) {
+  if (body.length <= piece) return res.end(body);
+  const pieces = function* () {
+    for (let i = 0; i < body.length; i += piece) yield body.subarray(i, i + piece);
+  };
+  // A screen that closes halfway is not a fault.
+  await pipeline(pieces, res).catch((e) => {
+    if (e.code !== "ERR_STREAM_PREMATURE_CLOSE") throw e;
+  });
+}
 // All the routes. A page of another website cannot send X-Quay-Client, so it gets nothing from
 // those that ask for it. What is thrown here ends as a 500 in `createServer`.
 async function reply(req, res) {
@@ -301,9 +316,9 @@ async function reply(req, res) {
   // `data` can be ready to go: the same bytes for every screen, that with many of them a copy
   // for each one fills the memory.
   function send(status, data) {
-    const body = Buffer.isBuffer(data) ? data : JSON.stringify(data);
+    const body = Buffer.isBuffer(data) ? data : Buffer.from(JSON.stringify(data) ?? "");
     res.writeHead(status, { "Content-Type": "application/json; charset=utf-8" });
-    res.end(body);
+    return finish(res, body);
   }
   if (!["127.0.0.1", "localhost"].some((h) => req.headers.host === `${h}:${port}`))
     return send(403, { error: "Host no permitido" });
@@ -311,7 +326,7 @@ async function reply(req, res) {
   if (req.method === "GET" && assets.has(path)) {
     const [type, body] = assets.get(path);
     res.writeHead(200, { "Content-Type": type });
-    return res.end(body);
+    return finish(res, body);
   }
   if (
     path === "/api/history" &&
@@ -386,7 +401,7 @@ async function reply(req, res) {
     return send(401, { error: "Se requiere token" });
   try {
     const body = await bodyOf(req, maxSize);
-    send(
+    await send(
       200,
       path === "/api/trains" ? trains.receive(body) : receive(body, req.url.endsWith("?full")),
     );

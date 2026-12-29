@@ -1,11 +1,11 @@
 // The gates of the terminal: whether a truck fits under every one of them and each one stays in its ground
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { registerHooks } from "node:module";
 import test from "node:test";
 import * as T from "three";
 import { aside, gateTypes, gateWidth } from "../src/model/gates.js";
 import { limits } from "../src/model/layout.js";
+import { registerHooks } from "./hooks.js";
 
 const stands = {
   "ui/live.js":
