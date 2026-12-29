@@ -14,6 +14,10 @@ The new [train list](tren.md#train-list) is next to that of the vessels. It says
 
 [Simulation](simulacion.md#set-up-a-simulation) opens on the current date and time, and you change them on a calendar and on a line like the one in History. You choose the incident, the cranes, the ship, the block or the track, the exact container involved, how long help takes to arrive and how long the repair lasts. Before you watch it in 3D you see what it would cost: cranes stopped, vehicles queuing, moves not made and delay.
 
+### Work sharing between cranes and accidents with physics
+
+When a quay crane stops, [Simulation](simulacion.md#sharing-the-work-among-cranes) works out which moves the others take and gives the delay of the vessel with that sharing and without it. The falls, the wind, the water and the derailment come from the weights, frictions and forces of each case.
+
 ### A single locomotive on each train
 
 Trains [have a single locomotive](tren.md#engines). It runs round the wagons on another track, pushes them into place and leaves in front.

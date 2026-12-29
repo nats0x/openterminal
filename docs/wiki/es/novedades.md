@@ -14,6 +14,10 @@ La nueva [lista de trenes](tren.md#lista-de-trenes) está junto a la de barcos. 
 
 [Simulación](simulacion.md#preparar-una-simulacion) se abre con la fecha y la hora actuales, y se cambian en un calendario y en una línea como la de Historial. Eliges el incidente, las grúas, el barco, el bloque o la vía, el contenedor exacto al que le pasa, lo que tarda en llegar la ayuda y lo que dura la reparación. Antes de verlo en 3D sale lo que costaría: grúas paradas, vehículos en cola, movimientos sin hacer y retraso.
 
+### Reparto entre grúas y accidentes con física
+
+Cuando se para una grúa de muelle, [Simulación](simulacion.md#reparto-del-trabajo-entre-gruas) calcula qué movimientos cogen las demás y da el retraso del barco con ese reparto y sin él. Las caídas, el viento, el agua y el descarrilamiento salen de los pesos, los rozamientos y las fuerzas de cada caso.
+
 ### Una sola locomotora en cada tren
 
 Los trenes [llevan una sola locomotora](tren.md#locomotoras). Rodea los vagones por otra vía, los empuja hasta su sitio y sale por delante.

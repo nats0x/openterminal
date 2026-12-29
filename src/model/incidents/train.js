@@ -313,7 +313,12 @@ export const runaway = {
         ).length;
         return [
           figures({ cranes: halted, vehicles: 0, moves: 0, sails: 0 })[0],
-          [time < T ? 0 : wreck.derailed, t("vehículos descarrilados")],
+          [
+            time < T ? 0 : wreck.derailed,
+            time >= T && wreck.derailed === 1
+              ? t("vehículo descarrilado")
+              : t("vehículos descarrilados"),
+          ],
           figures({
             ...{ cranes: 0, vehicles: 0, sails: 0 },
             moves: upTo(usual, time) - upTo(real, time),
