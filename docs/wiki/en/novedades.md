@@ -20,27 +20,9 @@ The panels open from the bar, in the middle, and the help to move around takes u
 
 The [history](movimientos.md#history) goes back 30 days, and you can see, search and download all of them at once.
 
-### Roads with bends and a roundabout
-
-The road of the tugs and the pilots ends in a roundabout and joins the one of the port with wide bends. Their quay is plainer, and the street of the quay turns at the corner of the terminal instead of being cut off. The gate of the demo is the great canopy, which is also the one of a new plan.
-
 ### A button to move the pieces
 
 In [Design](disenar.md#tools), clicking a piece chooses it and does not move it. To change its place or its size there is the **Move** button in its panel, and **Done** when you finish. If you drag without it, the plan pans, also over the pieces.
-
-### Pre-gate with a roundabout in the demo
-
-![The circuit of the trucks outside the fence: the pre-gate, the waiting area and the roundabout before the gate](../../../web/img/wiki/circuito.jpg)
-
-Road trucks go through a [pre-gate](disenar.md#gates-pre-gates-and-route) before they get to the gate. They leave the bridge, turn towards the control and come to a roundabout, where a truck can turn round and leave without getting to the gate. Beside the control there is a waiting area for the ones that arrive early.
-
-In the bends, the lanes of these roads go further apart so that two trucks fit side by side.
-
-### Curved bridge to the city
-
-![The curved bridge to the city, with its two walkways and a deck that is thinner between the piers](../../../web/img/wiki/puente-curvo-nuevo.jpg)
-
-The curved bridge now begins and ends its bend little by little, has a walkway on each side and is thinner between the piers. Where it gets to the city it widens to the avenue.
 
 ## 28 December 2026
 
@@ -56,29 +38,11 @@ The [demo](https://demo.openterminal.eu/?lang=en) opens with the layout of a rea
 
 The demo leaves the whole screen to the terminal, with one bar at the bottom and a drawing and a name on each button. **Replay** opens the [timeline](moverse.md#timeline), with a button for each of the last seven days, and the card only shows once you choose a container. **Moves** and **Settings** have fewer buttons: the kind of order and the hours are chosen from a list.
 
-### Quay cranes with two girders
-
-![The boom of a quay crane seen from the ship, with its two girders and the trolley between them](../../../web/img/wiki/pluma.jpg)
-
-The Kalmar crane, which is the one in the demo, now has two girders with a gap between them, and the trolley runs in it. The wheels of every machine have a light rim and a coloured hub, so that they stand out from the ground.
-
-### The port around the terminal
-
-![The port police beside a roundabout, and behind them the curved bridge that goes to the city](../../../web/img/wiki/puente-curvo.jpg)
-
-A curved bridge goes from the right side of the port to the city, and there is a checkpoint of the port police at each entrance. Across the tracks there is a port area with its warehouses, its silos and its slipway. The base of the tugs and the pilots now has a workshop, a pontoon and moored boats. At the gate, the logo goes beside the name.
-
 ### Trucks up to the train
 
 ![A truck with its container under the rail crane, in the lanes that go beside the street](../../../web/img/wiki/camion-tren.jpg)
 
 The trucks go by a slip road into the [lanes of the rail cranes](disenar.md#limits), leave or pick up their container and go out at the other end.
-
-### Automatic cranes go over the whole block
-
-![Automatic cranes in the middle of the yard, far from where they hand over the containers](../../../web/img/wiki/asc-fondo.jpg)
-
-In the blocks with two automatic cranes, the stacks go on from one end to the other. The crane that serves the ships or the trucks stays near them, and the other one works in the rest of the block. If neither has vehicles, they take turns to go to the far end. Before, they did not go past the first containers. [Simulation](simulacion.md#incidents) has a new incident, **A yard crane breaks down**: the broken one is taken to its end, and the other one goes up to the far end of the block to do its work.
 
 ### Six new gates
 
@@ -103,10 +67,6 @@ The [simulation menu](simulacion.md#set-up-a-simulation) asks what happens, when
 ![A quay at an angle with its streets and its blocks in line with it](../../../web/img/wiki/bloques-angulo.jpg)
 
 In [Design](disenar.md#measurements-of-a-block), blocks and streets lean up to 45 degrees each way to follow a quay that is not straight. One side of the yard can also go [further back than the gate](disenar.md#depth-and-yard), and the tracks go from wherever you say to wherever you say. **Plans** has an example, the Baltic terminal.
-
-### AGVs up to the end of the block
-
-AGVs now drive forwards into the [transfer area](disenar.md#measurements-of-a-block) of the automatic blocks, wait under the crane and come out in reverse. Only shuttles could do it before.
 
 ### Container card
 
@@ -157,10 +117,6 @@ In [Design](disenar.md#streets) a street is laid with one click and goes from cr
 ![The panel of a block, with its drawing, its crane and its containers](../../../web/img/wiki/panel-bloque-en.jpg)
 
 The [panel of a block](disenar.md#measurements-of-a-block) draws it with its crane and its containers, and you choose its rows and tiers by clicking on the drawing. The handling, the contents, the transfer areas and the maker of the crane have buttons that show each option.
-
-### Camera smoothness
-
-While the camera moves, the picture runs at 60 frames per second on computers that can, twice as many as before.
 
 ## 26 December 2026
 

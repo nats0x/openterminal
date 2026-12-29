@@ -20,27 +20,9 @@ Los paneles se abren desde la barra, en el centro, y la ayuda para moverse ocupa
 
 El [histórico](movimientos.md#historico) llega a los últimos 30 días, y se pueden ver, buscar y descargar todos a la vez.
 
-### Carreteras con curvas y rotonda
-
-La carretera de los remolcadores y los prácticos acaba en una rotonda y entra en la del puerto con curvas anchas. Su muelle es más sobrio, y la calle del muelle gira en la esquina de la terminal en lugar de cortarse. La puerta de la demo es la gran marquesina, que también es la de un plano nuevo.
-
 ### Un botón para mover las piezas
 
 En [Diseñar](disenar.md#herramientas), al pulsar una pieza se elige y no se mueve. Para cambiarla de sitio o de tamaño está el botón **Mover** de su panel, y **Listo** al acabar. Al arrastrar sin pulsarlo se desplaza el plano, también encima de las piezas.
-
-### Pre-gate con rotonda en la demo
-
-![El circuito de los camiones fuera de la valla: el pre-gate, el aparcamiento de espera y la rotonda antes de la puerta](../../../web/img/wiki/circuito.jpg)
-
-Los camiones de calle pasan por un [pre-gate](disenar.md#puertas-pre-gates-y-recorrido) antes de llegar a la puerta. Dejan el puente, giran hacia el control y entran en una rotonda, en la que se puede dar la vuelta y salir sin llegar a la puerta. Junto al control hay un aparcamiento para los que llegan antes de su hora.
-
-En las curvas, los carriles de estas carreteras se separan para que dos camiones quepan a la vez.
-
-### Puente curvo a la ciudad
-
-![El puente curvo que lleva a la ciudad, con sus dos paseos y el vano más fino entre pila y pila](../../../web/img/wiki/puente-curvo-nuevo.jpg)
-
-El puente curvo empieza y acaba la curva poco a poco, tiene un paseo a cada lado y es más fino entre pila y pila. Al llegar a la ciudad se ensancha hasta la avenida.
 
 ## 28 de diciembre de 2026
 
@@ -56,29 +38,11 @@ La [demo](https://demo.openterminal.eu/) se abre con el trazado de una terminal 
 
 La demo tiene toda la pantalla para la terminal y una barra abajo, con un dibujo y un nombre en cada botón. **Historial** abre la [línea temporal](moverse.md#linea-temporal), con un botón para cada uno de los últimos siete días, y la ficha solo sale cuando eliges un contenedor. **Movimientos** y **Ajustes** tienen menos botones: el tipo de orden y las horas se eligen en una lista.
 
-### Grúas de muelle con dos vigas
-
-![La pluma de una grúa de muelle vista desde el barco, con sus dos vigas y el carro entre ellas](../../../web/img/wiki/pluma.jpg)
-
-La grúa de Kalmar, que es la de la demo, lleva ahora dos vigas con un hueco en medio, y el carro corre entre ellas. Las ruedas de todas las máquinas tienen la llanta clara y el eje de color, para que se distingan del suelo.
-
-### El puerto alrededor de la terminal
-
-![La policía portuaria junto a una rotonda, y detrás el puente curvo que lleva a la ciudad](../../../web/img/wiki/puente-curvo.jpg)
-
-Un puente curvo sale del lado derecho del puerto hacia la ciudad, y en cada acceso hay un control de la policía portuaria. Al otro lado de las vías hay una zona portuaria con sus naves, sus silos y su varadero. La base de remolcadores y prácticos tiene ahora taller, pantalán y barcos amarrados. En la puerta, el logo va junto al nombre.
-
 ### Camiones hasta el tren
 
 ![Un camión con su contenedor bajo la grúa del tren, en los carriles que van junto a la calle](../../../web/img/wiki/camion-tren.jpg)
 
 Los camiones entran por un ramal a los [carriles de las grúas del tren](disenar.md#limites), dejan o recogen su contenedor y salen por el otro extremo.
-
-### Las grúas automáticas recorren todo el bloque
-
-![Grúas automáticas en mitad del patio, lejos de donde entregan los contenedores](../../../web/img/wiki/asc-fondo.jpg)
-
-En los bloques con dos grúas automáticas, las pilas van seguidas de un extremo al otro. La que atiende a los barcos o a los camiones se queda cerca de ellos, y la otra trabaja en el resto del bloque. Si ninguna tiene vehículos, se turnan para ir al fondo. Antes no pasaban de los primeros contenedores. En [Simulación](simulacion.md#incidentes) hay un incidente nuevo, **Se avería una grúa del patio**: la averiada se aparta a su extremo y la otra llega hasta el final del bloque para hacer su trabajo.
 
 ### Seis puertas nuevas
 
@@ -103,10 +67,6 @@ El [menú de simulación](simulacion.md#preparar-una-simulacion) pregunta qué p
 ![Un muelle en ángulo con sus calles y sus bloques en línea con él](../../../web/img/wiki/bloques-angulo.jpg)
 
 En [Diseñar](disenar.md#medidas-de-un-bloque), los bloques y las calles se inclinan hasta 45 grados a cada lado para seguir a un muelle que no es recto. Además, un lado del patio puede llegar [más atrás que la puerta](disenar.md#fondo-y-patio) y las vías van de donde digas a donde digas. En **Planos** tienes un ejemplo, la terminal del Báltico.
-
-### AGV hasta el extremo del bloque
-
-Los AGV entran ahora de frente en la [zona de transferencia](disenar.md#medidas-de-un-bloque) de los bloques automáticos, esperan debajo de la grúa y salen marcha atrás. Antes solo podían ir los shuttles.
 
 ### Ficha del contenedor
 
@@ -157,10 +117,6 @@ En [Diseñar](disenar.md#calles) una calle se pone de un toque y llega de cruce 
 ![El panel de un bloque, con su dibujo, su grúa y sus contenedores](../../../web/img/wiki/panel-bloque.jpg)
 
 El [panel de un bloque](disenar.md#medidas-de-un-bloque) lo dibuja con su grúa y sus contenedores, y sus filas y alturas se eligen pulsando en el dibujo. El manejo, el contenido, las zonas de transferencia y el fabricante de la grúa tienen botones que enseñan cada opción.
-
-### Fluidez de la cámara
-
-Al mover la cámara, la imagen va a 60 fotogramas por segundo en los equipos que pueden, el doble que antes.
 
 ## 26 de diciembre de 2026
 

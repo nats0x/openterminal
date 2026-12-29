@@ -32,3 +32,9 @@ const menu = document.querySelector("#menu");
 menu.addEventListener("click", (e) => {
   if (e.target.closest("a") && menu.matches(":popover-open")) menu.hidePopover();
 });
+// Who chooses a language with its flag gets it the next time too, whatever their country.
+for (const flag of document.querySelectorAll(".idioma a"))
+  flag.addEventListener("click", () => {
+    // biome-ignore lint/suspicious/noDocumentCookie: the server reads it, and not all browsers have cookieStore
+    document.cookie = `idioma=${flag.hreflang}; path=/; max-age=31536000; secure; samesite=lax`;
+  });

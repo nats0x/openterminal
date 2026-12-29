@@ -9,7 +9,7 @@ export const texts = {
     news: "/wiki/novedades/",
     about: "/sobre-mi/",
     contactUrl: "/contacto/",
-    demo: "https://demo.openterminal.eu/",
+    demo: "https://demo.openterminal.eu/?lang=es",
     newsName: "Novedades",
     aboutName: "Sobre mí",
     contact: "Contacto",
@@ -60,7 +60,7 @@ export function header(lang, pair) {
     tongue = (code, name) =>
       `<a href="${pair[code]}" hreflang="${code}" lang="${code}" aria-label="${name}" title="${name}"${code === lang ? ' aria-current="true"' : ""}>${flags[code]}</a>`;
   return `<header>
-      <a class="marca" href="${t.home}">${logo}<span>open<b>terminal</b></span><small>Beta</small></a>
+      <a class="marca" href="${t.home}" aria-label="openterminal.eu, Beta">${logo}<span>open<b>terminal</b><i></i><span class="eu">eu</span></span><small>Beta</small></a>
       <nav id="menu" popover aria-label="${t.main}">
         ${item(t.wiki, "Wiki")}
         ${item(t.news, t.newsName)}
@@ -89,9 +89,9 @@ export function footer(lang) {
       <p>${t.note}</p>
     </footer>`;
 }
-// For search engines: this page in both languages, and the Spanish one for any other language.
+// For search engines: this page in both languages, and the English one for any other language.
 export const alternates = (lang, pair) =>
   `<link rel="canonical" href="${origin}${pair[lang]}" />
     <link rel="alternate" hreflang="es" href="${origin}${pair.es}" />
     <link rel="alternate" hreflang="en" href="${origin}${pair.en}" />
-    <link rel="alternate" hreflang="x-default" href="${origin}${pair.es}" />`;
+    <link rel="alternate" hreflang="x-default" href="${origin}${pair.en}" />`;
