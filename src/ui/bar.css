@@ -131,13 +131,13 @@
 .lowbar #timeline {
   display: none;
   flex-wrap: wrap;
-  gap: 4px 10px;
+  gap: 4px 8px;
   align-items: center;
   height: auto;
-  padding: 8px 16px 8px 10px;
+  padding: 8px 12px 8px 10px;
 }
 .lowbar #timeline .close {
-  margin-top: 8px;
+  margin: 0;
 }
 /* The day, on its left. All of it opens the calendar of the browser. */
 #timeDay {
@@ -145,7 +145,7 @@
   display: flex;
   gap: 8px;
   align-items: center;
-  min-width: 128px;
+  width: 148px;
   height: 44px;
   padding: 0 14px;
   border-radius: 18px;
@@ -176,8 +176,24 @@
   height: 100%;
   cursor: pointer;
 }
-.lowbar #timeLive:disabled {
+/* The cross goes back to the present. */
+.lowbar #timeLive {
   display: none;
+}
+.lowbar #speed {
+  order: 1;
+  width: 66px;
+  height: 44px;
+  padding: 0 8px;
+  border-radius: 18px;
+  background: var(--sink);
+}
+.lowbar #speed:disabled {
+  color: var(--soft);
+  opacity: 1;
+}
+.lowbar #timeline .close {
+  order: 2;
 }
 .lowbar:is(.timed, :has(#timeline.past)) #timeline {
   display: flex;
@@ -553,23 +569,16 @@
   .lowbar #timeline {
     gap: 4px 6px;
   }
-  /* The day and the cross first, and the line under the buttons, with all the width for the finger */
+  /* The line goes under the buttons, with all the width for the finger. */
   #timeDay {
-    flex: 1 0 calc(100% - 56px);
-    order: -2;
-    margin-top: 8px;
-  }
-  .lowbar #timeline .close {
-    order: -1;
+    flex: 1;
+    width: auto;
   }
   .lowbar #timeline .line {
     flex: 1 0 calc(100% - 28px);
-    order: 1;
+    order: 3;
   }
-  .lowbar.timed {
-    --foot: 136px;
-  }
-  .lowbar:has(#timeline.past) {
-    --foot: 184px;
+  .lowbar:is(.timed, :has(#timeline.past)) {
+    --foot: 128px;
   }
 }

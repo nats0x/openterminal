@@ -85,12 +85,12 @@ export function bar(past, closePanels) {
   open(false);
   $("#timeline").prepend(past.day());
   // Without the line the scene is in the present.
-  $("#timeline").append(
-    cross(() => {
-      if (!clock.live) past.live();
-      open(false);
-    }),
-  );
+  const now = cross(() => {
+    if (!clock.live) past.live();
+    open(false);
+  });
+  now.title = now.ariaLabel = t("Cerrar y volver al directo");
+  $("#timeline").append(now);
 
   ships.id = "barShips";
   ships.title = ships.ariaLabel = t("Barcos");

@@ -89,6 +89,7 @@ export function timeline({ onPast }) {
     today = { from, to: after(from), before: midnight(from - hour) };
     field.min = name(Math.max(saved, from - 365 * 24 * hour));
     field.max = name(from);
+    show();
     return pick;
   }
   // What the buttons say
@@ -98,7 +99,9 @@ export function timeline({ onPast }) {
     box.classList.toggle("past", past);
     text($("#timeLive span"), past ? t("Volver al directo") : t("En directo"));
     $("#timeLive").disabled = !past;
-    play.hidden = speed.hidden = !past;
+    // With the field they keep their place, so that the line does not move.
+    play.hidden = speed.hidden = !past && !today;
+    speed.disabled = !past;
     if (play.title === name) return;
     play.title = play.ariaLabel = name;
     play.replaceChildren(icon(playing ? "pause" : "play"));
@@ -197,6 +200,7 @@ export function timeline({ onPast }) {
   $("#timeLive").onclick = live;
   play.onclick = () => {
     playing = !playing;
+    if (clock.live) return go(serverNow());
     if (playing && clock.time >= clock.window[1]) clock.time = clock.window[0]; // again
     run();
   };

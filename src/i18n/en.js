@@ -52,6 +52,8 @@ export default {
   Histórico: "History",
   Pausa: "Pause",
   "Volver al directo": "Back to live",
+  Girar: "Turn",
+  "Seguir una grúa": "Follow a crane",
   "Línea temporal": "Timeline",
   "En directo": "Live",
   "Momento que se ve en 3D": "Time seen in 3D",
