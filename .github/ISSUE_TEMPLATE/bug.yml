@@ -1,0 +1,30 @@
+name: Something is wrong
+description: Something fails, or does not work as in a real terminal
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens
+      description: What you did, what you saw and what you expected. A screenshot helps.
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options: [Demo, Installed application, Website or wiki]
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      placeholder: Firefox on Windows, Safari on an iPhone
+  - type: checkboxes
+    id: data
+    attributes:
+      label: Data
+      options:
+        - label: What I attach has no real data of a terminal, a company or a person
+          required: true

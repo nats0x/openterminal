@@ -1,0 +1,11 @@
+name: Idea
+description: Something that is missing, or that your terminal does in another way
+labels: [enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What is missing
+      description: What you want to do and how you do it today.
+    validations:
+      required: true

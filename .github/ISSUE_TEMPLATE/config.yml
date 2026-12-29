@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Questions
+    url: https://github.com/nats0x/openterminal/discussions
+    about: Ask here how to use OpenTerminal or how something works
