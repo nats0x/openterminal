@@ -18,7 +18,7 @@ The panels open from the bar, in the middle, and the help to move around takes u
 
 ### A month of moves
 
-The [history](movimientos.md#historico) goes back 30 days, and you can see, search and download all of them at once.
+The [history](movimientos.md#history) goes back 30 days, and you can see, search and download all of them at once.
 
 ### Roads with bends and a roundabout
 

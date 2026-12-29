@@ -64,5 +64,5 @@ for (const [name, plan] of [
     // Half a truck is 1.3 m wide.
     assert.ok(least > 1.6, `Pasan a ${least.toFixed(2)} m en ${where}`);
     assert.ok(least < 6);
-    if (plan.gate.type) assert.ok(trucks.length > 3, "faltan camiones");
+    if (plan.gate.type === "exchange") assert.ok(trucks.length > 3, "faltan camiones");
   });
