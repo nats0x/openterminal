@@ -30,7 +30,7 @@ const hour = 3600,
 const format = (options) => new Intl.DateTimeFormat(locale, { timeZone: zone, ...options }),
   clock = format({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" }),
   date = format({ weekday: "short", day: "numeric" }),
-  month = format({ day: "numeric", month: "short" }),
+  month = format({ month: "short" }),
   // Hour and minutes of a time in UTC seconds
   at = (t) => clock.format(t * 1000),
   // and its day of the week and of the month, without the comma
@@ -73,7 +73,7 @@ export function berthing(stow) {
   const busy = (c) => now > c.etb + lines && now < c.etd - lines;
   // Number of an STS in its colour
   const badge = (id) => {
-    const e = make("i", "", id);
+    const e = make("i", "sts", id);
     e.title = `STS ${id}`;
     e.style.setProperty("--sts", tint(id));
     return e;
@@ -298,16 +298,20 @@ export function berthing(stow) {
       axis = make("div", "hours");
     body.style.height = `${y(end)}px`;
     body.append(axis);
-    // A day, and the first one of a month with its name
-    const title = (t) => (/\b1$/.test(dayOf(t)) ? month.format(t * 1000) : dayOf(t));
+    // A day: its name, or that of the month on the first one, over its number
+    const sheet = (t) => {
+      const [name, n] = dayOf(t).split(" "),
+        e = make("span", "day");
+      e.append(make("small", "", n === "1" ? month.format(t * 1000) : name), make("b", "", n));
+      return e;
+    };
     // Hours of the terminal, also when the clocks change.
     for (let t = Math.ceil(start / hour) * hour; t < end; t += hour) {
       const first = dayOf(t) !== dayOf(t - hour);
       if (!first && Number(at(t).slice(0, 2)) % 12) continue;
-      const mark = make("span", first ? "day" : "", first ? title(t) : at(t)),
+      const mark = first ? sheet(t) : make("span", "", at(t)),
         rule = make("hr", first ? "day" : "");
-      rule.style.top = `${y(t)}px`;
-      mark.style.top = `${Math.max(9, y(t))}px`; // the first one whole
+      mark.style.top = rule.style.top = `${y(t)}px`;
       axis.append(mark);
       body.append(rule);
     }
@@ -341,8 +345,10 @@ export function berthing(stow) {
     // The hour of the present takes the place of the ones that it would cover.
     const label = $("#berthGrid span.now");
     text(label, at(now));
-    for (const e of all("#berthGrid .body .hours span"))
-      e.hidden = e !== label && Math.abs(Number.parseFloat(e.style.top) - y(now)) < 20;
+    for (const e of all("#berthGrid .body .hours > span")) {
+      const under = y(now) - Number.parseFloat(e.style.top); // a day goes 48 px down from its line
+      e.hidden = e !== label && under > -20 && under < (e.className === "day" ? 60 : 20);
+    }
   };
   // Shows a call below the plan, with the times of what is being tried, or hides that part with
   // null. frame() calls it again with the same one, because its texts count from now.
@@ -380,6 +386,7 @@ export function berthing(stow) {
             : t("Zarpó {ago}", { ago: ago(now - c.etd) });
     text($("#berthName"), [c.visit, c.ship?.vessel ?? c.name].filter(Boolean).join(", "));
     text($("#berthState"), state);
+    $("#berthState").dataset.at = now < c.etb ? "due" : now < c.etd ? "in" : "out";
     const bollards = c.ship ? [c.ship.bollardFrom, c.ship.bollardTo] : [c.bollardFrom, c.bollardTo];
     // Name and hour for the list below, or nothing without the hour
     const when = (name, t) => t && [name, `${dayOf(t)}, ${at(t)}`],
@@ -438,11 +445,13 @@ export function berthing(stow) {
     $("#berthTeam").replaceChildren(
       ...team.map((o, i) => {
         const box = make("div", ""),
+          name = make("b", "", "STS"),
           bar = make("i", ""),
           [all, made] = [o.in + o.out, done[i].in + done[i].out];
         bar.style.setProperty("--done", `${(100 * made) / all}%`);
         bar.style.setProperty("--sts", tint(o.id));
-        box.append(make("b", "", `STS ${o.id}`), make("span", "", share(made, all)), bar);
+        name.append(badge(o.id));
+        box.append(name, make("span", "", share(made, all)), bar);
         if (task(o.id)) box.append(make("span", "", task(o.id)));
         return box;
       }),
