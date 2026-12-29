@@ -1,17 +1,20 @@
-// The simulated incidents: a menu to choose what happens and, over the scene, the line of time of the
-// one that is open, which runs forwards and backwards. It only shows what is in
+// The simulated incidents: a panel to choose what happens and, once it is seen, another one with what it
+// costs and its line of time, which runs forwards and backwards. It only shows what is in
 // src/model/incidents. animate() asks it for the hours of the lanes and lets it draw on every frame.
 
 import words from "../i18n/en-incidents.js";
 import { addWords, locale, t } from "../i18n/index.js";
 import { stationsAt } from "../model/incidents/common.js";
+import { placesOf } from "../model/incidents/impact.js";
 import { stage } from "../scene/incident/index.js";
 import { G, port, traffic } from "../scene/plan.js";
 import { cam, ctrl, r, V, zone } from "../scene/stage.js";
-import { clock } from "./clock.js";
+import { clock, serverNow } from "./clock.js";
+import { midnight } from "./dayfield.js";
 import { $, make, notice, text } from "./dom.js";
-import { menu, timeOf } from "./incidents/menu.js";
-import { named, press } from "./incidents/parts.js";
+import { icon } from "./incidents/icons.js";
+import { menu } from "./incidents/menu.js";
+import { named, press, tile } from "./incidents/parts.js";
 import "./simulation.css";
 
 addWords(words);
@@ -21,6 +24,7 @@ const world = { G, port, traffic },
     ...{ timeZone: zone, hour: "2-digit", minute: "2-digit", second: "2-digit" },
     hourCycle: "h23",
   }),
+  day = new Intl.DateTimeFormat(locale, { timeZone: zone, weekday: "short", day: "numeric" }),
   // How fast the hours go by, in the incidents of minutes and in those of hours
   speedsOf = ({ window: [a, b] }) => (b - a > 5400 ? [1, 60, 240] : [1, 4, 12]),
   lead = 15, // seconds before the incident at which it begins to play
@@ -67,117 +71,83 @@ function scaleOf({ phases, window }) {
     },
   };
 }
-// Path of a line in steps through some values from 0 to `top`, in a box of 1000 by 100
-function steps(values, top) {
-  const y = (v) => (100 - (100 * v) / top).toFixed(1);
-  let d = `M0 ${y(values[0])}`;
-  for (let i = 1; i < values.length; i++)
-    if (values[i] !== values[i - 1])
-      d += `H${((1000 * i) / (values.length - 1)).toFixed(1)}V${y(values[i])}`;
-  return `${d}H1000`;
-}
-
 // Opens the menu, with the hour `at`. leave() is called when somebody closes it all, and `berths` is what
 // berthing() gives, where a delay can be tried too. Returns what animate() uses: the lane
 // lane(i, t, own) of a crane, what stationsAt() gives as station(j, t), hour(t) and boom(i, t) of the
-// incident, frame(t) and `tied`, whether the camera goes where the incident says. For the keys that move
-// the camera, `walled` tells whether the menu hides the scene and loose() leaves the chosen camera.
+// incident, frame(t) and `tied`, whether the camera goes where the incident says. loose(), for the keys that
+// move the camera, leaves the chosen one.
 export function simulation({ at: first, berths, leave }) {
   const from = document.activeElement,
     eye = cam.position.clone(),
     look = ctrl.target.clone(),
     light = $("#lighting").value;
-  let open = null, // { scenario, place, incident, drawn, base, long, scale, gates, undo }
+  let open = null, // { scenario, place, incident, drawn, base, times, scale, gates, undo }
     speeds = [1],
     speed = 1,
     flight = null,
     view = null, // key of the chosen camera, until it is moved by hand
     held = null, // speed that it had when the line was taken
-    growing = false; // whether a picture of the menu is growing
+    moved = false, // whether an incident has taken the camera from where it was
+    busy = false; // while an incident is worked out
   const box = named("div", "", "region", t("Simulación de incidentes"));
   box.id = "incident";
 
   const wall = menu({ world, at: first, calls: berths.calls(), run, close });
 
-  // Over the scene: the incident, where it is and the cameras
-  const over = make("div", "over"),
-    head = make("div", "head"),
+  // The incident, where it is and the cameras
+  const dock = named("div", "panel see", "group", t("Incidente")),
+    top = make("div", "top"),
     title = make("h2", ""),
-    where = named("select", "where", "", t("Dónde")),
-    tools = make("div", "gear"),
-    views = named("div", "views", "group", t("Cámaras"));
+    where = named("select", "pick", "", t("Dónde")),
+    views = named("div", "seg", "group", t("Cámaras"));
   where.onchange = () => {
-    const { scenario, base, long } = open,
+    const { scenario, base, times } = open,
       // The ids are numbers in some and text in others.
       id = scenario.asks === "ship" ? where.value : Number(where.value);
-    start(scenario, [id], base, long, true);
+    start(scenario, [id], base, times, true);
   };
-  head.append(
-    press("back", "back", t("Cambiar la simulación"), () => show("wall")),
-    title,
-    where,
-  );
-  head.firstChild.append(make("span", "", t("Cambiar")));
   // The same on the plan of the next days, with all that comes after
-  const inPlan = press("", "plan", t("Ver en el plan de atraques"), () => {
+  const inPlan = press("round", "plan", t("Ver en el plan de atraques"), () => {
     const { id, set } = open.incident.plan;
     close();
     berths.attempt(id, set);
   });
-  inPlan.append(make("span", "", t("Plan")));
-  tools.append(
+  top.append(
+    press("round", "back", t("Cambiar la simulación"), () => show("wall")),
+    title,
+    where,
     views,
     inPlan,
-    press("lamp", "sun", t("De día o de noche"), () => {
+    press("round lamp", "sun", t("De día o de noche"), () => {
       $("#lighting").value = document.body.classList.contains("dark") ? "13" : "23";
     }),
+    press("close", "cross", t("Cerrar"), close),
   );
-  over.append(head, tools, press("close", "cross", t("Salir de la simulación"), close));
 
-  // The line of time
-  const dock = make("div", "dock"),
-    now = make("div", "now"),
-    past = make("b", "since"),
-    saying = make("div", "saying"),
-    told = make("b", "told"),
-    at = make("span", "hour"),
+  // What it costs, and the line of time
+  const tiles = make("ul", "tiles"),
+    now = tile("", "", "at"),
+    [past, told] = now.children,
+    at = make("small", ""), // the hour, where there is no bar that says it
+    pace = tile(),
+    controls = make("div", "run"),
     keys = named("div", "keys", "group", t("Reproducción")),
-    rates = named("div", "rates", "group", t("Velocidad")),
-    effect = make("ul", "effect"),
-    marks = make("ol", "marks"),
+    rates = named("div", "seg", "group", t("Velocidad")),
     line = named("div", "line", "slider", t("Línea de tiempo")),
     phases = make("div", "phases"),
-    chart = document.createElementNS("http://www.w3.org/2000/svg", "svg"),
-    knob = make("i", "knob"),
-    legend = make("div", "legend"),
-    [real, usual] = [make("b", ""), make("b", "")];
-  saying.append(told, at);
-  now.append(past, saying);
-  const ways = {
-    [-1]: press("", "rewind", t("Hacia atrás"), () => play(-1)),
-    0: press("", "pause", t("Pausa"), () => play(0)),
-    1: press("", "play", t("Hacia delante"), () => play(1)),
-  };
+    toggle = press("play", "play", t("Reproducir"), () => play(clock.scale ? 0 : 1));
+  now.append(at);
+  tiles.append(now, pace);
   keys.append(
     press("", "previous", t("Hito anterior"), () => hop(-1)),
-    ...[-1, 0, 1].map((way) => ways[way]),
+    toggle,
     press("", "following", t("Hito siguiente"), () => hop(1)),
   );
-  chart.setAttribute("viewBox", "0 0 1000 100");
-  chart.setAttribute("preserveAspectRatio", "none");
-  chart.setAttribute("aria-hidden", "true");
-  for (const name of ["area", "lost", "ruler", "usual", "real"]) {
-    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    path.classList.add(name);
-    chart.append(path);
-  }
   line.tabIndex = 0;
-  line.append(phases, chart, knob);
-  legend.append(make("span", ""), make("span", "", t("Sin el incidente")));
-  legend.firstChild.after(real);
-  legend.append(usual);
-  dock.append(now, keys, rates, effect, marks, line, legend);
-  box.append(wall.box, over, dock);
+  line.append(phases, make("i", "knob"));
+  controls.append(keys, line, rates);
+  dock.append(top, tiles, controls);
+  box.append(wall.box, dock);
   document.body.append(box);
 
   // Plays forwards with 1, backwards with -1 and stops with 0. At the end it begins again.
@@ -190,8 +160,11 @@ export function simulation({ at: first, berths, leave }) {
   }
   // Which buttons are on
   function pressed() {
-    const way = Math.sign(clock.scale);
-    for (const n of [-1, 0, 1]) ways[n].setAttribute("aria-pressed", way === n);
+    const name = clock.scale ? t("Pausa") : t("Reproducir");
+    if (toggle.title !== name) {
+      toggle.title = toggle.ariaLabel = name;
+      toggle.replaceChildren(icon(clock.scale ? "pause" : "play"));
+    }
     for (const [i, b] of [...rates.children].entries())
       b.setAttribute("aria-pressed", speeds[i] === speed);
   }
@@ -219,66 +192,33 @@ export function simulation({ at: first, berths, leave }) {
     } else line.focus({ focusVisible: false });
     fit();
   }
-  // The picture of what has been chosen grows until it is the scene, while the incident is worked out.
-  // Another one does nothing meanwhile, and there is no incident if it is all closed before that.
-  async function run({ scenario, ids, base, long, planned, feed }) {
-    if (growing) return;
+  // Sees what has been chosen, which with the calls of the connector is on their plan.
+  async function run({ scenario, ids, base, times, planned }) {
+    if (busy) return;
     if (planned) {
       close();
-      berths.attempt(ids[0], { [scenario.key === "late" ? "late" : "down"]: long });
-      return;
-    }
-    growing = true;
-    const { left, top, width, height } = feed.getBoundingClientRect(),
-      grown = feed.querySelector("img")?.cloneNode() ?? make("i", ""),
-      // Without movement, for whoever does not want it
-      move = (frames, options) =>
-        grown
-          .animate(frames, still.matches ? 1 : { fill: "both", ...options })
-          .finished.catch(() => {});
-    grown.className = "grown";
-    box.append(grown);
-    const small = `translate(${left}px, ${top}px) scale(${width / innerWidth}, ${height / innerHeight})`;
-    await move([{ transform: small }, { transform: "none" }], {
-      duration: 420,
-      easing: "cubic-bezier(.6, 0, .2, 1)",
-    });
-    const found = await start(scenario, ids, base, long);
-    growing = false;
-    if (found) {
-      show("line");
-      const { list } = scenario.places(world, base),
-        [asked, chosen] = [ids[0], open.place].map((id) => list.find((p) => p.id === id)?.name);
-      if (asked && asked !== chosen)
-        notice(t("En {asked} no hay sitio para verlo. Pasa en {chosen}.", { asked, chosen }));
-      else if (open.incident.at > base + 1800 && scenario.asks !== "ship")
-        notice(
-          t("A esa hora no podía ser. Pasa a las {time}.", { time: timeOf(open.incident.at) }),
-        );
-      await move([{ opacity: 1 }, { opacity: 0 }], { duration: 450, delay: 150 });
-    }
-    grown.remove();
+      berths.attempt(ids[0], { [scenario.key === "late" ? "late" : "down"]: times.long });
+    } else if (await start(scenario, ids, base, times)) show("line");
   }
   // Works out an incident at some places, or at the first one that can have it, from the hour `base` on
   // and goes there. With `again` it is the open one at another place. Gives false when it cannot be.
-  async function start(scenario, ids, base, long, again = false) {
+  async function start(scenario, ids, base, times, again = false) {
     let place, incident;
+    busy = true;
     box.classList.add("loading");
     // It is worked out with the terminal as it always is.
     open?.undo?.();
-    // An accident without room where it was asked for goes to the best place that has it. The cranes that
-    // stop and the ship that comes late are those that somebody chose.
-    const fixed = again || (ids.length && ["cranes", "ship"].includes(scenario.asks));
-    for (place of new Set([...ids.slice(0, 1), ...(fixed ? [] : scenario.first(world, base))])) {
+    for (place of again ? ids : placesOf(world, { key: scenario.key, ids, base })) {
       // A frame for the ring to be seen, and between one place and the next
       await new Promise((ready) => requestAnimationFrame(() => setTimeout(ready)));
       if (!box.isConnected) return false;
       incident = scenario.make(world, place, base, {
         ids: place === ids[0] ? ids : [place],
-        ...(long && { long }),
+        ...times,
       });
       if (incident) break;
     }
+    busy = false;
     box.classList.remove("loading");
     if (!incident) {
       notice(t("Aquí no se puede ver. Prueba en otro sitio o a otra hora."));
@@ -301,7 +241,7 @@ export function simulation({ at: first, berths, leave }) {
     if (!speeds.includes(speed) || !again) speed = speeds[speeds[1] === 60 ? 2 : 0];
     const scale = again ? clock.scale : still.matches ? 0 : speed;
     open = {
-      ...{ scenario, place, incident, base, long, drawn: stage(incident) },
+      ...{ scenario, place, incident, base, times, drawn: stage(incident) },
       ...{ scale: scaleOf(incident), undo: incident.starts?.() },
       gates: stationsAt(world, incident.stops, incident.delay),
     };
@@ -309,12 +249,11 @@ export function simulation({ at: first, berths, leave }) {
     Object.assign(clock, { live: false, incident: true, scale, window });
     seek(incident.at + moment);
     title.textContent = scenario.title();
-    if (!again)
-      where.replaceChildren(
-        ...list.map((p) => new Option(p.at ? `${timeOf(p.at)} ${p.name}` : p.name, p.id)),
-      );
+    if (!again) where.replaceChildren(...list.map((p) => new Option(p.name, p.id)));
     where.value = place;
     where.hidden = ids.length > 1;
+    tiles.replaceChildren(now, ...incident.effect(incident.at).map(() => tile()), pace);
+    pace.title = incident.scope;
     inPlan.hidden = !incident.plan;
     rates.replaceChildren(
       ...speeds.map((n) => {
@@ -331,11 +270,10 @@ export function simulation({ at: first, berths, leave }) {
     see((again && view) || incident.views[0].key, !again);
     return true;
   }
-  // What the line of time says of the open incident at every hour: phases, milestones and chart
+  // What does not change in the panel of the open incident: its phases and its cameras
   function write() {
     const { incident, scale } = open,
-      { at: zero, window, phases: list, marks: moments, rate } = incident,
-      percent = (h) => `${(100 * scale.share(h)).toFixed(3)}%`;
+      { at: zero, window, phases: list } = incident;
     phases.replaceChildren(
       ...list.map(([key, begins], i) => {
         const name = incident.names?.[key] ?? (key === "normal" && incident.ends),
@@ -344,37 +282,6 @@ export function simulation({ at: first, berths, leave }) {
         return e;
       }),
     );
-    marks.replaceChildren(
-      ...moments.map(([h, words]) => {
-        const item = make("li", ""),
-          button = press("", "", `${since(h - zero)}, ${words}`, () => seek(h));
-        button.append(make("span", "", words));
-        item.style.left = percent(h);
-        item.append(button);
-        return item;
-      }),
-    );
-    const values = Array.from({ length: 601 }, (_, i) => rate(scale.hour(i / 600))),
-      top = 1.1 * Math.max(1, ...values.flat()),
-      [without, within] = [0, 1].map((k) =>
-        steps(
-          values.map((v) => v[k]),
-          top,
-        ),
-      ),
-      [area, lost, ruler, dashed, solid] = chart.children;
-    // A tick for each minute, taller every five, or for each half an hour, taller every hour
-    const [tick, high] = window[1] - window[0] > 5400 ? [1800, 3600] : [60, 300];
-    let ticks = "";
-    for (let h = zero + tick * Math.ceil((window[0] - zero) / tick); h < window[1]; h += tick)
-      ticks += `M${(1000 * scale.share(h)).toFixed(1)} 100V${(h - zero) % high ? 92 : 82}`;
-    area.setAttribute("d", `${within}V100H0Z`);
-    // Between both lines are the moves that have been lost.
-    lost.setAttribute("d", `${without}V100H0Z${within}V100H0Z`);
-    ruler.setAttribute("d", ticks);
-    dashed.setAttribute("d", without);
-    solid.setAttribute("d", within);
-    text(legend.firstChild, incident.scope);
     views.replaceChildren(
       ...incident.views.map(({ key, name, icon: picture }) => {
         const button = press("", picture, name, () => see(key));
@@ -387,30 +294,18 @@ export function simulation({ at: first, berths, leave }) {
     line.setAttribute("aria-valuemax", Math.round(window[1] - zero));
     settle();
   }
-  // Leaves out the names that do not fit, of the milestones and of the phases. That of the incident
-  // itself goes before the earlier ones.
+  // Leaves out the names of the phases that do not fit.
   function settle() {
-    const { at, marks: moments } = open.incident,
-      own = moments.findIndex(([h]) => h === at),
-      items = [...marks.children];
-    for (const item of items) item.classList.remove("short");
-    const sides = items.map((item) => item.firstChild.getBoundingClientRect());
-    let end = -Infinity;
-    for (const [i, { left, right }] of sides.entries()) {
-      const fits = left >= end && right <= innerWidth - 8 && (i >= own || right <= sides[own].left);
-      items[i].classList.toggle("short", !fits);
-      if (fits) end = right;
-    }
     for (const e of phases.children) {
       e.classList.remove("tight");
       e.classList.toggle("tight", e.scrollWidth > e.clientWidth);
     }
   }
   let tall = 1; // how much higher than wide is what is seen of the scene, from 1 to 2
-  // The scene is in the middle of what the line of time leaves in sight. On a tall screen the same
+  // The scene of an incident is in the middle of what its panel leaves in sight. On a tall screen the same
   // has to fit in less width: the camera opens a little and goes a little farther.
   function fit() {
-    const low = box.dataset.show === "line" ? dock.offsetHeight : 0;
+    const low = open && box.dataset.show === "line" ? innerHeight - dock.offsetTop : 0;
     tall = low ? Math.min(2, Math.max(1, (1.3 * (innerHeight - low)) / innerWidth)) : 1;
     cam.zoom = tall ** -0.65;
     cam.setViewOffset(innerWidth, innerHeight, 0, low / 2, innerWidth, innerHeight);
@@ -420,6 +315,7 @@ export function simulation({ at: first, berths, leave }) {
   function see(key, now) {
     const next = open.incident.views.find((v) => v.key === key) ?? open.incident.views[0];
     view = next.key;
+    moved = true;
     for (const b of views.children) b.setAttribute("aria-pressed", b.dataset.view === view);
     flight = {
       next,
@@ -493,7 +389,7 @@ export function simulation({ at: first, berths, leave }) {
   };
   // Before the rest of the page, whose Escape and arrows are other things
   function key(e) {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || e.target.type === "number") return;
     if (e.key === "Escape") {
       if (box.dataset.show === "wall") close();
       else show("wall");
@@ -506,6 +402,17 @@ export function simulation({ at: first, berths, leave }) {
     e.preventDefault();
     e.stopPropagation();
   }
+  // Any other button of the bar closes it first, and its own one only does that.
+  const bar = $("header"),
+    own = $("#simulate"),
+    other = (e) => {
+      const button = e.target.closest("button");
+      if (!button) return;
+      close();
+      if (button === own) e.stopPropagation();
+    };
+  bar.addEventListener("click", other, true);
+  own.setAttribute("aria-expanded", "true");
   addEventListener("keydown", key, true);
   addEventListener("resize", fit);
   document.body.classList.add("simulating");
@@ -513,6 +420,9 @@ export function simulation({ at: first, berths, leave }) {
 
   // Leaves it all as it was, at the present hour.
   function close() {
+    wall.quit();
+    bar.removeEventListener("click", other, true);
+    own.setAttribute("aria-expanded", "false");
     removeEventListener("keydown", key, true);
     removeEventListener("resize", fit);
     ctrl.removeEventListener("start", loose);
@@ -524,13 +434,14 @@ export function simulation({ at: first, berths, leave }) {
     $("#lighting").value = light;
     Object.assign(clock, { live: true, scale: 1, window: null, incident: false });
     cam.zoom = 1;
-    cam.position.copy(eye);
-    ctrl.target.copy(look);
+    if (moved) {
+      cam.position.copy(eye);
+      ctrl.target.copy(look);
+    }
     r.shadowMap.needsUpdate = true;
     leave();
     from?.focus?.();
   }
-  let shown = null; // milestone that is on
   const lanes = []; // those of the scene
   return {
     lane(i, time, own) {
@@ -541,9 +452,6 @@ export function simulation({ at: first, berths, leave }) {
     hour: (time) => open?.incident.hour?.(time),
     boom: (i, time) => open?.incident.boom?.(i, time) ?? 0,
     loose,
-    get walled() {
-      return box.dataset.show === "wall";
-    },
     get tied() {
       return Boolean(flight || open?.incident.views.find((v) => v.key === view)?.tied);
     },
@@ -555,39 +463,29 @@ export function simulation({ at: first, berths, leave }) {
       if (time === (clock.scale > 0 ? b : clock.scale < 0 ? a : null)) play(0);
       const s = time - incident.at,
         done = `${(100 * open.scale.share(time)).toFixed(3)}%`,
-        mark = incident.marks.findLast(([h]) => h <= time + 0.01),
-        words = mark?.[1] ?? t("Trabajo normal"),
-        value = String(Math.round(s));
+        words = incident.marks.findLast(([h]) => h <= time + 0.01)?.[1] ?? t("Trabajo normal"),
+        value = String(Math.round(s)),
+        today = midnight(serverNow()) === midnight(time),
+        name = `${today ? "" : `${day.format(time * 1000).replace(",", "")}, `}${hour.format(time * 1000)}`;
       if (line.style.getPropertyValue("--done") !== done) line.style.setProperty("--done", done);
       text(past, since(s));
-      text(at, hour.format(time * 1000));
       text(told, words);
-      if (shown !== mark) {
-        shown = mark;
-        for (const [i, item] of [...marks.children].entries())
-          item.classList.toggle("on", incident.marks[i] === mark);
-      }
+      text(at, name);
+      text($("#timeHour"), name);
       if (line.getAttribute("aria-valuenow") !== value) {
         line.setAttribute("aria-valuenow", value);
         line.setAttribute("aria-valuetext", `${since(s)}, ${words}`);
       }
-      const [without, within] = incident.rate(time);
-      text(real, String(Math.round(within)));
-      text(usual, String(Math.round(without)));
-      const costs = incident.effect(time),
-        filled = effect.children.length === costs.length;
-      for (const [i, [n, what]] of costs.entries()) {
-        if (!effect.children[i]) {
-          effect.append(make("li", ""));
-          effect.children[i].append(make("b", ""), make("span", ""));
-        }
-        const item = effect.children[i];
+      for (const [i, [n, what]] of incident.effect(time).entries()) {
+        const item = tiles.children[i + 1];
         text(item.firstChild, String(n));
         text(item.lastChild, what);
-        item.classList.toggle("none", !n);
+        item.classList.toggle("zero", !n);
       }
-      while (effect.children.length > costs.length) effect.lastChild.remove();
-      if (!filled) fit(); // the dock has its height now
+      // Against the same hour without the incident
+      const [without, within] = incident.rate(time).map(Math.round);
+      text(pace.firstChild, String(within));
+      text(pace.lastChild, t("de {n} mov. por hora", { n: without }));
       drawn.frame(time, Math.max(1, Math.abs(clock.scale)), lanes);
       fly(time);
     },

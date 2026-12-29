@@ -9,6 +9,12 @@ import { ownHour, timeOf, waits } from "./hours.js";
 import { beat, stationAt } from "./jam.js";
 import { meet, roadOf, solidOf, wider } from "./road.js";
 
+// A time that can be chosen for an incident: its key in the options of make(), the function that gives its
+// name, the usual ones and the least and the most of any other, in minutes or in so many seconds
+export const lasting = (key, name, list, least, most = 180, unit = 60) => ({
+  ...{ key, name, unit, least: least * unit, most: most * unit },
+  list: list.map((n) => n * unit),
+});
 export const spare = 360; // seconds that a ship has between its last lift and its booms, which go up
 // Hours between two at which a crane of a quay finishes a lift, as movesAt() counts them: 73 s after
 // a cycle ashore begins, or 121 of one aboard, and one more when the two of 20 ft go one by one

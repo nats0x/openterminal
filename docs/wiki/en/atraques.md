@@ -53,7 +53,7 @@ The load is an example. It adds up to the moves of the call and keeps to the ord
 
 ## Delays and breakdowns in the plan
 
-Delays and stopped cranes are tried in [Simulation](simulacion.md): choose **A vessel arrives late** or **Cranes stop** and press **Plan** to see how the next days turn out.
+Delays and stopped cranes are tried in [Simulation](simulacion.md): choose **A vessel arrives late** or **Cranes stop** and press **See it in the berth plan** to see how the next days turn out.
 
 The plan comes already changed. The dashed outline is where each ship was, the stripes are the time it waits and the black tag is how late it leaves. Above the plan are the ships affected, the total delay and up to three decisions that reduce it, with what each one saves. Click them to apply them and again to drop them. **Back to the plan** leaves it as it was.
 

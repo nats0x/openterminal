@@ -16,12 +16,12 @@ import {
 } from "../sim.js";
 import { idleBlocks } from "../traffic.js";
 import { intoTransfer, toYard, workOf } from "./block.js";
-import { busyPair, figures, lanesAt, quayEffect, quayOf, shipRate } from "./common.js";
+import { busyPair, figures, lanesAt, lasting, quayEffect, quayOf, shipRate } from "./common.js";
 import { ownHour } from "./hours.js";
-import { jam } from "./jam.js";
+import { beat, jam } from "./jam.js";
 import { person } from "./people.js";
 import { busiest } from "./quay.js";
-import { flashing, roadway, walking } from "./response.js";
+import { flashing, inTime, roadway, walking } from "./response.js";
 
 const works = 35, // seconds that a crane is in a bay
   home = 88, // second of its clock at which it is back from a bay that is far
@@ -101,7 +101,10 @@ function tour(b, o, from, to, usual, left) {
 export const takeover = {
   key: "asc",
   title: () => t("Se avería una grúa del patio"),
-  lasts: [1800, 2700, 3600, 7200],
+  times: [
+    lasting("comes", () => t("Mantenimiento en"), [5, 10, 20, 30], 4),
+    lasting("mends", () => t("Reparación"), [15, 30, 60, 120], 10),
+  ],
   first(world, now) {
     const own = new Set(sites(world).map((s) => s.id));
     return busiest(world, now).filter((id) => own.has(id));
@@ -112,7 +115,7 @@ export const takeover = {
       ? { list }
       : { list, why: t("Hace falta un bloque con dos grúas, una de ellas sin camiones") };
   },
-  make(world, id, now, { long: delay = 1800 } = {}) {
+  make(world, id, now, { comes, mends } = {}) {
     const { G, traffic } = world,
       lane = traffic.cranes[id],
       { block: b, ship, x: u } = G.cranes[id],
@@ -126,6 +129,7 @@ export const takeover = {
       // It is back from any bay that is far at the same second, and it stops some seconds before.
       near = nearOf(b.stops),
       second = home - 15,
+      delay = beat * Math.ceil(((comes ?? 300) + (mends ?? 1350) + 150) / beat),
       // Places for the van, where no shuttle goes in
       walls = [6.6, 10.4, 14.2, 18, 21.8].map((w) => [
         ...[-9.5, -4.5, 0.5, 5.5].flatMap((v) => point(v, w)),
@@ -162,8 +166,21 @@ export const takeover = {
       tow = T + 60,
       parked = tow + Math.abs(still - end) / crawl + 3,
       ends = cut + delay,
-      fixed = ends - 100,
-      tested = fixed + 40,
+      // It cannot get there before the crane is at its end.
+      van = inTime(
+        (leaves) =>
+          toYard(world, {
+            ...{ quay, stops, kind: "van", u, leaves },
+            far: [130, 150, 170, 190, 110, 220, 250, 90],
+            doors: intoTransfer(b, [12.4, 18.6]),
+          }),
+        Math.ceil(parked + 10),
+        comes && T + comes,
+      );
+    if (!van) return null;
+    if (mends && van.to + mends > ends - 100)
+      return takeover.make(world, id, now, { comes: Math.ceil(van.to - T), mends });
+    const fixed = Math.min(van.to + (mends ?? delay), ends - 100),
       own = (time) => {
         const u = Math.min(brakes, time - T);
         return {
@@ -172,7 +189,7 @@ export const takeover = {
             from +
             speed * (u - (u * u) / (2 * brakes)) +
             stroke(time, tow, parked, 3, end - still) +
-            stroke(time, tested, tested + 20, 5, to - end),
+            stroke(time, fixed + 40, fixed + 60, 5, to - end),
           height: cruise + stroke(time, parked, parked + 8, 2, low - cruise),
         };
       };
@@ -190,13 +207,7 @@ export const takeover = {
           ? usually(time < starts ? time : time - round.ends + starts)
           : round.at(time),
       yard = (time) =>
-        time < T || time >= ends ? usual(time) : { ...own(time), moved: round.moved(time) },
-      van = toYard(world, {
-        ...{ quay, stops, kind: "van", u, leaves: Math.ceil(parked + 10) },
-        far: [130, 150, 170, 190, 110, 220, 250, 90],
-        doors: intoTransfer(b, [12.4, 18.6]),
-      });
-    if (!van || van.to > fixed - 300) return null;
+        time < T || time >= ends ? usual(time) : { ...own(time), moved: round.moved(time) };
 
     // One goes to the leg with the switchgear and the other one marks out the place.
     const stand = van.at(van.to),

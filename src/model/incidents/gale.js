@@ -8,7 +8,7 @@ import { noise } from "../noise.js";
 import { cycleSeconds, jobAt, stsAt } from "../sim.js";
 import { longOf } from "../sizes.js";
 import { box } from "../stowage.js";
-import { figures, lanesAt, lifts, quayEffect, rate, shot } from "./common.js";
+import { figures, lanesAt, lasting, lifts, quayEffect, rate, shot } from "./common.js";
 import { halt } from "./halt.js";
 import { ownHour, timeOf, track } from "./hours.js";
 import { person } from "./people.js";
@@ -70,7 +70,8 @@ function moments({ port, traffic }, now) {
   return list.slice(0, 6).map((k) => now + k * step);
 }
 // The wind in km/h as a function of t, given the hour at which it goes over the limit and that of the gust
-const squall = (over, T) =>
+// The gust is over `more` seconds later than the least that it takes.
+const squall = (over, T, more) =>
   track([
     [over - 240, 52],
     [over - 20, limit - 6],
@@ -80,10 +81,10 @@ const squall = (over, T) =>
     [T + 3, worst],
     [T + 14, worst - 1],
     [T + 34, 99],
-    [T + 130, limit + 6],
-    [T + 170, limit - 6],
-    [T + 330, 58],
-    [T + 900, 44],
+    [T + more + 130, limit + 6],
+    [T + more + 170, limit - 6],
+    [T + more + 330, 58],
+    [T + more + 900, 44],
   ]);
 // The fall of the last row of a pile, two levels higher than the others, from the hour T on. The wind pushes
 // what is over those, and little of it gets behind them. Gives { boxes, at(i, time), hits, ends, still }.
@@ -143,6 +144,7 @@ const clearSide = (G, { id, x, z }) =>
 export const gale = {
   key: "wind",
   title: () => t("El viento tira contenedores"),
+  times: [lasting("long", () => t("Viento fuerte"), [5, 15, 30, 60], 3)],
   first: ({ G }) => piles(G).map((p) => p.id),
   places({ G, traffic }) {
     if (!traffic.cranes.some(Boolean))
@@ -152,7 +154,7 @@ export const gale = {
       ? { list }
       : { list, why: t("Hace falta una zona de vacíos de cuatro alturas") };
   },
-  make(world, id, now) {
+  make(world, id, now, { long = 150 } = {}) {
     const { G, traffic } = world,
       pile = piles(G).find((p) => p.id === id),
       from = moments(world, now);
@@ -171,11 +173,11 @@ export const gale = {
       over = Math.min(...cuts) - 10,
       up = Math.max(...quay.map(cutOf)) + parks + 5 + lifting,
       T = Math.ceil(up + 15),
-      steady = squall(over, T),
+      steady = squall(over, T, long - 150),
       // An anemometer never stands still.
       wind = (time) => steady(time) + 2 * Math.sin((time - over) / 7),
       { boxes, fall, still } = fallOf(pile, steady, T);
-    let calm = T + 300; // when it goes back under the limit
+    let calm = T + long + 150; // when it goes back under the limit
     while (wind(calm - 1) < limit) calm--;
 
     // Those who look after the place, who wait at the end of the pile until the wind goes down

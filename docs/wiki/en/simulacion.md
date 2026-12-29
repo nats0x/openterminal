@@ -6,16 +6,29 @@
 
 ## Set up a simulation
 
-The menu asks its questions in order and already has an answer for each one, so you can press **See what happens** from the start.
+Everything already has an answer, so you can press **Simulate** from the start.
 
-1. **What happens?** Press a picture.
-2. **When?** Choose the day, from yesterday to six days ahead, and move the bar to the hour. **Now** goes back to the current time.
-3. **Where?** Depending on what happens, you choose the cranes, the vessel or the place. The cranes are listed under the vessel that they are working at that hour, and you can stop one, several or all of them.
-4. **For how long?** How long the stop lasts, from 15 minutes to 2 hours, or how late the vessel is, from 1 to 12 hours.
+1. **What happens.** Press a card. Only the incidents that can happen in your terminal are there.
+2. **When.** It opens with the current date and time. Press the day to choose another one in the calendar, up to a year back or ahead, and drag the orange dot along the line to the hour. The bars are the moves of the quay cranes along that day. **Now** goes back to the current time. When a vessel arrives late you only choose the day, because the hour is that of its call.
+3. **Where.** Depending on what happens, you choose the cranes, the vessel, the block, the track or the bay. The cranes are listed by the vessel that they are working at that hour, and you can stop one, several or all of them.
+4. **With which container.** When a single crane stops, a container falls on the quay or a shuttle and a truck collide, the list has those that go through there from half an hour before to an hour and a half later, with their time, number, carrier and size. Once you choose one, the hour is its own.
+5. **How long they take.** How long help takes to arrive and how long the repair lasts, or how late the vessel is. With **Custom** you write any other time.
 
-At the bottom is the test in one sentence. If it cannot be at that hour, it goes to the next one when it can and tells you. The same goes for accidents: when those who respond do not fit where you ask for it, it happens somewhere else where they do.
+At the bottom is what it would cost before you watch it: when and where it happens, how long until work resumes, the same figures at their worst and the next vessels that would leave late. It changes with everything that you choose.
 
-If you open **Simulation** while you watch a past moment on the [timeline](moverse.md#timeline), the menu starts at that hour.
+If it cannot be at that hour, it goes to the next one when it can, and a red mark shows it on the line. The same goes for accidents: when those who respond do not fit where you ask for it, it happens somewhere else where they do, and it tells you.
+
+| Incident | Which times you choose |
+| --- | --- |
+| **Cranes stop**, **A yard crane breaks down** | When maintenance arrives and how long the repair lasts |
+| **A vessel arrives late** | The delay, from half an hour to a day |
+| **A container falls on the quay** | When the fire brigade arrives and how long it takes to check the crane |
+| **A container falls in the yard**, **A shuttle and a truck collide** | When maintenance arrives and how long it takes to check the machine |
+| **A train does not brake** | When the fire brigade arrives |
+| **The wind blows containers down** | How long the strong wind lasts |
+| **Containers fall into the sea** | When the floating crane arrives |
+
+If you open **Simulation** while you watch a past moment on the [timeline](moverse.md#timeline), it starts at that hour.
 
 ## Incidents
 
@@ -31,9 +44,7 @@ If you open **Simulation** while you watch a past moment on the [timeline](mover
 | **The wind blows containers down** | The wind goes over the limit, the cranes stop and raise their booms, and a gust throws down the empties at the top |
 | **Containers fall into the sea** | Several containers fall from a vessel. The water is marked with buoys, an oil boom is closed and a floating crane recovers them |
 
-If your terminal lacks something for an incident, its picture says what.
-
-In the first two, **Plan** opens the [berth plan](atraques.md#delays-and-breakdowns-in-the-plan) with that delay already in it. With the calls or the real vessels of your terminal they go straight to the plan, because in 3D there is nobody to stop.
+In the first two, the button **See it in the berth plan** opens the [berth plan](atraques.md#delays-and-breakdowns-in-the-plan) with that delay already in it. With the calls or the real vessels of your terminal they go straight to the plan, because in 3D there is nobody to stop.
 
 ## Timeline
 
@@ -41,13 +52,13 @@ In the first two, **Plan** opens the [berth plan](atraques.md#delays-and-breakdo
 | --- | --- | --- |
 | Go to a moment | Drag the line | Arrows, 5 seconds at a time |
 | Go to the start or the end | Drag the line to its edge | `Home` and `End` |
-| Jump to the previous or next milestone | Press the milestone or the buttons at both ends | `Page Up` and `Page Down` |
-| Play forwards or backwards | The buttons in the middle | `L` and `J`. Press again to go faster |
+| Jump to the previous or next milestone | The buttons beside the pause | `Page Up` and `Page Down` |
+| Play forwards or backwards | The round button, only forwards | `L` and `J`. Press again to go faster |
 | Go faster | The speed buttons: up to 12× and, if it lasts hours, up to 240× | `L` again |
-| Stop and go on | The pause button | `Space` |
-| Try something else | **Change**, next to the title | `Esc` |
+| Stop and go on | The round button | `Space` |
+| Try something else | The arrow, next to the title | `Esc` |
 
-At the top right are the cameras of each incident and the button that changes from day to night. You can also move the camera by hand, as in the [rest of the terminal](moverse.md).
+Over the figures are the cameras of each incident and the button that changes from day to night. You can also move the camera by hand, as in the [rest of the terminal](moverse.md).
 
 ## Figures
 
@@ -60,7 +71,7 @@ They come from counting what each crane and each vehicle does at that moment, wi
 | **Moves not made** | Those that would be done by then and are still pending |
 | **Minutes of delay** | How much later the vessel or the train will leave. The six minutes that a vessel has to spare are taken off |
 
-The chart compares the moves per hour with those that there would be without the incident. What lies between both lines is the work lost.
+The last figure is the moves per hour at that moment, next to those that there would be without the incident.
 
 ## What is made up
 

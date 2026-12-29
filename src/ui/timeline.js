@@ -5,8 +5,9 @@ import { locale, t } from "../i18n/index.js";
 import { maxWindow, movements } from "../model/history.ts";
 import { G, port, traffic } from "../scene/plan.js";
 import { clock, serverNow } from "./clock.js";
-import { $, icon, make, text } from "./dom.js";
-import { instant, local, since } from "./history.js";
+import { after, dayField, midnight } from "./dayfield.js";
+import { $, icon, text } from "./dom.js";
+import { local, since } from "./history.js";
 import { zone } from "./live.js";
 
 const slice = 600, // seconds of each bar of the chart
@@ -18,12 +19,8 @@ const format = (options) =>
   exact = format({ hour: "2-digit", minute: "2-digit", second: "2-digit" }),
   date = format({ weekday: "short", day: "numeric" }),
   full = format({ weekday: "short", day: "numeric", month: "short" }),
-  // Name of the day of a moment, and its first second in the hours of the terminal, both from UTC
-  // seconds
-  named = (at) => date.format(at * 1000).replace(",", ""),
-  midnight = (at) => instant(`${local(at).slice(0, 10)}T00:00`),
-  // The next one. Two hours more than a day, because the ones when the clocks change are longer or shorter
-  after = (from) => midnight(from + 26 * hour);
+  // Name of the day of a moment, from UTC seconds
+  named = (at) => date.format(at * 1000).replace(",", "");
 
 // Returns what main.js needs: live() goes back to the present, replay(at, window) shows a moment of a
 // window, both in UTC seconds, frame() runs on every frame, and day() returns the field that chooses a
@@ -35,13 +32,15 @@ export function timeline({ onPast }) {
     play = $("#timePlay"),
     speed = $("#speed"),
     tip = $("#timeTip"),
-    pick = make("label", ""),
-    field = make("input", ""),
-    chosen = make("span", ""),
+    // The same hour of the day that is chosen, or the present
+    { pick, field, chosen } = dayField((from) => {
+      const at = clock.live ? serverNow() : clock.time;
+      if (from >= today.from) live();
+      else replay(from + at - midnight(at), [Math.max(from, saved), after(from)]);
+    }),
     saved = since(), // a new plan loads the page again
     counts = new Map(); // moves of each slice, by the number since 1970 of the first one of its hour
   let today = null, // with the field, its first and last seconds. Without it the line is of 24 hours.
-    typed = false, // the day is being written
     fixed = null, // window of the history that is on the line, instead of the last day
     playing = true, // whether the past goes on when nobody holds the handle
     held = false, // somebody has the handle
@@ -202,26 +201,6 @@ export function timeline({ onPast }) {
   };
   speed.onchange = run;
   pick.id = "timeDay";
-  field.type = "date";
-  field.ariaLabel = t("Día");
-  pick.append(icon("calendar"), chosen, field);
-  field.onkeydown = () => {
-    typed = true;
-  };
-  field.onpointerdown = () => {
-    typed = false;
-  };
-  // The same hour of that day, or the present
-  field.onchange = () => {
-    const { value, min, max } = field;
-    if (value < min || value > max) return;
-    const from = instant(`${value}T00:00`),
-      at = clock.live ? serverNow() : clock.time;
-    if (from >= today.from) live();
-    else replay(from + at - midnight(at), [Math.max(from, saved), after(from)]);
-    // From the calendar, the keyboard goes back to the page.
-    if (!typed) field.blur();
-  };
   show();
 
   return {

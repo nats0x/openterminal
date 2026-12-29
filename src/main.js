@@ -472,7 +472,7 @@ $("#follow").onclick = () => (focus?.kind === "box" ? release() : followBox());
 // What is typed in a field, and the keys of the drawing board and of the rail crane driven by hand
 const apart = (e) => typing(e) || !$("#editor").hidden || rail.takes(e);
 const steps = walk(cam, ctrl, {
-  ignored: (e) => apart(e) || sim?.walled,
+  ignored: apart,
   // The first key lets go of what is followed and ends any flight.
   leave() {
     if (focus) release();

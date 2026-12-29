@@ -14,6 +14,7 @@ import {
   busyPair,
   figures,
   lanesAt,
+  lasting,
   quayEffect,
   quayOf,
   shipRate,
@@ -77,16 +78,16 @@ const reaches = ({ G, port, traffic }, i) =>
   port.berths[traffic.cranes[i].berth].ships.some((ship) => brink(ship, G.cranes[i].x));
 // First hour from `now` on at which the load of a crane goes down beside such a row, with no ship under
 // way in the harbour. fits(hour) can refuse some of them.
-function firstHour(world, i, now, fits) {
+function firstHour(world, i, now, fits, more = 0) {
   const lane = world.traffic.cranes[i];
-  return busyPair(world, i, now, { at: low, before: 600, after: 3000 }, (hour) => {
+  return busyPair(world, i, now, { at: low, before: 600, after: 3000 + more }, (hour) => {
     const cycle = Math.floor((hour + lane.phase) / cycleSeconds),
       { slot } = jobAt(cycle, lane.calls);
     return (
       slot === outer &&
       !splitAt(lane, cycle) &&
       brink(shipThen(world, lane.berth, hour).ship, world.G.cranes[i].x) &&
-      calm(world, hour - 180, hour + 3600) &&
+      calm(world, hour - 180, hour + 3600 + more) &&
       fits(hour)
     );
   });
@@ -236,6 +237,7 @@ export const overboard = {
   key: "sea",
   title: () => t("Caen contenedores al mar"),
   asks: "crane",
+  times: [lasting("comes", () => t("Grúa flotante en"), [15, 30, 45, 60], 15)],
   // The ones that can be seen sooner go first.
   first(world, now) {
     const hours = new Map(
@@ -252,7 +254,7 @@ export const overboard = {
       ? { list }
       : { list, why: t("Hace falta un muelle con barcos de hasta 33 m de manga") };
   },
-  make(world, id, now) {
+  make(world, id, now, { comes: asked = 0 } = {}) {
     const { G, traffic } = world,
       lane = traffic.cranes[id],
       { x: u, ship: berth } = G.cranes[id],
@@ -262,7 +264,7 @@ export const overboard = {
       ledge,
       away,
       tries = 0;
-    const T = firstHour(world, id, now, (hour) => {
+    const seek = (hour) => {
       ledge = brink(shipThen(world, lane.berth, hour).ship, u);
       fleet = null;
       // To one side of the crane or to the other one
@@ -279,7 +281,8 @@ export const overboard = {
         });
       // Where it does not fit in several calls it is not going to.
       return stops || ++tries > 8;
-    });
+    };
+    const T = firstHour(world, id, now, seek, Math.max(0, asked - 900));
     if (!stops) return null;
     const { frame } = quay,
       { ship } = shipThen(world, lane.berth, T),
@@ -389,7 +392,7 @@ export const overboard = {
       ),
       whole = laying.to - set,
       // The barge does not come until the boom is closed.
-      wait = Math.max(0, laying.to + 20 - barges.to),
+      wait = Math.max(0, laying.to + 20 - barges.to, T + asked - barges.to),
       tow = { to: barges.to + wait, at: (time) => barges.at(time - wait) },
       begins = tow.to + 60,
       saved = begins + n * lift,
