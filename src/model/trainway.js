@@ -185,11 +185,11 @@ export function trainStatus(train, { now, live }) {
   if (seen.inside)
     return row("En la terminal", { came: seen.in, late: seen.in && eta ? seen.in - eta : null });
   const lost = old > stale,
-    arrival = lost || seen.arrival === null ? null : Math.max(now, seen.arrival),
     // Farther than that nobody knows the stops that it still has to make, and half of the delays would
     // be false.
-    near = arrival && arrival - now < 2 * hour,
-    late = eta && (near || now > eta) ? (arrival ?? now) - eta : null,
+    sure = seen.arrival !== null && !lost && (seen.arrival - now < 2 * hour || now > eta),
+    arrival = sure ? Math.max(now, seen.arrival) : null,
+    late = eta && (arrival || now > eta) ? (arrival ?? now) - eta : null,
     more = { arrival, far: seen.left, old, late };
   if (lost) {
     warn.push(t("Sin señal desde {ago}.", { ago: ago(old) }));

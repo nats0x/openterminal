@@ -110,7 +110,7 @@ El listado y las posiciones pueden ir juntos o por separado, en JSON, GeoJSON o 
 - **Sin hora.** Si el tren se aleja o lleva más de 15 minutos sin señal.
 - **Posiciones que no cuentan.** Las repetidas, las de hace más de un día y las que están más lejos de lo que el tren ha podido andar.
 
-El retraso sale cuando faltan menos de dos horas, o cuando la hora prevista ya ha pasado.
+La hora por posición y el retraso salen cuando faltan menos de dos horas, o cuando la hora prevista ya ha pasado. Más lejos no se sabe qué paradas le quedan.
 
 ### Límites
 

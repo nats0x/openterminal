@@ -110,7 +110,7 @@ The list and the positions can go together or apart, in JSON, GeoJSON or CSV. Ea
 - **No time.** If the train moves away or has had no signal for more than 15 minutes.
 - **Positions that do not count.** The repeated ones, those from more than a day ago and those farther than the train could have gone.
 
-The delay shows when less than two hours are left, or once the expected time has passed.
+The time by position and the delay show when less than two hours are left, or once the expected time has passed. Farther away nobody knows which stops are left.
 
 ### Limits
 

@@ -311,3 +311,13 @@ test("La lista pone delante los avisos y al final los que se han ido", () => {
     ["50", "41", "31", "22", "13"],
   );
 });
+
+test("La hora por posición y el retraso solo salen a menos de dos horas o con la hora ya pasada", () => {
+  const seen = { t: now, left: 150000, speed: 60, away: false, arrival: now + 3 * hour },
+    far = trainStatus({ eta: now + hour, seen }, { now, live: true }),
+    past = trainStatus({ eta: now - hour, seen }, { now, live: true }),
+    near = trainStatus({ eta: now, seen: { ...seen, arrival: now + hour } }, { now, live: true });
+  assert.deepEqual([far.arrival, far.late, far.far], [null, null, 150000]);
+  assert.deepEqual([past.arrival, past.late], [now + 3 * hour, 4 * hour]);
+  assert.deepEqual([near.arrival, near.late], [now + hour, hour]);
+});
