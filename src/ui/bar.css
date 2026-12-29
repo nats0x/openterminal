@@ -466,8 +466,7 @@
   }
 }
 .lowbar #guide {
-  inset: auto auto calc(var(--gap) + var(--line-tall) + var(--foot)) var(--gap);
-  transform: none;
+  bottom: calc(var(--gap) + var(--line-tall) + var(--foot));
 }
 @media (min-width: 821px) {
   /* Every button is one more of the bar. */

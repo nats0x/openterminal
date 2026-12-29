@@ -1905,49 +1905,48 @@ td button {
   }
 }
 
-/* How to move around, the first time: a drawing for each thing, that is ticked once it is done */
+/* How to move around, the first time: one thing over the bar, with its drawing doing it */
 #guide {
   position: fixed;
   bottom: calc(var(--gap) + var(--line-tall) + 60px);
   left: 50%;
   z-index: 2;
   display: flex;
-  gap: 8px;
-  max-width: calc(100vw - 2 * var(--gap));
-  padding: 10px;
-  border-radius: 14px;
+  gap: 6px;
+  align-items: center;
+  padding: 6px 6px 6px 18px;
+  border-radius: 34px;
   background: var(--bg);
   transform: translateX(-50%);
 }
 #guide[hidden],
-body:has(aside:not([hidden])) #guide {
+body:has(aside:not([hidden])) #guide,
+#guide li:not(.now),
+#guide .touch {
   display: none;
 }
-#guide ul {
-  display: flex;
-  gap: 8px;
+#guide .close {
+  align-self: center;
+}
+#guide ol {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 #guide li {
-  position: relative;
-  display: grid;
-  grid-template-rows: 56px auto;
-  gap: 8px;
-  place-items: center;
-  min-width: 96px;
-  padding: 12px 12px 10px;
-  border-radius: 18px;
-  background: var(--sink);
-  transition: background-color 0.3s;
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  height: 56px;
+  animation: step 0.35s ease-out;
 }
 #guide li b {
+  font-size: 16px;
   font-weight: 600;
-  text-align: center;
+  white-space: nowrap;
 }
 #guide svg {
-  height: 52px;
+  height: 44px;
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
@@ -1958,39 +1957,51 @@ body:has(aside:not([hidden])) #guide {
   fill: var(--accent);
   stroke: none;
 }
-#guide .pair {
+#guide .way {
+  stroke: var(--line);
+  stroke-width: 4;
+}
+#guide .act {
+  animation: slide 2.4s ease-in-out infinite;
+}
+#guide [data-step="zoom"] .act {
+  animation-name: roll;
+}
+#guide [data-step="zoom"] .touch .act {
+  animation-name: pinch;
+}
+#guide [data-step="zoom"] .touch .back {
+  animation-name: spread;
+}
+#guide [data-step="follow"] .act {
+  animation-name: tap;
+}
+#guide i {
   display: flex;
-  gap: 12px;
-  align-items: center;
-}
-#guide .keys {
-  display: grid;
-  grid-template-columns: repeat(2, 25px);
   gap: 4px;
-}
-/* W goes over the other three, as in the keyboard. */
-#guide li > .keys {
-  grid-template-columns: repeat(3, 25px);
-}
-#guide li > .keys kbd:first-child {
-  grid-column: 1 / -1;
-  justify-self: center;
 }
 #guide kbd {
   display: grid;
   place-items: center;
-  width: 25px;
-  height: 25px;
-  border-radius: 7px;
-  background: var(--bg);
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--sink);
   box-shadow: 0 2px 0 var(--line);
   font:
-    650 13px / 1 Archivo,
+    650 14px / 1 Archivo,
     system-ui,
     sans-serif;
-  transition:
-    translate 0.1s,
-    background-color 0.1s;
+  animation: press 2.4s infinite;
+}
+#guide kbd:nth-child(2) {
+  animation-delay: 0.6s;
+}
+#guide kbd:nth-child(3) {
+  animation-delay: 1.2s;
+}
+#guide kbd:nth-child(4) {
+  animation-delay: 1.8s;
 }
 #guide kbd.on {
   background: var(--accent);
@@ -1998,26 +2009,79 @@ body:has(aside:not([hidden])) #guide {
   color: #101b23;
   translate: 0 2px;
 }
-#guide li.done {
-  background: #1f9d6b;
-  color: #fff;
-}
-#guide li.done .hot {
-  fill: #fff;
-}
-#guide li.done kbd {
-  color: var(--ink);
-}
-/* What the drawings say, for who does not see them */
-#guide li > span {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-#guide .touch {
+/* Done: a tick in the place of the drawing, until the next one comes */
+#guide li.done > :is(svg, i) {
   display: none;
+}
+#guide li.done::before {
+  content: "";
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #1f9d6b
+    url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" stroke="white" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17l5 5 9-11"/></svg>');
+  animation: step 0.25s ease-out;
+}
+@keyframes step {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes slide {
+  0%,
+  100% {
+    transform: translateX(-9px);
+  }
+  50% {
+    transform: translateX(9px);
+  }
+}
+@keyframes roll {
+  0% {
+    transform: translateY(5px);
+  }
+  50%,
+  100% {
+    transform: translateY(-3px);
+  }
+}
+@keyframes pinch {
+  50% {
+    transform: translate(-6px, 5px);
+  }
+}
+@keyframes spread {
+  50% {
+    transform: translate(6px, -5px);
+  }
+}
+@keyframes tap {
+  0%,
+  100% {
+    transform: translate(4px, 3px);
+  }
+  50% {
+    transform: none;
+  }
+}
+@keyframes press {
+  0%,
+  25%,
+  100% {
+    background: var(--sink);
+    color: inherit;
+  }
+  8%,
+  17% {
+    background: var(--accent);
+    color: #101b23;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #guide * {
+    animation: none;
+  }
 }
 @media (pointer: coarse) {
   #guide .mouse {

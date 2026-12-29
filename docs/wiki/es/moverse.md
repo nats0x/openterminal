@@ -1,6 +1,6 @@
 # Controles
 
-La cámara se maneja con el ratón, con el teclado o con los dedos, y va sola hasta lo que pulses. La primera vez sale una guía con los controles, y **Cómo moverse**, en **Ajustes**, la vuelve a abrir.
+La cámara se maneja con el ratón, con el teclado o con los dedos, y va sola hasta lo que pulses. La primera vez, una guía sobre la barra enseña los controles de uno en uno: al hacer un gesto pasa al siguiente. **Cómo moverse**, en **Ajustes**, la vuelve a abrir.
 
 | Qué quieres hacer | Con ratón | En pantalla táctil |
 | --- | --- | --- |

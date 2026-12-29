@@ -1,6 +1,6 @@
 # Controls
 
-You move the camera with the mouse, the keyboard or your fingers, and it goes by itself to whatever you click. The first time, a guide shows the controls, and **How to move around**, in **Settings**, opens it again.
+You move the camera with the mouse, the keyboard or your fingers, and it goes by itself to whatever you click. The first time, a guide over the bar teaches the controls one at a time: once you make a gesture, it moves on to the next one. **How to move around**, in **Settings**, opens it again.
 
 | What you want to do | With a mouse | On a touch screen |
 | --- | --- | --- |
