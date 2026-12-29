@@ -1,6 +1,7 @@
-// How a train goes through the buffers at the end of its track: it brakes too late, what goes first runs off
-// the end of the rails and the others stop behind it. All of it is a function of the hour, in a terminal of a
-// few tracks, where the engine goes first, and in a yard, where it pushes from the other end.
+// How a train goes through the buffers at the end of its track: it brakes too late, what goes first
+// runs off the end of the rails and the others stop behind it. All of it is a function of the hour,
+// in a terminal of a few tracks, where the engine goes first, and in a yard, where it pushes from
+// the other end.
 import { smooth } from "../motion.js";
 import { deckY, inSight, locoPose, trainPeriod, trains, wagonPose, wagonX } from "../rail.ts";
 import {
@@ -20,26 +21,27 @@ const fast = 5.2, // m/s at which it should begin to brake
   slows = 0.98, // m/s² of all its brakes, those of runoff.js
   half = 11, // metres of half an engine
   sunk = 0.26, // metres that a wheel goes down when it leaves its rail
-  // Kilos of an engine of six axles, Euro 6000, and of each of wagonKinds: Sgmmnss of 40 ft and Sggrss and
-  // Sggmrss of 80 and 90, by Duro Daković, and Sgnss of 60, by VTG
+  // Kilos of an engine of six axles, Euro 6000, and of each of wagonKinds: Sgmmnss of 40 ft and
+  // Sggrss and Sggmrss of 80 and 90, by Duro Daković, and Sgnss of 60, by VTG
   engine = 120000,
   tares = [16000, 20000, 26500, 27900],
   // and of a container with its cargo, by its feet, a guess from the 10 t of an average TEU
   cargo = { 20: 9000, 40: 14000 },
   weigh = (loads) => loads.reduce((n, { feet }) => n + cargo[feet], 0);
-// Axles of a bogie for runoff.js: metres from the middle of its car, kg that it carries and metres from its
-// own middle to each axle
+// Axles of a bogie for runoff.js: metres from the middle of its car, kg that it carries and metres
+// from its own middle to each axle
 const bogie = (d, kg, offs = [-0.9, 0.9]) => offs.map((o) => [d, kg / offs.length, o]);
 // An engine with its front, or its back, at u
 const engineCar = (u, { long, bogie: d }) => ({
   ...{ from: u, to: u + long, mass: engine },
   axles: [-d, d].flatMap((k) => bogie(k, engine / 2, [-1.9, 0, 1.9])),
 });
-// What a yard and a terminal of a few tracks have different: metres from the buffers to the front of a
-// train, to what it touches first and to where the rails end, m/s at which it hits, as many as let it stop
-// before the street, metres that the buffers come down when they leave the rails, the hour at which a train
-// should stop, the pose of its engine, if it goes first, and of each part of its wagons, or null in the
-// tunnel, those parts, and all that rolls, from the buffers on, for runoff.js
+// What a yard and a terminal of a few tracks have different: metres from the buffers to the front
+// of a train, to what it touches first and to where the rails end, m/s at which it hits, as many as
+// let it stop before the street, metres that the buffers come down when they leave the rails, the
+// hour at which a train should stop, the pose of its engine, if it goes first, and of each part of
+// its wagons, or null in the tunnel, those parts, and all that rolls, from the buffers on, for
+// runoff.js
 export const lineOf = (r) =>
   r.yard
     ? {
@@ -123,20 +125,21 @@ export const lineOf = (r) =>
         },
       };
 
-// The crash of the train `turn`, that finds the harder ground on the `side` of its track, 1 or -1 along Z.
-// Gives the hours at which it should brake, at which it hits and at which it is still, `off`, the wagons that
-// the rest of the train leaves there, `derailed`, all that has some axle off the rails, at(u, w), a point at u
-// metres from the buffers and w to that side, shift(t), how far the rest of the train is from its place,
-// `lies`, the ends of all that is off the rails, from the first one, as [u, w], `first`, the pose of what goes
-// first and the metres from its middle to its nose, and what the scene has to draw, with its pose at t: the
-// `engine`, or null when it is at the other end, the `buffer`, the pieces of those wagons and their
-// containers.
+// The crash of the train `turn`, that finds the harder ground on the `side` of its track, 1 or -1
+// along Z. Gives the hours at which it should brake, at which it hits and at which it is still,
+// `off`, the wagons that the rest of the train leaves there, `derailed`, all that has some axle off
+// the rails, at(u, w), a point at u metres from the buffers and w to that side, shift(t), how far
+// the rest of the train is from its place, `lies`, the ends of all that is off the rails, from the
+// first one, as [u, w], `first`, the pose of what goes first and the metres from its middle to its
+// nose, and what the scene has to draw, with its pose at t: the `engine`, or null when it is at the
+// other end, the `buffer`, the pieces of those wagons and their containers.
 export function crash(r, turn, side) {
   const line = lineOf(r),
     z0 = r.trackZ[line.trackOf(turn)],
     at = (u, w) => [r.end + r.dir * u, z0 + side * w],
     usual = (t) => line.train(turn, t)?.shift ?? Infinity;
-  // The last second at which it still goes fast. It goes on like that and brakes when it is too late.
+  // The last second at which it still goes fast. It goes on like that and brakes when it is too
+  // late.
   let brakes = line.stops(turn);
   while (2 * (usual(brakes - 0.5) - usual(brakes)) < fast) brakes -= 0.25;
   const begins = usual(brakes),
@@ -167,8 +170,8 @@ export function crash(r, turn, side) {
       const [u, w, c, s] = fall.at(i, t - T);
       return [u + d * c, w + d * s];
     },
-    // Metres that each bogie of a car has gone down at t, as [metres from the middle of the car, metres]:
-    // it falls when its middle is off the rails.
+    // Metres that each bogie of a car has gone down at t, as [metres from the middle of the car,
+    // metres]: it falls when its middle is off the rails.
     sinks = cars.map(({ axles }, i) =>
       [...new Set(axles.map(([d]) => d))].map((d) => {
         const lost = fall.lost[i].filter((_, k) => axles[k][0] === d),
@@ -177,7 +180,8 @@ export function crash(r, turn, side) {
         return [d, (t) => (t < when ? 0 : Math.min(sunk, 4.905 * (t - when) ** 2))];
       }),
     ),
-    // Pose of a car at t, at `d` metres from its middle. A part that has only one bogie leans on the one before.
+    // Pose of a car at t, at `d` metres from its middle. A part that has only one bogie leans on
+    // the one before.
     lying = (i, d, t) => {
       const [, , c, s] = fall.at(i, t - T),
         [x, z] = at(...point(i, d, t)),

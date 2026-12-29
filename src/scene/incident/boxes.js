@@ -49,9 +49,10 @@ function crushed(deep) {
   return g;
 }
 // Opens some containers, { feet, color, at(t), dented, deep }, with the pose { x, y, z, q } or null, the
-// hour from which one is crushed and how many metres. All of them are as crushed as the one that is most. `hides` says what they take the place of: `stowed`, the points of the
-// `ship`, `load`, the box of a cycle of a lane, that is drawn plain where the scene has it, or until the
-// hour `until`, and `rest`, the places of the yard that they fill. frame() needs the lanes of the scene.
+// hour from which one is crushed and how many metres. All of them are as crushed as the one that is
+// most. `hides` says what they take the place of: `stowed`, the points of the `ship`, `load`, the box of
+// a cycle of a lane, that is drawn plain where the scene has it, or until the hour `until`, and `rest`,
+// the places of the yard that they fill. frame() needs the lanes of the scene.
 export function boxes(list, { ship, stowed = [], load, rest = [] } = {}) {
   const skin = skins(undefined),
     count = list.length + (load ? 1 : 0),

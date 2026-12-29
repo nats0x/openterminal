@@ -1,7 +1,8 @@
-// How containers fall: rigid boxes that slide, tip over, drop, bounce a little and come to rest on the
-// ground, on each other or in the water. It is worked out once, step by step, and kept as a list of
-// poses, so at any hour afterwards it only has to be looked up. It gives the same every time, in any
-// browser: inside there are only sums, products, divisions and square roots, which all of them round alike.
+// How containers fall: rigid boxes that slide, tip over, drop, bounce a little and come to rest on
+// the ground, on each other or in the water. It is worked out once, step by step, and kept as a
+// list of poses, so at any hour afterwards it only has to be looked up. It gives the same every
+// time, in any browser: inside there are only sums, products, divisions and square roots, which all
+// of them round alike.
 const gravity = 9.81,
   sub = 1 / 120, // seconds of a step, in which it looks for what touches
   parts = 4, // of a step, in which things move and push each other
@@ -17,16 +18,16 @@ const gravity = 9.81,
   steel = 0.3,
   sea = 1025, // kg of a cubic metre of water
   waves = 3700; // N for each m/s and m² that something loses at the surface by making waves, a guess
-// How two bodies that have sunk into each other come apart: as a spring of 60 Hz with a lot of damping, for
-// the push to be gone when they are out. Erin Catto, "Soft Step", box2d.org, 2024
+// How two bodies that have sunk into each other come apart: as a spring of 60 Hz with a lot of
+// damping, for the push to be gone when they are out. Erin Catto, "Soft Step", box2d.org, 2024
 const [rate, stiff, loose] = (() => {
   const w = 2 * Math.PI * 60,
     a = 2 * 10 + h * w,
     b = h * w * a;
   return [w / a, b / (1 + b), 1 / (1 + b)];
 })();
-// Sines and powers may differ in the last figure from one browser to another, and a fall makes that grow.
-// This takes those figures off what comes from outside.
+// Sines and powers may differ in the last figure from one browser to another, and a fall makes that
+// grow. This takes those figures off what comes from outside.
 const exact = (v) => Math.round(v * 2 ** 30) / 2 ** 30;
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
   cross = (a, b) => [
@@ -70,9 +71,10 @@ export const cornersOf = ({ p, half, axes }) =>
     [0, 1, 2].reduce((at, i) => sum(at, axes[i], (k >> i) & 1 ? half[i] : -half[i]), p),
   );
 
-// Where two boxes touch, as [point, normal, depth], with the normal from b to a. Empty when there is
-// more than `gap` metres between them, and with less than that the depth is below zero. Of the fifteen directions in which there may be one, the least deep tells how
-// they touch: a face against a face, or an edge across another one.
+// Where two boxes touch, as [point, normal, depth], with the normal from b to a. Empty when there
+// is more than `gap` metres between them, and with less than that the depth is below zero. Of the
+// fifteen directions in which there may be one, the least deep tells how they touch: a face against
+// a face, or an edge across another one.
 export function contacts(a, b, gap = 0) {
   const d = sum(b.p, a.p, -1);
   let best = Infinity,
@@ -164,14 +166,15 @@ export function contacts(a, b, gap = 0) {
 }
 
 // Works out the fall of some boxes from the hour `from` until all of them are still, or for `most`
-// seconds, but not before `least`. Each one is { size, at, angle, mass, speed, spin }: long, high and wide, in metres; where its
-// middle is; its angle and its kg. What does not move is `fixed`, a list of { size, at, angle },
-// and `movers` are the boxes that push them, { size, at(t) } with { x, y, z, angle }. `floor` is the
-// height of the ground and `water` { level, flow }, that of the sea and the metres per second, along X
-// and Z, at which it carries what floats. push(t, act, bodies) runs four times in each step for all that
-// pulls from outside: act(o, force, at) puts some newtons on a body, at a point or at its middle.
-// Returns { ends, at(i, t), hits }: when they are still, the pose { x, y, z, q } of box i at t and
-// the first time that each one touches the ground or the water, as { i, t, x, z, speed, wet }.
+// seconds, but not before `least`. Each one is { size, at, angle, mass, speed, spin }: long, high
+// and wide, in metres; where its middle is; its angle and its kg. What does not move is `fixed`, a
+// list of { size, at, angle }, and `movers` are the boxes that push them, { size, at(t) } with { x,
+// y, z, angle }. `floor` is the height of the ground and `water` { level, flow }, that of the sea
+// and the metres per second, along X and Z, at which it carries what floats. push(t, act, bodies)
+// runs four times in each step for all that pulls from outside: act(o, force, at) puts some newtons
+// on a body, at a point or at its middle. Returns { ends, at(i, t), hits }: when they are still,
+// the pose { x, y, z, q } of box i at t and the first time that each one touches the ground or the
+// water, as { i, t, x, z, speed, wet }.
 export function tumble({
   boxes,
   fixed = [],
@@ -183,9 +186,10 @@ export function tumble({
   least = 0,
   most = 30,
 }) {
-  // All of them have the same things, also the ground and what never moves, whose `light` is 0: it is what
-  // makes this fast. `fast` is the speed of a body before what it touches slows it down, `gone` and `turned`
-  // its metres and its turn since the step began, and `force` and `torque` what pulls from outside.
+  // All of them have the same things, also the ground and what never moves, whose `light` is 0: it
+  // is what makes this fast. `fast` is the speed of a body before what it touches slows it down,
+  // `gone` and `turned` its metres and its turn since the step began, and `force` and `torque` what
+  // pulls from outside.
   const body = ({ size, at, angle = 0, q = upright(angle), mass = Infinity, speed, spin }) => {
       const [l, high, w] = size.map(exact),
         turn = q.map(exact),
@@ -227,9 +231,9 @@ export function tumble({
     }
     return out;
   };
-  // Puts in a row of numbers how two bodies push each other at a point along a direction s: s, how it turns each
-  // of them, what each push does to their spins, how much it takes to give them 1 m/s and, at `all`, the sum
-  // of what they push in a part of the step
+  // Puts in a row of numbers how two bodies push each other at a point along a direction s: s, how
+  // it turns each of them, what each push does to their spins, how much it takes to give them 1 m/s
+  // and, at `all`, the sum of what they push in a part of the step
   const [takes, all] = [15, 16];
   const pushing = (row, a, b, ra, rb, s) => {
     const p = cross(ra, s),
@@ -245,8 +249,9 @@ export function tumble({
     }
     row[takes] = 1 / (a.light + b.light + dot(p, ta) + dot(q, tb));
   };
-  // How fast they go away from each other along it, given the speeds and the spins of both, or how far they
-  // have gone, given metres and turns. This and give() run some million times in a fall, hence no loops.
+  // How fast they go away from each other along it, given the speeds and the spins of both, or how
+  // far they have gone, given metres and turns. This and give() run some million times in a fall,
+  // hence no loops.
   const along = (row, v, w, u, x) =>
     row[0] * (v[0] - u[0]) +
     row[1] * (v[1] - u[1]) +
@@ -291,9 +296,9 @@ export function tumble({
     const { p, fast } = bodies[i];
     hits.push({ i, t, x: p[0], z: p[2], speed: fast, wet });
   };
-  // Water around a body for half a step: what lifts it and what slows it down, at 24 cells of it, and how much
-  // heavier it is because of the water that it has to move: as much as it takes the place of (DNV-RP-C205,
-  // appendix D, 1.19 times for a long square bar)
+  // Water around a body for half a step: what lifts it and what slows it down, at 24 cells of it,
+  // and how much heavier it is because of the water that it has to move: as much as it takes the
+  // place of (DNV-RP-C205, appendix D, 1.19 times for a long square bar)
   function swim(o, i, t) {
     o.wet = null;
     o.heavy = 1;
@@ -364,8 +369,8 @@ export function tumble({
     }
     o.fast = Math.sqrt(dot(v, v));
   };
-  // Moves a body for a part of a step. What it keeps when nothing touches it is not its spin but its spin
-  // times its inertia, so a long box that turns askew wobbles.
+  // Moves a body for a part of a step. What it keeps when nothing touches it is not its spin but
+  // its spin times its inertia, so a long box that turns askew wobbles.
   const move = (o) => {
     const { p, q, v, w, gone, turned, axes, inertia } = o,
       carries = [0, 0, 0];
@@ -566,8 +571,8 @@ export function tumble({
     },
   };
 }
-// Quaternion of something that has turned at w, in radians a second along the axes of the world, for some
-// seconds
+// Quaternion of something that has turned at w, in radians a second along the axes of the world,
+// for some seconds
 function spun([x, y, z, w], [a, b, c], seconds) {
   const k = seconds / 2,
     q = [
@@ -579,11 +584,11 @@ function spun([x, y, z, w], [a, b, c], seconds) {
     long = 1 / Math.sqrt(q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3]);
   return [q[0] * long, q[1] * long, q[2] * long, q[3] * long];
 }
-// Metres that the end of a container goes in with a blow, { speed }, for its kg: until its two corner posts
-// have taken all of its energy, with 848 kN each, what ISO 1496-1 tests them with
+// Metres that the end of a container goes in with a blow, { speed }, for its kg: until its two
+// corner posts have taken all of its energy, with 848 kN each, what ISO 1496-1 tests them with
 export const dent = ({ speed }, mass) => (mass * speed * speed) / 2 / (2 * 848000);
-// When and where each end of the box i of a fall, `long` metres long and `high` metres high, first hits
-// the ground at a height, as { t, x, z, speed }
+// When and where each end of the box i of a fall, `long` metres long and `high` metres high, first
+// hits the ground at a height, as { t, x, z, speed }
 export function thuds(fall, i, { from, floor, long, high }) {
   const list = [];
   for (const end of [-1, 1])

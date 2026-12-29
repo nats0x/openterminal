@@ -1,19 +1,20 @@
-// How a train runs off the end of its rails, seen from above: rigid cars that push each other with their
-// buffers, the stop at the end of the track, that holds until it gives way, and axles that keep each car on
-// the rails until they go past their end or climb over them. After Jeong et al., "Equations of Motion for
-// Train Derailment Dynamics", ASME RTDF2007-46009. Everything is in metres from the end of the track, away
-// from it, and to one side. Inside there are only sums, products, divisions and square roots, as in tumble.js.
+// How a train runs off the end of its rails, seen from above: rigid cars that push each other with
+// their buffers, the stop at the end of the track, that holds until it gives way, and axles that
+// keep each car on the rails until they go past their end or climb over them. After Jeong et al.,
+// "Equations of Motion for Train Derailment Dynamics", ASME RTDF2007-46009. Everything is in metres
+// from the end of the track, away from it, and to one side. Inside there are only sums, products,
+// divisions and square roots, as in tumble.js.
 const gravity = 9.81,
   h = 1 / 480, // seconds of a step
   every = 8, // steps between two poses that are kept
   most = 15, // seconds
   brake = 0.1, // rubbing of a wheel that brakes: Jeong gives from 0.075 to 0.225
-  // That of the wheels of both sides off the rails: Jeong gives 0.5, from 0.25 to 0.75. That one side finds
-  // harder ground is a guess, and what makes a car turn.
+  // That of the wheels of both sides off the rails: Jeong gives 0.5, from 0.25 to 0.75. That one
+  // side finds harder ground is a guess, and what makes a car turn.
   ploughs = [0.35, 0.65],
   rubs = 0.15, // that of two steels, RAIB report 12/2009
-  // Side push that takes an axle over its rail, as a share of its load: EN 14363 lets a wheel take 0.8 of
-  // its own, and only one of the two has the rail against its flange
+  // Side push that takes an axle over its rail, as a share of its load: EN 14363 lets a wheel take
+  // 0.8 of its own, and only one of the two has the rail against its flange
   climbs = 0.4,
   wheel = 0.75, // metres from the middle of an axle to each wheel
   flange = 0.07, // metres to the side at which it is over
@@ -22,17 +23,18 @@ const gravity = 9.81,
   spring = 30e3 / 0.105 ** 2,
   solid = 2e8, // N for each metre when they are at their end
   damps = 1.5e5, // N for each m/s that they take, a guess
-  // The stop: what it holds and for how many metres, those of a fixed one of Oleo of 336 kJ. What it weighs
-  // is a guess.
+  // The stop: what it holds and for how many metres, those of a fixed one of Oleo of 336 kJ. What
+  // it weighs is a guess.
   [holds, yields, weight] = [700e3, 0.6, 3000],
   creeps = 0.02; // m/s under which something is as good as still
 
-// `cars` go from the buffers on: { from, to, mass, axles, pinned }, with the metres of their ends when the first one
-// touches the stop, whether they turn on a pin of the one before and their axles, as [metres from the middle
-// of the car to where their bogie turns, kg, metres from there to the axle]. `speed` is that of the train
-// then, `rails` where these end and `side`, 1 or -1, that of the harder ground. Gives the seconds until it is
-// still, `lost`, those at which each axle of each car leaves the rails, and at(i, t), the middle of a car,
-// [u, w], and the way it looks, [c, s], from front to back.
+// `cars` go from the buffers on: { from, to, mass, axles, pinned }, with the metres of their ends
+// when the first one touches the stop, whether they turn on a pin of the one before and their
+// axles, as [metres from the middle of the car to where their bogie turns, kg, metres from there to
+// the axle]. `speed` is that of the train then, `rails` where these end and `side`, 1 or -1, that
+// of the harder ground. Gives the seconds until it is still, `lost`, those at which each axle of
+// each car leaves the rails, and at(i, t), the middle of a car, [u, w], and the way it looks, [c,
+// s], from front to back.
 export function runOff({ cars, speed, rails, side, stop = holds }) {
   const all = cars.map(({ from, to, mass, axles, pinned }) => {
       const long = to - from;
@@ -57,7 +59,8 @@ export function runOff({ cars, speed, rails, side, stop = holds }) {
     o.fw += fw;
     o.turn += (d * o.c - b * o.s) * fw - (d * o.s + b * o.c) * fu;
   };
-  // What there is between a car and the next one, along them: buffers that push, or a hook that pulls
+  // What there is between a car and the next one, along them: buffers that push, or a hook that
+  // pulls
   const join = (a, b) => {
     const at = (k) => [
       b.u - b.half * b.c - k * b.s - (a.u + a.half * a.c - k * a.s),
