@@ -292,6 +292,7 @@ export default {
   "Clase H": "H class",
   "Clase E": "E class",
   "Automático, con shuttles": "Automatic, with shuttles",
+  "Ahí se sale de la terminal.": "That is outside the terminal.",
   "Ahí ya hay otra pieza.": "There is another piece there already.",
   Máquinas: "Machines",
   Duplicar: "Duplicate",

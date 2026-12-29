@@ -256,15 +256,15 @@ header .boton {
   gap: 12px;
   margin: 0;
 }
-.estrella {
+.codigo {
   gap: 10px;
   border: 1px solid #ffffff8c;
   background: #0b162659;
 }
-.estrella svg {
+.codigo svg {
   width: 22px;
   height: 22px;
-  fill: #ffcc00;
+  fill: currentColor;
 }
 section {
   padding-block: clamp(72px, 10vw, 168px);

@@ -16,6 +16,7 @@ import { $, make, notice, text } from "./dom.js";
 import { icon } from "./incidents/icons.js";
 import { answer, menu } from "./incidents/menu.js";
 import { named, press, tile } from "./incidents/parts.js";
+import { draw, scaleOf, settle } from "./incidents/phases.js";
 import "./simulation.css";
 
 addWords(words);
@@ -28,14 +29,7 @@ const world = { G, port, traffic },
   day = new Intl.DateTimeFormat(locale, { timeZone: zone, weekday: "short", day: "numeric" }),
   // How fast the hours go by, in the incidents of minutes and in those of hours
   speedsOf = ({ window: [a, b] }) => (b - a > 5400 ? [1, 60, 240] : [1, 4, 12]),
-  lead = 15, // seconds before the incident at which it begins to play
-  phaseNames = {
-    before: t("Antes"),
-    incident: t("Incidente"),
-    response: t("Respuesta"),
-    clearing: t("Despeje"),
-    normal: t("Normalidad"),
-  };
+  lead = 15; // seconds before the incident at which it begins to play
 // Seconds from the incident as +04:12, or as +1:04:12 from an hour on
 const since = (s) => {
   const n = Math.abs(Math.round(s)),
@@ -43,35 +37,6 @@ const since = (s) => {
     hours = n < 3600 ? "" : `${Math.floor(n / 3600)}:`;
   return `${s <= -0.5 ? "−" : "+"}${hours}${two(Math.floor(n / 60) % 60)}:${two(n % 60)}`;
 };
-// Share of the line of time that takes each hour of an incident, from 0 to 1, and the hour at a share.
-// Some phases last twenty times more than others, so the short ones take more than their due: with
-// all of them at the same scale nobody could stop in the middle of a fall.
-function scaleOf({ phases, window }) {
-  const hours = [...phases.map(([, h]) => h), window[1]],
-    wide = hours.slice(1).map((h, i) => (h - hours[i]) ** 0.6),
-    all = wide.reduce((a, b) => a + b),
-    begins = wide.map((_, i) => wide.slice(0, i).reduce((a, b) => a + b, 0) / all),
-    last = wide.length - 1;
-  return {
-    share(h) {
-      const i = Math.max(
-        0,
-        hours.slice(0, -1).findLastIndex((v) => v <= h),
-      );
-      return begins[i] + ((wide[i] / all) * (h - hours[i])) / (hours[i + 1] - hours[i]);
-    },
-    hour(u) {
-      const i = Math.max(
-        0,
-        Math.min(
-          last,
-          begins.findLastIndex((v) => v <= u),
-        ),
-      );
-      return hours[i] + ((u - begins[i]) * all * (hours[i + 1] - hours[i])) / wide[i];
-    },
-  };
-}
 // Opens the menu, with the hour `at`. leave() is called when somebody closes it all, and `berths` is what
 // berthing() gives, where a delay can be tried too. Returns what animate() uses: the lane
 // lane(i, t, own) of a crane, what stationsAt() gives as station(j, t), hour(t) and boom(i, t) of the
@@ -277,13 +242,14 @@ export function simulation({ at: first, berths, leave }) {
   function write() {
     const { incident, scale } = open,
       { at: zero, window, phases: list } = incident;
-    phases.replaceChildren(
-      ...list.map(([key, begins], i) => {
-        const name = incident.names?.[key] ?? (key === "normal" && incident.ends),
-          e = make("span", key, name || phaseNames[key]);
-        e.style.flex = `${scale.share(list[i + 1]?.[1] ?? window[1]) - scale.share(begins)} 1 0`;
-        return e;
-      }),
+    draw(
+      phases,
+      list.map(([key, begins]) => [
+        ...[key, begins],
+        incident.names?.[key] ?? (key === "normal" && incident.ends),
+      ]),
+      window[1],
+      scale,
     );
     views.replaceChildren(
       ...incident.views.map(({ key, name, icon: picture }) => {
@@ -295,14 +261,7 @@ export function simulation({ at: first, berths, leave }) {
     );
     line.setAttribute("aria-valuemin", Math.round(window[0] - zero));
     line.setAttribute("aria-valuemax", Math.round(window[1] - zero));
-    settle();
-  }
-  // Leaves out the names of the phases that do not fit.
-  function settle() {
-    for (const e of phases.children) {
-      e.classList.remove("tight");
-      e.classList.toggle("tight", e.scrollWidth > e.clientWidth);
-    }
+    settle(phases);
   }
   let tall = 1; // how much higher than wide is what is seen of the scene, from 1 to 2
   // The scene of an incident is in the middle of what its panel leaves in sight. On a tall screen the same
@@ -312,7 +271,7 @@ export function simulation({ at: first, berths, leave }) {
     tall = low ? Math.min(2, Math.max(1, (1.3 * (innerHeight - low)) / innerWidth)) : 1;
     cam.zoom = tall ** -0.65;
     cam.setViewOffset(innerWidth, innerHeight, 0, low / 2, innerWidth, innerHeight);
-    if (open) settle();
+    if (open) settle(phases);
   }
   // Goes to one of the cameras of the incident, at once with `now`.
   function see(key, now) {

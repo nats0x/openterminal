@@ -14,9 +14,9 @@ Everything already has an answer, so you can press **Simulate** from the start.
 4. **With which container.** When a single crane stops, a container falls on the quay or a shuttle and a truck collide, the list has those that go through there from half an hour before to an hour and a half later, with their time, number, carrier and size. Once you choose one, the hour is its own.
 5. **How long they take.** How long help takes to arrive and how long the repair lasts, or how late the vessel is. With **Custom** you write any other time.
 
-At the bottom is what it would cost before you watch it: when and where it happens, how long until work resumes, the same figures at their worst and the next vessels that would leave late. It changes with everything that you choose.
+At the bottom is what it would cost before you watch it: a line with the time when it happens, its phases and the time when work resumes, the same figures at their worst and the next vessels that would leave late. It changes with everything that you choose.
 
-If it cannot be at that hour, it goes to the next one when it can, and a red mark shows it on the line. The same goes for accidents: when those who respond do not fit where you ask for it, it happens somewhere else where they do, and it tells you.
+If it cannot be at that hour, it goes to the next one when it can. The red band on the line of the day goes from when it happens until work resumes. The same goes for accidents: when those who respond do not fit where you ask for it, it happens somewhere else where they do, and it tells you.
 
 | Incident | Which times you choose |
 | --- | --- |

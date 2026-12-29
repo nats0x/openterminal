@@ -21,7 +21,7 @@ Con un bloque o una zona del catálogo, el plano enseña cómo quedaría debajo 
 
 ![Una nave del catálogo antes de ponerla en su sitio](../../../web/img/wiki/catalogo.jpg)
 
-Mientras dibujas o mueves ves los metros, los m² y la distancia hasta las piezas de al lado. Las piezas se pegan a las calles y entre ellas, y una línea marca con cuáles quedan a ras.
+Mientras dibujas o mueves ves los metros, los m² y la distancia hasta las piezas de al lado. Las piezas se pegan a las calles y entre ellas, y una línea marca con cuáles quedan a ras. Ninguna sale de la terminal: si la llevas más allá, se queda en el borde.
 
 ### Selección múltiple
 

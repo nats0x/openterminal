@@ -14,9 +14,9 @@ Todo tiene ya una respuesta, así que puedes pulsar **Simular** desde el princip
 4. **Con qué contenedor.** Si se para una sola grúa, cae un contenedor en el muelle o chocan un shuttle y un camión, la lista tiene los que pasan por ahí desde media hora antes hasta hora y media después, con su hora, número, naviera y tamaño. Al elegir uno, la hora es la suya.
 5. **Cuánto tardan.** Lo que tarda en llegar la ayuda y lo que dura la reparación, o lo que se retrasa el barco. Con **A medida** escribes otro tiempo.
 
-Abajo sale lo que costaría antes de verlo: a qué hora y dónde pasa, cuánto se tarda en volver al trabajo, las mismas cifras en su peor momento y los barcos siguientes que saldrían tarde. Cambia con cada cosa que eliges.
+Abajo sale lo que costaría antes de verlo: una línea con la hora a la que pasa, sus fases y la hora a la que se vuelve al trabajo, las mismas cifras en su peor momento y los barcos siguientes que saldrían tarde. Cambia con cada cosa que eliges.
 
-Si a esa hora no puede ser, se pasa a la siguiente en que sí, y una marca roja la señala en la línea. Con los accidentes pasa igual: si donde lo pides no caben los que acuden, ocurre en otro sitio donde sí caben y te lo dice.
+Si a esa hora no puede ser, se pasa a la siguiente en que sí. La franja roja de la línea del día va desde que ocurre hasta que se vuelve al trabajo. Con los accidentes pasa igual: si donde lo pides no caben los que acuden, ocurre en otro sitio donde sí caben y te lo dice.
 
 | Incidente | Qué tiempos se eligen |
 | --- | --- |

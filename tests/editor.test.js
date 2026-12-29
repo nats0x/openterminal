@@ -712,6 +712,47 @@ test("Al poner un segundo dedo se deja de elegir y queda lo que había", () => {
   press("Delete");
   assert.equal(kept(), null);
 });
+test("Una pieza no sale de la terminal, ni arrastrada, ni con las flechas ni al dibujarla", () => {
+  const plan = bare([-100, -130], [80, -130]),
+    { half, gate } = terminal(plan),
+    { drag, press, button, kept, tool } = open({ plan }),
+    outside = () => problems(terminal(kept() ?? plan)).filter((f) => f.out).length,
+    { w, d } = plan.zones[0];
+  drag([-100, -130]);
+  button("Mover").onclick();
+  // It stays at the edge and goes along it with the pointer.
+  drag([-100, -130], [-half - 200, -100]);
+  assert.deepEqual(places(kept().zones)[0], [w / 2 - half, -100]);
+  press("ArrowLeft");
+  assert.deepEqual(places(kept().zones)[0], [w / 2 - half, -100]);
+  drag([w / 2 - half, -100], [0, gate.fence - 300]);
+  const [x, z] = places(kept().zones)[0];
+  assert.equal(x, 0);
+  assert.ok(Math.abs(z - d / 2 - gate.fence) < 0.5, `queda a ${z}`);
+  assert.equal(outside(), 0);
+  press("Escape");
+  press("Escape");
+  tool("zones");
+  drag([half - 30, -60], [half + 300, -20]);
+  assert.equal(kept().zones.length, 3);
+  assert.equal(outside(), 0);
+});
+test("Al desplazar o alejar el plano, la terminal no se pierde de vista", () => {
+  const plan = bare([-100, -130], [80, -130]),
+    { drag, sight, part } = open({ plan }),
+    { half } = terminal(plan),
+    [scale] = sight(),
+    // Point of the ground in the middle of the canvas
+    middle = () => {
+      const [a, , , d, left, top] = sight();
+      return [(360 - left) / a, (240 - top) / d];
+    };
+  drag([0, -60], [5000, -5000]);
+  const [x, z] = middle();
+  assert.ok(x > -half - 1 && z < 67, `${x} ${z}`);
+  for (let k = 0; k < 40; k++) part("#planOut").onclick();
+  assert.ok(sight()[0] > 0.6 * scale && sight()[0] < scale);
+});
 test("Varias piezas se eligen rodeándolas o con Mayúsculas, y se mueven, se igualan y se quitan en un paso", () => {
   const plan = bare([-200, -130], [-120, -110], [0, -140], [200, -120]),
     { tool, drag, pull, add, title, kept, press, write, button } = open({ plan });

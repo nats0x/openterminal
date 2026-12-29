@@ -289,6 +289,12 @@ const lineups = {
 // Prepares the board once, as the page loads, on the plan of the scene. `common` is the one of the
 // connector, if any. Returns the function to call each time that #editor is shown, with the plan to
 // draw when it comes from the assistant.
+// The ground of a terminal, as a text, and its pieces that are off it, out of its problems()
+const lie = ({ half, gate, wing, plan }, flaws) => [
+  JSON.stringify([half, gate.fence, wing, plan.front, plan.quay, plan.side]),
+  new Set(flaws.filter((f) => f.out).map((f) => `${f.kind} ${f.index}`)),
+];
+
 export function editor(layout, notice, close, common) {
   // An element of the page by its selector
   const $ = (s) => document.querySelector(s),
@@ -302,6 +308,7 @@ export function editor(layout, notice, close, common) {
   let plan = structuredClone(draw(layout)),
     G = terminal(plan),
     flaws = problems(G), // of the drawing alone
+    [soil, out] = lie(G, flaws),
     faults = flaws, // the same, and then what stays without trucks when it is known
     tool = "select",
     picked = { kind: "site" }, // { kind, index }, or with several pieces { kind: "many", list }
@@ -351,19 +358,29 @@ export function editor(layout, notice, close, common) {
   function set(next) {
     const site = terminal(next);
     flaws = problems(site);
+    [soil, out] = lie(site, flaws);
     faults = flaws.concat(trucks.plan === next ? trucks.list : []);
     G = site;
     plan = next;
     told = -1;
   }
   // Changes a copy of the plan with `fn`. If it throws, the plan stays and the message is shown.
-  // With `log` at false there is no step to undo. It draws nothing: change() does.
+  // With `log` at false there is no step to undo. It draws nothing: change() does. The pieces that go
+  // off the ground of the terminal come back to its edge, unless it is the ground that changes.
   function edit(fn, log = true) {
     const next = structuredClone(plan),
-      before = plan;
+      before = plan,
+      [ground, had] = [soil, out.size];
     try {
       fn(next);
       set(next);
+      if (soil === ground && out.size > had) {
+        const q = structuredClone(plan);
+        for (const { kind, index, box } of astray())
+          slide(q[kind][index] ?? q[kind], ...back(box), 0);
+        set(q);
+        if (out.size > had) throw Error(t("Ahí se sale de la terminal."));
+      }
     } catch (e) {
       set(before);
       notice(e.message);
@@ -372,6 +389,12 @@ export function editor(layout, notice, close, common) {
     if (log) remember(before);
     return true;
   }
+  // The pieces that are off the ground of the terminal, and the metres that take a box back to its edge
+  const astray = () => pieces(G).filter((o) => out.has(`${o.kind} ${o.index}`)),
+    back = ([a, b, c, d]) => [
+      Math.max(0, -G.half - a) - Math.max(0, c - G.half),
+      Math.max(0, G.gate.fence - b) - Math.max(0, d),
+    ];
   // Leaves a plan to go back to, unless it is like the present one. The last 100 stay, and what had
   // been undone cannot come back.
   function remember(p) {
@@ -585,37 +608,42 @@ export function editor(layout, notice, close, common) {
   // Canvas in CSS pixels. While the panel is hidden it measures 0, and this gives a usual size.
   const size = () => [canvas.clientWidth || 720, canvas.clientHeight || 480];
   const eye = () => sight(view, size());
-  // Sets the view on the whole terminal with its ships, as it is turned. It does not draw: paint() goes
-  // after it.
-  function frame() {
-    const { turn = 0, tilt = 0 } = view ?? {},
-      // As far as the measures of a quay on that side go
-      out = 66,
-      box = [
-        -G.half - (plan.front?.[0].dir ? out : 0),
-        // or up to the pre-gates, and with their tool also the ground where one may go
-        Math.min(
-          G.gate.fence - (tool === "pregates" ? 330 : 34),
-          ...G.gates.map((g) => (g.pregate ? g.pregate - 24 : 0)),
-          ...G.pregates.map((o) => o.z - 40),
-        ),
-        G.half + (G.side ? 45 + out : plan.front?.at(-1).dir ? out : 0),
-        out,
-      ];
-    view = { ...fitted(box, size(), { turn, tilt, high: 20, room: 40 }), whole: true };
+  // The ground of the whole terminal with its ships
+  function extent() {
+    // As far as the measures of a quay on that side go
+    const by = 66;
+    return [
+      -G.half - (plan.front?.[0].dir ? by : 0),
+      // or up to the pre-gates, and with their tool also the ground where one may go
+      Math.min(
+        G.gate.fence - (tool === "pregates" ? 330 : 34),
+        ...G.gates.map((g) => (g.pregate ? g.pregate - 24 : 0)),
+        ...G.pregates.map((o) => o.z - 40),
+      ),
+      G.half + (G.side ? 45 + by : plan.front?.at(-1).dir ? by : 0),
+      by,
+    ];
   }
-  // Moves the view until a point of the ground is under a pixel
+  // The view of all of it, as it is turned
+  const whole = ({ turn = 0, tilt = 0 } = {}) =>
+    fitted(extent(), size(), { turn, tilt, high: 20, room: 40 });
+  // Sets the view on it. It does not draw: paint() goes after it.
+  function frame() {
+    view = { ...whole(view ?? {}), whole: true };
+  }
+  // Moves the view until a point of the ground is under a pixel, with its middle always on the terminal
   function hold([x, z], sx, sy) {
-    const [nx, nz] = eye().under(sx, sy);
-    view.x += x - nx;
-    view.z += z - nz;
+    const [nx, nz] = eye().under(sx, sy),
+      [x0, z0, x1, z1] = extent();
+    view.x = clamp(view.x + x - nx, [x0, x1]);
+    view.z = clamp(view.z + z - nz, [z0, z1]);
     view.whole = false;
   }
-  // Changes the scale, between 0.03 and 12 pixels per metre, and draws. The point sx, sy of the
-  // canvas, in CSS pixels, stays in its place. Without one it is the middle.
+  // Changes the scale, up to 12 pixels per metre and down to a bit more than the whole terminal, and draws.
+  // The point sx, sy of the canvas, in CSS pixels, stays in its place. Without one it is the middle.
   function zoom(factor, sx = size()[0] / 2, sy = size()[1] / 2) {
     const at = eye().under(sx, sy);
-    view.k = clamp(view.k * factor, [0.03, 12]);
+    view.k = clamp(view.k * factor, [Math.min(view.k, 0.7 * whole(view).k), 12]);
     hold(at, sx, sy);
     paint(true);
   }
@@ -1192,10 +1220,11 @@ export function editor(layout, notice, close, common) {
       from = plan[kind].length;
     if (kind === "blocks") piece.name = freeName("B");
     if (kind === "zones") piece.name = freeName(`${t(zoneNames[piece.use])} `);
-    edit((p) => {
+    const fits = edit((p) => {
       p[kind].push(...list);
       if (piece.transfer) withShuttles(p);
     }, false);
+    if (!fits) return;
     gather(list.map((_, k) => ({ kind, index: from + k })));
   }
   // Shuttles between the quay and the yard when it has nothing else, or nobody would come to a transfer area
@@ -1508,11 +1537,11 @@ export function editor(layout, notice, close, common) {
       set(drag.before);
       picked = { kind: "site" };
       drag.said = "";
-      const made = grown ? [shape[kind]([drag.x, drag.z, p.x, p.z])].flat() : [],
+      const made = grown ? [shape[kind]([drag, p].flatMap((o) => onSite(o, kind)))].flat() : [],
         // Both ends of a street may catch on the same one.
         list = made.filter((one) => !(one.to - one.from < least.roads));
-      if (list.length) {
-        put(kind, ...list);
+      if (list.length) put(kind, ...list);
+      if (item() ?? picked.list) {
         drag.box = boxFor[picked.kind](item());
         drag.said = picked.list
           ? list.map((r) => metres(r.to - r.from)).join(" + ")
@@ -1537,7 +1566,7 @@ export function editor(layout, notice, close, common) {
       if (drag.type === "size") stretch(p);
       return paint();
     }
-    edit((q) => (drag.type === "size" ? resize : move)(q, p.x - drag.p.x, p.z - drag.p.z), false);
+    follow(drag.type === "size" ? resize : move, p.x - drag.p.x, p.z - drag.p.z);
     const one = item() ?? picked.list;
     if (one && boxFor[picked.kind]) {
       drag.box = boxFor[picked.kind](one);
@@ -1622,6 +1651,41 @@ export function editor(layout, notice, close, common) {
     view = { ...drag.view, x: drag.view.x + now.x - from.x, z: drag.view.z + now.z - from.z };
     drag.box = boxFor.front(item());
     drag.said = describe.front(item());
+  }
+  // The nearest point where a piece that is drawn may begin or end, without going off the terminal
+  function onSite({ x, z }, kind) {
+    const by = kind === "roads" ? plan.road / 2 : 0,
+      [a, b, c] = G.wing ?? [],
+      back = x > a && x < c ? b : G.gate.fence;
+    return [clamp(x, [by - G.half, G.half - by]), clamp(z, [back + by, -by])];
+  }
+  // Moves what is picked, or changes its size, with fn(q, x, z) as far as the pointer. Where it would go
+  // off the terminal it comes back to its edge, or goes along it, or stays at the last place that was good.
+  function follow(fn, x, z) {
+    const had = out.size,
+      tries = (...at) => {
+        set(drag.before);
+        const ground = soil,
+          q = structuredClone(plan);
+        fn(q, ...at);
+        set(q);
+        const good = soil !== ground || out.size <= had;
+        if (good) drag.good = at;
+        return good;
+      };
+    try {
+      if (tries(x, z)) return;
+      const [gx, gz] = drag.good ?? [0, 0],
+        boxes = astray().map((o) => o.box),
+        // From all that is outside
+        [dx, dz] = back(
+          [Math.min, Math.min, Math.max, Math.max].map((f, i) => f(...boxes.map((b) => b[i]))),
+        );
+      tries(x + dx, z + dz) || tries(x, gz) || tries(gx, z) || tries(gx, gz);
+    } catch (e) {
+      set(drag.before);
+      notice(e.message);
+    }
   }
   // Moves what is picked by dx, dz metres in q, a copy of the plan. Gates, blocks and zones catch on
   // what is near, the tracks only move in Z and a ship goes along its quay as far as it fits. While

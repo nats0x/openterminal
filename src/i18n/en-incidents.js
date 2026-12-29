@@ -5,7 +5,7 @@ export default {
   "¿Qué pasa?": "What happens?",
   Simular: "Simulate",
   "A medida": "Custom",
-  "Cualquier contenedor": "Any container",
+  Cualquiera: "Any",
   "{size} pies": "{size} ft",
   Retraso: "Delay",
   Parada: "Stop",
@@ -27,7 +27,6 @@ export default {
     "There is no room at {asked}. It happens at {chosen}.",
   "Con el {asked} no puede ser. Pasa con el {chosen}.":
     "It cannot be with {asked}. It happens with {chosen}.",
-  "hasta volver al trabajo": "until work resumes",
   "{name} y {n} más": "{name} and {n} more",
   "Cambiar la simulación": "Change the simulation",
   "Ver en el plan de atraques": "See it in the berth plan",

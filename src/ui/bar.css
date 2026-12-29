@@ -366,7 +366,7 @@
   line-height: 16px;
 }
 /* The project on GitHub, in the other corner */
-#star {
+#code {
   position: fixed;
   top: var(--gap);
   right: var(--gap);
@@ -383,13 +383,13 @@
   text-decoration: none;
   white-space: nowrap;
 }
-#star svg {
+#code svg {
   width: 20px;
   height: 20px;
-  fill: #ffcc00;
-  stroke: #d9a400;
+  fill: currentColor;
+  stroke: none;
 }
-#star:hover {
+#code:hover {
   text-decoration: underline;
 }
 .lowbar #findList {
@@ -504,7 +504,7 @@
     --bar: 60px;
   }
   /* The hour of the past says its day too, and needs the room of the logo. */
-  #star,
+  #code,
   .lowbar .wordmark,
   .lowbar:has(#timeline.past) .logo {
     display: none;

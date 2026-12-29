@@ -6,6 +6,7 @@ export default {
   "Prueba OpenTerminal en el navegador: diseña el muelle, los bloques y la puerta de una terminal de contenedores y mira cómo trabajan grúas, camiones y tren en 3D.":
     "Try OpenTerminal in the browser: lay out the quay, the blocks and the gate of a container terminal and see cranes, trucks and trains at work in 3D.",
   Demo: "Demo",
+  GitHub: "GitHub",
   Menú: "Menu",
   Berthing: "Berthing",
   "Plan de atraques": "Berth plan",
@@ -659,7 +660,6 @@ export default {
 
   // Container search and signs of the scene
   "Buscar contenedor": "Find container",
-  "Estrella en GitHub": "Star on GitHub",
   "Contenedores encontrados": "Containers found",
   "Ese contenedor no está en la terminal": "That container is not in the terminal",
   "y {n} más": "and {n} more",

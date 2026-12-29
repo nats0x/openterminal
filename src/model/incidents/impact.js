@@ -24,9 +24,10 @@ function followers({ port }, late) {
       .map((s, k) => ({ name: shipOf(port.berths[berth], call + k + 1).vessel, by: s })),
   );
 }
-// What it costs at one of its places, as { place, at, unit, back, figures, ships, teams }: where and when it
-// happens and with which container, the seconds until the work goes on, the most that each of its figures
-// comes to, as [number, words], followers() and what recover() gives. `key`, `ids`, `base` and `times` are
+// What it costs at one of its places, as { place, at, unit, back, phases, figures, ships, teams }: where and
+// when it happens and with which container, the seconds until the work goes on, its phases until then, as
+// [key, hour, name], the most that each of its figures comes to, as [number, words], followers() and what
+// recover() gives. `key`, `ids`, `base` and `times` are
 // those of make(). Null when it cannot be.
 export function impactAt(world, place, { key, ids, base, times }) {
   const scenario = scenarios.find((s) => s.key === key),
@@ -35,7 +36,7 @@ export function impactAt(world, place, { key, ids, base, times }) {
       ...times,
     });
   if (!incident) return null;
-  const { at, unit, window, stops, delay, phases, effect } = incident,
+  const { at, unit, window, stops, delay, phases, names, effect } = incident,
     figures = [];
   for (let k = 0; k <= samples; k++) {
     const now = effect(window[0] + ((window[1] - window[0]) * k) / samples);
@@ -50,5 +51,6 @@ export function impactAt(world, place, { key, ids, base, times }) {
   return {
     ...{ place, at, unit, figures, ships: followers(world, late), teams: berths },
     back: phases.at(-1)[1] - at,
+    phases: phases.slice(1, -1).map(([key, hour]) => [key, hour, names?.[key]]),
   };
 }

@@ -14,6 +14,7 @@ import { local } from "../history.js";
 import { real } from "../live.js";
 import Impact from "./impact.worker.js?worker";
 import { named, press, tile } from "./parts.js";
+import { draw as drawPhases, scaleOf, settle } from "./phases.js";
 import { pictures } from "./pictures.js";
 
 const hour = 3600,
@@ -77,12 +78,18 @@ function fill(select, options, value) {
   select.value = String(value ?? "");
 }
 
+// A field of the menu, with its name over what is chosen
+function field(name, ...controls) {
+  const e = make("label", "field");
+  e.append(make("span", "", name), ...controls);
+  return e;
+}
 // A time of lasting(), with the usual ones and one to write. change() gets its seconds.
 function timeField({ key, name, list, least, most, unit }, value, change) {
-  const box = make("label", "time"),
-    pick = make("select", "pick"),
+  const pick = make("select", "pick"),
     own = make("input", ""),
-    units = make("i", "", unit === hour ? "h" : "min");
+    units = make("i", "", unit === hour ? "h" : "min"),
+    box = field(name(), pick, own, units);
   const show = () => {
     const all = [...new Set([...list, value])].sort((a, b) => a - b);
     fill(pick, [...all.map((s) => new Option(long(s), s)), new Option(t("A medida"), "")], value);
@@ -117,7 +124,6 @@ function timeField({ key, name, list, least, most, unit }, value, change) {
   };
   own.onchange = own.onblur = done;
   box.dataset.key = key;
-  box.append(make("span", "", name()), pick, own, units);
   show();
   return box;
 }
@@ -146,7 +152,7 @@ export function menu({ world, at, calls, run, close }) {
     when = make("div", "when"),
     {
       pick: day,
-      field,
+      field: date,
       chosen,
     } = dayField((from) => {
       move(Math.min(after(from) - step, from + state.at - midnight(state.at)));
@@ -159,21 +165,28 @@ export function menu({ world, at, calls, run, close }) {
     names = make("div", "hours"),
     slider = named("input", "", "", t("Hora")),
     ask = make("div", "ask"),
-    where = named("select", "pick where", "", t("Dónde")),
-    team = press("pick where", "", "", () => {
+    fields = make("div", "fields"),
+    where = make("select", "pick"),
+    team = press("pick", "", "", () => {
       teams.hidden = !teams.hidden;
       team.setAttribute("aria-expanded", String(!teams.hidden));
     }),
-    unit = named("select", "pick unit", "", t("Contenedor")),
+    spot = field("", where, team),
+    unit = make("select", "pick"),
+    load = field(t("Contenedor"), unit),
     teams = make("div", "teams"),
     costs = make("div", "costs"),
+    // From the hour at which it happens until the work goes on
+    course = make("div", "course"),
+    [starts, phases, ends] = ["", "phases", ""].map((name) => make("div", name)),
+    toll = make("div", "toll"),
     tiles = make("ul", "tiles"),
     share = make("p", "share"),
     go = press("go", "play", "", () => run({ ...question(), scenario: state.scenario }));
   top.append(make("h2", "", t("Simulación")), press("close", "cross", t("Cerrar"), close));
   day.className = "day";
-  field.min = local(calls ? today : today - year).slice(0, 10);
-  field.max = local(today + year).slice(0, 10);
+  date.min = local(calls ? today : today - year).slice(0, 10);
+  date.max = local(today + year).slice(0, 10);
   slider.type = "range";
   bars.setAttribute("viewBox", "0 0 1000 100");
   bars.setAttribute("preserveAspectRatio", "none");
@@ -183,14 +196,16 @@ export function menu({ world, at, calls, run, close }) {
   when.append(day, shown, now, line);
   teams.hidden = true;
   team.setAttribute("aria-expanded", "false");
-  tiles.setAttribute("aria-live", "polite");
-  share.setAttribute("aria-live", "polite");
+  costs.setAttribute("aria-live", "polite");
   go.append(t("Simular"));
-  costs.append(tiles, share, go);
-  box.append(top, cards, when, ask, teams, costs);
+  course.append(starts, phases, ends);
+  toll.append(tiles, share);
+  costs.append(course, toll);
+  ask.append(fields, teams, costs, go);
+  box.append(top, cards, when, ask);
   if (!can.length) {
     cards.replaceWith(make("p", "none", scenarios[0].places(world, today).why));
-    for (const e of [when, ask, costs]) e.hidden = true;
+    for (const e of [when, ask]) e.hidden = true;
     return { box, focus: () => top.lastChild.focus({ focusVisible: false }), quit() {} };
   }
 
@@ -243,10 +258,13 @@ export function menu({ world, at, calls, run, close }) {
     full.clear();
     teams.hidden = true;
     team.setAttribute("aria-expanded", "false");
-    ask.replaceChildren(
-      where,
-      team,
-      unit,
+    spot.firstChild.textContent =
+      { cranes: t("Grúas"), crane: t("Grúa"), ship: t("Barco") }[
+        planned(scenario) ? "ship" : scenario.asks
+      ] ?? t("Dónde");
+    fields.replaceChildren(
+      spot,
+      load,
       ...list.map((o) =>
         timeField(o, times[o.key], (s) => {
           state.times[scenario.key] = { ...state.times[scenario.key], [o.key]: s };
@@ -303,10 +321,10 @@ export function menu({ world, at, calls, run, close }) {
       to = after(from),
       live = Math.abs(state.at - serverNow()) < 60;
     text(chosen, dayOf(state.at));
-    field.value = local(state.at).slice(0, 10);
+    date.value = local(state.at).slice(0, 10);
     text(shown, timeOf(state.at));
     // With a ship that comes late the hour is that of its call.
-    for (const e of [shown, line]) e.hidden = late();
+    for (const e of [shown, slider]) e.hidden = late();
     now.hidden = late() || live;
     slider.max = (to - from) / step - 1;
     slider.value = (state.at - from) / step;
@@ -320,8 +338,9 @@ export function menu({ world, at, calls, run, close }) {
     state.ids = state.ids.filter((id) => list.some((p) => p.id === id));
     if (!state.ids.length && list.length && !free) state.ids = [list[0].id];
     const none = !free && !list.length;
-    where.hidden = several() || none;
-    team.hidden = !several() || none;
+    spot.hidden = none;
+    where.hidden = several();
+    team.hidden = !several();
     if (several()) crew(groups);
     else {
       fill(
@@ -345,12 +364,12 @@ export function menu({ world, at, calls, run, close }) {
       scenario.loads && !planned() && state.ids.length === 1
         ? scenario.loads(world, state.ids[0], state.near)
         : [];
-    unit.hidden = !loads.length;
+    load.hidden = !loads.length;
     unit.loads = loads;
     fill(
       unit,
       [
-        new Option(t("Cualquier contenedor"), ""),
+        new Option(t("Cualquiera"), ""),
         ...loads.map(
           (o) => new Option(`${timeOf(o.at)} ${o.unit}, ${o.line}, ${t("{size} pies", o)}`, o.unit),
         ),
@@ -360,7 +379,7 @@ export function menu({ world, at, calls, run, close }) {
     if (none) {
       asked = "";
       turn++;
-      flag.hidden = true;
+      flag.hidden = course.hidden = true;
       share.replaceChildren();
       tiles.replaceChildren(
         make(
@@ -453,6 +472,7 @@ export function menu({ world, at, calls, run, close }) {
   thread.postMessage({ layout, zone, real });
   thread.onerror = () => {
     works = false;
+    course.hidden = true;
     tiles.replaceChildren();
   };
   thread.onmessage = ({ data }) => data.turn === turn && tell(data.found);
@@ -465,22 +485,24 @@ export function menu({ world, at, calls, run, close }) {
     clearTimeout(timer);
     flag.hidden = true;
     share.replaceChildren();
-    if (!works || q.planned) return tiles.replaceChildren();
+    course.hidden = !works || q.planned;
+    if (course.hidden) return tiles.replaceChildren();
     // The last answer stays while the next one comes, so that nothing jumps.
-    tiles.classList.add("wait");
+    costs.classList.add("wait");
     if (!tiles.children.length || tiles.querySelector(".none"))
-      tiles.replaceChildren(...Array.from({ length: 6 }, () => tile()));
+      tiles.replaceChildren(...Array.from({ length: 4 }, () => tile()));
     timer = setTimeout(() => thread.postMessage({ turn, ...q }), 250);
   }
   // Writes what it costs. The place and the container are the ones that it can be with.
   function tell(found) {
-    tiles.classList.remove("wait");
+    costs.classList.remove("wait");
     go.disabled = !found;
     if (!found) {
+      course.hidden = true;
       tiles.replaceChildren(make("li", "none", t("A esa hora no puede pasar.")));
       return;
     }
-    const { scenario, ids, box: load } = state,
+    const { scenario, ids, box: asks } = state,
       { list } = scenario.places(world, late() ? midnight(state.at) : base()),
       nameOf = (id) => list.find((p) => p.id === id)?.name,
       { place, figures, ships, teams: crews, back } = found;
@@ -492,35 +514,45 @@ export function menu({ world, at, calls, run, close }) {
       );
       if (scenario.asks) full.add(ids[0]);
       Object.assign(state, { ids: [place], box: null });
-    } else if (load && load.unit !== found.unit) {
+    } else if (asks && asks.unit !== found.unit) {
       notice(
         t("Con el {asked} no puede ser. Pasa con el {chosen}.", {
-          ...{ asked: load.unit, chosen: found.unit },
+          ...{ asked: asks.unit, chosen: found.unit },
         }),
       );
       state.box =
         scenario.loads(world, place, state.near).find((o) => o.unit === found.unit) ?? null;
     }
-    if (ids !== state.ids || load !== state.box) {
+    if (ids !== state.ids || asks !== state.box) {
       if (state.box) state.at = state.box.at;
       asked = JSON.stringify(question()); // the answer is the same one
       draw();
     }
     const from = midnight(state.at),
-      part = (found.at - from) / (after(from) - from),
-      far = Math.abs(found.at - state.at) > slice,
-      other = midnight(found.at) !== from;
-    flag.hidden = part > 1 || !far || late();
+      wide = after(from) - from,
+      part = (found.at - from) / wide,
+      until = found.at + back,
+      // The day goes with the hour when it is not `day`, the one before it
+      hourOf = (time, day) =>
+        midnight(time) === midnight(day) ? timeOf(time) : `${dayOf(time)}, ${timeOf(time)}`;
+    // On the line of the day, from the hour at which it really happens
+    flag.hidden = part < 0 || part > 1;
     flag.style.left = `${100 * part}%`;
-    tiles.replaceChildren(
-      tile(
-        other ? `${dayOf(found.at)}, ${timeOf(found.at)}` : timeOf(found.at),
+    flag.style.width = `${100 * Math.min(1 - part, back / wide)}%`;
+    starts.replaceChildren(
+      make("b", "", hourOf(found.at, state.at)),
+      make(
+        "span",
+        "",
         [state.ids.length > 1 ? `${state.ids.length} STS` : nameOf(place), found.unit]
           .filter(Boolean)
           .join(", "),
-        "at",
       ),
-      tile(span(back), t("hasta volver al trabajo")),
+    );
+    ends.replaceChildren(make("b", "", hourOf(until, found.at)), make("span", "", span(back)));
+    drawPhases(phases, found.phases, until, scaleOf({ ...found, window: [found.at, until] }));
+    settle(phases);
+    tiles.replaceChildren(
       ...figures.map(([n, words]) => tile(String(n), words, n ? "" : "zero")),
       ...(ships.length
         ? [

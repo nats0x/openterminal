@@ -21,7 +21,7 @@ With a block or an area from the catalogue, the plan shows how it would look und
 
 ![A hall from the catalogue before it is put in its place](../../../web/img/wiki/catalogo-en.jpg)
 
-As you draw or move you see the metres, the m² and the distance to the pieces nearby. Pieces snap to the streets and to each other, and a line marks the ones they are level with.
+As you draw or move you see the metres, the m² and the distance to the pieces nearby. Pieces snap to the streets and to each other, and a line marks the ones they are level with. None of them leaves the terminal: if you take one further, it stays at the edge.
 
 ### Multiple selection
 

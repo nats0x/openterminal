@@ -406,8 +406,8 @@ export function overWater(
   return Math.abs(x) < half && z > gate.fence && !inside(land, x, z);
 }
 
-// What is wrong with a drawing. The ones with `stop` have to be solved before the 3D view, and with `mend`
-// there is a street missing, which mended() may lay.
+// What is wrong with a drawing. The ones with `stop` have to be solved before the 3D view, with `mend` there
+// is a street missing, which mended() may lay, and with `out` the piece is off the ground of the terminal.
 export function problems(G) {
   const { plan, gate, half } = G,
     // Whether two streets at an angle go different ways
@@ -415,9 +415,9 @@ export function problems(G) {
     list = [],
     all = pieces(G);
   // Only the first problem with `stop` of each piece stays. Warnings, all of them.
-  const say = (piece, text, stop, mend) =>
+  const say = (piece, text, stop, more) =>
     list.some((p) => p.kind === piece.kind && p.index === piece.index && p.stop && stop) ||
-    list.push({ kind: piece.kind, index: piece.index, text, stop, ...(mend && { mend }) });
+    list.push({ kind: piece.kind, index: piece.index, text, stop, ...more });
   for (const kind of ["roads", "blocks", "zones"])
     if (plan[kind].length > drawLimits.items)
       say({ kind }, t("Caben {n} piezas de cada clase.", { n: drawLimits.items }), true);
@@ -430,15 +430,18 @@ export function problems(G) {
         [a, b, c] = frameOf(common(shape ?? cornersOf(box), beyond));
       return a < G.wing[0] - slack || b < G.wing[1] - slack || c > G.wing[2] + slack;
     };
-  for (const a of all)
-    if (a.kind !== "quay" && overWater(G, a.box, slack, a.shape))
-      say(a, t("Encima del agua: {a}", { a: a.name }), true);
+  for (const a of all) {
+    if (a.kind === "quay") continue;
+    const [x0, , x1, z1] = a.box;
+    if (overWater(G, a.box, slack, a.shape))
+      say(a, t("Encima del agua: {a}", { a: a.name }), true, { out: true });
+    else if (
+      a.kind !== "gate" &&
+      (x0 < site[0] - slack || past(a) || x1 > site[2] + slack || z1 > slack)
+    )
+      say(a, t("Fuera de la terminal: {a}", { a: a.name }), true, { out: true });
+  }
   for (const [i, a] of all.entries()) {
-    if (!["quay", "gate"].includes(a.kind)) {
-      const [x0, , x1, z1] = a.box;
-      if (x0 < site[0] - slack || past(a) || x1 > site[2] + slack || z1 > slack)
-        say(a, t("Fuera de la terminal: {a}", { a: a.name }), true);
-    }
     for (const b of all.slice(i + 1)) {
       if (a.kind === b.kind && a.index === b.index) continue;
       if (a.kind === "roads" && b.kind === "roads" && (a.axis !== b.axis || cross(a.way, b.way)))
@@ -466,7 +469,7 @@ export function problems(G) {
           ? t("{a} no tiene calle en su zona de transferencia", { a: b.name })
           : t("{a} no tiene calle en los dos extremos", { a: b.name }),
         false,
-        true,
+        { mend: true },
       );
     // An exchange has shuttles of its own for its blocks.
     const served = G.exchange?.doors.some((o) => o.b === b);
@@ -526,7 +529,7 @@ export function problems(G) {
         { kind: "ships", index },
         t("{a} necesita una calle a cada lado de sus grúas", { a: ship.name }),
         false,
-        true,
+        { mend: true },
       );
   }
   const names = new Set();
