@@ -1,14 +1,14 @@
 # Berthing
 
-**Berthing** enseña los atraques de los próximos 3 o 7 días. El muelle va a lo ancho y el tiempo hacia abajo. La línea naranja es la hora actual.
+**Berthing** enseña los atraques de los próximos 30 días, desde hoy. El muelle va a lo ancho y el tiempo hacia abajo. La línea naranja es la hora actual.
 
 ![El plan de atraques, con cada muelle y sus escalas](../../../web/img/berthing.jpg)
 
 ## Datos de cada escala
 
-Cada bloque es una escala. Su ancho es el muelle que ocupa el barco y su alto, el tiempo que está atracado. Dentro van el código y el viaje, el nombre si cabe, las horas y los movimientos. Cada STS que trabaja en el barco sale en su sitio, con una franja que va de su primer movimiento al último y se aclara, o se oscurece en los barcos de color oscuro, hasta la hora actual.
+Cada bloque es una escala. Su ancho es el muelle que ocupa el barco y su alto, el tiempo que está atracado. Dentro van el código y el viaje, el nombre si cabe, las horas y las STS que trabajan en el barco.
 
-Arriba se ve cada muelle como está ahora, desde el aire, con los barcos atracados y el número de cada STS. Las que trabajan salen en azul y con la pluma sobre su barco. Deja el ratón sobre el nombre del muelle para ver su longitud y su ocupación en los días que se ven.
+Arriba está el número de cada STS, en su sitio del muelle y con su color, que es el mismo en los barcos y en la ficha. Deja el ratón sobre el nombre del muelle para ver su longitud y su ocupación en esos días.
 
 ![Los bolardos amarillos del borde del muelle, junto a un barco atracado](../../../web/img/wiki/bolardo.jpg)
 
@@ -24,7 +24,10 @@ Al pulsar un bloque sale su ficha:
 | Sitio | Muelle y bolardos, del primero al último |
 | Eslora | Largo del barco en metros |
 | Descarga y carga | Movimientos de cada tipo, y cuántos van hechos si está atracado |
-| Cada STS | Movimientos que le tocan, y cuántos lleva |
+| Naviera | La del barco |
+| Ritmo de cada STS | Movimientos por hora de cada grúa |
+| Último movimiento | Cuándo acaban las grúas |
+| Cada STS | Movimientos que le tocan, cuántos lleva y en qué bahía trabaja |
 
 Con las escalas de tu TOS, la ficha dice qué STS tiene asignadas el barco, sin los movimientos de cada una.
 

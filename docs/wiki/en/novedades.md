@@ -6,9 +6,11 @@ What has changed in OpenTerminal, with the latest first.
 
 ### The STS of each ship in Berthing
 
-![The berth plan, with the ships at each quay, their cranes and the stripe with the work of each one](../../../web/img/berthing-en.jpg)
+![The berth plan, with the STS of each ship in their colour and the card of a call](../../../web/img/berthing-en.jpg)
 
-[Berthing](atraques.md) shows which STS work each ship, where on the quay they are and until what time. At the top you see each quay as it is at this moment and, when you click a call, the moves that each crane has done.
+[Berthing](atraques.md) goes up to the next 30 days, is larger and has less text. Each STS has its colour, and when you click a call you see the moves that each one has done and the bay that it works.
+
+In the demo, the panels open from the bar, in the middle, and the help to move around takes up much less room.
 
 ## 28 December 2026
 

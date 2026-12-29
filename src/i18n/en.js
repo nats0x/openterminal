@@ -92,8 +92,6 @@ export default {
   "Exportar mapeo ↓": "Export mapping ↓",
   "Retirar archivo": "Remove file",
   "Conexión automática": "Automatic connection",
-  "3 días": "3 days",
-  "7 días": "7 days",
   "Lista de barcos": "Vessel list",
   "Cerrar plan de atraques": "Close berth plan",
   "Sin sitio asignado": "No position assigned",
@@ -330,7 +328,9 @@ export default {
 
   // Berth plan
   "{m} m, ocupación {share} %": "{m} m, {share}% occupancy",
-  "{n} mov.": "{n} moves",
+  "Ritmo de cada STS": "Rate of each STS",
+  "{n} mov/h": "{n} moves/h",
+  "Último movimiento": "Last move",
   "{visit} {name}, {quay}, del {day} a las {time} al {day2} a las {time2}":
     "{visit} {name}, {quay}, from {day} at {time} to {day2} at {time2}",
   Ahora: "Now",

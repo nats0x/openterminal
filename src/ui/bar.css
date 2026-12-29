@@ -160,10 +160,6 @@
 .lowbar #timeline button {
   min-height: 44px;
 }
-/* The ship that is chosen shows under the plan without going down for it. */
-.lowbar #berthScroll {
-  max-height: min(48dvh, 620px);
-}
 .lowbar #findInput {
   border: 0;
   border-radius: 22px;
@@ -303,10 +299,27 @@
 .lowbar section:not(#timeline, #cargoPanel) {
   inset: var(--gap) auto auto var(--gap);
 }
+/* The panels come up from the bar, in the middle. */
 .lowbar aside:not(#editor, #setup) {
-  top: var(--gap);
-  right: var(--gap);
+  inset: auto 0 calc(var(--gap) + var(--line-tall) + var(--foot));
+  margin-inline: auto;
+  animation: rise 0.22s ease-out;
   max-height: calc(100dvh - var(--line-tall) - 2 * var(--gap) - var(--foot));
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lowbar aside:not(#editor, #setup) {
+    animation: none;
+  }
+}
+.lowbar #guide {
+  inset: auto auto calc(var(--gap) + var(--line-tall) + var(--foot)) var(--gap);
+  transform: none;
 }
 @media (min-width: 821px) {
   /* Every button is one more of the bar, so all of them spread alike when it grows. */
@@ -419,7 +432,6 @@
     width: 100%;
   }
   .lowbar section:not(#timeline, #cargoPanel),
-  .lowbar aside:not(#editor, #setup),
   .lowbar #shipList {
     top: calc(var(--gap) + 56px);
     bottom: auto;

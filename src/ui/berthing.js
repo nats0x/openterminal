@@ -14,7 +14,8 @@ import {
 } from "../model/berthing.js";
 import { callsBetween, teamAt } from "../model/calls.js";
 import { cost, remedies, replan } from "../model/ripple.js";
-import { colors } from "../model/sim.js";
+import { lines as carriers, colors } from "../model/sim.js";
+import { craneAt, stowPlan } from "../model/stow.js";
 import { G, port } from "../scene/plan.js";
 import { zone } from "../scene/stage.js";
 import { serverNow } from "./clock.js";
@@ -23,16 +24,20 @@ import { fleet, real } from "./live.js";
 
 const hour = 3600,
   day = 24 * hour,
-  before = 12 * hour,
+  days = 30, // in the plan, from today
   lines = hour / 4; // from the first line ashore to the first move, and from the last one
 // Formatter in the language of the interface and with the hour of the terminal
 const format = (options) => new Intl.DateTimeFormat(locale, { timeZone: zone, ...options }),
   clock = format({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" }),
   date = format({ weekday: "short", day: "numeric" }),
+  month = format({ day: "numeric", month: "short" }),
   // Hour and minutes of a time in UTC seconds
   at = (t) => clock.format(t * 1000),
   // and its day of the week and of the month, without the comma
   dayOf = (t) => date.format(t * 1000).replace(",", "");
+// Colour of each STS by its number, all of them bright and to go with dark text
+const vivid = "#ffd400 #ff4fa3 #19d3ff #8cf000 #ff8a1f #b98cff #00e6a0 #ff6b5e #5aa9ff".split(" "),
+  tint = (id) => vivid[(id - 1) % vivid.length];
 // Dark or white, whichever reads better on a colour given as a number
 const ink = (hex) =>
   0.3 * (hex >> 16) + 0.59 * ((hex >> 8) & 255) + 0.11 * (hex & 255) > 130 ? "#101b23" : "#fff";
@@ -44,9 +49,8 @@ export function berthing(stow) {
     grid = $("#berthGrid"),
     scroll = $("#berthScroll");
   // The panel grows with the metres of quay, so that the names fit on their ships.
-  $("#berthing").style.setProperty("--wide", `${Math.max(1000, total * 0.67)}px`);
-  let days = 3,
-    calls = [],
+  $("#berthing").style.setProperty("--wide", `${Math.max(1400, total * 0.9)}px`);
+  let calls = [],
     start = 0,
     chosen = null,
     now = 0,
@@ -55,23 +59,26 @@ export function berthing(stow) {
     times = new Map(), // and what comes out of it
     fixing = 0,
     seen = "", // the list that is drawn
-    shown = "", // and the quay as it is in the top row
-    runs = []; // the work of each crane that is drawn: its element and its two ends
+    drawn = 0, // and its hour
+    stowed = {}; // the load of the last ship that was chosen, with its call
   const cranes = quays.map((q) => q.cranes.length),
     // Whether any change of the plan is being tried
     trying = () => Object.keys(changes).length > 0;
   // Whether the calls are those of the connector and not the simulated ones
   const fromList = () => Boolean(fleet && (real || fleet.calls.length)),
-    // Pixels from the top of the plan to a time: 13 for each hour, and 7 in the week
-    y = (t) => ((t - start) / hour) * (days > 3 ? 7.5 : 14);
+    // Pixels from the top of the plan to a time
+    y = (t) => ((t - start) / hour) * 8;
 
-  // Ships at the quay now
-  const moored = () => calls.filter((c) => !c.loose && c.etb <= now && c.etd > now);
   // Whether the cranes of a call work now
-  const busy = (c) => now > c.etb + lines && now < c.etd - lines,
-    // What the top row shows, to tell when it changes
-    scene = () => JSON.stringify(moored().map((c) => [c.id, busy(c)]));
-  // Colours of the carrier of a call, for its block and its ship. The ones of a list have none.
+  const busy = (c) => now > c.etb + lines && now < c.etd - lines;
+  // Number of an STS in its colour
+  const badge = (id) => {
+    const e = make("i", "", id);
+    e.title = `STS ${id}`;
+    e.style.setProperty("--sts", tint(id));
+    return e;
+  };
+  // Colours of the carrier of a call, for its block. The ones of a list have none.
   function dye(e, c) {
     const line = c.ship?.line;
     if (line === undefined) return;
@@ -84,47 +91,27 @@ export function berthing(stow) {
     e.style.left = `${(100 * c.from) / length}%`;
     e.style.width = `${(100 * (c.to - c.from)) / length}%`;
   }
-  // Top row: each quay as it is now, from above, with its ships and the number of each crane where it
-  // stands. The ones that work have their boom over the ship.
+  // Top row: each quay with the number of each crane where it stands
   function head() {
-    const row = make("div", "quays"),
-      here = moored();
+    const row = make("div", "quays");
     row.append(make("span", "hours"));
     for (const [i, q] of quays.entries()) {
       const box = make("div", "quay"),
-        share = Math.round(100 * occupancy(calls, quays, i, now, now + days * day)),
-        title = make("p", "", phrase(q.name)),
-        water = make("div", "water"),
-        ships = here.filter((c) => c.quay === i);
+        share = Math.round(100 * occupancy(calls, quays, i, now, start + days * day)),
+        title = make("p", "", phrase(q.name));
       title.title = `${phrase(q.name)}, ${t("{m} m, ocupación {share} %", { m: Math.round(q.length), share })}`;
       box.style.flexGrow = q.length / total;
-      // As wide as its length says, as the list has no beam
-      const beam = (c) => Math.round(9 + (c.to - c.from) * 0.052);
-      for (const c of ships) {
-        // A list does not say which way the ship looks.
-        const hull = make("span", c.ship ? "hull" : "hull blunt");
-        dye(hull, c);
-        along(hull, c);
-        hull.style.height = `${beam(c)}px`;
-        hull.title = [c.visit, c.ship?.vessel ?? c.name].filter(Boolean).join(", ");
-        water.append(hull);
-      }
-      box.append(title, water);
+      box.append(title);
       for (const c of q.cranes) {
-        const mark = make("i", "", c.id),
-          ship = ships.find((s) => busy(s) && crew(s, quays).includes(c));
-        mark.title = `STS ${c.id}`;
+        const mark = badge(c.id);
         mark.style.left = `${(100 * c.at) / q.length}%`;
-        mark.classList.toggle("on", Boolean(ship));
-        if (ship) mark.style.setProperty("--boom", `${beam(ship) + 10}px`);
         box.append(mark);
       }
       row.append(box);
     }
     return row;
   }
-  // Button of a call: its height is its time at the quay and its width the metres that it takes. Its
-  // cranes go where they stand, with a stripe from their first move to the last one.
+  // Button of a call: its height is its time at the quay and its width the metres that it takes.
   // `bad` has the ids of the ones that clash.
   function block(c, bad) {
     const b = make("button", "call"),
@@ -136,26 +123,12 @@ export function berthing(stow) {
     b.style.height = `${y(c.etd) - top - 2}px`;
     along(b, c);
     dye(b, c);
-    b.classList.toggle("light", c.ship?.line !== undefined && ink(colors[c.ship.line]) === "#fff");
     b.classList.toggle("past", c.etd < now);
     b.classList.toggle("clash", bad.has(c.id));
     // The text stays in sight while its block does.
-    const label = make("div", ""),
-      team = make("span", "team"),
-      [from, to] = [c.etb + lines, c.etd - lines];
-    for (const { id, at } of own) {
-      const run = make("span", "run"),
-        chip = make("i", "", id);
-      run.style.left = chip.style.left = `${(100 * (at - c.from)) / (c.to - c.from)}%`;
-      run.style.top = `${Math.max(0, y(from)) - top}px`;
-      run.style.height = `${Math.max(0, y(to) - Math.max(0, y(from)))}px`;
-      runs.push({ run, from: Math.max(start, from), to });
-      team.append(chip);
-      b.append(run);
-    }
-    if (own.length) label.append(team);
-    // What does not fit goes away from the end: the styles count the rows. A narrow block has the code
-    // and the voyage, and the two hours, one under the other.
+    const label = make("div", "");
+    // What does not fit goes away: the styles count the rows. A narrow block has the code and the
+    // voyage, and the two hours, one under the other.
     const row = (className, ...parts) => {
       const e = make("span", `line ${className}`);
       e.append(...parts.map((text) => make("span", "", text)));
@@ -165,7 +138,11 @@ export function berthing(stow) {
     if (slip > 90) label.append(make("mark", "", `+${span(slip)}`));
     if (c.visit) label.append(make("span", "name", name));
     row("stay", at(c.etb), at(c.etd));
-    if (c.moves) label.append(make("span", "", t("{n} mov.", { n: c.moves.in + c.moves.out })));
+    if (own.length) {
+      const team = make("span", "team", "STS");
+      team.append(...own.map((k) => badge(k.id)));
+      label.append(team);
+    }
     b.append(label);
     b.ariaLabel = [
       t("{visit} {name}, {quay}, del {day} a las {time} al {day2} a las {time2}", {
@@ -252,6 +229,7 @@ export function berthing(stow) {
           change(id, saves ? set : Object.fromEntries(Object.keys(set).map((k) => [k, null])));
         return b;
       };
+    const near = placed.filter((c) => changes[c.id] || c.etb < now + 10 * day);
     // The ones taken, which can be dropped, and the ones that would help
     $("#berthFixes").replaceChildren(
       ...Object.entries(changes).flatMap(([id, { extra, after }]) => [
@@ -259,11 +237,12 @@ export function berthing(stow) {
         ...(after ? [fix(id, { after })] : []),
       ]),
     );
-    // After the plan is on the screen, because they take a while
+    // After the plan is on the screen, because they take a while, and only with the ships of the next
+    // days, because with all of them it would be a second
     fixing = setTimeout(
       () =>
         $("#berthFixes").append(
-          ...remedies(placed, changes, now, cranes, admitted).map((o) => fix(o.id, o.set, o.saves)),
+          ...remedies(near, changes, now, cranes, admitted).map((o) => fix(o.id, o.set, o.saves)),
         ),
       250,
     );
@@ -272,10 +251,11 @@ export function berthing(stow) {
   const listText = () => (fromList() ? JSON.stringify(fleet.calls) : "");
   let known = []; // ids of the list of the last draw()
   // Takes the calls again, for the days in sight, and passes on what is being tried to their new
-  // ids. After a change of the list, of the days or of the hour at the top.
+  // ids. After a change of the list or of the hour.
   function draw() {
-    const end = start + before + days * day;
+    const end = start + days * day;
     seen = listText();
+    drawn = Math.floor(now / hour);
     planning = fromList()
       ? listed(fleet.calls, quays)
           .filter((c) => c.loose || (c.etd > start && c.etb < end))
@@ -306,27 +286,28 @@ export function berthing(stow) {
   // Works out what comes of the changes and draws all the plan in new elements, with the calls that
   // draw() took.
   function render() {
-    const end = start + before + days * day,
+    const end = start + days * day,
       placed = planning.filter((c) => !c.loose);
     times = trying() ? replan(placed, changes, now, cranes) : new Map();
     calls = planning.map((c) => {
       const { etb, etd } = times.get(c.id) ?? c;
       return { ...c, etb, etd };
     });
-    runs = [];
-    shown = scene();
     const bad = clashes(calls),
       body = make("div", "body"),
       axis = make("div", "hours");
     body.style.height = `${y(end)}px`;
     body.append(axis);
+    // A day, and the first one of a month with its name
+    const title = (t) => (/\b1$/.test(dayOf(t)) ? month.format(t * 1000) : dayOf(t));
     // Hours of the terminal, also when the clocks change.
     for (let t = Math.ceil(start / hour) * hour; t < end; t += hour) {
       const first = dayOf(t) !== dayOf(t - hour);
-      if (!first && Number(at(t).slice(0, 2)) % (days > 3 ? 12 : 6)) continue;
-      const mark = make("span", first ? "day" : "", first ? dayOf(t) : at(t)),
+      if (!first && Number(at(t).slice(0, 2)) % 12) continue;
+      const mark = make("span", first ? "day" : "", first ? title(t) : at(t)),
         rule = make("hr", first ? "day" : "");
-      mark.style.top = rule.style.top = `${y(t)}px`;
+      rule.style.top = `${y(t)}px`;
+      mark.style.top = `${Math.max(9, y(t))}px`; // the first one whole
       axis.append(mark);
       body.append(rule);
     }
@@ -354,20 +335,14 @@ export function berthing(stow) {
     mark();
     tell();
   }
-  // Puts the line of the present in its place and fills the stripes of the cranes up to it, after every
-  // render() and every 20 s.
+  // Puts the line of the present in its place, after every render() and every 20 s.
   const mark = () => {
     for (const e of all("#berthGrid .now")) e.style.top = `${y(now)}px`;
     // The hour of the present takes the place of the ones that it would cover.
     const label = $("#berthGrid span.now");
     text(label, at(now));
     for (const e of all("#berthGrid .body .hours span"))
-      e.hidden = e !== label && Math.abs(Number.parseFloat(e.style.top) - y(now)) < 18;
-    for (const { run, from, to } of runs)
-      run.style.setProperty(
-        "--done",
-        `${100 * Math.max(0, Math.min(1, (now - from) / (to - from)))}%`,
-      );
+      e.hidden = e !== label && Math.abs(Number.parseFloat(e.style.top) - y(now)) < 20;
   };
   // Shows a call below the plan, with the times of what is being tried, or hides that part with
   // null. frame() calls it again with the same one, because its texts count from now.
@@ -380,7 +355,8 @@ export function berthing(stow) {
     const q = quays[c.quay],
       // Moves of each crane of a simulated ship, all of them and the ones done
       berth = c.ship && port.berths[c.berth],
-      team = berth ? teamAt(port, berth, c.call, planning.find((o) => o.id === c.id).etd) : [],
+      plan = planning.find((o) => o.id === c.id),
+      team = berth ? teamAt(port, berth, c.call, plan.etd) : [],
       done = berth ? teamAt(port, berth, c.call, now) : [],
       count = (n) => n.toLocaleString(locale),
       // How many of a total, only while the ship is worked
@@ -419,6 +395,7 @@ export function berthing(stow) {
           ]
         : [when("ETB", c.etb), when("ETD", c.etd)]),
       [t("Sitio"), `${phrase(q.name)}, ${bollards.join(" – ")}`],
+      c.ship && [t("Naviera"), carriers[c.ship.line]],
       [t("Eslora"), `${Math.round(c.ship?.length ?? c.length ?? c.to - c.from)} m`],
       asked && c.status && [t("Estado"), c.status],
       asked && c.service && [t("Servicio"), c.service],
@@ -430,7 +407,27 @@ export function berthing(stow) {
       asked && c.cranes && [t("Grúas"), c.cranes.join(", ")],
       c.moves && [t("Descarga"), way("in")],
       c.moves && [t("Carga"), way("out")],
+      berth && [
+        t("Ritmo de cada STS"),
+        t("{n} mov/h", {
+          n: Math.round(
+            (c.moves.in + c.moves.out) / team.length / ((plan.etd - plan.etb - 2 * lines) / hour),
+          ),
+        }),
+      ],
+      berth && when(t("Último movimiento"), c.etd - lines),
     ].filter(Boolean);
+    // The bay that each crane works, the same as in the view of the load
+    if (berth && stowed.id !== c.id)
+      stowed = { id: c.id, cranes: stowPlan(c.ship, c.visit, c.places, c.cranes).cranes };
+    const task = (id) => {
+      const crane = busy(c) && stowed.cranes.find((o) => o.id === id);
+      if (!crane) return "";
+      const { cell, loading } = craneAt(crane, (now - c.etb) / (c.etd - c.etb));
+      return loading
+        ? t("Carga la bahía {bay}", { bay: cell.bay })
+        : t("Descarga la bahía {bay}", { bay: cell.bay });
+    };
     $("#berthData").replaceChildren(
       ...data.map(([k, v]) => {
         const box = make("div", "");
@@ -444,7 +441,9 @@ export function berthing(stow) {
           bar = make("i", ""),
           [all, made] = [o.in + o.out, done[i].in + done[i].out];
         bar.style.setProperty("--done", `${(100 * made) / all}%`);
+        bar.style.setProperty("--sts", tint(o.id));
         box.append(make("b", "", `STS ${o.id}`), make("span", "", share(made, all)), bar);
+        if (task(o.id)) box.append(make("span", "", task(o.id)));
         return box;
       }),
     );
@@ -457,25 +456,20 @@ export function berthing(stow) {
   };
   // The view of its load, only for the simulated ships
   $("#berthCargo").onclick = () => stow(chosen);
-  for (const b of all("[data-days]"))
-    b.onclick = () => {
-      // Three days or a week. The present goes back to its place.
-      days = Number(b.dataset.days);
-      for (const o of all("[data-days]")) o.setAttribute("aria-pressed", String(o === b));
-      draw();
-      home();
-    };
-  // The present stays near the top, with the ships at the quay in sight.
-  const home = () => {
-    scroll.scrollTop = y(now) - (days > 3 ? 80 : 128);
+  // Midnight of the day of a time, by the hour of the terminal
+  const midnight = (t) => {
+    let h = Math.floor(t / hour) * hour;
+    while (dayOf(h) === dayOf(h - hour)) h -= hour;
+    return h;
   };
   return {
     // When the panel opens. What was being tried is still there.
     open() {
       now = serverNow();
-      start = Math.floor((now - before) / hour) * hour;
+      start = midnight(now);
       draw();
-      home();
+      // The present stays near the top, with the ships at the quay in sight.
+      scroll.scrollTop = y(now) - 90;
     },
     // The calls of the connector that something can be tried on, or null with the simulated ones
     calls: () =>
@@ -487,16 +481,8 @@ export function berthing(stow) {
               name: [visit, name].filter(Boolean).join(", "),
             }))
         : null,
-    // Opens the plan with something being tried on a call, such as { late } or { down } in seconds, in
-    // as many days as it takes to have it in sight
+    // Opens the plan with something being tried on a call, such as { late } or { down } in seconds
     attempt(id, set) {
-      changes = { [id]: set };
-      chosen = { id };
-      const list = fromList()
-          ? listed(fleet.calls, quays)
-          : callsBetween(port, serverNow() - day, serverNow() + 9 * day),
-        far = list.find((c) => String(c.id) === String(id))?.etb > serverNow() + 2 * day;
-      if (far !== days > 3) $(`[data-days="${far ? 7 : 3}"]`).click();
       changes = { [id]: set };
       chosen = { id };
       $('#menu [data-panel="berthing"]').click();
@@ -504,18 +490,15 @@ export function berthing(stow) {
       if (c) scroll.scrollTop = y(c.etb) - 90;
     },
     // On every frame, and works every 20 s while the panel is open.
-    // With another hour at the top or another list it draws again, and if not it moves the line.
+    // With another hour or another list it draws again, and if not it moves the line.
     frame() {
       const t = serverNow();
       if ($("#berthing").hidden || Math.abs(t - now) < 20) return;
       now = t;
-      const first = Math.floor((now - before) / hour) * hour;
-      if (first !== start || seen !== listText()) {
-        start = first;
+      if (Math.floor(now / hour) !== drawn || seen !== listText()) {
+        start = midnight(now);
         return draw();
       }
-      // A ship has come to the quay or has left it, or its cranes start or finish.
-      if (scene() !== shown) return render();
       mark();
       if (chosen) choose(chosen);
     },

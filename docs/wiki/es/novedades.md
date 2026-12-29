@@ -6,9 +6,11 @@ Qué ha cambiado en OpenTerminal, con lo más reciente primero.
 
 ### Las STS de cada barco en Berthing
 
-![El plan de atraques, con los barcos que hay en cada muelle, sus grúas y la franja de trabajo de cada una](../../../web/img/berthing.jpg)
+![El plan de atraques, con las STS de cada barco en su color y la ficha de una escala](../../../web/img/berthing.jpg)
 
-[Berthing](atraques.md) enseña qué STS trabajan en cada barco, en qué punto del muelle están y hasta qué hora. Arriba se ve cada muelle como está en este momento y, al pulsar una escala, los movimientos que lleva cada grúa.
+[Berthing](atraques.md) llega a los próximos 30 días, es más grande y lleva menos texto. Cada STS tiene su color, y al pulsar una escala salen los movimientos que lleva cada una y la bahía en la que trabaja.
+
+En la demo, los paneles se abren desde la barra, en el centro, y la ayuda para moverse ocupa mucho menos.
 
 ## 28 de diciembre de 2026
 

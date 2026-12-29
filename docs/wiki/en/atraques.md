@@ -1,14 +1,14 @@
 # Berthing
 
-**Berthing** shows the berths of the next 3 or 7 days. The quay runs across and time runs down. The orange line is the current time.
+**Berthing** shows the berths of the next 30 days, from today. The quay runs across and time runs down. The orange line is the current time.
 
 ![The berth plan, with each quay and its calls](../../../web/img/berthing-en.jpg)
 
 ## Details of each call
 
-Each block is a call. Its width is the quay that the ship takes up and its height is the time alongside. Inside are the code and voyage, the name if it fits, the times and the moves. Each STS that works the ship is in its place, with a stripe that goes from its first move to the last one and gets lighter, or darker on ships of a dark colour, up to the current time.
+Each block is a call. Its width is the quay that the ship takes up and its height is the time alongside. Inside are the code and voyage, the name if it fits, the times and the STS that work the ship.
 
-At the top you see each quay as it is now, from the air, with the ships alongside and the number of each STS. The ones at work are blue and have their boom over the ship. Hover over the name of the quay to see its length and its occupancy over the days in view.
+At the top is the number of each STS, in its place on the quay and in its colour, which is the same on the ships and on the card. Hover over the name of the quay to see its length and its occupancy over those days.
 
 ![The bollards on the edge of the quay, next to a ship alongside](../../../web/img/wiki/bolardo.jpg)
 
@@ -24,7 +24,10 @@ Click a block to open its card:
 | Place | Quay and bollards, from first to last |
 | Length | Length of the ship in metres |
 | Discharge and load | Moves of each kind, and how many are done if it is berthed |
-| Each STS | Moves that it has to do, and how many it has done |
+| Carrier | The one of the ship |
+| Rate of each STS | Moves per hour of each crane |
+| Last move | When the cranes finish |
+| Each STS | Moves that it has to do, how many it has done and which bay it works |
 
 With the calls of your TOS, the card says which STS the ship has assigned, without the moves of each one.
 

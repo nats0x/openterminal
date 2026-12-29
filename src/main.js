@@ -1421,8 +1421,9 @@ function approach(name) {
   if (!box) return false;
   endPlan();
   release();
-  const free = $("#jobs").offsetLeft,
-    covered = free < 320,
+  const { offsetLeft: free, offsetWidth } = $("#jobs"),
+    // In the bar of the demo it is in the middle.
+    covered = free < 320 || innerWidth - free - offsetWidth > 40,
     taken = covered ? 0 : innerWidth - free,
     // Metres of the scene in a pixel, for each metre of distance
     pixel = (2 * Math.tan(T.MathUtils.degToRad(cam.fov / 2))) / innerHeight,
@@ -1535,14 +1536,11 @@ try {
   if (kept) comeBack(kept);
 } catch {} // another version wrote it
 // Leaves the page as it was when the listener below kept it
-function comeBack({ panels, days, ticked, light, real: was, view, size: before, eye, target }) {
+function comeBack({ panels, ticked, light, real: was, view, size: before, eye, target }) {
   // The list of ships, which opens by itself with positions, stays the first time that they come.
   for (const a of all("aside")) a.hidden = !panels.includes(a.id) && (a.hidden || was === real);
   if (!$("#history").hidden) log.open();
-  if (!$("#berthing").hidden) {
-    berths.open();
-    $(`[data-days="${days}"]`).click();
-  }
+  if (!$("#berthing").hidden) berths.open();
   for (const e of all("#layers input")) {
     e.checked = ticked.includes(e.id);
     e.dispatchEvent(new Event("change"));
@@ -1567,7 +1565,6 @@ addEventListener("pagehide", () => {
       JSON.stringify({
         tos: byTos(),
         panels: panels.map((a) => a.id),
-        days: $('[data-days][aria-pressed="true"]').dataset.days,
         ticked: ticked.map((e) => e.id),
         light: $("#lighting").value,
         real,
