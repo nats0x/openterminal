@@ -10,7 +10,8 @@ const ribbon = (way) => [
   ...way.map((q) => besides(q, 10)),
   ...way.toReversed().map((q) => besides(q, -10)),
 ];
-// `left` and `right` are the ends of the ground. The roads go in the colour `road`, their middle in `line` and the islands of the roundabouts in `land`.
+// `left` and `right` are the ends of the ground. The roads go in the colour `road`, their middle in `line` and
+// the islands of the roundabouts in `land`.
 export function roadsOutside(p, G, [left, right], { road, land }, line) {
   const { g, px } = p,
     { front, city } = G,
