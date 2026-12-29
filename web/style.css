@@ -202,7 +202,7 @@ header .boton {
   background: #dfe5e8;
   object-fit: cover;
 }
-/* The title and, under it, its buttons are centred on the lower edge, over a shade that keeps them readable. */
+/* The title and, at its right, its buttons stand on the lower edge, over a shade that keeps them readable. */
 .portada {
   position: relative;
   height: clamp(540px, calc(100svh - 90px), 1000px);
@@ -221,14 +221,13 @@ header .boton {
 .portada div {
   position: absolute;
   inset: 0;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-content: end;
   align-items: center;
-  justify-content: end;
-  gap: clamp(24px, 2.6vw, 40px);
+  gap: 28px 40px;
   padding: clamp(24px, 3.6vw, 60px);
   background: linear-gradient(#0b162600 38%, #0b1626e0);
-  text-align: center;
 }
 .portada h1 {
   max-width: 18ch;
@@ -253,13 +252,10 @@ header .boton {
   padding: 0 38px;
   font-size: 20px;
 }
-/* As wide as each other */
+/* One over the other, as wide as each other */
 .puertas {
   display: grid;
-  grid-auto-columns: 1fr;
-  grid-auto-flow: column;
   gap: 12px;
-  max-width: none;
   margin: 0;
 }
 .codigo {
@@ -617,6 +613,9 @@ footer p {
   .portada img {
     object-position: 70% 100%;
   }
+  .portada div {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .muestras .captura {
     aspect-ratio: 4 / 3;
     object-position: 0 100%;
@@ -644,11 +643,6 @@ footer p {
   .portada video,
   .portada img {
     object-position: 50% 60%;
-  }
-  /* One button over the other, as wide as the text above */
-  .puertas {
-    grid-auto-flow: row;
-    align-self: stretch;
   }
   .portada .boton {
     padding: 0 20px;
