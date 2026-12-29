@@ -76,3 +76,5 @@ La última cifra son los movimientos por hora en ese momento, junto a los que ha
 ## Qué es inventado
 
 Los incidentes, sus causas y sus horas son inventados. Los pasos son los habituales en una terminal, con los medios cerca y todo a la primera: en la realidad, levantar una locomotora o revisar una grúa puede llevar horas o días. No sirve como plan de emergencia.
+
+Lo que cae, vuelca, flota o descarrila sale de un cálculo con pesos, rozamientos y fuerzas publicados: el viento solo tira los contenedores que puede mover, y del tren se sale lo que pasa del final de la vía. Son supuestos el rebote, la carga de cada contenedor y la velocidad a la que llega el tren.

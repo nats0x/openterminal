@@ -76,3 +76,5 @@ The last figure is the moves per hour at that moment, next to those that there w
 ## What is made up
 
 The incidents, their causes and their times are made up. The steps are the usual ones in a terminal, with the means nearby and everything right first time: in real life, lifting an engine or inspecting a crane can take hours or days. It is not an emergency plan.
+
+What falls, tips over, floats or derails comes from a calculation with published weights, frictions and forces: the wind only throws down the containers that it can move, and only the part of the train that goes past the end of the track leaves the rails. The bounce, the cargo of each container and the speed at which the train arrives are assumptions.
