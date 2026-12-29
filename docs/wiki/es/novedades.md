@@ -4,6 +4,16 @@ Qué ha cambiado en OpenTerminal, con lo más reciente primero.
 
 ## 29 de diciembre de 2026
 
+### Elige qué falla, cuándo y cuánto tarda en arreglarse
+
+![El menú de Simulación, con una tarjeta por incidente, el calendario, las grúas y lo que costaría](../../../web/img/wiki/simulacion-menu.jpg)
+
+[Simulación](simulacion.md#preparar-una-simulacion) se abre con la fecha y la hora actuales, y se cambian en un calendario y en una línea como la de Historial. Eliges el incidente, las grúas, el barco, el bloque o la vía, el contenedor exacto al que le pasa, lo que tarda en llegar la ayuda y lo que dura la reparación. Antes de verlo en 3D sale lo que costaría: grúas paradas, vehículos en cola, movimientos sin hacer y retraso.
+
+### Una sola locomotora en cada tren
+
+Los trenes [llevan una sola locomotora](tren.md#locomotoras). Rodea los vagones por otra vía, los empuja hasta su sitio y sale por delante.
+
 ### Las STS de cada barco en Berthing
 
 ![El plan de atraques, con cada STS como una franja de su color dentro del barco y la ficha de una escala](../../../web/img/berthing.jpg)
@@ -55,12 +65,6 @@ La puerta puede tener un gran arco, velas tensadas, un tejado en dientes de sier
 ![La terminal como estaba horas antes, con la línea temporal debajo](../../../web/img/wiki/linea-temporal.jpg)
 
 La barra de abajo enseña las últimas 24 horas. Al arrastrarla hacia atrás, la terminal [se ve en 3D como estaba entonces](moverse.md#linea-temporal), y puedes parar o ir más rápido. En directo ya no hay velocidades: va a la hora real.
-
-### Simulación el día y a la hora que elijas
-
-![El menú de simulación, con las preguntas en orden y la prueba escrita abajo](../../../web/img/wiki/simulacion-menu.jpg)
-
-El [menú de simulación](simulacion.md#preparar-una-simulacion) pregunta qué pasa, cuándo, dónde y cuánto dura, y escribe la prueba en una frase. Puedes parar una grúa de muelle, varias o todas, y ver en 3D lo que tarda en llegar un barco con retraso.
 
 ### Bloques y calles en ángulo
 

@@ -4,6 +4,16 @@ What has changed in OpenTerminal, with the latest first.
 
 ## 29 December 2026
 
+### Choose what fails, when and how long it takes to repair
+
+![The Simulation menu, with a card for each incident, the calendar, the cranes and what it would cost](../../../web/img/wiki/simulacion-menu-en.jpg)
+
+[Simulation](simulacion.md#set-up-a-simulation) opens on the current date and time, and you change them on a calendar and on a line like the one in History. You choose the incident, the cranes, the ship, the block or the track, the exact container involved, how long help takes to arrive and how long the repair lasts. Before you watch it in 3D you see what it would cost: cranes stopped, vehicles queuing, moves not made and delay.
+
+### A single locomotive on each train
+
+Trains [have a single locomotive](tren.md#engines). It runs round the wagons on another track, pushes them into place and leaves in front.
+
 ### The STS of each ship in Berthing
 
 ![The berth plan, with each STS as a strip in its colour inside the ship and the card of a call](../../../web/img/berthing-en.jpg)
@@ -55,12 +65,6 @@ The gate can have a great arch, tensile sails, a saw-tooth roof with solar panel
 ![The terminal as it was hours before, with the timeline below](../../../web/img/wiki/linea-temporal-en.jpg)
 
 The bar at the bottom shows the last 24 hours. Drag it back and the terminal [is seen in 3D as it was then](moverse.md#timeline), and you can pause or go faster. Live there are no speeds any more: it goes at the real hour.
-
-### Simulation on the day and at the hour you choose
-
-![The simulation menu, with the questions in order and the test in words below](../../../web/img/wiki/simulacion-menu-en.jpg)
-
-The [simulation menu](simulacion.md#set-up-a-simulation) asks what happens, when, where and for how long, and writes the test as a sentence. You can stop one quay crane, several or all of them, and see in 3D how long a late vessel takes to arrive.
 
 ### Blocks and streets at an angle
 
