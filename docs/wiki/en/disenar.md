@@ -8,7 +8,7 @@ In **Design** you draw your terminal on a plan to scale. Click **Apply in 3D** a
 
 | Tool | How to use it |
 | --- | --- |
-| **Move** | Click a piece to see its measurements. Drag it to move it, or drag its white squares to resize it |
+| **Select** | Click a piece to see its measurements. To change its place, click **Move** in its panel and drag it, or drag its white squares to resize it. Click **Done** when you finish |
 | **Several** | Draw a frame around the pieces you want to choose, or click them one by one |
 | **Street** | Click where one is missing and the one that fits goes in, from crossing to crossing. You can also drag to draw it, and turn a corner without letting go |
 | **Block** | Choose one from the catalogue and click where it goes |
@@ -25,13 +25,13 @@ As you draw or move you see the metres, the m² and the distance to the pieces n
 
 ### Multiple selection
 
-With several chosen you can move them together, line them up, space them out evenly, duplicate them, remove them or change the measurements they have in common. With the **Move** tool, click with **Shift** to add more.
+With several chosen you can move them together with **Move**, line them up, space them out evenly, duplicate them, remove them or change the measurements they have in common. With the **Select** tool, click with **Shift** to add more.
 
 ### View
 
 | What you want to do | With a mouse | On a touch screen |
 | --- | --- | --- |
-| Pan | Drag an empty spot | Drag with two fingers |
+| Pan | Drag | Drag |
 | Zoom in or out | Wheel | Pinch |
 | Turn and tilt | Drag with the right button | The buttons at the bottom right |
 
@@ -64,7 +64,7 @@ With the plan tilted you see how tall the stacks, the cranes and the buildings a
 
 The quay is a row of straight stretches, each one with its own angle. Click one at the water's edge, or in the list on the right, and you can:
 
-- Change its length and its angle. Drag its white squares, which snap to right angles, or type the metres and the degrees: 0 goes along the front, 90 inland and −90 out to sea.
+- Change its length and its angle. Click **Move** and drag its white squares, which snap to right angles, or type the metres and the degrees: 0 goes along the front, 90 inland and −90 out to sea.
 - Set it along the front, inland, out to sea or backwards, in **Direction**.
 - Add another stretch before or after it, or remove it.
 - Open a dock in the middle, if it is 330 m or longer.
@@ -126,7 +126,7 @@ When a block or a vessel lacks a street, its panel has the button **Lay the miss
 
 ## Gates, pre-gates and route
 
-You drag the gate like any other piece. It has one to six lanes each way.
+You move the gate like any other piece. It has one to six lanes each way.
 
 **Add another gate**, in the panel of the gate, opens one more on the fence, up to four. Each one has its own lanes, type and access road, and road trucks come in through the one nearest to their block, or through another one if that one already has many. The exchange and the offices only go at the first one.
 
@@ -171,7 +171,7 @@ A building for people with no free way to the road stays inside its fence, with 
 
 The panel of a block draws it to scale, seen from one end, with its crane and its containers. When you click a cell, the block takes that number of rows and tiers. The TEU and the m² change with it.
 
-**Angle** turns it, up to 45 degrees each way, to line it up with a quay that is not straight. Its white squares stretch it along its own sides.
+**Angle** turns it, up to 45 degrees each way, to line it up with a quay that is not straight. After you click **Move**, its white squares stretch it along its own sides.
 
 ![The panel of a block, with its drawing, its crane and its containers](../../../web/img/wiki/panel-bloque-en.jpg)
 
@@ -256,9 +256,9 @@ Give each block the name your TOS uses. That is how the [TOS orders](tos.md) fin
 | N, Shift N | Choose the next piece or the one before, also the gates, the tracks and the quays |
 | Enter | Puts the piece of the tool in the middle of the view |
 | G | Turns the block, the area or the pre-gate a quarter, and changes the direction of the street |
-| Arrows | Move one metre. With Shift, ten |
+| Arrows | After you click **Move**, they take the piece one metre. With Shift, ten |
 | Delete | Removes what is chosen |
 | Ctrl A | Chooses all the blocks, areas and streets |
 | Ctrl D | Duplicates blocks and areas |
 | Ctrl Z, Ctrl Y | Undo and redo |
-| Escape | Drops the tool or the piece |
+| Escape | Stops moving the piece. After that, it drops the tool or the piece |

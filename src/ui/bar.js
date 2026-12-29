@@ -104,6 +104,13 @@ export function bar(past, closePanels) {
     row.append(own);
   }
   ships.popoverTargetElement = shipList;
+  const title = make("div", "row");
+  title.append(
+    make("h2", "", t("Barcos")),
+    cross(() => shipList.hidePopover()),
+  );
+  shipList.prepend(title);
+  find.append(cross(() => find.classList.remove("open")));
   header.insertBefore(time, find);
   header.insertBefore(replay, find);
   header.insertBefore(ships, find);

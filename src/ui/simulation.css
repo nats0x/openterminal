@@ -29,7 +29,7 @@
   --fine: #27a376;
 }
 #incident > :is(.menu, .dock),
-#incident .over > div {
+#incident .over > * {
   pointer-events: auto;
 }
 #incident[data-show="line"] .menu,
@@ -63,7 +63,17 @@
   justify-content: space-between;
 }
 #incident .intro {
-  padding: 22px 0 18px;
+  padding: 22px 40px 18px 0;
+}
+/* In the same corner in the menu and over the scene */
+#incident :is(.intro, .over) > .close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+}
+#incident .over > .close {
+  top: 8px;
+  right: 8px;
 }
 #incident .intro h2 {
   font-size: 30px;
@@ -294,10 +304,14 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  height: 52px;
-  padding: 0 6px;
+  height: 56px;
+  padding: 0 8px;
   border-radius: 14px;
   background: var(--bg);
+}
+/* The room of the cross */
+#incident .over > .gear {
+  padding-right: 56px;
 }
 #incident .over h2 {
   margin-right: 8px;
@@ -645,7 +659,7 @@
   }
   #incident .intro {
     align-items: start;
-    padding: 16px 0;
+    padding: 16px 48px 16px 0;
   }
   #incident .intro h2 {
     font-size: 26px;
@@ -685,6 +699,9 @@
     flex: 1 1 100%;
     min-width: 0;
   }
+  #incident .over > .head {
+    padding-right: 56px;
+  }
   #incident .head h2 {
     flex: 1;
     font-size: 16px;
@@ -694,6 +711,9 @@
   }
   #incident .gear {
     margin-left: auto;
+  }
+  #incident .over > .gear {
+    padding-right: 8px;
   }
   #incident .dock {
     grid-template-columns: minmax(0, 1fr) auto;

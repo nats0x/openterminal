@@ -304,6 +304,7 @@ export function editor(layout, notice, close, common) {
     faults = flaws, // the same, and then what stays without trucks when it is known
     tool = "select",
     picked = { kind: "site" }, // { kind, index }, or with several pieces { kind: "many", list }
+    loose = null, // the `picked` that can be dragged, since its button was pressed
     ghost = null, // the piece that would go under the pointer: { kind, one, looks, key }, or a pre-gate
     view = null, // as in planview.js, with `whole` while it shows all the terminal
     drag = null,
@@ -450,6 +451,9 @@ export function editor(layout, notice, close, common) {
   const members = () =>
     picked.list ?? (["blocks", "zones", "roads"].includes(picked.kind) ? [picked] : []);
   const isIn = (list, one) => list.some((o) => o.kind === one?.kind && o.index === one.index);
+  // Whether a piece goes with the pointer. A quay only moves by its ends.
+  const goes = (one) =>
+    loose === picked && one?.kind !== "front" && isIn(picked.list ?? [picked], one);
   // Picks as many pieces as there are in a list
   function gather(list) {
     picked = list.length > 1 ? { kind: "many", list } : (list[0] ?? { kind: "site" });
@@ -458,6 +462,13 @@ export function editor(layout, notice, close, common) {
   // The site, the first gate and the tracks go without an index.
   function pick(kind, index) {
     picked = { kind, index };
+    refresh();
+  }
+  // Lets what is picked be dragged, or holds it again
+  function release() {
+    const next = loose === picked ? null : picked;
+    if (tool !== "several") choose("select");
+    loose = next;
     refresh();
   }
   // `base` with the first number that nobody has. Ships, blocks and zones cannot share a name, and
@@ -645,17 +656,25 @@ export function editor(layout, notice, close, common) {
     const from = goal ?? view;
     glide(from.turn + turn, from.tilt + tilt);
   };
-  // Squares that change the size of what is picked, as [grip, x, z]. The one called n is on the
-  // inland side. Ships, gate and tracks have none.
+  // Squares that change the size of what is loose, as [grip, x, z]
   const handles = () => {
-    const one = item();
+    const one = loose === picked && item();
     if (!one) return [];
-    if (picked.kind === "roads") return ["from", "to"].map((e) => [e, ...placeIn(one, one[e])]);
     if (picked.kind === "front")
       return [0, one.length].map((u, i) => {
         const { x, z } = atFrame(one.frame, u, 0);
         return [i ? "end" : "start", x, z];
       });
+    // The ones that the knob would cover are left out.
+    const at = knobOf(picked);
+    return sides(one).filter(([, x, z]) => {
+      const [sx, sy] = eye().seen(x, z);
+      return Math.hypot(sx - at[0], sy - at[1]) > 20;
+    });
+  };
+  // All the ones of what is picked. The one called n is on the inland side. Ships, gate and tracks have none.
+  const sides = (one) => {
+    if (picked.kind === "roads") return ["from", "to"].map((e) => [e, ...placeIn(one, one[e])]);
     if (!boxes[picked.kind]) return [];
     // Those of a block at an angle are on its own sides.
     const own = one.angle && frameFor(one),
@@ -722,6 +741,16 @@ export function editor(layout, notice, close, common) {
       y = kind === "blocks" ? one?.tiers * 2.64 : kind === "zones" && one ? heightOf(one) : 0;
     return one && boxFor[kind] && { points: slope(kind, one) ?? corners(boxFor[kind](one)), y };
   }
+  // The pixel in the middle of a piece, as it is seen, or nothing without its body
+  function knobOf(one) {
+    const it = body(one);
+    if (!it) return;
+    const all = it.points.map(([x, z]) => eye().seen(x, z, it.y));
+    return [0, 1].map((i) => {
+      const line = all.map((p) => p[i]);
+      return (Math.min(...line) + Math.max(...line)) / 2;
+    });
+  }
   // A canvas of the size of the page, in its own pixels, which leaves it empty
   function clear(which) {
     const ratio = Math.min(2, devicePixelRatio || 1),
@@ -758,7 +787,7 @@ export function editor(layout, notice, close, common) {
     const ratio = clear(marks),
       [w] = size(),
       { seen, matrix, up } = eye(),
-      { outline, plate, grip, measure, tour, warning } = marker(m, seen);
+      { outline, plate, grip, knob, measure, tour, warning } = marker(m, seen);
     m.setTransform(ratio, 0, 0, ratio, 0, 0);
     const around = (one, ...look) => {
       const it = body(one);
@@ -793,7 +822,13 @@ export function editor(layout, notice, close, common) {
         .sort((a, b) => a[0] + a[1] - b[0] - b[1]);
       warning([x - 11, y - 11], f.stop);
     }
-    if (!drag) for (const [, x, z] of handles()) grip(x, z);
+    if (!drag) {
+      for (const one of picked.list ?? [picked]) {
+        const at = goes(one) && knobOf(one);
+        if (at) knob(at);
+      }
+      for (const [, x, z] of handles()) grip(x, z);
+    }
     if (drag?.to) {
       const [{ sx: x0, sy: y0 }, { sx: x1, sy: y1 }] = [drag.p, drag.to];
       m.fillStyle = `${ink.mark}20`;
@@ -1342,6 +1377,12 @@ export function editor(layout, notice, close, common) {
       return Math.max(Math.abs(sx - p.sx), Math.abs(sy - p.sy)) < by;
     })?.[0];
   };
+  // The piece whose knob is under the pointer
+  const knobAt = (p) =>
+    (picked.list ?? [picked]).find((one) => {
+      const at = goes(one) && knobOf(one);
+      return at && Math.hypot(at[0] - p.sx, at[1] - p.sy) < 14;
+    });
   // Cursor with the arrows of the way in which a grip pulls, as it is seen
   function pullCursor(grip) {
     const way = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] },
@@ -1361,8 +1402,8 @@ export function editor(layout, notice, close, common) {
     if (drag?.type === "new") picked = { kind: "site" };
     if (drag?.type === "frame") gather(drag.had);
   }
-  // Starts a `drag`, whose type is pinch, turn, pan, tap, frame, new, size or move, and picks what is
-  // under the pointer. `before` is the plan that the last three start from.
+  // Starts a `drag`, whose type is pinch, turn, pan, tap, frame, new, size or move. `before` is the plan
+  // that the last three start from, and `hit` what a pan or a frame picks if the pointer does not move.
   canvas.onpointerdown = (e) => {
     // A field that loses the focus applies what is half written in it, before the drag begins.
     if (document.activeElement !== canvas) document.activeElement?.blur();
@@ -1388,16 +1429,8 @@ export function editor(layout, notice, close, common) {
       drag = { type: "tap", p };
       return;
     }
-    if (tool === "several" || (tool === "select" && e.shiftKey)) {
-      const lead = find(p),
-        had = members();
-      // One that is picked already takes the others with it, or goes out if it does not move.
-      drag = isIn(had, lead)
-        ? { type: "move", p, before: plan, lead, had }
-        : { type: "frame", p, lead, had };
-      return;
-    }
-    if (tool !== "select") {
+    const several = tool === "several" || (tool === "select" && e.shiftKey);
+    if (!several && tool !== "select") {
       if (full(tool)) return;
       let { x, z } = p;
       if (tool === "roads") {
@@ -1415,23 +1448,16 @@ export function editor(layout, notice, close, common) {
       drag = { type: "new", kind: tool, x, z, before: plan };
       return;
     }
-    const grip = gripAt(p, e.pointerType === "touch" ? 18 : 9);
+    const held = knobAt(p),
+      grip = !held && gripAt(p, e.pointerType === "touch" ? 18 : 9);
     if (grip) {
       drag = { type: "size", grip, p, before: plan, view };
       return;
     }
-    const hit = find(p);
-    if (!hit) {
-      picked = { kind: "site" };
-      refresh();
-      drag = { type: "pan", p };
-      return;
-    }
-    // One of several takes the others with it.
-    if (!isIn(picked.list ?? [], hit)) picked = hit;
-    refresh();
-    // A quay only moves by its ends.
-    drag = hit.kind === "front" ? { type: "pan", p } : { type: "move", p, before: plan, lead: hit };
+    const hit = held ?? find(p),
+      had = several && members();
+    if (goes(hit)) drag = { type: "move", p, before: plan, lead: hit };
+    else drag = { type: several && loose !== picked ? "frame" : "pan", p, hit, had };
   };
   // What moves or changes its size goes from `drag.before` at every step, so that nothing adds up,
   // and costs two terminal() with their problems(), or more. The panel waits until the end. Without
@@ -1455,10 +1481,13 @@ export function editor(layout, notice, close, common) {
       if (first) fingers.set(e.pointerId, p);
     }
     if (!drag) {
-      const grip = tool === "select" && gripAt(p, 9),
-        next = tool === "select" && !grip ? find(p) : null;
-      canvas.style.cursor =
-        tool !== "select" ? "crosshair" : grip ? pullCursor(grip) : next ? "move" : "grab";
+      const held = knobAt(p),
+        grip = !held && gripAt(p, 9),
+        some = tool === "select" || loose === picked, // whether it picks one or moves it
+        next = held ?? (some && !grip ? find(p) : null);
+      if (grip) canvas.style.cursor = pullCursor(grip);
+      else
+        canvas.style.cursor = !some ? "crosshair" : goes(next) ? "move" : next ? "pointer" : "grab";
       if (boxes[tool] || ["roads", "pregates"].includes(tool)) {
         haunt(p);
         return mark();
@@ -1466,10 +1495,6 @@ export function editor(layout, notice, close, common) {
       if (next?.kind === hover?.kind && next?.index === hover?.index) return;
       hover = next;
       return mark();
-    }
-    if (drag.type === "pan") {
-      hold([drag.p.x, drag.p.z], p.sx, p.sy);
-      return paint();
     }
     // A sixth of a degree for each pixel, as in the 3D view
     if (drag.type === "turn")
@@ -1497,6 +1522,10 @@ export function editor(layout, notice, close, common) {
     if (drag.type === "pinch" || drag.type === "tap") return;
     if (!drag.moved && Math.hypot(p.sx - drag.p.sx, p.sy - drag.p.sy) < 4) return;
     drag.moved = true;
+    if (drag.type === "pan") {
+      hold([drag.p.x, drag.p.z], p.sx, p.sy);
+      return paint();
+    }
     if (drag.type === "frame") {
       drag.to = p;
       gather([...drag.had, ...framed(drag.p, p).filter((o) => !isIn(drag.had, o))]);
@@ -1729,10 +1758,12 @@ export function editor(layout, notice, close, common) {
     if (was?.type === "pinch" && fingers.size) return;
     drag = null;
     if (was?.type === "tap") return putAt(was.p);
-    if (was?.had && !was.moved) {
-      const { lead, had } = was;
-      if (was.type === "move") gather(had.filter((o) => !isIn([lead], o)));
-      else if (lead && ["blocks", "zones", "roads"].includes(lead.kind)) gather([...had, lead]);
+    if (was && "hit" in was && !was.moved) {
+      const { hit, had } = was;
+      // One more of several, or one less if it was there
+      if (had && isIn(had, hit)) gather(had.filter((o) => !isIn([hit], o)));
+      else if (had && ["blocks", "zones", "roads"].includes(hit?.kind)) gather([...had, hit]);
+      else if (!had && !isIn([picked], hit)) picked = hit ?? { kind: "site" };
       return refresh();
     }
     if (was?.type === "frame") return refresh();
@@ -1746,7 +1777,7 @@ export function editor(layout, notice, close, common) {
       if (!e.shiftKey) choose("select");
       return refresh();
     }
-    if (was?.moved && plan !== was.before) {
+    if (was?.moved && was.before && plan !== was.before) {
       // The yard follows its quay once the stretch is let go.
       if (picked.kind === "front") reform(() => {}, false, was.before);
       remember(was.before);
@@ -1864,10 +1895,11 @@ export function editor(layout, notice, close, common) {
     else if (!cmd && !e.altKey && k === "n") onward(e.shiftKey ? -1 : 1);
     else if (!cmd && !e.altKey && tools[k - 1]) choose(tools[k - 1]);
     else if (k === "enter" && e.target === canvas && tool !== "select") drop();
+    else if (k === "escape" && loose === picked) release();
     else if (k === "escape" && (tool !== "select" || picked.kind !== "site")) {
       choose("select");
       pick("site");
-    } else if (arrows[k] && !["site", "front"].includes(picked.kind))
+    } else if (arrows[k] && loose === picked && picked.kind !== "front")
       change((q) => nudge(q, ...aside(arrows[k])), !e.repeat);
     else return;
     e.preventDefault();
@@ -1926,7 +1958,7 @@ export function editor(layout, notice, close, common) {
         else [one.w, one.d] = [one.d, one.w];
       });
   }
-  // The arrow keys move by the metre, or by ten with Shift, without catching on anything.
+  // The arrow keys move what is loose by the metre, or by ten with Shift, without catching on anything.
   function nudge(q, dx, dz) {
     const one = q[picked.kind]?.[picked.index];
     if (picked.kind === "roads") moveStreet(q, picked.index, dx, dz, { step: 0, held: false });
@@ -1947,10 +1979,11 @@ export function editor(layout, notice, close, common) {
   // Changes the tool and shows it: button, cursor, hint and, with the zones, the panel.
   function choose(next) {
     const shelved = models[tool],
+      held = loose,
       wide = [tool, next].includes("pregates"); // it is looked at from further away
     if (!gallery.hidden) browse(false);
     tool = next;
-    ghost = null;
+    ghost = loose = null;
     for (const b of document.querySelectorAll("[data-tool]"))
       b.setAttribute("aria-pressed", String(b.dataset.tool === tool));
     canvas.style.cursor = tool === "select" ? "grab" : "crosshair";
@@ -1966,7 +1999,7 @@ export function editor(layout, notice, close, common) {
     }[tool];
     if (wide && view?.whole) frame();
     if (models[tool]) pick("site");
-    else if (shelved || wide) refresh();
+    else if (shelved || wide || held) refresh();
   }
   for (const b of document.querySelectorAll("[data-tool]")) {
     b.onclick = () => choose(b.dataset.tool === tool ? "select" : b.dataset.tool); // on and off
@@ -3539,7 +3572,14 @@ export function editor(layout, notice, close, common) {
       el(
         "div",
         {},
-        el("h3", { textContent: title }),
+        picked.kind === "site"
+          ? el("h3", { textContent: title })
+          : el(
+              "div",
+              { className: "row" },
+              el("h3", { textContent: title }),
+              button(loose === picked ? t("Listo") : t("Mover"), release, { className: "primary" }),
+            ),
         ...rest,
         picked.kind !== "site" &&
           (picked.kind !== "gate" || plan.gates) &&

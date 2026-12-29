@@ -407,7 +407,8 @@ function setView(next) {
   view = next;
   unpin();
   release();
-  for (const button of all("#ships button")) button.setAttribute("aria-pressed", "false");
+  for (const button of all("#ships button:not(.close)"))
+    button.setAttribute("aria-pressed", "false");
   $("#labels").classList.toggle("overview", view === "above");
   $("#card").classList.add("fold");
   const [x, y, z, a, b, c] = viewpoint();

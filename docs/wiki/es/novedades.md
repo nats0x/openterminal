@@ -12,9 +12,13 @@ Qué ha cambiado en OpenTerminal, con lo más reciente primero.
 
 ### Teclas y hora de la terminal en la demo
 
-Las teclas del 1 al 8 abren los [botones de la barra](moverse.md), y solo queda abierto uno a la vez. La hora está arriba a la izquierda con la zona horaria de la terminal, que cambia sola entre verano e invierno. En **Historial**, el día se elige en un calendario, a la izquierda de la línea. Todas las ventanas se cierran con el mismo botón.
+Las teclas del 1 al 8 abren los [botones de la barra](moverse.md), y solo queda abierto uno a la vez. La hora está arriba a la izquierda con la zona horaria de la terminal, que cambia sola entre verano e invierno. En **Historial**, el día se elige en un calendario, a la izquierda de la línea. Todas las ventanas se cierran con el mismo botón, siempre en su esquina de arriba a la derecha.
 
 Los paneles se abren desde la barra, en el centro, y la ayuda para moverse ocupa mucho menos.
+
+### Un botón para mover las piezas
+
+En [Diseñar](disenar.md#herramientas), al pulsar una pieza se elige y no se mueve. Para cambiarla de sitio o de tamaño está el botón **Mover** de su panel, y **Listo** al acabar. Al arrastrar sin pulsarlo se desplaza el plano, también encima de las piezas.
 
 ## 28 de diciembre de 2026
 
