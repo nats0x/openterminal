@@ -255,6 +255,9 @@ export function locoPose(r: RailSite, n: Train): Pose {
     angle: Math.atan2(-(b.z - a.z) * r.dir, (b.x - a.x) * r.dir),
   };
 }
+// Pose of the end of a train that comes in first, where its engine is then, at any other moment
+export const headPose = (r: RailSite, n: Train): Pose =>
+  along(r, n.track, front - locoLength / 2 + n.shift);
 // Whether something at z is still to be seen: the tunnel takes the rest.
 export const inSight = (r: RailSite, z: number) => z > r.tunnel - 26;
 // Pose of wagon i, counted from the buffers
@@ -275,6 +278,12 @@ const wagonOf = (r: RailSite, m: number, loading: boolean) => (loading ? r.wagon
 // one before it, so both give the same numbers.
 export const railUnit = (turn: number, i: number) =>
   firsts.rail + mod(turn - (isLoading(turn) ? 1 : 0), 10000) * 16 + i;
+
+// Engines that come to a terminal of up to three tracks, in turns, by their name in operators.js. There
+// is no wire, so they are all diesels.
+export const visitors = ["Renfe 333", "Medway 335", "Alsa 333", "Captrain 335", "Logitren 335"];
+// The one of a train
+export const visitorOf = (turn: number) => Math.abs(turn) % visitors.length;
 
 const steps: [number, string][] = [
   [16, "Aproximación"],
