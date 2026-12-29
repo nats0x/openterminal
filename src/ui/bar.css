@@ -379,9 +379,11 @@
 #star svg {
   width: 20px;
   height: 20px;
-}
-#star:hover svg {
   fill: #ffcc00;
+  stroke: #d9a400;
+}
+#star:hover {
+  text-decoration: underline;
 }
 .lowbar #findList {
   top: auto;

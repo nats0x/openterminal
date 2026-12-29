@@ -104,6 +104,14 @@ const data = [
     .flatMap((f) => readEdifact(read(`examples/${f}`)).rows.flatMap((r) => [r.type, r.status])),
 ].filter(Boolean);
 
+// page.js translates index.html before the dictionary of the bar comes, which only loads in the demo.
+test("Los textos de index.html están en el diccionario que se lee primero", () => {
+  const first = { ...en, ...plan, ...setup, ...incidents };
+  assert.deepEqual(
+    statics.filter((s) => s in bar && !(s in first)),
+    [],
+  );
+});
 test("Cada texto de la interfaz tiene su versión en inglés", () => {
   const missing = [...new Set([...calls, ...statics, ...data])].filter(
     (s) => !Object.hasOwn(words, s),

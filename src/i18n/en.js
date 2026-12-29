@@ -632,6 +632,7 @@ export default {
 
   // Container search and signs of the scene
   "Buscar contenedor": "Find container",
+  "Estrella en GitHub": "Star on GitHub",
   "Contenedores encontrados": "Containers found",
   "Ese contenedor no está en la terminal": "That container is not in the terminal",
   "y {n} más": "and {n} more",
