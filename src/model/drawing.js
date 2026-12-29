@@ -61,6 +61,30 @@ export const overlap = ([a, b, c, d], [e, f, g, h], by = 0.3) =>
 // Whether a street gets to u, which is an X if it runs along X and a Z if it runs along Z
 export const reaches = (r, u) => u > r.from - slack && u < r.to + slack;
 
+export const corner = 7; // radius of the kerb where two streets meet
+export const wideTurn = 12; // and that of the outer one where a street only turns
+// Whether the paving of a street goes on past a square crossing c, or anything with its `at` and its `width`,
+// towards the side of d
+export const leaves = (r, c, d) =>
+  d < 0 ? r.lo < c.at - c.width / 2 - slack : r.hi > c.at + c.width / 2 + slack;
+// Where a street r along X only turns into one c along Z, because both end there, with the signs of X and Z
+// of the outer corner. Not where any of them goes on, by itself or with another one, or a gate comes to it.
+export function turnsIn({ roads, gates, side, R }) {
+  const only = (r, c) => {
+    const ways = [-1, 1].filter((d) => leaves(r, c, d)),
+      alone = r.cross.filter((o) => Math.abs(o.at - c.at) < slack).length === 1;
+    return ways.length === 1 && alone ? -ways[0] : 0;
+  };
+  return roads.h.flatMap((r) =>
+    r.cross.flatMap((c) => {
+      if (side || c.point) return [];
+      const [sx, sz] = [only(r, c), only(c, r)],
+        gate = gates.some((g) => g.rear === r.at && Math.abs(g.x - c.at) < R + corner);
+      return sx && sz && !gate ? [{ r, c, sx, sz }] : [];
+    }),
+  );
+}
+
 // Streets with their crossings: `h`, the ones along X, `v`, the ones along Z, and `o`, the ones at another
 // angle: a street of the plan with `angle`, in degrees from X towards the land, or the road of a quay. `lo`
 // and `hi` are the ends of the paving, which covers the whole crossing. The roads of the quays, which nobody draws, have the indexes -1, -2…

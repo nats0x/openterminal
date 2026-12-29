@@ -6,7 +6,7 @@ import test from "node:test";
 import * as T from "three";
 import { automated } from "../src/model/automated.js";
 import { boomAt } from "../src/model/calls.js";
-import { pointOn, wayOf } from "../src/model/drawing.js";
+import { pointOn, turnsIn, wayOf, wideTurn } from "../src/model/drawing.js";
 import { classAt } from "../src/model/imo.js";
 import {
   bestColumns,
@@ -224,7 +224,18 @@ for (const [name, make] of [
         if (c.getHex() === asphalt) paved.push(list.map(({ x, z }) => [x, z]));
       }
     });
-    const boxed = paved.map((points) => ({ points, box: frameOf(points) }));
+    const boxed = paved.map((points) => ({ points, box: frameOf(points) })),
+      // Where a street only turns its outer corner is round.
+      bends = turnsIn(G).map(({ r, c, sx, sz }) => [
+        c.at + sx * (c.width / 2 - wideTurn),
+        r.at + sz * (r.width / 2 - wideTurn),
+        ...[sx, sz],
+      ]),
+      beyond = (x, z) =>
+        bends.some(([a, b, sx, sz]) => {
+          const [e, f] = [(x - a) * sx, (z - b) * sz];
+          return e > 0 && f > 0 && Math.hypot(e, f) > wideTurn - 0.5;
+        });
     for (const r of [...h, ...v, ...o])
       for (let u = r.lo + 1; u < r.hi - 1; u += 2.7)
         for (const w of [0.55 - r.width / 2, 0, r.width / 2 - 0.55]) {
@@ -232,10 +243,11 @@ for (const [name, make] of [
             [dx, dz] = wayOf(r),
             [x, z] = [x0 - w * dz, z0 + w * dx];
           assert.ok(
-            boxed.some(
-              ({ points, box: [a, b, c, d] }) =>
-                x > a && x < c && z > b && z < d && inside(points, x, z),
-            ),
+            beyond(x, z) ||
+              boxed.some(
+                ({ points, box: [a, b, c, d] }) =>
+                  x > a && x < c && z > b && z < d && inside(points, x, z),
+              ),
             `${r.axis}${r.index} sin asfalto a ${u.toFixed(0)} m, a ${w.toFixed(1)} del centro`,
           );
         }
