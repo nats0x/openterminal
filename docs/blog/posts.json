@@ -1,0 +1,12 @@
+[
+  {
+    "file": "grua-sts",
+    "en": "sts-crane",
+    "date": "2026-12-29",
+    "seconds": 15,
+    "shows": {
+      "es": "Una grúa de muelle saca un contenedor del barco y lo baja hasta el suelo del muelle. El spreader de una grúa de muelle engancha un contenedor sobre la cubierta del barco, lo levanta y se lo lleva hacia tierra. Visto desde el muelle, un contenedor baja colgado del spreader entre las patas de la grúa hasta quedar en el suelo.",
+      "en": "A quay crane takes a container off a ship and lowers it to the ground of the quay. The spreader of a quay crane locks onto a container on the deck of the ship, lifts it and carries it towards the shore. Seen from the quay, a container hangs from the spreader and comes down between the legs of the crane to the ground."
+    }
+  }
+]

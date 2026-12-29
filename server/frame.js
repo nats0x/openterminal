@@ -6,6 +6,7 @@ export const texts = {
   es: {
     home: "/",
     wiki: "/wiki/",
+    blog: "/blog/",
     news: "/wiki/novedades/",
     about: "/sobre-mi/",
     contactUrl: "/contacto/",
@@ -23,6 +24,7 @@ export const texts = {
   en: {
     home: "/en/",
     wiki: "/en/wiki/",
+    blog: "/en/blog/",
     news: "/en/wiki/updates/",
     about: "/en/about/",
     contactUrl: "/en/contact/",
@@ -50,10 +52,12 @@ const flags = {
 export function header(lang, pair) {
   const t = texts[lang],
     here = pair[lang],
-    // Link of the menu, marked if it is this page. The one of the wiki is marked in all its pages, but in
-    // the updates, which have their own link.
+    // Link of the menu, marked if it is this page. Those of the wiki and the blog are marked in all their
+    // pages, but in the updates, which have their own link.
     item = (url, name) => {
-      const inside = url === here || (url === t.wiki && here.startsWith(url) && here !== t.news);
+      const inside =
+        url === here ||
+        ((url === t.wiki || url === t.blog) && here.startsWith(url) && here !== t.news);
       return `<a href="${url}"${inside ? ' aria-current="page"' : ""}>${name}</a>`;
     },
     // Flag that leads to this same page in a language.
@@ -63,6 +67,7 @@ export function header(lang, pair) {
       <a class="marca" href="${t.home}" aria-label="openterminal.eu, Beta">${logo}<span>open<b>terminal</b><i></i><span class="eu">eu</span></span><small>Beta</small></a>
       <nav id="menu" popover aria-label="${t.main}">
         ${item(t.wiki, "Wiki")}
+        ${item(t.blog, "Blog")}
         ${item(t.news, t.newsName)}
         ${item(t.about, t.aboutName)}
         ${item(t.contactUrl, t.contact)}
@@ -80,6 +85,7 @@ export function footer(lang) {
   return `<footer>
       <nav aria-label="OpenTerminal">
         <a href="${t.wiki}">Wiki</a>
+        <a href="${t.blog}">Blog</a>
         <a href="${t.news}">${t.newsName}</a>
         <a href="${t.about}">${t.aboutName}</a>
         <a href="${t.contactUrl}">${t.contact}</a>

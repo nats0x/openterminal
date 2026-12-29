@@ -98,11 +98,13 @@ const files = groups.flatMap((g) => g.pages),
     const page = files.find(([es]) => es === file);
     return page && `${texts[lang].wiki}${page[lang === "es" ? 0 : 1]}/`;
   };
+
+export { address };
 // The address of a page in each language, as frame.js asks for it.
 export const pairOf = (file) => ({ es: address(file, "es"), en: address(file, "en") });
 
 // Width and height of a picture of web/, as attributes. With them the text does not jump when it arrives.
-function size(src) {
+export function size(src) {
   const bytes = readFileSync(new URL(`web${src}`, root));
   if (src.endsWith(".svg")) return /width="\d+" height="\d+"/.exec(bytes)[0];
   let at = 2; // A JPEG is a list of parts, and the one with its size goes from C0 to C3.
@@ -156,10 +158,22 @@ export function news(lang) {
   return `<ul class="novedades">${cards.slice(0, 6).join("")}</ul>`;
 }
 // Less than 160 characters, cut between two words, for what search engines show of a page.
-const short = (text) => (text.length < 160 ? text : `${text.slice(0, 155).replace(/\s\S*$/, "")}…`);
+export const short = (text) =>
+  text.length < 160 ? text : `${text.slice(0, 155).replace(/\s\S*$/, "")}…`;
 
-// The whole page. `title` and `description` are escaped here, and `body` and `json` come ready.
-function layout({ lang, pair, title, description, body, json }) {
+// The whole page. `title` and `description` are escaped here, and `body`, `json` and `head` come
+// ready. `script` is the one of src/web that the page needs.
+export function layout({
+  lang,
+  pair,
+  title,
+  description,
+  body,
+  json,
+  head = "",
+  image = "/compartir.jpg",
+  script = "search",
+}) {
   return `<!doctype html>
 <html lang="${lang}">
   <head>
@@ -177,7 +191,7 @@ function layout({ lang, pair, title, description, body, json }) {
     <meta property="og:url" content="${origin}${pair[lang]}" />
     <meta property="og:title" content="${esc(title)}" />
     <meta property="og:description" content="${esc(description)}" />
-    <meta property="og:image" content="${origin}/compartir.jpg" />
+    <meta property="og:image" content="${origin}${image}" />${head}
     <link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/style.css" />
     <link rel="stylesheet" href="/wiki.css" />${json ? `\n    <script type="application/ld+json">${json}</script>` : ""}
@@ -186,7 +200,7 @@ function layout({ lang, pair, title, description, body, json }) {
     ${header(lang, pair)}
     ${body}
     ${footer(lang)}
-    <script type="module" src="/search.js"></script>
+    <script type="module" src="/${script}.js"></script>
   </body>
 </html>
 `;
