@@ -23,7 +23,7 @@ execFileSync("tar", [
     "docs/TOS.md",
     "docs/BARCOS.md",
   ],
-  ...["docs/MANUAL.md", "package.json", "LICENSE"],
+  ...["docs/MANUAL.md", "package.json", "LICENSE", "NOTICE"],
   ...readdirSync("node_modules")
     .filter((name) => /^(papaparse|pg|pg-.*|pgpass|postgres-.*|split2|xtend)$/.test(name))
     .map((name) => `node_modules/${name}`),

@@ -25,6 +25,8 @@ The rules of the code are in [mandatory.md](mandatory.md), in Spanish. The ones 
 - Every text of the interface is written in Spanish and has its English version in `src/i18n`. A test fails if one is missing.
 - Comments say why, in English.
 
+What you send goes under the same licences as the project: [Apache 2.0](LICENSE) for the code and CC BY 4.0 for images and documentation.
+
 ## If you translate
 
 The texts of the interface are in `src/i18n/en*.js` and the wiki is in `docs/wiki`. To add another language, open an issue first.
