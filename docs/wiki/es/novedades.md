@@ -16,6 +16,20 @@ Las teclas del 1 al 8 abren los [botones de la barra](moverse.md), y solo queda 
 
 Los paneles se abren desde la barra, en el centro, y la ayuda para moverse ocupa mucho menos.
 
+### Pre-gate con rotonda en la demo
+
+![El circuito de los camiones fuera de la valla: el pre-gate, el aparcamiento de espera y la rotonda antes de la puerta](../../../web/img/wiki/circuito.jpg)
+
+Los camiones de calle pasan por un [pre-gate](disenar.md#puertas-pre-gates-y-recorrido) antes de llegar a la puerta. Dejan el puente, giran hacia el control y entran en una rotonda, en la que se puede dar la vuelta y salir sin llegar a la puerta. Junto al control hay un aparcamiento para los que llegan antes de su hora.
+
+En las curvas, los carriles de estas carreteras se separan para que dos camiones quepan a la vez.
+
+### Puente curvo a la ciudad
+
+![El puente curvo que lleva a la ciudad, con sus dos paseos y el vano más fino entre pila y pila](../../../web/img/wiki/puente-curvo-nuevo.jpg)
+
+El puente curvo empieza y acaba la curva poco a poco, tiene un paseo a cada lado y es más fino entre pila y pila. Al llegar a la ciudad se ensancha hasta la avenida.
+
 ## 28 de diciembre de 2026
 
 ### Una terminal real en la demo

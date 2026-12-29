@@ -461,12 +461,19 @@ test("Con las calles llenas, los últimos bloques dejan sitio a los camiones del
 });
 
 test("Avisa cuando el intercambio se queda sin camiones, y dice si es por las calles o por falta de hueco", () => {
-  const told = (change = {}, street, flow) => {
+  const told = (change = {}, street, flow, times = 1) => {
     const plan = { ...gated["una con intercambio"](), ...change };
     if (street) plan.roads.find((r) => Math.round(r.x ?? r.z) === street).flow = flow;
     const G = terminal(validate(plan)),
-      traffic = dispatch(G),
-      yard = exchange(G, traffic),
+      traffic = dispatch(G);
+    // With so many times the road trucks, one after the other
+    traffic.stations = traffic.stations.flatMap((s) =>
+      Array.from({ length: times }, (_, k) => ({
+        ...s,
+        at: (time) => s.at(time + (k * s.total) / times),
+      })),
+    );
+    const yard = exchange(G, traffic),
       list = stalled(G, traffic, yard);
     assert.equal(list.length, yard.trucks.length ? 0 : 1);
     return list;
@@ -487,7 +494,9 @@ test("Avisa cuando el intercambio se queda sin camiones, y dice si es por las ca
       { x: -53, out: 138, turn: -1 },
       { x: -432, out: 319, turn: 0 },
     ],
-    [{ kind, stop, text }] = told({ gate: { ...gate, via: [1, 0] }, pregates });
+    change = { gate: { ...gate, via: [1, 0] }, pregates };
+  assert.deepEqual(told(change), []);
+  const [{ kind, stop, text }] = told(change, undefined, undefined, 8);
   assert.deepEqual([kind, stop], ["gate", false]);
   assert.match(text, /hueco/);
 });

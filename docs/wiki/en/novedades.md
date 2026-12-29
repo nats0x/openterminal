@@ -16,6 +16,20 @@ The keys 1 to 8 open the [buttons of the bar](moverse.md), and only one stays op
 
 The panels open from the bar, in the middle, and the help to move around takes up much less room.
 
+### Pre-gate with a roundabout in the demo
+
+![The circuit of the trucks outside the fence: the pre-gate, the waiting area and the roundabout before the gate](../../../web/img/wiki/circuito.jpg)
+
+Road trucks go through a [pre-gate](disenar.md#gates-pre-gates-and-route) before they get to the gate. They leave the bridge, turn towards the control and come to a roundabout, where a truck can turn round and leave without getting to the gate. Beside the control there is a waiting area for the ones that arrive early.
+
+In the bends, the lanes of these roads go further apart so that two trucks fit side by side.
+
+### Curved bridge to the city
+
+![The curved bridge to the city, with its two walkways and a deck that is thinner between the piers](../../../web/img/wiki/puente-curvo-nuevo.jpg)
+
+The curved bridge now begins and ends its bend little by little, has a walkway on each side and is thinner between the piers. Where it gets to the city it widens to the avenue.
+
 ## 28 December 2026
 
 ### A real terminal in the demo
