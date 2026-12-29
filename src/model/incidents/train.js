@@ -4,7 +4,7 @@
 import { t } from "../../i18n/index.js";
 import { smooth, within } from "../motion.js";
 import { along, inSight, moveSeconds, railCrane, trainPeriod } from "../rail.ts";
-import { yardCrane, yardEngine, yardMoves, yardTrains } from "../railyard.ts";
+import { yardCrane, yardEngine, yardMoves } from "../railyard.ts";
 import { toYard } from "./block.js";
 import { figures, lasting, rate } from "./common.js";
 import { crash, lineOf } from "./crash.js";
@@ -102,17 +102,7 @@ export const runaway = {
       { turn } = arrivals(r, now, 6 * r.tracks).find(({ k }) => k === id) ?? {};
     if (turn === undefined) return null;
     const side = sideOf(r, id),
-      hour = line.stops(turn),
-      // Whether there is a train on a track when it comes
-      busy = (k) => r.yard && yardTrains(r, hour).some((n) => n.track === k && !n.shift),
-      other = r.trackZ[id + side] === undefined ? null : r.trackZ[id] - r.trackZ[id + side],
-      beside = busy(id + side)
-        ? [{ w: -Math.abs(other), wide: 2.9, high: 4, from: r.yard.first, to: 124 }]
-        : // The stack, next to the first track of a few
-          r.yard || id
-          ? []
-          : [{ w: -(r.rows.at(-1) - r.trackZ[0]), wide: 2.44, high: 5, from: 44, to: 164 }],
-      wreck = crash(r, turn, side, beside),
+      wreck = crash(r, turn, side),
       { T, at, nose } = wreck,
       begins = T - 120;
 
@@ -306,18 +296,14 @@ export const runaway = {
       ],
       rods: foot.tape,
       engines: r.yard ? [pusher] : [wreck.engine, rescue],
-      boxes: wreck.boxes.map(({ feet, at, hit }, i) => ({
+      boxes: wreck.boxes.map(({ feet, at }, i) => ({
         ...{ feet, at, color: plain[(turn + i) % plain.length] },
-        dented: hit && i === 0 ? hit.t : undefined,
       })),
-      dust: [
-        ...[0, 0.9, 1.8, 2.8].map((s) => {
-          const time = T + s,
-            [x, z] = at(...nose(time));
-          return { t: time, x, z, speed: 4 - s };
-        }),
-        ...wreck.boxes.flatMap(({ hit }) => (hit ? [{ ...hit, speed: hit.speed + 1 }] : [])),
-      ],
+      dust: [0, 0.9, 1.8, 2.8].map((s) => {
+        const time = T + s,
+          [x, z] = at(...nose(time));
+        return { t: time, x, z, speed: 4 - s };
+      }),
       rail: Object.assign(Object.create(r), { held }),
       hides: {},
       lamps: vehicles.flatMap((v, i) => flashing(v.kind, v, [van, engine][i].from)),
@@ -327,7 +313,7 @@ export const runaway = {
         ).length;
         return [
           figures({ cranes: halted, vehicles: 0, moves: 0, sails: 0 })[0],
-          [time < T ? 0 : wreck.off, t("vagones descarrilados")],
+          [time < T ? 0 : wreck.derailed, t("vehículos descarrilados")],
           figures({
             ...{ cranes: 0, vehicles: 0, sails: 0 },
             moves: upTo(usual, time) - upTo(real, time),
@@ -369,7 +355,7 @@ export const runaway = {
 // Those who work on foot: two of the van, who close the place with cones and look at the wagons, and three of
 // the fire brigade. Gives them, the cones, the tape between those and the hour at which it is closed.
 function onFoot(world, { r, id, side, stops, crew, wreck, van, engine }) {
-  const { at, still, lies, boxes } = wreck,
+  const { at, lies } = wreck,
     [[nose]] = lies,
     room = r.yard ? 3 : 2.2,
     // Next to a vehicle, some metres ahead of its middle
@@ -390,10 +376,6 @@ function onFoot(world, { r, id, side, stops, crew, wreck, van, engine }) {
           const f = (k + 0.5) / n;
           return [...at(a + (u - a) * f, b + (w - b) * f), 1.75];
         });
-      }),
-      ...boxes.flatMap(({ hit, at: pose }) => {
-        const { x, z } = pose(still + 20);
-        return hit ? [-5, -2.5, 0, 2.5, 5].map((d) => [x + d, z, 2]) : [];
       }),
     ],
     round = walking(world, stops, crew, () => circles),

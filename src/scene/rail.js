@@ -177,10 +177,10 @@ function build(r) {
       rows.forEach((train, k) => {
         const pose = locoPose(r, train),
           { mesh, colours } = fleet[Math.abs(train.turn) % fleet.length];
-        if (inSight(r, pose.z) && !train.off) place(mesh, mesh.count++, pose);
+        if (inSight(r, pose.z) && train.off === undefined) place(mesh, mesh.count++, pose);
         // The lamps go at the end away from the engine, and nowhere while it runs round the wagons.
         const ahead = locoAhead(r, train);
-        if (!train.off && (ahead || train.s < 0)) {
+        if (train.off === undefined && (ahead || train.s < 0)) {
           const { x, z, angle } = wagonPose(r, train, ahead ? 0 : r.wagons - 1),
             d = ahead ? -r.dir : r.dir;
           if (inSight(r, z))

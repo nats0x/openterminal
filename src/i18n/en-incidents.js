@@ -125,7 +125,7 @@ export default {
   "Salen los vagones sanos": "The undamaged wagons leave",
   "Una vía cerrada": "One track closed",
   "Vías cerradas": "Tracks closed",
-  "vagones descarrilados": "wagons derailed",
+  "vehículos descarrilados": "vehicles derailed",
   "Movimientos por hora del tren": "Rail moves per hour",
   // A pile of empty containers that the wind throws down
   "Hace falta una zona de vacíos de cuatro alturas":
