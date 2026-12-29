@@ -1723,12 +1723,12 @@ td button {
   max-height: 44vh;
 }
 @media (min-width: 1001px) {
-  /* The panels end above the ships and the controls of the lower edge. */
+  /* The panels end above the card, the ships and the controls of the lower edge. */
   aside {
-    max-height: calc(100dvh - var(--bar) - var(--line-tall) - 56px - 2 * var(--gap));
+    max-height: calc(100dvh - var(--bar) - var(--line-tall) - 69px - 2 * var(--gap));
   }
   #history .scroll {
-    max-height: max(200px, calc(100dvh - 501px - var(--line-tall)));
+    max-height: max(200px, calc(100dvh - 514px - var(--line-tall)));
   }
 }
 /* The load of a ship: only the ship and its panel are left on the screen */

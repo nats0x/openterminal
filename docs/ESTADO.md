@@ -1,12 +1,12 @@
 # Estado del proyecto
 
-A 28 de diciembre de 2026. La web pública está en https://openterminal.eu.
+A 29 de diciembre de 2026. La web pública está en https://openterminal.eu.
 
 OpenTerminal está en **beta**.
 
 ## Qué hay
 
-Lo que se ha añadido cada día está en [Novedades](wiki/es/novedades.md). La última versión con etiqueta es la 1.4.0, del 28 de diciembre.
+Lo que se ha añadido cada día está en [Novedades](wiki/es/novedades.md). La última versión con etiqueta es la 1.5.0, del 29 de diciembre.
 
 - Editor de planos en relieve, con catálogo, distancias y doce planos para empezar.
 - Terminales de hasta 7 km, con muelles en cualquier ángulo, hasta cuatro puertas y bloques manuales, semiautomáticos y automáticos.
@@ -21,7 +21,7 @@ Lo que se ha añadido cada día está en [Novedades](wiki/es/novedades.md). La �
 - Contenedores de 20, 40 y 45 pies mezclados en bloques, barcos, camiones y trenes.
 - Reefers con sus tomas y mercancías peligrosas con su clase IMO.
 - Terminal ferroviaria de hasta diez vías, con once locomotoras de siete operadores.
-- Berthing con un plan semanal, la carga del barco en 3D y pruebas de retrasos y averías.
+- Berthing con los próximos 30 días y las STS de cada barco, la carga del barco en 3D y pruebas de retrasos y averías.
 - Señal GPS de cada máquina y posiciones de fuera con el tipo, el rumbo y la carga.
 - Lectura de COPRAR, COARRI, CODECO y BAPLIE, de CSV y JSON, y de la base de datos del TOS con un usuario sin permiso de escritura.
 - Avisos de las órdenes del TOS que no cuadran con el plano o entre sí.
