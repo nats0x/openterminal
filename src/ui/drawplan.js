@@ -144,7 +144,7 @@ function surroundings(p, G) {
       color,
     );
   p.flat([left, shore, right, fence], ink.land);
-  roadsOutside(p, G, [left, right], ink.road, white);
+  roadsOutside(p, G, [left, right], ink, white);
   // Rocks where the grass meets the water
   g.fillStyle = "#8d979b";
   g.beginPath();

@@ -140,19 +140,20 @@ export function harbour({
     if (onTrack(x)) rock(x, -0.3, S, 4.6);
     else rubble(x, S);
   }
+  // Whether the way to the city leaves the ground there
+  const over = (z) => around.viaduct && Math.abs(z - G.front) < viaductHalf + 2.4;
   // Up to where the quay begins on each side, or 40 m short of its edge when that is at Z = 0
   const [west, east] = quayEnds(G.plan.front, G.line, G.R).map((z) => z || -40);
   for (let z = S; z < -40; z += 3.4) {
     if (z > F + 40 && z < west) rubble(left + 14, z);
-    if (z < east && !(around.viaduct && Math.abs(z - G.front) < viaductHalf + 1.5))
-      rubble(right - (z > F ? 14 + side : 0), z);
+    if (z < east && !over(z)) rubble(right - (z > F ? 14 + side : 0), z);
   }
 
   // Another row of rocks at the foot of the first one, so that the edge of the ground is not seen, and
   // those of the corner that the belt leaves past the terminal, on the right
   for (let x = left; x < right; x += 3.7)
     if (!onAvenue(x, 18) && !walled(x)) rock(x, x < left + 45 ? -1.2 : -2, S - 1.7, 4.6);
-  for (let z = S; z < F; z += 3.7) rock(right + 1.7, -2, z, 4.6);
+  for (let z = S; z < F; z += 3.7) if (!over(z)) rock(right + 1.7, -2, z, 4.6);
   for (let x = right - 11 - side; x < right + 2; x += 3)
     for (const v of [0, 1.8]) rock(x, -0.8 - 0.7 * v, F + v, 4.4);
   // and those of the tunnel by the water, up its hill
@@ -201,7 +202,11 @@ export function harbour({
     const { turn, edge } = around.viaduct,
       from = turn + circle - 1;
     box((from + edge) / 2, 0, front, edge - from, 0.1, 2 * roadHalf, asphalt);
-    for (const d of [-1, 1]) strip((from + edge) / 2, front + d * 4.9, edge - from - 4, 0.18);
+    // Its lines go on along the viaduct.
+    for (const d of [-1, 1]) {
+      strip((from + edge) / 2, front + d * 4.95, edge - from - 4, 0.18);
+      strip((from + edge) / 2, front + d * 0.32, edge - from - 4, 0.16, 0xf0c245);
+    }
     checkpoint({ x: edge - control / 2, z: front, half: roadHalf, angle: -Math.PI / 2 });
     viaduct(around.viaduct);
   }

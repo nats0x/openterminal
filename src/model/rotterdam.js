@@ -65,7 +65,9 @@ export function rotterdam() {
     front: front.map((s) => ({ ...s })),
     road,
     side: 0,
-    gate: { x: X(-150), z: -677, lanes: 6, type: "canopy" },
+    gate: { x: X(-150), z: -677, lanes: 6, type: "canopy", via: [0] },
+    // Its trucks check in further out and come to it through a roundabout.
+    pregates: [{ x: X(-217), out: 112, turn: 1, round: true }],
     offices: "headquarters",
     rail: {
       ...{ tracks, z: loop - road / 2 - insetOf(tracks), dir: -1, cranes: 2 },

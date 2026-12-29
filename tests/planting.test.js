@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
 import * as T from "three";
+import { groundOf, leaves } from "../src/model/circuit.js";
+import { inside } from "../src/model/polygon.js";
 
 const stands = {
   "ui/live.js": `import { rotterdam } from "../model/rotterdam.js";
@@ -43,17 +45,29 @@ const none = (list) =>
     [],
   );
 
+test("Todo lo que hay alrededor tiene su sitio", () => {
+  scene.traverse(({ geometry }) => {
+    const { array } = geometry?.attributes.position ?? {};
+    assert.ok(!array || array.every(Number.isFinite));
+  });
+});
 test("Ningún árbol está en las vías", () => {
   assert.ok(trees.length > 250);
   none(trees.filter(([x]) => G.rail.lineX.some((u) => Math.abs(x - u) < 3)));
 });
-test("Ningún árbol está en la avenida ni donde se abre hacia los carriles de la puerta", () => {
-  const { bridge, x: gx, portal, width } = G.gate;
+test("Ningún árbol está en la avenida, en el circuito del pre-gate ni donde se abre hacia la puerta", () => {
+  const { bridge, x: gx, portal, width } = G.gate,
+    circuit = groundOf(G.gate, 11.8);
+  assert.ok(circuit.length > 5);
   none(
     trees.filter(([x, z]) => {
       const t = Math.min(1, Math.max(0, (z - portal + 124) / 64)),
         half = 10 + (width / 2 - 10) * t;
-      return Math.abs(x - (t ? gx : bridge)) < half + 1;
+      if (circuit.some((part) => inside(part, x, z))) return true;
+      // The avenue of the bridge ends where the circuit begins.
+      return t
+        ? Math.abs(x - gx) < half + 1
+        : z < G.front + leaves && Math.abs(x - bridge) < half + 1;
     }),
   );
 });

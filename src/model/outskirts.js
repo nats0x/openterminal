@@ -1,6 +1,6 @@
 // What there is around a terminal and no plan says: the plots of the port area, along the frontage
 // road, by the shore and inside the fence, the ways to all of it, and what is moored by the city.
-import { besides, farFrom, groundOf } from "./circuit.js";
+import { besides, farFrom, groundOf, plazaOf, ring } from "./circuit.js";
 import { spots } from "./gates.js";
 import { noise } from "./noise.js";
 import { common, cornersOf, frameOf } from "./polygon.js";
@@ -292,13 +292,16 @@ export function outskirts(G) {
       .filter((g) => g.way)
       .map((g) => g.way.flat())
       .map((line) => ({ line, box: frameOf(line.map((p) => [p.x, p.z])) })),
+    rings = G.gates.flatMap((g) => g.ring ?? []),
     onWay = (x, z, by = 5) => {
       const m = 10 + by;
       return (
+        rings.some((o) => Math.hypot(x - o.x, z - o.z) < ring.edge + by) ||
         lines.some(
           ({ line, box: [a, b, c, d] }) =>
             x > a - m && x < c + m && z > b - m && z < d + m && farFrom(line, x, z) < m,
-        ) || waits.some((w) => Math.hypot(x - w.x, z - w.z) < 42)
+        ) ||
+        waits.some((w) => Math.hypot(x - w.x, z - w.z) < 42)
       );
     },
     // Whether it is on the ground before the lanes of a gate, or by a straight avenue
@@ -360,10 +363,7 @@ function waitsOf({ pregates, gates }, ways, [x0, z0, x1, z1], onTrack) {
           ([a, b]) => a > x0 + 6 && a < x1 - 6 && b > z0 + 3 && b < z1 - 8 && !onTrack(a, 8),
         ),
         // The ground before the lanes of a gate
-        plazas = gates.map((g) => {
-          const w = g.width / 2 + 8;
-          return cornersOf([g.x - w, g.portal - 128, g.x + w, g.fence]);
-        });
+        plazas = gates.map((g) => plazaOf({ ...g, width: g.width + 16 }));
       if (!free) continue;
       if ([...ways, ...plazas, ...out.map((o) => o.shape)].some((o) => common(o, shape).length > 2))
         continue;

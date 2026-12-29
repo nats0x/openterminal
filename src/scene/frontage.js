@@ -195,10 +195,24 @@ function end(x, lamp, on) {
   const n = 30,
     open = Math.asin((roadHalf + 0.4) / circle),
     at = (r, a, y) => [x - r * Math.cos(a), y, front - r * Math.sin(a)],
-    step = (2 * (Math.PI - open)) / n;
+    step = (2 * (Math.PI - open)) / n,
+    // The road on the right opens to the circle with an arc of radius r on each side.
+    r = 9,
+    off = roadHalf + r,
+    far = Math.sqrt((circle + r) ** 2 - off ** 2),
+    opening = Math.atan2(off, far);
+  if (on)
+    for (const s of [-1, 1]) {
+      const arc = Array.from({ length: 8 }, (_, k) => {
+          const a = -Math.PI / 2 - ((Math.PI / 2 - opening) * k) / 7;
+          return [x + far + r * Math.cos(a), front + s * (off + r * Math.sin(a))];
+        }),
+        list = [[x + circle - 3, front + s * (roadHalf - 1)], ...arc];
+      m.lid(s < 0 ? list : list.toReversed(), () => 0.052, asphalt);
+    }
   for (let i = 0; i < n; i++) {
     const [a, b] = [open + i * step, open + (i + 1) * step];
-    if (on && Math.abs((a + b) / 2 - Math.PI) < open) continue;
+    if (on && Math.abs((a + b) / 2 - Math.PI) < opening) continue;
     const [r, R] = [circle, circle + 2.6];
     m.face(at(r, a, 0.17), at(r, b, 0.17), at(R, b, 0.17), at(R, a, 0.17), slabs);
     m.face(at(r, a, 0), at(r, b, 0), at(r, b, 0.17), at(r, a, 0.17), 0xaeb4b0);

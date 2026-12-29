@@ -100,8 +100,12 @@ for (const [name, plan] of Object.entries(plans)) {
     assert.ok((road.length >= 2 || G.half < 150 || turn === Infinity) && shore.length >= 1);
     for (const p of plots) {
       const where = `${p.kind} en ${Math.round(p.x)}, ${Math.round(p.z)}`;
-      for (const { x } of G.gates)
-        assert.ok(!meet(p.box, [x - 14, G.city, x + 14, F - 62]), `${where} pisa la avenida`);
+      // Up to its gate, or up to where the way through its pre-gates begins
+      for (const { bridge: x, way } of G.gates)
+        assert.ok(
+          !meet(p.box, [x - 14, G.city, x + 14, way ? G.front + 19 : F - 62]),
+          `${where} pisa la avenida`,
+        );
       for (const t of tracks) assert.ok(!meet(p.box, t), `${where} pisa las vías`);
       assert.ok(p.box[0] > -G.half - 14 && p.box[2] < G.half + 60, `${where} se sale`);
     }
@@ -139,7 +143,7 @@ for (const [name, plan] of Object.entries(plans)) {
         assert.ok(g.deep < p.box[3] - p.box[1], `${where}: atraviesa la parcela`);
         // The road is there: on the right it ends at the circle and at the tracks.
         assert.ok(g.x + h + pavement < turn - circle, `${where}: sin carretera`);
-        for (const { x } of G.gates)
+        for (const x of G.bridges)
           assert.ok(Math.abs(g.x - x) - h - pavement > 10, `${where}: en el cruce`);
         for (const t of tracks.slice(0, 1))
           assert.ok(g.x + h < t[0] || g.x - h > t[2], `${where}: en las vías`);
@@ -153,7 +157,7 @@ for (const [name, plan] of Object.entries(plans)) {
     assert.ok(round[2] < G.half + 14 + (G.side ? 45 : 0));
     for (const b of [...plots.map((p) => p.box), ...tracks]) assert.ok(!meet(round, b));
     // It gets to the avenue of every gate.
-    for (const { x } of G.gates.slice(1)) assert.ok(turn - circle > x + 9.9, "no llega");
+    for (const { bridge: x } of G.gates.slice(1)) assert.ok(turn - circle > x + 9.9, "no llega");
   });
   // Everything that a way inside the terminal may not cross
   const solid = [
@@ -293,7 +297,7 @@ for (const [name, plan] of Object.entries(plans)) {
   test(`Alrededores, ${name}: lo amarrado no toca el puente ni la orilla`, () => {
     for (const s of [cruise, marina].filter(Boolean)) {
       assert.ok(s.box[1] >= G.city - 1 && s.box[3] < G.shore - 100);
-      for (const { x } of G.gates)
+      for (const x of G.bridges)
         assert.ok(!meet(s.box, [x - 25, G.city, x + 25, G.shore]), "toca el puente");
     }
     if (cruise && marina) assert.ok(!meet(cruise.box, marina.box));
