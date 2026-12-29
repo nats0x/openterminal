@@ -12,7 +12,7 @@ Con el teclado, **W**, **A**, **S** y **D** te llevan hacia delante, a la izquie
 
 **Q** y **E** giran la vista a la izquierda y a la derecha sin que te muevas del sitio, y **R** y **F** la suben y la bajan. Mientras llevas a mano la grúa del tren, **R** y **F** suben y bajan su carga.
 
-En la demo, las teclas del **1** al **8** abren los botones de la barra, en su orden: **Historial** con el 1, **Barcos** con el 2, **Buscar** con el 3 y así hasta **Ajustes**. Solo queda abierto uno a la vez. Arriba a la izquierda está la hora de la terminal con su zona horaria, que cambia sola entre verano e invierno.
+En la demo, las teclas del **1** al **8** abren los botones de la barra, en su orden: **Historial** con el 1, **Barcos y trenes** con el 2, **Buscar** con el 3 y así hasta **Ajustes**. Solo queda abierto uno a la vez. Arriba a la izquierda está la hora de la terminal con su zona horaria, que cambia sola entre verano e invierno.
 
 Abajo a la derecha están los botones para acercar, alejar, volver a la vista general y poner la pantalla completa. En la demo están en **Ajustes**, junto a **Cámara**.
 

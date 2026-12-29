@@ -4,6 +4,10 @@ Qué ha cambiado en OpenTerminal, con lo más reciente primero.
 
 ## 29 de diciembre de 2026
 
+### Trenes esperados, con su posición y su hora de llegada
+
+La nueva [lista de trenes](tren.md#lista-de-trenes) está junto a la de barcos. Dice qué hace cada tren, cuántos kilómetros le faltan, a qué hora llegaría y su retraso, y al pulsar uno que ya está en la terminal la cámara va a él. La aplicación instalada admite la [posición GPS](tren.md#trenes-reales-gps) que da el operador ferroviario.
+
 ### Elige qué falla, cuándo y cuánto tarda en arreglarse
 
 ![El menú de Simulación, con una tarjeta por incidente, el calendario, las grúas y lo que costaría](../../../web/img/wiki/simulacion-menu.jpg)
