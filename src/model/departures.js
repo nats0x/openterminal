@@ -13,7 +13,7 @@ const minute = 60,
   carry = 20 * minute, // from the train to the quay
   connection = 90 * minute, // the least that is planned from a train to the last move of a ship
   soon = 6 * hour; // before it berths, for a ship to be on the list
-export const tight = hour; // a container with less time to spare may miss its ship
+const tight = hour; // a container with less time to spare may miss its ship
 
 const booked = new WeakMap(); // calls of shipOf() of each terminal, by the number of the container
 // Containers that a train brings for a ship, as { n, at, id }, with the hour at which each one is on its truck
@@ -42,8 +42,8 @@ export function shipFor(port, turn, { n, at }) {
 
 // Rows of the list at the hour t, in UTC seconds, by departure and with the ones at risk first. Each one is
 // { id, kind, name, leaves, done, total, ends, missing, risk }: `ends` is when the last container is on, and
-// `missing` the ones that have not come, as { n, id, train, comes, spare }, with the seconds that each one has to
-// spare. `train` is the row of simulatedTrains() of the one that brings it.
+// `missing` the ones that have not come, as { n, id, train, comes, spare, risk }, with the seconds that each one has
+// to spare. `train` is the row of simulatedTrains() of the one that brings it.
 export function departures({ G, port }, t) {
   const r = G.rail?.yard ? G.rail : null,
     trains = r ? simulatedTrains(r, t) : [],
@@ -76,12 +76,13 @@ export function departures({ G, port }, t) {
         ...{ n, id, train, comes },
         spare: etd - lines - comes - carry,
       }))
+      .map((o) => ({ ...o, risk: o.spare < tight }))
       .sort((a, b) => a.spare - b.spare);
     return {
       ...{ id: `ship ${c.id}`, kind: "ship", name: c.ship.vessel, visit: c.visit, berth: c.berth },
       ...{ leaves: etd, here: t >= c.etb, total: c.moves.out, ends: last, missing },
       done: movesAt(port, berth, c.call, t).out,
-      risk: missing.some((o) => o.spare < tight),
+      risk: missing.some((o) => o.risk),
     };
   });
   const rails = coming

@@ -4,6 +4,22 @@ Qué ha cambiado en OpenTerminal, con lo más reciente primero.
 
 ## 30 de diciembre de 2026
 
+### Por qué espera cada grúa
+
+La pestaña [Grúas](movimientos.md#gruas) de Movimientos enseña cuánto ha trabajado cada STS y cuándo ha esperado un AGV o se ha parado. Pulsa una espera y la terminal vuelve a ese minuto en 3D.
+
+### Salidas en riesgo
+
+La lista de [Salidas](tren.md#salidas) dice cuánta carga lleva a bordo cada barco y cada tren, cuándo acaba y qué contenedores pueden no llegar a tiempo.
+
+### Informe de cada escala
+
+En la ficha de una escala, el [informe](atraques.md#informe-de-la-escala) compara el ritmo de las grúas, los tiempos de descarga y de carga y las esperas con las ocho anteriores.
+
+### Cuántos contenedores hay encima
+
+La [ficha de un contenedor](moverse.md#ficha-del-contenedor) del patio y el buscador dicen cuántos habría que mover para sacarlo.
+
 ### El tren en marcha, de camino a la terminal
 
 Al pulsar en la [lista de trenes](tren.md#lista-de-trenes) uno que viene de camino, se ve [en marcha por la vía](tren.md#tren-en-marcha) a su velocidad, con la hora a la que llega. Al entrar en la terminal, la cámara lo sigue.

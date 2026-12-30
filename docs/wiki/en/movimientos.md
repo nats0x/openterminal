@@ -1,6 +1,6 @@
 # Moves and history
 
-**Moves** has two tabs: the work in progress and the history.
+**Moves** has three tabs: the work in progress, the history and what each quay crane does.
 
 ## In progress
 
@@ -23,6 +23,20 @@ The list at the top has **Last hour**, **8 hours**, **24 hours**, **7 days** and
 - Search by container, crane, block or ship.
 - Filter by discharge, load, yard, gate, rail or ship.
 - The CSV file has all the results. The screen shows the latest 300.
+
+## Cranes
+
+It shows the last 8 or 24 hours of each STS, with the share of the time that it has worked while it had a vessel. The chart marks when it has waited and why:
+
+| Colour | What happens |
+| --- | --- |
+| Grey | It works |
+| Orange | It waits for an AGV that has not come under the crane |
+| Dark | It is stopped with the next AGV already under it |
+
+Click a mark of the chart, or one of the **Longest waits**, and the terminal goes back to that minute with the camera on the crane.
+
+These are the cranes of the simulation, also with a TOS connected. With real vessels by AIS the tab is not there.
 
 ## 3D replay
 

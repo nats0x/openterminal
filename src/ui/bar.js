@@ -104,26 +104,35 @@ export function bar(past, closePanels, rail) {
     row.append(own);
   }
   ships.popoverTargetElement = shipList;
-  // The ships and the trains share the list, which begins with the ships.
+  // The ships, the trains and the departures share the list, which begins with the ships.
   function tabs() {
     const box = make("div", "seg"),
-      buttons = [t("Barcos"), t("Trenes")].map((name) => make("button", "", name)),
-      choose = (chosen) => {
-        shipList.classList.toggle("trains", chosen === buttons[1]);
-        for (const b of buttons) {
-          b.classList.toggle("active", b === chosen);
-          b.ariaPressed = String(b === chosen);
-        }
-      };
-    for (const b of buttons) b.onclick = () => choose(b);
-    choose(buttons[0]);
+      parts = [
+        [t("Barcos"), "ships"],
+        ...(rail ? [[t("Trenes"), "trains"]] : []),
+        [t("Salidas"), "leaves"],
+      ];
+    const buttons = parts.map(([name, part]) => {
+      const b = make("button", "", name);
+      b.onclick = () => choose(part);
+      return b;
+    });
+    function choose(chosen) {
+      shipList.dataset.part = chosen;
+      for (const [i, b] of buttons.entries()) {
+        const own = parts[i][1] === chosen;
+        b.classList.toggle("active", own);
+        b.ariaPressed = String(own);
+      }
+    }
+    choose("ships");
     box.append(...buttons);
-    shipList.append($("#trainBoard"));
+    shipList.append($("#trainBoard"), $("#leaveBoard"));
     return box;
   }
   const title = make("div", "row");
   title.append(
-    rail ? tabs() : make("h2", "", t("Barcos")),
+    tabs(),
     cross(() => shipList.hidePopover()),
   );
   shipList.prepend(title);

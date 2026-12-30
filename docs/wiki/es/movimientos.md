@@ -1,6 +1,6 @@
 # Movimientos e histórico
 
-**Movimientos** tiene dos pestañas: el trabajo en curso y el histórico.
+**Movimientos** tiene tres pestañas: el trabajo en curso, el histórico y lo que hace cada grúa de muelle.
 
 ## En curso
 
@@ -23,6 +23,20 @@ La lista de arriba tiene **Última hora**, **8 horas**, **24 horas**, **7 días*
 - Busca por contenedor, grúa, bloque o buque.
 - Filtra por descarga, carga, patio, puerta, tren o buque.
 - **Descargar CSV** guarda todos los resultados. En pantalla salen los 300 más recientes.
+
+## Grúas
+
+Enseña las últimas 8 o 24 horas de cada STS, con la parte del tiempo que ha trabajado mientras tenía barco. La gráfica marca cuándo ha esperado y por qué:
+
+| Color | Qué pasa |
+| --- | --- |
+| Gris | Trabaja |
+| Naranja | Espera un AGV que no ha llegado bajo la grúa |
+| Oscuro | Está parada con el siguiente AGV ya debajo |
+
+Pulsa una marca de la gráfica, o una de **Esperas más largas**, y la terminal vuelve a ese minuto con la cámara en la grúa.
+
+Son las grúas de la simulación, también con un TOS conectado. Con barcos reales por AIS la pestaña no sale.
 
 ## Reproducción en 3D
 

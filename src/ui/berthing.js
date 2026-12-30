@@ -13,14 +13,17 @@ import {
   quaysOf,
 } from "../model/berthing.js";
 import { callsBetween, teamAt } from "../model/calls.js";
+import { reportOf } from "../model/report.js";
 import { cost, remedies, replan } from "../model/ripple.js";
 import { lines as carriers, colors } from "../model/sim.js";
 import { craneAt, stowPlan } from "../model/stow.js";
+import { waitsOf } from "../model/waits.js";
 import { G, port } from "../scene/plan.js";
 import { zone } from "../scene/stage.js";
 import { serverNow } from "./clock.js";
 import { $, all, make, text } from "./dom.js";
 import { fleet, real } from "./live.js";
+import { lasting, waitList } from "./waits.js";
 
 const hour = 3600,
   day = 24 * hour,
@@ -45,8 +48,8 @@ const vivid =
 const ink = (hex) =>
   0.3 * (hex >> 16) + 0.59 * ((hex >> 8) & 255) + 0.11 * (hex & 255) > 130 ? "#101b23" : "#fff";
 
-// `stow` shows the load of a call on its ship.
-export function berthing(stow) {
+// `stow` shows the load of a call on its ship, and visit(wait, range) a wait of a crane in the scene.
+export function berthing(stow, visit) {
   const quays = quaysOf(G),
     total = quays.reduce((s, q) => s + q.length, 0),
     grid = $("#berthGrid"),
@@ -492,6 +495,43 @@ export function berthing(stow) {
       }),
     );
     $("#berthJump").hidden = !c.ship;
+    $("#berthReport").hidden = !berth || now < c.etb + lines;
+    sheet(berth, c);
+  }
+  // Fills the report of a call, when it is open and there is something to tell
+  function sheet(berth, c) {
+    const button = $("#berthReport"),
+      report =
+        !button.hidden && button.ariaExpanded === "true" && reportOf(port, berth, c.call, now);
+    $("#berthSheet").hidden = !report;
+    if (!report) return;
+    const { usual } = report,
+      number = (n) => n.toLocaleString(locale, { maximumFractionDigits: 1 }),
+      part = (n) => n.toLocaleString(locale, { style: "percent", maximumFractionDigits: 1 });
+    $("#sheetRows").replaceChildren(
+      ...[
+        [t("Contenedores por hora de cada STS"), "rate", number],
+        [t("Del barco al bloque"), "in", lasting],
+        [t("Del bloque al barco"), "out", lasting],
+        [t("Tiempo que esperan las STS"), "idle", part],
+      ].map(([name, key, say]) => {
+        const row = make("tr", ""),
+          told = (n) => (n === null ? "" : say(n));
+        row.append(
+          make("th", "", name),
+          make("td", "", told(report[key])),
+          make("td", "", told(usual[key])),
+        );
+        row.firstChild.scope = "row";
+        return row;
+      }),
+    );
+    const range = [c.etb, Math.min(now, c.etd)],
+      waits = teamAt(port, berth, c.call, c.etd).flatMap(({ id }) =>
+        waitsOf(port.traffic.cranes[id - 1], ...range).map((w) => ({ ...w, index: id - 1 })),
+      );
+    $("#sheetLongest").hidden = !waits.length;
+    waitList($("#sheetWaits"), waits, (w) => visit(w, range));
   }
   // Forgets everything that was being tried
   $("#berthPlan").onclick = () => {
@@ -500,6 +540,11 @@ export function berthing(stow) {
   };
   // The view of its load, only for the simulated ships
   $("#berthCargo").onclick = () => stow(chosen);
+  $("#berthReport").onclick = ({ currentTarget: b }) => {
+    b.ariaExpanded = String(b.ariaExpanded !== "true");
+    choose(chosen);
+    $("#berthSheet").scrollIntoView({ block: "nearest" });
+  };
   // Midnight of the day of a time, by the hour of the terminal
   const midnight = (t) => {
     let h = Math.floor(t / hour) * hour;

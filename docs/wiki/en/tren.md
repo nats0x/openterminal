@@ -58,6 +58,16 @@ In the demo they are the same trains that you see arrive in 3D, with an invented
 
 **Attention** has those that are 15 minutes late or more and those without a signal.
 
+## Departures
+
+The **Departures** tab of **Vessels and trains** lists by time the next vessels and trains to leave. In the installed application it is in **Berthing**, under **List of departures**. It says how many containers each one has aboard, when the loading ends at this pace and how many are still to come.
+
+- A vessel gets containers from the trains. A train loads what the one before left in the stack.
+- It moves to **At risk** if any of its containers has less than an hour to spare, and says which one, on which train it comes and how much time it has or lacks. The time to spare allows 20 minutes from the train to the quay.
+- Click a row and the camera goes to the vessel or the train.
+
+The vessels and trains of this list are the simulated ones, and which container goes to each vessel is invented. With real vessels by AIS the list is not there.
+
 ## Train on the move
 
 The train goes through the country at its own speed, with the same wagons and containers that it brings into the terminal afterwards. If it is stopped on the way, it is seen stopped.

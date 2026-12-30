@@ -58,6 +58,7 @@ export function lanesAt({ traffic }, stops, delay, extra = {}) {
       hour = ownHour(stops.get(sts), delay, t);
     lane.usual = usual;
     lane.pace = usual.pace;
+    lane.stuck = usual.stuck;
     lane.phase = usual.phase + hour - t;
     lane.delay = usual.delay + hour - ownHour(stops.get(yard), delay, t);
     for (const [k, id] of trucks.entries()) lane.late[k] = hour - ownHour(stops.get(id), delay, t);

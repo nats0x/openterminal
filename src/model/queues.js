@@ -176,7 +176,7 @@ function queueOf(G, road, lane, i) {
       },
       // Until when the AGV of a cycle stays the first one in line, if it is what the crane waits for
       kept = (m) =>
-        m % 2 && own.stuck((m + 1) / 2)
+        own.pace && m % 2 && own.stuck((m + 1) / 2)
           ? m * cycleSeconds + due(1) + own.pace((m + 1) / 2) - come.hops[1].total
           : -Infinity,
       // The cycle for which it goes to the quay, or comes from there

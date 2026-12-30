@@ -84,11 +84,12 @@
 .lowbar #shipList .row {
   padding: 8px 8px 4px 12px;
 }
-.lowbar #shipList.trains > button,
-.lowbar #shipList:not(.trains) > #trainBoard {
+.lowbar #shipList:not([data-part="ships"]) > button,
+.lowbar #shipList:not([data-part="trains"]) > #trainBoard,
+.lowbar #shipList:not([data-part="leaves"]) > #leaveBoard {
   display: none;
 }
-.lowbar #trainBoard {
+.lowbar :is(#trainBoard, #leaveBoard) {
   padding: 0 8px 8px;
 }
 /* The card is there once a container is chosen, and then it also says what the camera follows. */
@@ -112,14 +113,14 @@
   border-radius: 18px;
 }
 /* Only the rows go up and down, between the title and what is under them. */
-.lowbar :is(#jobs, #history):not([hidden]) {
+.lowbar :is(#jobs, #history, #cranes):not([hidden]) {
   display: flex;
   flex-direction: column;
 }
-.lowbar :is(#jobs, #history) > * {
+.lowbar :is(#jobs, #history, #cranes) > * {
   flex: none;
 }
-.lowbar :is(#jobs, #history) .scroll {
+.lowbar :is(#jobs, #history, #cranes) .scroll {
   flex: 0 1 auto;
   min-height: 180px;
   max-height: none;

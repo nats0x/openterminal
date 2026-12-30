@@ -4,6 +4,22 @@ What has changed in OpenTerminal, with the latest first.
 
 ## 30 December 2026
 
+### Why each crane waits
+
+The [Cranes](movimientos.md#cranes) tab of Moves shows how much each STS has worked and when it has waited for an AGV or stopped. Click a wait and the terminal goes back to that minute in 3D.
+
+### Departures at risk
+
+The list of [Departures](tren.md#departures) says how much cargo each vessel and each train has aboard, when it ends and which containers may not make it in time.
+
+### Report of each call
+
+On the card of a call, the [report](atraques.md#call-report) compares the pace of the cranes, the discharge and load times and the waits with the eight before.
+
+### How many containers are on top
+
+The [card of a container](moverse.md#container-card) of the yard and the search say how many have to be moved to take it out.
+
 ### The train on the move, on its way to the terminal
 
 Click a train on its way in the [train list](tren.md#train-list) and you see it [running along the line](tren.md#train-on-the-move) at its own speed, with the time at which it arrives. When it enters the terminal, the camera follows it.

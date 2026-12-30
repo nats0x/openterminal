@@ -40,6 +40,8 @@ En un reefer dice además si tiene corriente, y en una mercancía peligrosa, su 
 
 Cada toma tiene una luz: verde con corriente, roja sin ella y amarilla si falta enchufar el contenedor.
 
+Con un contenedor del patio, la ficha y los resultados del buscador dicen cuántos tiene **encima**, que son los que habría que mover antes para sacarlo.
+
 ## Línea temporal
 
 La barra de abajo enseña las últimas 24 horas, con más o menos trabajo en cada momento. **En directo** va a la hora actual.

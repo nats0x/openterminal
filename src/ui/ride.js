@@ -3,6 +3,7 @@
 import { locale, t } from "../i18n/index.js";
 import { phrase } from "../i18n/phrase.js";
 import { drift } from "../model/arrivals.js";
+import { shipFor } from "../model/departures.js";
 import { code, lines } from "../model/sim.js";
 import { trainLoad } from "../model/trainload.js";
 import { routeOf, simulatedTrains } from "../model/traintrip.js";
@@ -13,9 +14,9 @@ import { loadStrip } from "./loadstrip.js";
 import { kind, unit } from "./moves.js";
 import { railLine } from "./railline.js";
 
-// `site` is the rail terminal of the scene and `arrive` gets the row of the train when it is in sight there.
+// `world` is { G, port } of the scene and `arrive` gets the row of the train when it is in sight there.
 // Returns open(), for a row of simulatedTrains(), and frame(), which animate() calls on every frame.
-export function ride(site, arrive) {
+export function ride({ G: { rail: site }, port }, arrive) {
   const box = $("#ride"),
     line = railLine($("#rideWay")),
     strip = loadStrip($("#rideLoad"), (place) => choose(place)),
@@ -54,7 +55,12 @@ export function ride(site, arrive) {
     text($("#rideWagon"), t("{n} de {total}", { n: place.wagon, total: row.wagons }));
     text($("#rideMass"), oneLine([tonnes(mass, 1), names[cargo]]));
     text($("#rideOff"), `${when(at, hour)}, RMG-${String(crane).padStart(2, "0")}`);
-    text($("#rideTo"), road ? t("Camión") : t("Pila del tren"));
+    // The ship of the ones that go on, the same as in the list of departures
+    const ship = road && shipFor(port, row.turn, { n, at })?.ship.vessel;
+    text(
+      $("#rideTo"),
+      ship ? t("Camión, para el {ship}", { ship }) : road ? t("Camión") : t("Pila del tren"),
+    );
   }
   // Frees the scene of the train and goes back to the terminal, with the focus where it was
   function close() {

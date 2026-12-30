@@ -58,13 +58,23 @@ En la demo son los mismos trenes que se ven llegar en 3D, con un recorrido inven
 
 En **Atención** salen los que llevan 15 minutos o más de retraso y los que no tienen señal.
 
+## Salidas
+
+La pestaña **Salidas** de **Barcos y trenes** ordena por hora los próximos barcos y trenes que se van. En la aplicación instalada está en **Berthing**, en **Lista de salidas**. De cada uno dice cuántos contenedores lleva a bordo, cuándo acaba la carga a este ritmo y cuántos le faltan por llegar.
+
+- A un barco le llegan contenedores de los trenes. Un tren carga lo que dejó el anterior en la pila.
+- Pasa a **En riesgo** si alguno de sus contenedores tiene menos de una hora de margen, y dice cuál, en qué tren viene y cuánto le sobra o le falta. El margen cuenta 20 minutos para ir del tren al muelle.
+- Al pulsar una fila, la cámara va al barco o al tren.
+
+Los barcos y trenes de esta lista son los simulados, y qué contenedor va a cada barco es inventado. Con barcos reales por AIS la lista no sale.
+
 ## Tren en marcha
 
 El tren va por el campo a la velocidad que lleva, con los mismos vagones y contenedores con los que entra después en la terminal. Si está parado en una estación del recorrido, se ve parado.
 
 - **Locomotora**, **Vagones** y **Tren entero** cambian la cámara, que se gira arrastrando.
 - El dibujo del tren, abajo, enseña cómo va de cargado, con los huecos libres. Arrastra por él, o usa las flechas del teclado, para ir de un contenedor a otro.
-- Pulsa un contenedor para ver su matrícula, su vagón, su peso, a qué hora se descarga y con qué grúa, y si sigue en camión o se queda en la pila del tren.
+- Pulsa un contenedor para ver su matrícula, su vagón, su peso, a qué hora se descarga y con qué grúa, y si sigue en camión para un barco o se queda en la pila del tren.
 - El panel dice la velocidad, los kilómetros que faltan y la hora de llegada.
 - Al salir del túnel, la cámara pasa a seguirlo en la terminal.
 

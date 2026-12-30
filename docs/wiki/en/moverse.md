@@ -40,6 +40,8 @@ For a reefer it also says whether it has power, and for dangerous goods, their I
 
 Each plug has a light: green with power, red without it and yellow if the container still has to be plugged in.
 
+With a container of the yard, the card and the results of the search say how many it has **on top**, which are the ones to move first to take it out.
+
 ## Timeline
 
 The bar at the bottom shows the last 24 hours, with more or less work at each moment. **Live** runs at the current time.

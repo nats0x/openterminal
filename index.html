@@ -216,6 +216,17 @@
         </p>
       </div>
     </aside>
+    <aside id="leaves" data-app hidden>
+      <div class="row">
+        <h2>Salidas</h2>
+        <button data-close class="close" data-icon="cross" aria-label="Cerrar salidas"></button>
+      </div>
+      <div id="leaveBoard">
+        <p id="leaveSource">Son los barcos y los trenes de la escena 3D.</p>
+        <div id="leaveRows"></div>
+        <p id="leaveEmpty" hidden>No hay salidas en las próximas horas.</p>
+      </div>
+    </aside>
     <aside id="tos" data-app hidden>
       <div class="row">
         <h2>Importar órdenes</h2>
@@ -254,6 +265,7 @@
         <div class="tabs">
           <button data-app data-panel="fleet">Lista de barcos</button>
           <button data-app data-panel="trains">Lista de trenes</button>
+          <button data-app data-panel="leaves">Lista de salidas</button>
         </div>
         <button data-close class="close" data-icon="cross" aria-label="Cerrar plan de atraques"></button>
       </div>
@@ -277,10 +289,27 @@
           <h3 id="berthName"></h3>
           <span id="berthState"></span>
           <div class="tabs" id="berthJump">
+            <button id="berthReport" data-icon="list" aria-expanded="false" aria-controls="berthSheet">Informe</button>
             <button id="berthCargo" class="primary" data-icon="cube">Ver la carga</button>
           </div>
         </div>
         <dl id="berthData"></dl>
+        <div id="berthSheet" hidden>
+          <table>
+            <thead>
+              <tr>
+                <th aria-label="Dato"></th>
+                <th>Esta escala</th>
+                <th>Las 8 anteriores</th>
+              </tr>
+            </thead>
+            <tbody id="sheetRows"></tbody>
+          </table>
+          <div id="sheetLongest">
+            <h3>Esperas más largas</h3>
+            <ul id="sheetWaits" class="waits"></ul>
+          </div>
+        </div>
         <div id="berthTeam"></div>
       </div>
     </aside>
@@ -289,7 +318,8 @@
         <h2>Movimientos</h2>
         <div class="seg">
           <button data-panel="jobs">En curso</button
-          ><button data-panel="history" class="active">Histórico</button>
+          ><button data-panel="history" class="active">Histórico</button
+          ><button data-panel="cranes">Grúas</button>
         </div>
         <button data-close class="close" data-icon="cross" aria-label="Cerrar movimientos"></button>
       </div>
@@ -328,7 +358,8 @@
         <h2>Movimientos</h2>
         <div class="seg">
           <button data-panel="jobs" class="active">En curso</button
-          ><button data-panel="history">Histórico</button>
+          ><button data-panel="history">Histórico</button
+          ><button data-panel="cranes">Grúas</button>
         </div>
         <select id="simKinds" aria-label="Tipo de movimiento"></select>
         <select id="tosKinds" aria-label="Tipo de movimiento" hidden></select>
@@ -360,6 +391,37 @@
         </table>
       </div>
       <p id="simInfo"><b class="totalRate"></b> movimientos por hora entre todas las STS.</p>
+    </aside>
+    <aside id="cranes" hidden>
+      <div class="row">
+        <h2>Movimientos</h2>
+        <div class="seg">
+          <button data-panel="jobs">En curso</button
+          ><button data-panel="history">Histórico</button
+          ><button data-panel="cranes" class="active">Grúas</button>
+        </div>
+        <button data-close class="close" data-icon="cross" aria-label="Cerrar movimientos"></button>
+      </div>
+      <div class="row" id="craneTones">
+        <select id="craneSpan" aria-label="Horas que se ven">
+          <option value="8">8 horas</option>
+          <option value="24">24 horas</option>
+        </select>
+        <span class="work">Trabajando</span>
+        <span class="agv">Espera un AGV</span>
+        <span class="still">Parada</span>
+      </div>
+      <p data-app>Son las grúas de la escena 3D, no las del TOS.</p>
+      <div class="scroll">
+        <div id="craneRows"></div>
+        <div id="craneHours">
+          <span id="craneFrom"></span><span id="craneMiddle"></span><span>Ahora</span>
+        </div>
+        <p id="craneIdle"></p>
+        <h3 id="craneLongest">Esperas más largas</h3>
+        <ul id="craneWaits" class="waits"></ul>
+        <p id="craneNone" hidden>Ninguna grúa ha esperado.</p>
+      </div>
     </aside>
     <aside id="layers" hidden>
       <div class="row">

@@ -33,6 +33,19 @@ Click a block to open its card:
 
 With the calls of your TOS, the card says which STS the ship has assigned, without the moves or the hours of each one, and their strips take up the whole call.
 
+## Call report
+
+**Report**, next to **See the load**, is there once work on the vessel has begun. It compares the call with the eight before at the same berth:
+
+| Item | What it is |
+| --- | --- |
+| Containers per hour of each STS | Average of the cranes that work it |
+| From vessel to block | Time of a discharged container, from when the STS picks it up until it is in its block |
+| From block to vessel | The same with a loaded one |
+| Time that the STS wait | Share of the shift in which they are stopped or wait for an AGV |
+
+The times and the calls before are given by their median. Under it are the longest waits, and a click on one shows [that minute in 3D](movimientos.md#cranes). The calls of your TOS have no report.
+
 ## Stowage plan
 
 **See the load**, on the card, shows the ship at sea with its side open. You see all its containers, on deck and in the hold: which come off, which go on and which stay on board.

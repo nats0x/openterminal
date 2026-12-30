@@ -823,7 +823,7 @@ td button {
   width: min(780px, calc(100vw - 16px));
 }
 /* Its title, what is seen and the way out, in one line */
-:is(#jobs, #history) h2 {
+:is(#jobs, #history, #cranes) h2 {
   flex: 1;
 }
 #sources {
@@ -957,21 +957,21 @@ td button {
   color: var(--ink);
   font-weight: 600;
 }
-:is(#fleetRows, #trainRows) h3 {
+:is(#fleetRows, #trainRows, #leaveRows) h3 {
   margin: 16px 0 4px;
   color: var(--soft);
   font-size: 14px;
   font-weight: 600;
 }
-:is(#fleetRows, #trainRows) ul {
+:is(#fleetRows, #trainRows, #leaveRows) ul {
   margin: 0;
   padding: 0;
   list-style: none;
 }
-:is(#fleetRows, #trainRows) li {
+:is(#fleetRows, #trainRows, #leaveRows) li {
   border-top: 1px solid var(--line);
 }
-:is(#fleetRows, #trainRows) button {
+:is(#fleetRows, #trainRows, #leaveRows) button {
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 2px 10px;
@@ -984,16 +984,16 @@ td button {
   text-align: left;
   white-space: normal;
 }
-:is(#fleetRows, #trainRows) button:hover {
+:is(#fleetRows, #trainRows, #leaveRows) button:hover {
   background: var(--sink);
 }
-:is(#fleetRows, #trainRows) .name {
+:is(#fleetRows, #trainRows, #leaveRows) .name {
   grid-area: 1 / 1;
   font-size: 17px;
   font-weight: 640;
   overflow-wrap: anywhere;
 }
-:is(#fleetRows, #trainRows) .state {
+:is(#fleetRows, #trainRows, #leaveRows) .state {
   grid-area: 1 / 2;
   display: flex;
   align-items: center;
@@ -1001,38 +1001,66 @@ td button {
   gap: 6px;
   font-weight: 600;
 }
-:is(#fleetRows, #trainRows) .times {
+:is(#fleetRows, #trainRows, #leaveRows) .times {
   grid-area: 2 / 1;
 }
-:is(#fleetRows, #trainRows) .late {
+:is(#fleetRows, #trainRows, #leaveRows) .late {
   grid-area: 2 / 2;
   font-weight: 600;
   text-align: right;
 }
-:is(#fleetRows, #trainRows) :is(.where, .warn) {
+:is(#fleetRows, #trainRows, #leaveRows) :is(.where, .warn) {
   grid-column: 1 / -1;
   color: var(--soft);
 }
-:is(#fleetRows, #trainRows) .alert {
+:is(#fleetRows, #trainRows, #leaveRows) .alert {
   padding-left: 14px;
   background: var(--sink);
   box-shadow: inset 4px 0 var(--accent);
 }
-:is(#fleetRows, #trainRows) .alert .warn,
-:is(#fleetRows, #trainRows) .late.bad {
+:is(#fleetRows, #trainRows, #leaveRows) .alert .warn,
+:is(#fleetRows, #trainRows, #leaveRows) .late.bad {
   color: var(--ink);
   font-weight: 700;
 }
-:is(#fleetRows, #trainRows) :is(.late, .warn) svg {
+:is(#fleetRows, #trainRows, #leaveRows) :is(.late, .warn) svg {
   margin-right: 5px;
   stroke: var(--accent);
   vertical-align: -3px;
 }
-:is(#fleetRows, #trainRows) span:empty {
+:is(#fleetRows, #trainRows, #leaveRows) span:empty {
   display: none;
 }
-:is(#fleetRows, #trainRows) .over {
+:is(#fleetRows, #trainRows, #leaveRows) .over {
   color: var(--soft);
+}
+/* A departure: its hour, what is aboard and a line that fills with it */
+#leaveRows h3 {
+  margin: 10px 0 2px;
+}
+#leaveRows button {
+  gap: 0 10px;
+}
+#leaveRows .times {
+  grid-area: 1 / 2;
+  font-size: 18px;
+  font-weight: 640;
+  line-height: 1.15;
+  text-align: right;
+}
+#leaveRows .where {
+  grid-area: 2 / 1 / auto / -1;
+}
+#leaveRows .warn {
+  grid-area: 4 / 1 / auto / -1;
+  margin-top: 6px;
+}
+.aboard {
+  grid-area: 3 / 1 / auto / -1;
+  height: 6px;
+  margin-top: 6px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--soft) var(--done), var(--line) 0);
 }
 /* A train: its hour is what counts, and a line has its engine where it is now, up to the terminal */
 #trainRows .times {
@@ -1775,6 +1803,151 @@ td button {
   margin: 6px 0 4px;
   border-radius: 5px;
   background: linear-gradient(90deg, var(--sts) var(--done), var(--line) 0);
+}
+
+/* The report of a call: this one next to the ones before */
+#berthSheet {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 0 40px;
+  margin: 0 0 14px;
+}
+#berthSheet table {
+  align-self: start;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+#berthSheet :is(th, td) {
+  padding: 6px 8px 6px 0;
+  text-align: left;
+}
+#berthSheet tbody th {
+  font-weight: 400;
+}
+#berthSheet td:nth-child(2) {
+  font-weight: 640;
+}
+#berthSheet h3 {
+  margin: 6px 0 0;
+  font-size: 15px;
+}
+/* The longest waits of the cranes */
+.waits {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+aside .waits button {
+  display: grid;
+  grid-template-columns: 52px 64px 1fr auto;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 8px;
+  background: none;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+aside .waits button:hover {
+  background: var(--sink);
+}
+/* The cranes, each one with what it did hour by hour */
+#cranes {
+  --agv-tone: var(--accent);
+  --still-tone: var(--ink);
+  --work-tone: color-mix(in srgb, var(--soft) 38%, var(--bg));
+  width: min(780px, calc(100vw - 16px));
+}
+#craneTones {
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 10px 0;
+}
+#craneTones select {
+  margin-right: auto;
+}
+:is(#craneTones, .waits) :is(.work, .agv, .still)::before {
+  content: "";
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-right: 7px;
+  border-radius: 3px;
+  background: var(--work-tone, var(--soft));
+}
+:is(#craneTones, .waits) .agv::before {
+  background: var(--accent);
+}
+:is(#craneTones, .waits) .still::before {
+  background: var(--ink);
+}
+.crane,
+#craneHours {
+  display: grid;
+  grid-template-columns: 64px 52px 1fr;
+  align-items: center;
+  gap: 10px;
+}
+.crane {
+  padding: 4px 0;
+  font-variant-numeric: tabular-nums;
+}
+.crane .chart {
+  display: flex;
+  gap: 1px;
+  height: 30px;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+.crane i {
+  flex: 1;
+  background: linear-gradient(
+    0deg,
+    var(--work-tone) var(--work),
+    var(--agv-tone) 0 var(--agv),
+    var(--still-tone) 0 var(--still),
+    transparent 0
+  );
+}
+#craneHours {
+  grid-template-columns: 1fr auto 1fr;
+  margin: 2px 0 0 136px;
+  color: var(--soft);
+  font-size: 13px;
+}
+#craneHours :last-child {
+  text-align: right;
+}
+#craneIdle {
+  margin: 8px 0 0;
+  color: var(--soft);
+}
+#cranes h3 {
+  margin: 14px 0 0;
+  font-size: 15px;
+}
+@media (max-width: 700px) {
+  .crane {
+    grid-template-columns: 58px 46px 1fr;
+    gap: 6px;
+  }
+  #craneHours {
+    margin-left: 116px;
+  }
+  aside .waits button {
+    grid-template-columns: 42px 56px 1fr auto;
+    gap: 8px;
+    padding-inline: 4px;
+  }
+  /* It stays a table, while the others of a phone turn into cards. */
+  #berthSheet table tr {
+    display: table-row;
+  }
+  #berthSheet :is(thead, tbody th) {
+    position: static;
+    clip-path: none;
+    white-space: normal;
+  }
 }
 
 /* Past movements */
@@ -3364,13 +3537,13 @@ aside .zoom button:not([data-icon="down"], td button, [aria-pressed="true"]) {
     grid-column: 1 / -1;
   }
   /* The title and the way out, and what is seen under them */
-  :is(#jobs, #history) > .row {
+  :is(#jobs, #history, #cranes) > .row {
     flex-wrap: wrap;
   }
-  :is(#jobs, #history) h2 {
+  :is(#jobs, #history, #cranes) h2 {
     flex-basis: calc(100% - 60px);
   }
-  :is(#jobs, #history) > .row :is(.seg, select) {
+  :is(#jobs, #history, #cranes) > .row :is(.seg, select) {
     order: 1;
   }
   #jobs tbody tr {

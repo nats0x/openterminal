@@ -33,6 +33,19 @@ Al pulsar un bloque sale su ficha:
 
 Con las escalas de tu TOS, la ficha dice qué STS tiene asignadas el barco, sin los movimientos ni las horas de cada una, y sus franjas ocupan toda la escala.
 
+## Informe de la escala
+
+**Informe**, junto a **Ver la carga**, sale cuando el barco ha empezado a trabajar. Compara la escala con las ocho anteriores del mismo atraque:
+
+| Dato | Qué es |
+| --- | --- |
+| Contenedores por hora de cada STS | Media de las grúas que la trabajan |
+| Del barco al bloque | Tiempo de un contenedor de descarga, desde que la STS lo coge hasta que queda en su bloque |
+| Del bloque al barco | Lo mismo con uno de carga |
+| Tiempo que esperan las STS | Parte del turno en la que están paradas o esperan un AGV |
+
+De los tiempos y de las escalas anteriores sale la mediana. Debajo están las esperas más largas, y al pulsar una se ve [ese minuto en 3D](movimientos.md#gruas). Las escalas de tu TOS no tienen informe.
+
 ## Plan de estiba
 
 **Ver la carga**, en la ficha, enseña el barco en alta mar con el costado abierto. Se ven todos sus contenedores, en cubierta y en bodega: cuáles se descargan, cuáles se cargan y cuáles siguen a bordo.

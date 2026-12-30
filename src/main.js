@@ -34,7 +34,9 @@ import {
   unitText,
 } from "./model/sim.js";
 import { bayText, long, longOf, sizeOf } from "./model/sizes.js";
+import { above } from "./model/stack.js";
 import { headAt } from "./model/traintrip.js";
+import { waitsOf } from "./model/waits.js";
 import { gantries } from "./scene/blocks.js";
 import { storage } from "./scene/containers.js";
 import { aimShadow, updateLighting } from "./scene/daylight.js";
@@ -46,7 +48,7 @@ import { camera } from "./scene/obstacles.js";
 import { updateLane } from "./scene/operations.js";
 import { motion } from "./scene/orbit.js";
 import { commitOutsiders, outside, typeNames, unitAt } from "./scene/outsiders.js";
-import { G, layout, port, scale } from "./scene/plan.js";
+import { G, layout, port, scale, traffic } from "./scene/plan.js";
 import { railway } from "./scene/rail.js";
 import { named, afloat as realAfloat, sight, unpin, updateReal } from "./scene/realships.js";
 import { updateReefers } from "./scene/reefers.js";
@@ -74,6 +76,7 @@ import { finder } from "./ui/finder.js";
 import { guide } from "./ui/guide.js";
 import { history } from "./ui/history.js";
 import { integrate } from "./ui/integration.js";
+import { leaving } from "./ui/leaving.js";
 import { again, plan as common, real, renewing } from "./ui/live.js";
 import { fill, filters } from "./ui/moves.js";
 import { railPanel } from "./ui/railpanel.js";
@@ -84,6 +87,7 @@ import { bollards, tag, tags } from "./ui/tags.js";
 import { timeline } from "./ui/timeline.js";
 import { trainBoard } from "./ui/trainboard.js";
 import { checkUpdate } from "./ui/update.js";
+import { waits } from "./ui/waits.js";
 
 let inspected = null,
   flight = null,
@@ -144,7 +148,7 @@ function land() {
 }
 // The list of ships, or that of trains, stays next to the scene when both fit.
 const beside = () => innerWidth >= 1280,
-  isList = (e) => e.id === "fleet" || e.id === "trains",
+  isList = (e) => ["fleet", "trains", "leaves"].includes(e.id),
   // Pixels that the list takes from the scene while it is open next to it, or 0
   docked = () => {
     const list = beside() && all("aside").find((e) => isList(e) && !e.hidden);
@@ -277,6 +281,11 @@ function followSts(index) {
       const l = lanes[lane];
       if (!l) return t("Sin trabajo");
       if (l.waiting) return phrase(l.waiting);
+      // A wait takes some minutes at the most.
+      const held = waitsOf(traffic.cranes[index], clock.time, clock.time + 600).find(
+        (w) => w.from <= clock.time,
+      );
+      if (held) return `${l.served.vessel}, ${held.agv ? t("espera un AGV") : t("parada")}`;
       return `${l.served.vessel}, ${l.m.locked ? t("con carga") : t("en vacío")}`;
     },
     // It only goes 3 m along its quay, so the camera stays still and its travel is seen.
@@ -540,8 +549,8 @@ $("#paint").closest("label").hidden = !(
 );
 // Panels that share a button of the menu
 const family = {
-    jobs: ["jobs", "history"],
-    berthing: ["berthing", "fleet", "trains"],
+    jobs: ["jobs", "history", "cranes"],
+    berthing: ["berthing", "fleet", "trains", "leaves"],
     layers: ["layers", "signals"],
   },
   // Whether a panel, or another one that shares its button, is open
@@ -557,6 +566,7 @@ for (const button of all("[data-panel]"))
     markMenu();
     if (open && id === "editor") refreshEditor();
     if (open && id === "history") log.open();
+    if (open && id === "cranes") pauses.open();
     if (open && id === "berthing") berths.open();
     if (open && id === "setup") assistant?.enter();
   };
@@ -925,8 +935,11 @@ function* containers() {
       carrier = carrierOf(object);
     for (let i = 0; i < Math.min(items.length, object.count); i++) {
       const { n, area, place } = items[i],
-        // Its ship, its block or its place in the rail terminal
-        where = () => (carrier ? carrier.ship.vessel : phrase(area ?? place ?? ""));
+        // Its ship, its block with the ones on top of it, or its place in the rail terminal
+        where = () =>
+          carrier
+            ? carrier.ship.vessel
+            : [phrase(area ?? place ?? ""), over(items[i])].filter(Boolean).join(", ");
       yield [n, where, open(object, i, carrier)];
     }
   }
@@ -986,8 +999,35 @@ function showInventory(item) {
         : t("En patio, {n} pies", size);
   text($("#job"), `${what}, ${lines[n % 8]}`);
   text($("#number"), unitText(n, mate));
-  text($("#stage"), [phrase(area), tier && t("Nivel {tier}", { tier })].filter(Boolean).join(", "));
+  text(
+    $("#stage"),
+    [phrase(area), tier && t("Nivel {tier}", { tier }), over(item)].filter(Boolean).join(", "),
+  );
 }
+let counted = {}; // the container on the card, with the ones on top of it and when that was worked out
+// How many have to be moved to get to a container of the yard, as text, or "" when none
+function over(item) {
+  if (item.vessel || item.carrier || item.truck || item.rail || !item.position) return "";
+  // It goes through all the yard, so the one on the card is counted once a second.
+  const now = performance.now();
+  if (counted.item !== item || now - counted.at > 1000)
+    counted = { item, at: now, n: above(boxed(item), stacked()) };
+  return counted.n ? t("{n} encima", { n: counted.n }) : "";
+}
+// A container for above(). Two of 20 ft that go together take the place of one of 40.
+const boxed = ({ position: { x, y, z }, angle, rotation, feet, mate }) => ({
+  ...{ x, y, z, angle: rotation?.y ?? angle ?? 0 },
+  feet: mate === undefined ? feet : 40,
+});
+// The ones of the yard, at rest or held by its cranes
+const stacked = () => [
+  ...storage.children.flatMap((m) => m.userData.inventory ?? []).map(boxed),
+  ...pickables.filter((m) => m.visible && m.userData.details).map((m) => boxed(m.userData.details)),
+  ...lanes
+    .flatMap((l) => [...l.cargo.values()])
+    .filter((m) => m.visible)
+    .map((m) => boxed({ ...m.userData, position: m.position, rotation: m.rotation })),
+];
 const rail = railPanel((manual) => {
   if (focus?.kind !== "rail") return;
   glide(spot, manual ? V(G.rail.dir * -10, 17, -34) : focus.offset);
@@ -1011,7 +1051,14 @@ const updateBoard = board((ship) => {
   glide(to, offset.multiplyScalar(Math.max(1, 1.35 / cam.aspect)));
 });
 const updateTrains = trainBoard(G.rail, followTrain),
-  travel = ride(G.rail, followTrain);
+  travel = ride({ G, port }, followTrain),
+  // A press takes the camera to the ship, or to its place at the quay, or to the train
+  updateLeaving = leaving({ G, port }, (row) => {
+    if (row.kind === "train") return followTrain(row.train);
+    port.berths[row.berth].button.click();
+  });
+// The ships of the list are the simulated ones.
+if (real) $('[data-panel="leaves"]').hidden = true;
 if (real) {
   document.body.classList.add("real");
   $("#ships").textContent = t("Barcos reales, patio simulado");
@@ -1053,7 +1100,14 @@ const past = timeline({
       dropMarkers(); // their past is not recorded
     },
   }),
-  log = history(past.replay);
+  log = history(past.replay),
+  // Some seconds before a crane begins to wait, with the camera on it
+  toWait = ({ index, from }, range) => {
+    past.replay(from - 10, range);
+    followSts(index);
+  },
+  pauses = waits(toWait);
+if (real || !lanes.length) for (const b of all('[data-panel="cranes"]')) b.hidden = true;
 // The simulated incidents. Their code comes when somebody opens them, and while they are open `sim`
 // takes part in every frame and nothing of the scene can be chosen.
 let sim = null;
@@ -1086,7 +1140,7 @@ $("#simulate").onclick = async () => {
   }
 };
 const stow = cargo();
-const berths = berthing(stow.open);
+const berths = berthing(stow.open, toWait);
 // The two of 20 ft that go one by one are two lifts of the same job.
 for (const e of all(".totalRate"))
   text(
@@ -1167,6 +1221,7 @@ function animate(now) {
   updateFeed(time);
   past.frame();
   berths.frame();
+  pauses.frame();
   drift(water, t);
   rail.frame(t, dt);
   animateEntrance(own);
@@ -1178,6 +1233,7 @@ function animate(now) {
   updateBooms(t, sim?.boom);
   updateButtons(t);
   updateBoard(t, updateTrains(t));
+  updateLeaving(t);
   for (const [j, s] of stations.entries()) {
     s.update(own, sim?.station(j, t));
     const o = s.state;
