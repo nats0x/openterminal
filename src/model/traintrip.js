@@ -89,7 +89,7 @@ export function comesAt(r, turn) {
   return to;
 }
 // Hour at which it begins to leave
-const leavesAt = (r, turn) =>
+export const leavesAt = (r, turn) =>
   r.yard ? (turn + r.yard.stay) * r.yard.period + 120 : turn * trainPeriod(r) + workSeconds(r);
 
 // Rows of the list at time t: the trains of the scene, also the one that is leaving, and the next ones, each

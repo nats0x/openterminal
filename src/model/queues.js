@@ -1,6 +1,7 @@
 // The queues of the AGVs. In a port no crane keeps time: one of the quay waits for somebody or changes its
 // driver, and then it catches up. Its AGVs wait for it in line, and when it is ahead of the one of the block
-// they wait there. All of it comes from the hour, as the rest. Only the lanes whose road nobody else uses have
+// they wait there. Now and then the first one in line stays where it is, and the crane waits for it. All of it
+// comes from the hour, as the rest. Only the lanes whose road nobody else uses have
 // it, as their AGVs go by at any time.
 import { fleet, ride } from "./carriers.js";
 import { roadOf, wider } from "./incidents/road.js";
@@ -19,8 +20,9 @@ const trucks = 4, // AGVs of a lane
 
 // Seconds that crane number `index` is late in each pair of its cycles, up to `late`, with what it can `gain` in
 // one of them. Its pace changes little by little and now and then something stops it for some minutes. It is on
-// time again when its ship ends.
-function paceOf(index, calls, { gain, late }) {
+// time again when its ship ends. `stuck` tells of a pair whether what stops the crane is the AGV of its load,
+// which it can be up to `most` seconds.
+function paceOf(index, calls, { gain, late, most }) {
   const known = new Map(),
     chance = (...key) => noise("pace", index, ...key),
     slow = (n) => {
@@ -29,18 +31,21 @@ function paceOf(index, calls, { gain, late }) {
       return (late / 2) * (a + (b - a) * (n / 6 - k));
     },
     stop = (n) => (chance("stops", n) < 0.15 ? late * (0.5 + 0.5 * chance("long", n)) : 0),
+    fails = (n) => stop(n) > 0 && chance("why", n) < 0.6,
     works = (n) => jobAt(2 * n, calls) || jobAt(2 * n + 1, calls);
-  return (n) => {
+  const pace = (n) => {
     if (known.has(n)) return known.get(n);
     if (known.size > 500) known.clear();
     let own = slow(n),
       ends = 0;
-    for (let k = 0; k * gain < late; k++) own = Math.max(own, stop(n - k) - k * gain);
+    for (let k = 0; k * gain < late; k++)
+      own = Math.max(own, Math.min(stop(n - k), fails(n - k) ? most : late) - k * gain);
     while (ends * gain < own && works(n + ends)) ends++;
     own = Math.min(own, ends * gain);
     known.set(n, own);
     return own;
   };
+  return { pace, stuck: (n) => fails(n) && pace(n) <= most && pace(n) > pace(n - 1) };
 }
 // A way from the sample `from` to `to`, with a place at its end and so many others in line before it, from the
 // sample `last` back
@@ -135,14 +140,25 @@ function queueOf(G, road, lane, i) {
         round + Math.min(due(0), due(1)) - leaves - come.full,
         75 + (1 + before) * cycleSeconds - leaves + ends(go),
       ),
-      late = Math.min(latest, most - least, 8 * gain);
+      late = Math.min(latest, most - least, 8 * gain),
+      delay = least + late,
+      // The most that the crane may be late when the first AGV in line stays there: the last place of the line
+      // has to be free when the next one gets to it.
+      held =
+        ends(come) +
+        come.clear +
+        come.hops[1].total +
+        leaves +
+        delay -
+        due(1) +
+        (back - trucks) * cycleSeconds;
     if (
       late < 60 ||
       ready > cycleSeconds + due(0) - out(1) ||
       go.clear + go.hops[1].total > cycleSeconds + arrives - leaves
     )
       return null;
-    return { go, come, gain, late, delay: least + late };
+    return { go, come, gain, late, delay, most: held };
   };
   const [best] = [0.5, 0.4]
     .flatMap((p) => [0.5, 0.4].map((q) => [p, q]))
@@ -150,7 +166,7 @@ function queueOf(G, road, lane, i) {
     .filter(Boolean)
     .sort((p, q) => q.late - p.late);
   if (!best) return null;
-  const { go, come, gain, late, delay } = best;
+  const { go, come, delay } = best;
   // Place of AGV k at second u of the clock of the lane
   const queue = (k, u, own) => {
     const gone = (m) => m * cycleSeconds + leaves + own.delay,
@@ -158,6 +174,11 @@ function queueOf(G, road, lane, i) {
         const v = m * cycleSeconds + out(m);
         return v + lateAt(own, v);
       },
+      // Until when the AGV of a cycle stays the first one in line, if it is what the crane waits for
+      kept = (m) =>
+        m % 2 && own.stuck((m + 1) / 2)
+          ? m * cycleSeconds + due(1) + own.pace((m + 1) / 2) - come.hops[1].total
+          : -Infinity,
       // The cycle for which it goes to the quay, or comes from there
       lap = Math.floor((u - gone(k)) / round) + 1,
       m = k + lap * trucks;
@@ -165,13 +186,15 @@ function queueOf(G, road, lane, i) {
     const off = sails(m),
       back = u < off,
       p = back
-        ? along(come, u, gone(m - trucks), (j) => sails(m - 1 - j))
+        ? along(come, u, gone(m - trucks), (j) =>
+            Math.max(sails(m - 1 - j), kept(m - j) - come.clear),
+          )
         : along(go, u, off, (j) => gone(m - 1 - j));
     p.run += (back ? lap - 1 : lap) * way.length;
     p.box = p.angle + (mirror ? Math.PI : 0); // as its container looks
     return p;
   };
-  return { trucks, delay, idle, queue, pace: paceOf(i, lane.calls, { gain, late }) };
+  return { trucks, delay, idle, queue, ...paceOf(i, lane.calls, best) };
 }
 // Gives their queues to the lanes of a terminal that can have them, once all its traffic is known
 export function lineUp(G, traffic) {
@@ -185,7 +208,7 @@ export function lineUp(G, traffic) {
 export function still({ G, port, traffic }, now) {
   const cranes = traffic.cranes.map((lane) => {
       if (!lane?.pace) return lane;
-      const { pace, idle, phase, delay } = lane,
+      const { pace, stuck, idle, phase, delay } = lane,
         v = clocks(now, lane).sts,
         n = Math.floor((v + 300 - idle[0]) / 300), // the first pair that has not ended
         late = pace(n);
@@ -194,6 +217,7 @@ export function still({ G, port, traffic }, now) {
         phase: phase - late,
         delay: delay - late,
         pace: (k) => pace(Math.min(k, n)) - late,
+        stuck: (k) => k <= n && stuck(k),
       };
     }),
     own = { ...traffic, cranes };
