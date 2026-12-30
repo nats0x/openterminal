@@ -6,8 +6,9 @@ import { works as m } from "./plots.js";
 import { lamps } from "./stage.js";
 
 // The curved way over the water to the city: a slender girder of concrete that gets deeper over its piers,
-// with a walkway on each side, its line of light and its lamps. It opens little by little to the width of
-// the avenue where it gets to the city.
+// with a walkway on each side, its line of light and its lamps. In the curve it has no piers: a white mast that
+// leans away from it holds it from its inside with a fan of stays. It opens little by little to the width of the
+// avenue where it gets to the city.
 const pale = 0xf1f0ea,
   belly = 0xc9ccc7,
   asphalt = 0x3b4b58,
@@ -31,9 +32,11 @@ const pale = 0xf1f0ea,
 
 // Once, from harbour() and before it closes `works`. `way` is that of viaductOf().
 export function viaduct(way) {
-  const { at, long } = way,
-    spans = Math.round(long / 48),
-    span = long / spans,
+  const { at, long, mast } = way,
+    // Where it rests: at both ends of what the mast holds, and every 46 m or so from there to the city
+    [first, last] = [-1, 1].map((d) => mast.s + d * (mast.reach + 10)),
+    spans = Math.round((long - last) / 46),
+    piers = [first, ...Array.from({ length: spans }, (_, i) => last + (i * (long - last)) / spans)],
     // The point u metres to its right and h over its road, at s metres from the edge of the ground
     point = (s, u, h) => {
       const { x, y, z, angle } = at(s);
@@ -43,8 +46,8 @@ export function viaduct(way) {
     wallAt = (s) => 0.12 + (wall - 0.12) * soft((s + foot) / foot),
     // How deep the girder is: like an arch from each pier to the next one
     deep = (s) => {
-      const u = Math.abs(((((s / span) % 1) + 1) % 1) - 0.5) * 2;
-      return 1.35 + 1.75 * u * u;
+      const near = Math.min(...[0, ...piers, long].map((p) => Math.abs(p - s)));
+      return 1.45 + 1.65 * Math.max(0, 1 - near / 23) ** 2;
     },
     lampEvery = 30;
   // Its outline there, as [metres to the right, metres over the road, colour of what comes next and its
@@ -74,12 +77,8 @@ export function viaduct(way) {
         .toReversed(),
     ];
   };
-  const parts = 7, // of each span
-    cuts = [
-      -foot,
-      -foot / 2,
-      ...Array.from({ length: spans * parts + 1 }, (_, i) => (i * span) / parts),
-    ];
+  const parts = Math.round(long / 6.5),
+    cuts = [-foot, -foot / 2, ...Array.from({ length: parts + 1 }, (_, i) => (i * long) / parts)];
   for (const [i, b] of cuts.slice(1).entries()) {
     const a = cuts[i],
       [from, to] = [a, b].map(outline);
@@ -168,9 +167,8 @@ export function viaduct(way) {
     }
   }
   // Piers, each one a stem that opens like a cup under the girder
-  for (let i = 1; i < spans; i++) {
-    const s = i * span,
-      { x, y, z, angle } = at(s),
+  for (const s of piers) {
+    const { x, y, z, angle } = at(s),
       ring = (w, d) => warp(oval(w, d, 16, x, z, 2.6), angle, 1, x, z),
       head = y - deep(s) + lift + 0.05;
     m.prism(ring(6.6, 10.5), -7, -1.7, {
@@ -201,6 +199,48 @@ export function viaduct(way) {
         shine: [0.5 - 0.08 * k, 0.42 - 0.08 * k],
       });
     }
+  }
+  // The mast, a blade that springs from the water, leans away from the curve and gets thinner up to its tip
+  {
+    const { angle } = at(mast.s),
+      tall = 84,
+      rings = 14,
+      // Its middle at a height from 0 to 1, as metres to the left of the way
+      lean = (f) => mast.aside + 4 * f + 19 * f * f,
+      up = (f) => -1.7 + (tall + 1.7) * f,
+      ring = (f, w, d) => {
+        const [x, , z] = point(mast.s, -lean(f), 0);
+        return warp(oval(w, d, 14, x, z, 2.5), angle, 1, x, z);
+      },
+      level = (f) => ring(f, 7.4 - 5.6 * f ** 0.8, 4.4 - 3 * f);
+    for (const [w, d, y0, y1, color] of [
+      [24, 15, -7, -2.4, 0x3a454b],
+      [21, 12.5, -2.4, -1.7, belly],
+    ])
+      m.prism(ring(0, w, d), y0, y1, {
+        ...{ style: y1 > -2 ? "concrete" : "plain", color, cap: color, smooth: true },
+      });
+    for (let i = 0; i < rings; i++) {
+      const [f, g] = [i / rings, (i + 1) / rings];
+      m.prism(level(f), up(f), up(g), {
+        ...{ to: level(g), color: 0xf7f7f4, cap: g === 1 ? pale : null, smooth: true },
+        shine: [0.55 - 0.3 * f, 0.55 - 0.3 * g],
+      });
+    }
+    // Its stays, white, from the outside of the walkway to the upper half of the mast
+    const many = 12;
+    for (const d of [-1, 1])
+      for (let k = 1; k <= many; k++) {
+        const s = mast.s + (d * mast.reach * (k + 0.6)) / (many + 0.6),
+          f = 0.47 + (0.5 * k) / many,
+          foot = point(s, -(road(s) + walk + 0.1), 0.1),
+          [x, , z] = point(mast.s + 0.6 * d, 0.5 - lean(f), 0);
+        m.rod(foot, [x, up(f), z], 0.13, 0xffffff, { n: 3, shine: [0.5, 0.2] });
+        m.rod([foot[0], foot[1] - 0.9, foot[2]], foot, 0.32, teal, { n: 5 });
+      }
+    const [x, , z] = point(mast.s, -lean(1), 0);
+    m.rod([x, tall, z], [x, tall + 4, z], 0.08, steel, { n: 3 });
+    m.block(x, tall, z, 0.7, 0.7, 0.7, 0xe0301e, { shine: [1.6, 1.6] });
   }
   // Lamps on the outer side of the curve, with a bent arm over the road
   for (let s = 15; s < long - 8; s += lampEvery) {

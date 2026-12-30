@@ -42,6 +42,25 @@ for (const [name, plan] of Object.entries(plans)) {
     if (cruise) assert.ok(cruise.box[0] > viaduct.x + viaductHalf + 10);
   });
 
+  test(`${name}: el mástil está en el agua, por dentro de la curva, y ningún tirante cruza la calzada`, () => {
+    const { s, aside, reach } = viaduct.mast,
+      beside = (s, u) => {
+        const { x, z, angle } = viaduct.at(s);
+        return [x + u * Math.sin(angle), z + u * Math.cos(angle)];
+      },
+      far = ([x, z]) => Math.min(...steps.map((p) => Math.hypot(p.x - x, p.z - z))),
+      foot = beside(s, -aside);
+    assert.ok(foot[0] > viaduct.edge + 12 && foot[1] > G.city + 40);
+    assert.ok(far(foot) > viaductHalf + 5);
+    for (const d of [-1, 1])
+      for (let k = 0.1; k <= 1; k += 0.1) {
+        const [x, z] = beside(s + d * reach * k, -viaductHalf - 0.1);
+        for (let f = 0; f <= 1; f += 0.1)
+          assert.ok(far([x + (foot[0] - x) * f, z + (foot[1] - z) * f]) > viaductHalf - 0.2);
+      }
+    assert.ok(s - reach - 10 > 20 && s + reach + 10 < viaduct.long - 30);
+  });
+
   test(`${name}: al control de la policía no lo pisan ni las vías ni las parcelas`, () => {
     const from = turn - circle,
       to = turn + circle + control + 10;

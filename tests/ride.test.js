@@ -61,7 +61,7 @@ test("El paisaje se repite sin escalones y siempre rodea al tren", () => {
         x = last ? Math.max(...xs) : Math.min(...xs);
       return xs.flatMap((v, i) => (Math.abs(v - x) < 1e-3 ? [p.getY(i)] : []));
     };
-  assert.equal(pieces.length, 12);
+  assert.equal(pieces.length, 16);
   const seen = new Set();
   for (let k = 0; k < 400; k++) {
     land.run(27.8, 3.7);

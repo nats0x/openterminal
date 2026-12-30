@@ -211,7 +211,7 @@ export const rideScene = {
     const going = still.matches ? 0 : pace,
       much = Math.min(1, going / 28);
     run += going * dt;
-    land.run(going, dt);
+    land.run(going, dt, cam.position.x);
     own.shake(run, much);
     this.meet(going, dt);
     // The track also shakes who looks from near.
