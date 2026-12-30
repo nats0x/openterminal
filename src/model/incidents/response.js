@@ -147,16 +147,26 @@ export function fromQuay(world, given) {
     { road = quayRoad(world.G, quay) } = given,
     crowd = crowdWith(world, stops, crew),
     solid = inWay(world.G, taken);
-  for (const spot of inside ? near : free(world, { ...given, taken }))
-    for (const home of spotsBy(quay, spot.u, far)) {
-      const d = Math.sign(spot.u - home.u),
-        [a, b] = [home, spot].map((s) => ({ ...s, d }));
-      // One that has to look to a side comes from the other one.
-      if ((spot.d && spot.d !== d) || !freeSpot(world, quay, kind, [a], taken)) continue;
-      const points = between(road, a, b, soft, plain),
-        trip = drive(way(points), kind, leaves, crowd, { most: 240, solid });
-      if (trip) return { ...trip, spot: b };
-    }
+  // The best places first, and by the other lane when somebody waits in its own. Going little by little from
+  // one place to the next, a place that nobody can get to does not take long.
+  const ways = (inside ? near : free(world, { ...given, taken }))
+    .flatMap((spot, i) =>
+      spotsBy(quay, spot.u, far).flatMap((home, j) =>
+        [road.off, -road.off].map((off, k) => ({ spot, home, off, cost: i + j / 6 + k })),
+      ),
+    )
+    .sort((a, b) => a.cost - b.cost);
+  let tries = 0;
+  for (const { spot, home, off } of ways) {
+    const d = Math.sign(spot.u - home.u),
+      [a, b] = [home, spot].map((s) => ({ ...s, d }));
+    // One that has to look to a side comes from the other one.
+    if ((spot.d && spot.d !== d) || !freeSpot(world, quay, kind, [a], taken)) continue;
+    if (++tries > 300) break;
+    const points = between({ ...road, off }, a, b, soft, plain),
+      trip = drive(way(points), kind, leaves, crowd, { most: 240, solid });
+    if (trip) return { ...trip, spot: b };
+  }
   return null;
 }
 // A vehicle that comes from the city to one of the places `near` of a quay, and leaves the city at the

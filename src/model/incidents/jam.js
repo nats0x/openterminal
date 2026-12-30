@@ -106,7 +106,11 @@ export function things({ G, traffic }) {
 // { list, from } with bodies and the hour since when they are there. free(list) tells that some bodies
 // are where nobody may wait. `delay` are the seconds that they will wait. One of `first` with `early` may
 // stop before its hour. Null when somebody has no place where to wait.
-export function jam(world, { at, first, walls = [], free = () => false, delay = 900 }) {
+export const jam = (world, given) =>
+  halt(world, given) ??
+  (world.traffic.cranes.some((lane) => lane?.queue) ? halt(world, given, true) : null);
+// The same, and with `inLine` the AGVs that queue stop only where they were already waiting
+function halt(world, { at, first, walls = [], free = () => false, delay = 900 }, inLine = false) {
   const { traffic } = world,
     road = roadOf(traffic),
     { poser, calm } = things(world),
@@ -176,6 +180,8 @@ export function jam(world, { at, first, walls = [], free = () => false, delay = 
   const park = (id, limit) => {
     const group = groupOf(id),
       pose = poser(id),
+      queues = read(id).kind === "truck" && traffic.cranes[read(id).i].queue,
+      air = queues ? 0.3 : sway, // they go by each other along two lanes that are closer than that
       others = [...standing].filter(([o]) => o !== id).map(([o, l]) => [o, stops.get(o).cut, l]),
       // The one that stopped first also goes first, by the place where the other one still waits. Those that go
       // one behind the other are looked at second by second, while only one of the two has stopped or gone on.
@@ -183,8 +189,8 @@ export function jam(world, { at, first, walls = [], free = () => false, delay = 
         others.some(([o, cut, l]) => {
           const doubt =
             cut < h
-              ? contact(o, wider(list, sway), cut, h + 3)
-              : contact(id, wider(l, sway), h, cut + 3);
+              ? contact(o, wider(list, air), cut, h + 3)
+              : contact(id, wider(l, air), h, cut + 3);
           if (doubt === undefined) return false;
           const [own, other] = [{ cut: h, soft }, stops.get(o)],
             ends = [own, other].flatMap((s) => [s.cut - s.soft, s.cut + s.soft]);
@@ -193,7 +199,7 @@ export function jam(world, { at, first, walls = [], free = () => false, delay = 
               const p = pose(ownHour(own, delay, hour)),
                 q = poser(o)(ownHour(other, delay, hour));
               if (!p || !q || Math.abs(p.x - q.x) + Math.abs(p.z - q.z) > 52) continue;
-              if (meet(wider(bodies(p), sway), bodies(q))) return true;
+              if (meet(wider(bodies(p), air), bodies(q))) return true;
             }
           return false;
         });
@@ -228,7 +234,7 @@ export function jam(world, { at, first, walls = [], free = () => false, delay = 
       const near = pose(h - 0.5) ?? p,
         speed = 2 * Math.hypot(p.x - near.x, p.z - near.z),
         soft = Math.max(quiet, speed / (2 * braking));
-      if (h - soft < at) continue;
+      if (h - soft < at || (inLine && queues && speed > 0.01)) continue;
       const list = wider(bodies(p), gap);
       if (others.some(([, , l]) => meet(list, l)) || walls.some((w) => meet(list, w.list)))
         continue;

@@ -37,6 +37,8 @@ La STS baja la pluma sobre el barco. El spreader coge el contenedor por las cuat
 
 Un camión sigue el sentido de las calles hasta el carril del bloque que le toca y se para junto a la grúa de patio. Un shuttle lo deja en la zona de transferencia, en el extremo de un bloque automático, y un AGV espera allí a que la grúa se lo quite de encima.
 
+Las grúas no van siempre al mismo ritmo. En la demo, una STS se retrasa o se para unos minutos y sus AGV hacen cola en la calle del muelle. Cuando recupera el tiempo, la cola pasa al bloque.
+
 ![Un shuttle con un contenedor entre sus patas, en la calle del muelle](../../../web/img/wiki/shuttle.jpg)
 
 ## 4. La grúa de patio lo apila

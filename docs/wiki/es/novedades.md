@@ -6,7 +6,15 @@ Qué ha cambiado en OpenTerminal, con lo más reciente primero.
 
 ### El tren en marcha, de camino a la terminal
 
-Al pulsar en la [lista de trenes](tren.md#lista-de-trenes) uno que viene de camino, se ve [en marcha por la vía](tren.md#tren-en-marcha) a su velocidad, desde fuera o desde la cabina, con los contenedores que trae y la hora a la que llega. Al entrar en la terminal, la cámara lo sigue.
+Al pulsar en la [lista de trenes](tren.md#lista-de-trenes) uno que viene de camino, se ve [en marcha por la vía](tren.md#tren-en-marcha) a su velocidad, con la hora a la que llega. Al entrar en la terminal, la cámara lo sigue.
+
+### Contenedores de cada tren
+
+Con el tren en marcha, recórrelo de un vagón a otro para ver cómo va de cargado. Al pulsar un contenedor sale su [ficha](tren.md#tren-en-marcha), con su peso, la hora a la que se descarga, la grúa y adónde va después.
+
+### Colas de AGV en las grúas
+
+Las grúas de la demo ya no van siempre al mismo ritmo. Cuando una de muelle se retrasa, sus AGV [hacen cola](terminal.md#3-va-al-patio) en el muelle o delante del bloque.
 
 ### Lista de trenes con la hora de llegada y la posición de cada uno
 

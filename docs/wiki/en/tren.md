@@ -18,6 +18,8 @@ The trains belong to Renfe Mercancías, Alsa, Captrain, Medway, Continental Rail
 
 Each train has a single engine. Up to 3 tracks it comes in pulling the wagons, uncouples, runs round them on another track and couples at the other end to leave in front. From 4 tracks it runs round them before arriving and pushes them in, so it is already at the end by which it leaves.
 
+Real terminals with dead-end tracks do the same, as an engine that came in first would be shut in against the buffer stop. It is done slowly, with somebody watching the track from the first wagon.
+
 ![Eight engines of several operators, each with its train behind, under the gantry cranes](../../../web/img/wiki/locomotoras.jpg)
 
 ## Manual
@@ -60,7 +62,9 @@ In the demo they are the same trains that you see arrive in 3D, with an invented
 
 The train goes through the country at its own speed, with the same wagons and containers that it brings into the terminal afterwards. If it is stopped on the way, it is seen stopped.
 
-- **Engine**, **Whole train** and **Cab** change the camera. In the first two, drag to turn around it.
+- **Engine**, **Wagons** and **Whole train** change the camera. Drag to turn around it.
+- The drawing of the train, below, shows how loaded it is, with its free places. Drag along it, or use the arrow keys, to go from one container to another.
+- Click a container to see its number, its wagon, its weight, when it is discharged and by which crane, and whether it goes on by truck or stays in the rail stack.
 - The panel has the speed, the kilometres left and the arrival time.
 - When it comes out of the tunnel, the camera follows it in the terminal.
 

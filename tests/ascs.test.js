@@ -34,6 +34,7 @@ const { G, port, traffic } = await import("../src/scene/plan.js"),
   { readLayout, terminal } = await import("../src/model/layout.js"),
   { within } = await import("../src/model/motion.js"),
   { clocks, idleRtg, laneRtg, stationRtg } = await import("../src/model/sim.js"),
+  { still } = await import("../src/model/queues.js"),
   { dispatch, idleBlocks } = await import("../src/model/traffic.js");
 await import("../src/scene/blocks.js");
 
@@ -212,7 +213,7 @@ test("El gancho y lo que lleva pasan por encima de las pilas, y lo que mueve se 
 });
 
 test("La que sustituye a una averiada pasa por encima de las pilas de las dos mitades", () => {
-  const world = { G, port, traffic },
+  const world = still({ G, port, traffic }, start + 32400),
     [id] = takeover.first(world, start + 32400),
     incident = takeover.make(world, id, start + 32400, {}),
     { block: b } = G.cranes[id],

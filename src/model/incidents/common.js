@@ -54,9 +54,12 @@ export function lanesAt({ traffic }, stops, delay, extra = {}) {
       known.set(i, { own, lane: Object.assign(Object.create(own), { late: [] }) });
     const { lane } = known.get(i),
       [sts, yard, ...trucks] = names,
+      usual = traffic.cranes[i],
       hour = ownHour(stops.get(sts), delay, t);
-    lane.phase = own.phase + hour - t;
-    lane.delay = own.delay + hour - ownHour(stops.get(yard), delay, t);
+    lane.usual = usual;
+    lane.pace = usual.pace;
+    lane.phase = usual.phase + hour - t;
+    lane.delay = usual.delay + hour - ownHour(stops.get(yard), delay, t);
     for (const [k, id] of trucks.entries()) lane.late[k] = hour - ownHour(stops.get(id), delay, t);
     const { over = 0, up = 0, yard: moves } = extra[i]?.(t) ?? {};
     lane.over = over;

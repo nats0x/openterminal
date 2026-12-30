@@ -6,7 +6,15 @@ What has changed in OpenTerminal, with the latest first.
 
 ### The train on the move, on its way to the terminal
 
-Click a train on its way in the [train list](tren.md#train-list) and you see it [running along the line](tren.md#train-on-the-move) at its own speed, from outside or from the cab, with the containers that it brings and the time at which it arrives. When it enters the terminal, the camera follows it.
+Click a train on its way in the [train list](tren.md#train-list) and you see it [running along the line](tren.md#train-on-the-move) at its own speed, with the time at which it arrives. When it enters the terminal, the camera follows it.
+
+### Containers of each train
+
+With the train on the move, go along it from wagon to wagon to see how loaded it is. Click a container for its [details](tren.md#train-on-the-move), with its weight, when it is discharged, the crane and where it goes next.
+
+### AGV queues at the cranes
+
+The cranes of the demo no longer keep the same pace all the time. When a quay crane falls behind, its AGVs [queue](terminal.md#3-it-goes-to-the-yard) on the quay or in front of the block.
 
 ### Train list with the arrival time and the position of each one
 

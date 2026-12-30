@@ -12,6 +12,7 @@ import {
   jobAt,
   jobs,
   laneFeet,
+  lateAt,
   lines,
   machineOf,
   round,
@@ -142,6 +143,8 @@ export function movements(
     // says: out of the block at 209 - 103 = 106 and aboard at 134 - 13 = 121. The other one of two
     // of 20 ft that the quay crane takes one by one is ashore at 133, or aboard at 134 - 100 = 34.
     each(cycleSeconds, -lane.phase, (cycle, start) => {
+      // Hour of a second of the cycle by the clock of the quay crane, which may be late
+      const hour = (at: number) => start + at + lateAt(lane, cycle * cycleSeconds + at);
       const job = jobAt(cycle, calls);
       if (!job) return;
       const { vessel } = port && calls ? shipOf(port.berths[berth], callOf(cycle, calls)) : c.ship;
@@ -160,8 +163,8 @@ export function movements(
         const bay = `${vessel}, ${t("bahía {bay}, nivel {tier}", { bay: bayText(c.bay, feet, end), tier: 80 + job.tier * 2 })}`,
           one: [number, number?] = end === undefined ? size : [feet];
         if (job.load)
-          add(start + at, "Carga", t("Estibado a bordo"), unit, [`STS-${id}`, truck, bay], ...one);
-        else add(start + at, "Descarga", landed, unit, [`STS-${id}`, bay, truck], ...one);
+          add(hour(at), "Carga", t("Estibado a bordo"), unit, [`STS-${id}`, truck, bay], ...one);
+        else add(hour(at), "Descarga", landed, unit, [`STS-${id}`, bay, truck], ...one);
       }
       if (job.load) {
         const picked = start + lane.delay - turnsOf(lane) * cycleSeconds + 106;

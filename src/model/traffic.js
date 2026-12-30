@@ -614,7 +614,7 @@ function* dockLoops(points, stops, kind, { home, mirror, loose }) {
 // Ways of the machines of a crane to the transfer area of a block, the shortest first: the points of
 // the `first` half and those of the `last` one. They leave the crane to one side or the other, go into
 // the block and come back in reverse, so they never turn round.
-function transferWays(G, { ship, x }, b) {
+export function transferWays(G, { ship, x }, b) {
   const { frame } = ship,
     quay = G.quays.find((q) => q.name === ship.quay),
     index = -1 - (quay.road ?? 0),
@@ -1000,7 +1000,12 @@ const horizon = 300,
 // A truck comes from the crane, stops under the RTG and goes back to the crane. Between two
 // ships it has nothing to carry: it is null from the last stop under the RTG until the first.
 // `late` are the seconds that each truck is behind the crane, in a simulated incident.
+// Those of a lane with a `queue` have places of their own, which lineUp() gives.
 export function craneTrucks(lane, t) {
+  if (lane.queue)
+    return Array.from({ length: lane.trucks }, (_, k) =>
+      lane.queue(k, t + lane.phase - (lane.late?.[k] ?? 0), lane.usual ?? lane),
+    );
   const every = lane.every ?? lane.boxes * cycle,
     span = lane.trucks * every,
     u = t + lane.phase - lane.start,

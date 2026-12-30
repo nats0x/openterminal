@@ -37,6 +37,8 @@ The STS lowers its boom over the ship. The spreader takes the container by its f
 
 A truck follows the direction of the streets to the lane of its block and stops next to the yard crane. A shuttle leaves it in the transfer area, at the end of an automatic block, and an AGV waits there until the crane takes it off.
 
+Cranes do not always keep the same pace. In the demo, an STS falls behind or stops for some minutes and its AGVs queue on the quay road. When it catches up, the queue moves to the block.
+
 ![A shuttle with a container between its legs, on the quay road](../../../web/img/wiki/shuttle.jpg)
 
 ## 4. The yard crane stacks it

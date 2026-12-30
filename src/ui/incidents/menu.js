@@ -469,7 +469,7 @@ export function menu({ world, at, calls, run, close }) {
     timer = 0,
     asked = "", // what the last question was
     works = true; // whether this browser can work it out apart
-  thread.postMessage({ layout, zone, real });
+  thread.postMessage({ layout, zone, real, at });
   thread.onerror = () => {
     works = false;
     course.hidden = true;

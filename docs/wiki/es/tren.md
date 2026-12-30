@@ -18,6 +18,8 @@ Los trenes son de Renfe Mercancías, Alsa, Captrain, Medway, Continental Rail, L
 
 Cada tren lleva una sola locomotora. Hasta 3 vías entra tirando de los vagones, se suelta, los rodea por otra vía y se engancha en el otro extremo para salir delante. Desde 4 vías los rodea antes de llegar y entra empujándolos, así que ya está en el extremo por el que sale.
 
+Así se entra también en terminales de verdad con vías sin salida, porque una locomotora que entrase delante se quedaría encerrada contra la topera. Se va despacio y alguien vigila la vía desde el primer vagón.
+
 ![Ocho locomotoras de varios operadores, cada una con su tren detrás, bajo las grúas pórtico](../../../web/img/wiki/locomotoras.jpg)
 
 ## Manual
@@ -60,7 +62,9 @@ En **Atención** salen los que llevan 15 minutos o más de retraso y los que no 
 
 El tren va por el campo a la velocidad que lleva, con los mismos vagones y contenedores con los que entra después en la terminal. Si está parado en una estación del recorrido, se ve parado.
 
-- **Locomotora**, **Tren entero** y **Cabina** cambian la cámara. En las dos primeras se gira arrastrando.
+- **Locomotora**, **Vagones** y **Tren entero** cambian la cámara, que se gira arrastrando.
+- El dibujo del tren, abajo, enseña cómo va de cargado, con los huecos libres. Arrastra por él, o usa las flechas del teclado, para ir de un contenedor a otro.
+- Pulsa un contenedor para ver su matrícula, su vagón, su peso, a qué hora se descarga y con qué grúa, y si sigue en camión o se queda en la pila del tren.
 - El panel dice la velocidad, los kilómetros que faltan y la hora de llegada.
 - Al salir del túnel, la cámara pasa a seguirlo en la terminal.
 

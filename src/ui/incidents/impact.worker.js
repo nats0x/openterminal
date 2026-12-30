@@ -1,18 +1,19 @@
 // Works out what an incident costs apart from the page, which goes on meanwhile. It gets first the plan of
-// the terminal, as { layout, zone, real }, and then questions, as { turn, ...what impactAt() takes }. It
+// the terminal, as { layout, zone, real, at } with the hour of the menu, and then questions, as { turn, ...what impactAt() takes }. It
 // answers { turn, found }, but for a question that comes after another one.
 import "./tongue.js";
 import words from "../../i18n/en-incidents.js";
 import { addWords } from "../../i18n/index.js";
 import { impactAt, placesOf } from "../../model/incidents/impact.js";
+import { still } from "../../model/queues.js";
 import { worldOf } from "../../model/world.js";
 
 addWords(words);
 let world,
   last = 0;
-globalThis.onmessage = async ({ data: { layout, zone, real, turn, ...question } }) => {
+globalThis.onmessage = async ({ data: { layout, zone, real, at, turn, ...question } }) => {
   if (layout) {
-    world = worldOf(layout, zone, real);
+    world = still(worldOf(layout, zone, real), at);
     return;
   }
   last = turn;

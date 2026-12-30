@@ -15,6 +15,7 @@ import { atWork, breakdown } from "../src/model/incidents/quay.js";
 import { recover } from "../src/model/incidents/recover.js";
 import { takeover } from "../src/model/incidents/twin.js";
 import { readLayout } from "../src/model/layout.js";
+import { still } from "../src/model/queues.js";
 import { replan } from "../src/model/ripple.js";
 import { rotterdam } from "../src/model/rotterdam.js";
 import { touching } from "../src/model/traffic.js";
@@ -164,8 +165,8 @@ test("Lo que cuesta es lo que luego se ve, y los barcos que esperan son los del 
 
 test("Si se para una grúa las demás cogen parte de lo suyo, y el barco sale antes que sin reparto", () => {
   // The five cranes of a ship of the demo, STS-04 to STS-08. The last three leave with their shift.
-  const demo = worldOf(readLayout(rotterdam())),
-    at = Date.parse("2026-12-29T17:20:00Z") / 1000,
+  const at = Date.parse("2026-12-29T17:20:00Z") / 1000,
+    demo = still(worldOf(readLayout(rotterdam())), at),
     times = { comes: 900, mends: 3600 },
     stop = (ids) => {
       const incident = breakdown.make(demo, ids[0], at, { ids, ...times }),

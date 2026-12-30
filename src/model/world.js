@@ -4,6 +4,7 @@
 import { portCalls } from "./calls.js";
 import { exchange } from "./exchange.js";
 import { terminal } from "./layout.js";
+import { lineUp } from "./queues.js";
 import { dispatch } from "./traffic.js";
 
 export function worldOf(layout, zone, real) {
@@ -14,5 +15,6 @@ export function worldOf(layout, zone, real) {
   if (real) port.berths = [];
   // The trucks and the shuttles of a gate with an exchange, which the log also has
   traffic.exchange = exchange(G, traffic);
+  lineUp(G, traffic);
   return { G, port, traffic };
 }

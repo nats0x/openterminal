@@ -81,7 +81,7 @@ export function roadOf(traffic) {
   if (roads.has(traffic)) return roads.get(traffic);
   const yard = traffic.exchange,
     // The cranes always at work, or a place would look free only because there is no ship now
-    lanes = traffic.cranes.map((l) => l && { ...l, calls: undefined }),
+    lanes = traffic.cranes.map((l) => l && { ...l, calls: undefined, pace: undefined }),
     movers = [], // as { id, group, pose(s), count }: `group` is the lane or the station
     names = new Map();
   // Adds a vehicle, or all those of a station, which are as many as pose() gives

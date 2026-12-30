@@ -7,6 +7,7 @@ import { addWords, locale, t } from "../i18n/index.js";
 import { stationsAt } from "../model/incidents/common.js";
 import { placesOf } from "../model/incidents/impact.js";
 import { recover } from "../model/incidents/recover.js";
+import { still } from "../model/queues.js";
 import { stage } from "../scene/incident/index.js";
 import { G, port, traffic } from "../scene/plan.js";
 import { cam, ctrl, r, V, zone } from "../scene/stage.js";
@@ -20,8 +21,7 @@ import { draw, scaleOf, settle } from "./incidents/phases.js";
 import "./simulation.css";
 
 addWords(words);
-const world = { G, port, traffic },
-  still = matchMedia("(prefers-reduced-motion: reduce)"),
+const calm = matchMedia("(prefers-reduced-motion: reduce)"),
   hour = new Intl.DateTimeFormat(locale, {
     ...{ timeZone: zone, hour: "2-digit", minute: "2-digit", second: "2-digit" },
     hourCycle: "h23",
@@ -43,7 +43,8 @@ const since = (s) => {
 // incident, frame(t) and `tied`, whether the camera goes where the incident says. loose(), for the keys that
 // move the camera, leaves the chosen one.
 export function simulation({ at: first, berths, leave }) {
-  const from = document.activeElement,
+  const world = still({ G, port, traffic }, first),
+    from = document.activeElement,
     eye = cam.position.clone(),
     look = ctrl.target.clone(),
     light = $("#lighting").value;
@@ -206,7 +207,7 @@ export function simulation({ at: first, berths, leave }) {
     open?.drawn.close();
     speeds = speedsOf(incident);
     if (!speeds.includes(speed) || !again) speed = speeds[speeds[1] === 60 ? 2 : 0];
-    const scale = again ? clock.scale : still.matches ? 0 : speed;
+    const scale = again ? clock.scale : calm.matches ? 0 : speed;
     open = {
       ...{ scenario, place, incident, base, times, drawn: stage(incident) },
       ...{ scale: scaleOf(incident), undo: incident.starts?.() },
@@ -282,7 +283,7 @@ export function simulation({ at: first, berths, leave }) {
     flight = {
       next,
       start: performance.now(),
-      long: now || still.matches ? 0 : 1100,
+      long: now || calm.matches ? 0 : 1100,
       eye: cam.position.clone(),
       look: ctrl.target.clone(),
     };

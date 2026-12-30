@@ -225,6 +225,21 @@ export function ride(points, stops, kind, home) {
   return {
     ...plan,
     length: rolled(end),
+    samples: n,
+    // Pose at sample i, and the way from sample a to sample b, at rest at both, as { total, at, travel }
+    // with the samples counted from a. The last one, n, is the first of the next lap.
+    pose: (i) => (i < n ? pose(i, 0) : pose(n - 1, ds[n - 1])),
+    leg(a, b) {
+      const own = [...ds.slice(a, b), 1],
+        { travel, schedule } = timetable({
+          ds: own,
+          v: [...v.slice(a, b), 0],
+          stopAt: [0, b - a],
+          loop: false,
+          pose: (i, u) => (i < b - a ? pose(a + i, u) : pose(b - 1, ds[b - 1])),
+        });
+      return { ...schedule(0, []), travel };
+    },
     // The end of the lap is the first sample again, but its wheels have rolled the whole of it.
     schedule(first, dwell) {
       const { total, at } = plan.schedule(first, dwell);

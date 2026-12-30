@@ -279,7 +279,7 @@ export function movesAt(port, berth, call, t) {
   for (const n of berth.cranes) {
     const lane = port.traffic.cranes[n - 1],
       [first, count] = spanOf(call, lane.calls),
-      done = (t + lane.phase) / cycleSeconds - first,
+      done = clocks(t, lane).sts / cycleSeconds - first,
       // How many of the jobs that go one way have got to a second of their cycle
       ended = (way, at) =>
         Math.min(count / 2, Math.max(0, Math.floor((done - way - at / cycleSeconds) / 2) + 1)),

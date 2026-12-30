@@ -531,9 +531,37 @@ export function idleRtg(t, stops, second = false) {
     near,
   );
 }
+// A quay crane with a `pace` does not keep time: pace(n) are the seconds that it is late in the pair n of
+// its cycles, from its second idle[1] - 300 to idle[0]. It works at its usual speed, and what gets longer or
+// shorter is its rest between both, with the hook up and empty.
+const pairAt = (v, idle) => Math.floor((v + pair - idle[1]) / pair);
+// Seconds that a crane is late when its clock gets to v
+export function lateAt({ pace, idle }, v) {
+  if (!pace) return 0;
+  const n = pairAt(v, idle),
+    over = (v - n * pair - idle[0]) / (idle[1] - idle[0]),
+    late = pace(n);
+  return over > 0 ? late + (pace(n + 1) - late) * over : late;
+}
+// The clock of a crane when that of one that kept time would be at u
+function clockAt(lane, u) {
+  const { pace, idle } = lane;
+  if (!pace) return u;
+  let n = pairAt(u, idle);
+  while (u < n * pair + idle[1] - pair + pace(n)) n--;
+  while (u >= n * pair + idle[1] + pace(n + 1)) n++;
+  const late = pace(n),
+    rests = n * pair + idle[0],
+    long = idle[1] - idle[0],
+    s = u - late - rests;
+  return s > 0 ? rests + (s * long) / (long + pace(n + 1) - late) : u - late;
+}
 // The clock of the RTG is `delay` seconds behind: the drive from the quay to the block less 20 s,
 // and one cycle more with doubles.
-export const clocks = (t, { phase, delay }) => ({ sts: t + phase, rtg: t + phase - delay });
+export const clocks = (t, lane) => ({
+  sts: clockAt(lane, t + lane.phase),
+  rtg: t + lane.phase - lane.delay,
+});
 // Seconds at which the second one of two of 20 ft goes by the first six steps of `ends`
 const later = [96, 100, 110, 120, 129, 133];
 // Where the container of a given cycle is, and in which of the fifteen steps. With shuttles it is

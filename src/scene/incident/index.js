@@ -3,7 +3,7 @@
 import * as T from "three";
 import { timeOf } from "../../model/incidents/hours.js";
 import { place } from "../../model/motion.js";
-import { stsAt } from "../../model/sim.js";
+import { clocks, stsAt } from "../../model/sim.js";
 import { skins } from "../containers.js";
 import { portalDome } from "../gantry.js";
 import { lit } from "../light.js";
@@ -64,7 +64,7 @@ function lampsOf(i, lane) {
   return [-1, 1].flatMap((d) =>
     [land, sea].map((v) => (t) => {
       const l = lane?.(i, t) ?? own,
-        p = place(frame, x + stsAt(t + l.phase, l.calls, l).dx + d * (portal.x + 0.8), v);
+        p = place(frame, x + stsAt(clocks(t, l).sts, l.calls, l).dx + d * (portal.x + 0.8), v);
       return [p.x, sill ?? 2.35, p.z];
     }),
   );

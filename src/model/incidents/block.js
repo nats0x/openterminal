@@ -84,10 +84,12 @@ export function toYard(world, { quay, kind, u, far, doors, leaves, stops, crew =
         ),
       )
       .sort((a, b) => a.cost - b.cost);
-  let tries = 0;
+  // From one side a queue of AGVs may be in the way.
+  const tries = { [-1]: 0, 1: 0 };
   for (const { home, w, k } of ways) {
-    if (!freeSpot(world, quay, kind, [home], taken) || blocked(w, kind, solid)) continue;
-    if (++tries > 6) break;
+    if (tries[home.d] === 6 || !freeSpot(world, quay, kind, [home], taken)) continue;
+    if (blocked(w, kind, solid)) continue;
+    tries[home.d]++;
     const trip = drive(w, kind, leaves, crowd, { most: 300, solid });
     if (trip) return { ...trip, door: k };
   }
