@@ -135,10 +135,11 @@ article ul,
 article ol {
   padding-left: 24px;
 }
-.persona + main :is(p, ul) {
+.persona + main :is(p, ul),
+.blog article :is(p, ul, ol) {
   max-width: none;
 }
-.persona + main :is(p, li) {
+:is(.persona + main, .blog article) :is(p, li) {
   hyphens: auto;
   hyphenate-limit-chars: 10 4 4;
   text-align: justify;
@@ -366,6 +367,7 @@ td code {
     gap: 0 24px;
   }
   .wiki aside .abre {
+    display: block;
     min-height: 48px;
   }
   #indice:popover-open {
@@ -398,7 +400,7 @@ td code {
   font-size: clamp(36px, 5vw, 72px);
 }
 .blog article {
-  max-width: 860px;
+  max-width: 720px;
   margin-inline: auto;
 }
 .blog time,
@@ -408,6 +410,8 @@ td code {
 }
 .blog article h1 {
   margin-block: 8px 24px;
+  font-size: clamp(34px, 3.6vw, 48px);
+  line-height: 1.08;
 }
 .blog video {
   width: 100%;
@@ -422,6 +426,12 @@ td code {
 }
 .blog section h2 {
   margin-bottom: 28px;
+}
+/* In a narrow column more words have to break, or the lines are left with gaps */
+@media (max-width: 760px) {
+  .blog article :is(p, li) {
+    hyphenate-limit-chars: 6 3 3;
+  }
 }
 @media (max-width: 1040px) {
   .blog > .novedades {

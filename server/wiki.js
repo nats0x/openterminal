@@ -157,9 +157,12 @@ export function news(lang) {
       );
   return `<ul class="novedades">${cards.slice(0, 6).join("")}</ul>`;
 }
-// Less than 160 characters, cut between two words, for what search engines show of a page.
+// Less than 160 characters for what search engines show of a page: the whole sentences that fit or, if
+// the first one is too long, a cut between two words.
 export const short = (text) =>
-  text.length < 160 ? text : `${text.slice(0, 155).replace(/\s\S*$/, "")}…`;
+  text.length < 160
+    ? text
+    : (/^.{40,158}\.(?= )/.exec(text)?.[0] ?? `${text.slice(0, 155).replace(/\s\S*$/, "")}…`);
 
 // The whole page. `title` and `description` are escaped here, and `body`, `json` and `head` come
 // ready. `script` is the one of src/web that the page needs.
@@ -191,7 +194,8 @@ export function layout({
     <meta property="og:url" content="${origin}${pair[lang]}" />
     <meta property="og:title" content="${esc(title)}" />
     <meta property="og:description" content="${esc(description)}" />
-    <meta property="og:image" content="${origin}${image}" />${head}
+    <meta property="og:image" content="${origin}${image}" />
+    <meta name="twitter:card" content="summary_large_image" />${head}
     <link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/style.css" />
     <link rel="stylesheet" href="/wiki.css" />${json ? `\n    <script type="application/ld+json">${json}</script>` : ""}

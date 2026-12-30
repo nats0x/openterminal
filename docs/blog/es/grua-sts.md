@@ -1,6 +1,6 @@
 # Cómo funciona una grúa STS: el ciclo y sus movimientos por hora
 
-Una grúa STS (*ship to shore*), o grúa pórtico de muelle, descarga un barco con un carro que corre por una viga y un spreader que cuelga de él, coge el contenedor por las esquinas y lo baja al muelle. En un puerto grande hace [entre 25 y 40 movimientos por hora, según un informe de la UNCTAD de 2017](https://unctad.org/system/files/official-document/rmt2017ch4_en.pdf), es decir, uno cada minuto y medio o dos minutos y medio.
+Una grúa STS (*ship to shore*), o grúa pórtico de muelle, coge los contenedores del barco por las esquinas y los baja al muelle. Lo consigue con un carro que corre por una viga y un spreader que cuelga de él. En un puerto grande hace [entre 25 y 40 movimientos por hora, según un informe de la UNCTAD de 2017](https://unctad.org/system/files/official-document/rmt2017ch4_en.pdf), es decir, uno cada minuto y medio o dos minutos y medio.
 
 ## Las partes que se mueven
 

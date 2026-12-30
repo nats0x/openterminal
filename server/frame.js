@@ -17,7 +17,6 @@ export const texts = {
     open: "Ver demo",
     menu: "Menú",
     main: "Principal",
-    language: "Idioma",
     licence: ["/wiki/licencia/", "Licencia"],
     note: 'OpenTerminal es un proyecto open source de <a href="https://github.com/nats0x">nats0x</a> y esta web solo guarda una cookie, con el idioma que elijas. Los logotipos son de sus dueños, que no participan en el proyecto.',
   },
@@ -35,7 +34,6 @@ export const texts = {
     open: "View demo",
     menu: "Menu",
     main: "Main",
-    language: "Language",
     licence: ["/en/wiki/licence/", "Licence"],
     note: 'OpenTerminal is an open source project by <a href="https://github.com/nats0x">nats0x</a> and this website keeps a single cookie, with the language that you choose. Logos belong to their owners, who take no part in the project.',
   },
@@ -52,28 +50,19 @@ const flags = {
 export function header(lang, pair) {
   const t = texts[lang],
     here = pair[lang],
-    // Link of the menu, marked if it is this page. Those of the wiki and the blog are marked in all their
-    // pages, but in the updates, which have their own link.
-    item = (url, name) => {
-      const inside =
-        url === here ||
-        ((url === t.wiki || url === t.blog) && here.startsWith(url) && here !== t.news);
-      return `<a href="${url}"${inside ? ' aria-current="page"' : ""}>${name}</a>`;
-    },
-    // Flag that leads to this same page in a language.
-    tongue = (code, name) =>
-      `<a href="${pair[code]}" hreflang="${code}" lang="${code}" aria-label="${name}" title="${name}"${code === lang ? ' aria-current="true"' : ""}>${flags[code]}</a>`;
+    // Link of the menu, marked in all the pages of its part of the website.
+    item = (url, name) =>
+      `<a href="${url}"${here.startsWith(url) ? ' aria-current="page"' : ""}>${name}</a>`,
+    // The flag leads to this same page in the other language.
+    [code, name] = lang === "es" ? ["en", "English"] : ["es", "Español"];
   return `<header>
       <a class="marca" href="${t.home}" aria-label="openterminal.eu, Beta">${logo}<span>open<b>terminal</b><i></i><span class="eu">eu</span></span><small>Beta</small></a>
       <nav id="menu" popover aria-label="${t.main}">
         ${item(t.wiki, "Wiki")}
         ${item(t.blog, "Blog")}
-        ${item(t.news, t.newsName)}
-        ${item(t.about, t.aboutName)}
-        ${item(t.contactUrl, t.contact)}
         ${item(repo, "GitHub")}
         <a class="demo" href="${t.demo}">${t.open}</a>
-        <span class="idioma" role="group" aria-label="${t.language}">${tongue("es", "Español")}${tongue("en", "English")}</span>
+        <span class="idioma"><a href="${pair[code]}" hreflang="${code}" lang="${code}" aria-label="${name}" title="${name}">${flags[code]}</a></span>
       </nav>
       <a class="boton" href="${t.demo}">${t.open}</a>
       <button class="abre" type="button" popovertarget="menu">${t.menu}</button>

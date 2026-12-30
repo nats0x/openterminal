@@ -36,15 +36,21 @@ const place = (file, lang) => {
 // The addresses of the index and of every post, for the map of the site.
 export const blogPairs = [
   { es: texts.es.blog, en: texts.en.blog },
-  ...posts.map(({ file }) => ({ es: place(file, "es"), en: place(file, "en") })),
+  ...posts.map(({ file, date }) => ({ es: place(file, "es"), en: place(file, "en"), date })),
 ];
 const day = (date, lang) =>
   new Date(`${date}T12:00Z`).toLocaleDateString(lang === "es" ? "es" : "en-GB", {
     dateStyle: "long",
   });
+const moment = ({ date }) => `${date}T08:00:00+00:00`;
 // The day goes after the address, so a video that is recorded again is not the one that browsers keep.
 const media = ({ file, date }, type) => `/video/blog/${file}.${type}?v=${date.replaceAll("-", "")}`;
 
+// A figure stays on the same line as its unit, and the two of a range too.
+const figures = (html) =>
+  html
+    .replace(/(\d) (a|to) (?=\d)/g, "$1&nbsp;$2&nbsp;")
+    .replace(/(\d) (?=(?:%|[ckm]?m|s|h|min|kg|t|kW|TEU|pies|feet|ft)(?![\wáéíóúñ]))/g, "$1&nbsp;");
 // A post with its HTML, its title and its first paragraph. A link to a page that does not exist, or a
 // picture that is not in web/, stops the build.
 function read(post, lang) {
@@ -71,7 +77,7 @@ function read(post, lang) {
     title,
     text: text.trim(),
     url: place(post.file, lang),
-    html: html.replace(
+    html: figures(html).replace(
       /(<img src="([^"]*)".*?) \/>/g,
       (_, start, src) => `${start} ${size(src)} />`,
     ),
@@ -117,7 +123,7 @@ function data({ post, title, text, url }, lang) {
         description: short(text),
         url: origin + url,
         inLanguage: lang,
-        datePublished: post.date,
+        datePublished: moment(post),
         image: origin + media(post, "jpg"),
         author: by,
         publisher: by,
@@ -127,7 +133,7 @@ function data({ post, title, text, url }, lang) {
           description: post.shows[lang],
           thumbnailUrl: origin + media(post, "jpg"),
           contentUrl: origin + media(post, "mp4"),
-          uploadDate: `${post.date}T08:00:00+00:00`,
+          uploadDate: moment(post),
           duration: `PT${post.seconds}S`,
         },
       },
@@ -171,12 +177,12 @@ export function blog() {
         layout({
           lang,
           pair: { es: place(post.file, "es"), en: place(post.file, "en") },
-          title: `${title} | OpenTerminal`,
+          title,
           description: short(text),
           json: data(page, lang),
           image: media(post, "jpg"),
           script: "web",
-          head,
+          head: `${head}\n    <meta property="article:published_time" content="${moment(post)}" />`,
           body: `<main class="blog">
       <article>
         <time datetime="${post.date}">${day(post.date, lang)}</time>

@@ -100,17 +100,18 @@ test("las novedades de la portada llevan a su apartado, cada una con su foto y s
   }
 });
 
-test("la cabecera marca solo Novedades en su página, y la wiki en las demás", () => {
+test("la cabecera marca la wiki en todas sus páginas", () => {
   const marked = (url) =>
     header("es", { es: url, en: "/en/" }).match(/aria-current="page">[^<]*</g);
-  assert.deepEqual(marked("/wiki/novedades/"), ['aria-current="page">Novedades<']);
-  assert.deepEqual(marked("/wiki/tos/"), ['aria-current="page">Wiki<']);
+  for (const url of ["/wiki/", "/wiki/novedades/", "/wiki/tos/"])
+    assert.deepEqual(marked(url), ['aria-current="page">Wiki<']);
+  assert.equal(marked("/sobre-mi/"), null);
 });
 
-test("la cabecera marca el idioma y enlaza la misma página en el otro", () => {
-  const html = header("es", { es: "/sobre-mi/", en: "/en/about/" });
-  assert.match(html, /href="\/en\/about\/" hreflang="en"/);
-  assert.match(html, /href="\/sobre-mi\/" aria-current="page"/);
+test("la cabecera enlaza la misma página en el otro idioma", () => {
+  const pair = { es: "/sobre-mi/", en: "/en/about/" };
+  assert.match(header("es", pair), /href="\/en\/about\/" hreflang="en"/);
+  assert.match(header("en", pair), /href="\/sobre-mi\/" hreflang="es"/);
 });
 
 test("los ficheros para asistentes llevan toda la wiki, con direcciones que existen", () => {

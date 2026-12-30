@@ -1,6 +1,6 @@
 # How a ship to shore crane works: cycle and moves per hour
 
-A ship to shore (STS) crane, or quay crane, discharges a ship with a trolley that runs along a beam and a spreader that hangs from it, takes the container by its corners and lowers it to the quay. In a large port it makes [between 25 and 40 moves per hour, according to a 2017 UNCTAD report](https://unctad.org/system/files/official-document/rmt2017ch4_en.pdf), which is one every minute and a half to two and a half minutes.
+A ship to shore (STS) crane, or quay crane, takes the containers off a ship by their corners and lowers them to the quay. It does so with a trolley that runs along a beam and a spreader that hangs from it. In a large port it makes [between 25 and 40 moves per hour, according to a 2017 UNCTAD report](https://unctad.org/system/files/official-document/rmt2017ch4_en.pdf), which is one every minute and a half to two and a half minutes.
 
 ## The parts that move
 

@@ -123,10 +123,6 @@ header nav a[aria-current="page"] {
   background: none;
   color: inherit;
 }
-.idioma {
-  display: flex;
-  gap: 10px;
-}
 header .idioma a {
   display: grid;
   place-items: center;
@@ -139,9 +135,6 @@ header .idioma a {
   width: 27px;
   height: 18px;
   border-radius: 4px;
-}
-.idioma a:not([aria-current], :hover) svg {
-  opacity: 0.4;
 }
 .abre {
   display: none;
@@ -558,7 +551,7 @@ footer p {
   max-width: 100ch;
   font-size: 15px;
 }
-@media (min-width: 1041px) {
+@media (min-width: 761px) {
   header nav {
     display: flex;
   }
@@ -566,7 +559,7 @@ footer p {
     display: none;
   }
 }
-@media (max-width: 1040px) {
+@media (max-width: 760px) {
   .abre {
     display: block;
   }
