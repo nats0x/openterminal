@@ -1,5 +1,15 @@
 [
   {
+    "file": "spreader",
+    "en": "container-spreader",
+    "date": "2026-12-30",
+    "seconds": 15,
+    "shows": {
+      "es": "El spreader de una grúa de muelle engancha un contenedor sobre la cubierta del barco, lo levanta y se lo lleva hacia tierra. Desde debajo de la cabina de una grúa de muelle se ve al spreader coger un contenedor de 20 pies del barco y bajarlo al muelle. Un shuttle carrier se coloca sobre un contenedor que está en el suelo, bajo la grúa de muelle, lo levanta y se va con él.",
+      "en": "The spreader of a quay crane locks onto a container on the deck of the ship, lifts it and carries it towards the shore. From just under the cabin of a quay crane, the spreader picks up a 20 ft container from the ship and lowers it to the quay. A shuttle carrier drives over a container on the ground under the quay crane, lifts it and drives off with it."
+    }
+  },
+  {
     "file": "grua-sts",
     "en": "sts-crane",
     "date": "2026-12-29",
