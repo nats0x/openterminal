@@ -40,3 +40,14 @@ test("Con una sola vía, la página se puede abrir entre un tren y el siguiente"
   railway.update(t);
   assert.equal(wagons.count, site.wagons);
 });
+test("Con una sola vía, el tren en marcha lleva la locomotora delante y sus vagones detrás", () => {
+  for (let turn = 1000; turn < 1006; turn++) {
+    const [engine, ...rest] = railway.stock(turn),
+      wagons = rest.filter(([, , , , colour]) => colour !== undefined).map(([, x]) => x);
+    assert.equal(engine[1], 0);
+    assert.equal(wagons.length, railway.site.wagons);
+    assert.ok(rest.every(([mesh, x]) => mesh.isMesh && x < -11));
+    // Nothing overlaps.
+    for (let i = 1; i < wagons.length; i++) assert.ok(wagons[i - 1] - wagons[i] > 14);
+  }
+});

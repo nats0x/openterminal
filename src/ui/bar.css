@@ -10,7 +10,15 @@
 .lowbar:is(.timed, :has(#timeline.past)) {
   --foot: 80px;
 }
-.lowbar :is(header, aside:not(#editor, #setup), section:not(#cargoPanel), #focus, #toast, #guide) {
+.lowbar
+  :is(
+    header,
+    aside:not(#editor, #setup),
+    section:not(#cargoPanel, #ridePanel),
+    #focus,
+    #toast,
+    #guide
+  ) {
   border-radius: var(--round);
 }
 .lowbar :is(header :is(.pill, .fill), #clock, #rate, #expand, #shipCount, .tools) {
@@ -93,7 +101,7 @@
   padding: 16px;
 }
 /* Under the hour */
-.lowbar section:not(#timeline, #cargoPanel) {
+.lowbar section:not(#timeline, #cargoPanel, #ridePanel) {
   max-height: calc(100dvh - 184px - 2 * var(--gap) - var(--foot));
   overflow-y: auto;
 }
@@ -405,7 +413,7 @@
   width: min(900px, 100vw - 2 * var(--gap));
   margin-inline: auto;
 }
-.lowbar section:not(#timeline, #cargoPanel) {
+.lowbar section:not(#timeline, #cargoPanel, #ridePanel) {
   inset: calc(var(--gap) + 64px) auto auto var(--gap);
 }
 /* The panels come up from the bar, in the middle. */
@@ -419,13 +427,25 @@
 .lowbar {
   --from: 0 18px;
 }
-.lowbar :is(#editor, #setup, #cargoPanel, #incident > *) {
+.lowbar :is(#editor, #setup, #cargoPanel, #ridePanel, #incident > *) {
   --from: 0 0;
 }
 .lowbar :is(#card, #focus) {
   --from: 0 -12px;
 }
-.lowbar :is(aside, #card, #timeline, #shipList, #focus, #guide, #cargoPanel, #findInput, #findList),
+.lowbar
+  :is(
+    aside,
+    #card,
+    #timeline,
+    #shipList,
+    #focus,
+    #guide,
+    #cargoPanel,
+    #ridePanel,
+    #findInput,
+    #findList
+  ),
 .lowbar #incident > * {
   transition:
     opacity 0.45s ease,
@@ -449,7 +469,18 @@
 }
 @starting-style {
   .lowbar
-    :is(aside, #card, #timeline, #shipList, #focus, #guide, #cargoPanel, #findInput, #findList),
+    :is(
+      aside,
+      #card,
+      #timeline,
+      #shipList,
+      #focus,
+      #guide,
+      #cargoPanel,
+      #ridePanel,
+      #findInput,
+      #findList
+    ),
   .lowbar #incident > * {
     opacity: 0;
     translate: var(--from);
@@ -587,7 +618,7 @@
     bottom: auto;
     width: 100%;
   }
-  .lowbar section:not(#timeline, #cargoPanel),
+  .lowbar section:not(#timeline, #cargoPanel, #ridePanel),
   .lowbar #shipList {
     top: calc(var(--gap) + 56px);
     bottom: auto;

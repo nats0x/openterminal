@@ -17,7 +17,7 @@ const ways = Array.from({ length: 16 }, (_, i) => [
   Math.cos((i * Math.PI) / 8 + 0.2),
   Math.sin((i * Math.PI) / 8 + 0.2),
 ]);
-function noise(x, z, wrap = 0) {
+export function noise(x, z, wrap = 0) {
   const i = Math.floor(x),
     k = Math.floor(z),
     u = x - i,
@@ -110,7 +110,7 @@ function woods(x, y, z, up) {
     (1 - ease(0.32, 0.44, steep))
   );
 }
-const glsl = (hex) => `vec3(${new T.Color(hex).toArray().map((v) => v.toFixed(4))})`;
+export const glsl = (hex) => `vec3(${new T.Color(hex).toArray().map((v) => v.toFixed(4))})`;
 // Colour of the air at the horizon, the same as that of the sky and the end of the sea
 const air = "mix(mix(vec3(.10,.185,.315),vec3(.88,.94,.98),day),vec3(1.,.51,.24),warmth*.63)";
 // Material of the ground: sand, meadow, woods and rock by height and slope. It vanishes in the haze
@@ -568,7 +568,7 @@ export function relief({ F, S, C, left, west: apart, x0, x1, back, front, servic
 
 // The furthest ranges, blue with distance: three chains around the north that go down to the sea on
 // both sides. They hang from the sky, which follows the camera, so they never get nearer.
-export function ranges(sky) {
+export function ranges(sky, uniforms = skyLight) {
   const pos = [],
     normal = [],
     depth = [],
@@ -626,7 +626,7 @@ export function ranges(sky) {
   const m = new T.Mesh(
     g,
     new T.ShaderMaterial({
-      uniforms: skyLight,
+      uniforms,
       side: T.DoubleSide,
       vertexShader: `attribute vec2 depth;varying vec2 vDepth;varying vec3 vWay;
 void main(){vDepth=depth;vWay=normal;vec4 p=projectionMatrix*modelViewMatrix*vec4(position*100.,1.);

@@ -53,7 +53,7 @@ test("El tren simulado va hacia la terminal, se para por el camino y no da salto
     for (let before = 30; ; before += 30) {
       const now = tripAt(turn, before);
       if (!now) break;
-      assert.ok(now.left >= last.left && now.left - last.left < 700);
+      assert.ok(now.left >= last.left && now.left - last.left < 850);
       if (!now.speed && last.speed) stops++;
       last = now;
     }

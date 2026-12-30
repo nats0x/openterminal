@@ -172,8 +172,10 @@ function describe(r, now) {
 }
 
 // Draws the rows of sort() in `box`, with a part for each of `names`, hidden while it is empty. Returns
-// show(rows, say), where say(row) gives the texts of describe(). `pick` gets the row that is pressed.
-export function rowsIn(box, names, pick) {
+// show(rows, say), where say(row) gives the texts of describe(), with another `state` if it is not the one of the row.
+// `pick` gets the row that is pressed, and `more` the button of a new one, to put something else in it: it
+// returns the function that takes the row each time.
+export function rowsIn(box, names, pick, more) {
   // The rows by their id
   const nodes = new Map(),
     lists = names.map((name) => {
@@ -198,7 +200,7 @@ export function rowsIn(box, names, pick) {
       button.append(parts[name]);
     }
     li.append(button);
-    const item = { li, button, parts };
+    const item = { li, button, parts, more: more?.(button) };
     // `row` is always the latest one, because show() changes it.
     button.onclick = () => pick(item.row);
     nodes.set(id, item);
@@ -217,11 +219,13 @@ export function rowsIn(box, names, pick) {
         { parts, button } = item,
         said = say(r);
       item.row = r;
-      if (item.state !== r.state) {
-        parts.state.innerHTML = drawing(icons[r.state] ?? calendar);
-        parts.state.append(phrase(r.state));
-        item.state = r.state;
+      const state = said.state ?? r.state;
+      if (item.state !== state) {
+        parts.state.innerHTML = state && drawing(icons[state] ?? calendar);
+        if (state) parts.state.append(phrase(state));
+        item.state = state;
       }
+      item.more?.(r);
       text(parts.name, said.name ?? r.name);
       for (const k of ["times", "where"]) text(parts[k], said[k]);
       if (item.late !== said.late) {

@@ -77,6 +77,7 @@ import { integrate } from "./ui/integration.js";
 import { again, plan as common, real, renewing } from "./ui/live.js";
 import { fill, filters } from "./ui/moves.js";
 import { railPanel } from "./ui/railpanel.js";
+import { ride } from "./ui/ride.js";
 import { setup } from "./ui/setup.js";
 import { kmh, signalList } from "./ui/signals.js";
 import { bollards, tag, tags } from "./ui/tags.js";
@@ -308,16 +309,23 @@ const followRail = () =>
     at: () => V((rail.state || railway.crane).x, 6, G.rail.trackZ[0] + 4),
     offset: V(-G.rail.dir * 46, 34, G.rail.legs[1] - 66 - G.rail.trackZ[0]).multiplyScalar(wide()),
   });
-// Follows a train of the scene, by its `turn`: the first wagons after the end that comes in first. Out of
-// sight it says so.
-const followTrain = ({ turn, state, operator, name }) => {
+// Follows a train of the scene, by its `turn`: the first wagons after the end that comes in first. One that
+// is still on its way is seen there, and for the rest it says so.
+const followTrain = (train) => {
+  const { turn, state, operator, name, far } = train;
   const at = () => {
     const pose = turn === undefined ? null : headAt(G.rail, turn, clock.time);
     return pose && V(pose.x + G.rail.dir * 25, 4, pose.z);
   };
   // The list of the demo would cover the message.
   $("#shipList")?.hidePopover();
-  if (!at()) return notice(t("Ese tren no está en la escena."));
+  if (!at() && turn !== undefined && far !== undefined) return travel.open(train, clock.time);
+  if (!at())
+    return notice(
+      state === "Prevista" && turn !== undefined
+        ? t("Ese tren aún no ha salido.")
+        : t("Ese tren no está en la escena."),
+    );
   endPlan();
   closePanels(true);
   setView("home");
@@ -1002,7 +1010,8 @@ const updateBoard = board((ship) => {
     : [V(ship.hull.at.x, 10, ship.hull.at.z), V(58, 90, ship.hull.length + 32)];
   glide(to, offset.multiplyScalar(Math.max(1, 1.35 / cam.aspect)));
 });
-const updateTrains = trainBoard(G.rail, followTrain);
+const updateTrains = trainBoard(G.rail, followTrain),
+  travel = ride(G.rail, followTrain);
 if (real) {
   document.body.classList.add("real");
   $("#ships").textContent = t("Barcos reales, patio simulado");
@@ -1153,6 +1162,7 @@ function animate(now) {
   const time = serverTime(now),
     t = tick(time, dt),
     own = sim?.hour(t) ?? t; // of what a simulated incident stops with all the rest
+  if (travel.frame(now, t)) return;
   updateLighting(t);
   updateFeed(time);
   past.frame();

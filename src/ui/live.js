@@ -72,12 +72,13 @@ if (connected)
     }
   }, 5000);
 // What is only on this page and would be lost: a drawing, a replay until its end, the view of a
-// load, the assistant once the key is in, a simulation, what is being tried in the berth plan and a file of
+// load or of a train on its way, the assistant once the key is in, a simulation, what is being tried in the berth plan and a file of
 // orders, also while its columns are chosen.
 const busy = () =>
   !$("#editor").hidden ||
   clock.window?.[1] > clock.time ||
   !$("#cargo").hidden ||
+  !$("#ride").hidden ||
   !($("#setup").hidden || $("#setup ol").hidden) ||
   !($("#berthing").hidden || $("#berthTry").hidden) ||
   Boolean($("#incident")) ||

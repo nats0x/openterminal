@@ -2,6 +2,16 @@
 
 Qué ha cambiado en OpenTerminal, con lo más reciente primero.
 
+## 30 de diciembre de 2026
+
+### El tren en marcha, de camino a la terminal
+
+Al pulsar en la [lista de trenes](tren.md#lista-de-trenes) uno que viene de camino, se ve [en marcha por la vía](tren.md#tren-en-marcha) a su velocidad, desde fuera o desde la cabina, con los contenedores que trae y la hora a la que llega. Al entrar en la terminal, la cámara lo sigue.
+
+### Lista de trenes con la hora de llegada y la posición de cada uno
+
+Cada tren de la [lista](tren.md#lista-de-trenes) tiene su hora de llegada en grande y su locomotora en el punto del recorrido por el que va.
+
 ## 29 de diciembre de 2026
 
 ### Trenes esperados, con su posición y su hora de llegada

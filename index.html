@@ -134,6 +134,28 @@
         <ul id="cargoCranes"></ul>
       </section>
     </div>
+    <div id="ride" role="dialog" aria-modal="true" aria-labelledby="rideName" hidden>
+      <div id="rideView"></div>
+      <section id="ridePanel">
+        <div class="row">
+          <h2 id="rideName"></h2>
+          <button id="rideClose" class="close" data-icon="cross" aria-label="Cerrar"></button>
+        </div>
+        <p id="rideFrom"></p>
+        <div id="rideWay"></div>
+        <dl>
+          <dt>Velocidad</dt>
+          <dd id="rideSpeed"></dd>
+          <dt>Llegada</dt>
+          <dd><span id="rideHour"></span> <small id="rideLate"></small></dd>
+        </dl>
+        <div class="tabs" role="group" aria-label="Cámara">
+          <button data-ride="engine">Locomotora</button
+          ><button data-ride="train">Tren entero</button
+          ><button data-ride="cab">Cabina</button>
+        </div>
+      </section>
+    </div>
     <section id="timeline" aria-label="Línea temporal">
       <button id="timeLive" disabled><i></i><span>En directo</span></button>
       <button id="timePlay" hidden></button>
@@ -175,7 +197,6 @@
       </div>
       <div id="trainBoard">
         <p id="trainSource" role="status" data-app></p>
-        <div id="trainLine" aria-hidden="true"></div>
         <div id="trainRows"></div>
         <p id="trainEmpty" hidden>No hay trenes esperados.</p>
         <p data-app>

@@ -4,16 +4,20 @@ import { driveCargo } from "../model/drive.ts";
 import {
   along,
   crossovers,
+  deckY,
   inSight,
+  isLoading,
   locoAhead,
   locoPose,
   railCargo,
   railCrane,
+  railUnit,
   roundPoint,
   sideTrack,
   trains,
   visitorOf,
   visitors,
+  wagonPitch,
   wagonPose,
   wagonX,
 } from "../model/rail.ts";
@@ -162,6 +166,20 @@ function build(r) {
     cargo: [],
     meshes: boxes,
     bodies: [...pullers, wagons],
+    // As in railyard.js. The ones that come to load bring nothing.
+    stock(turn) {
+      const { mesh, colours } = fleet[visitorOf(turn)],
+        list = [
+          [mesh, 0, 0, 0],
+          [tails, -11.2 - wagonPitch * r.wagons + 0.45, 0, 0],
+        ];
+      for (let i = 0; i < r.wagons; i++) {
+        const x = -11.2 - wagonPitch * (i + 0.5);
+        list.push([wagons, x, 0, Math.PI, colours[Math.floor(i / 3) % 2]]);
+        if (!isLoading(turn)) list.push([boxes[railUnit(turn, i) % 8], x, deckY, Math.PI]);
+      }
+      return list;
+    },
     // On every frame, with t in UTC seconds. Pass the state of the manual crane to draw it instead
     // of the schedule, with a train at rest on every track.
     update(t, manual) {

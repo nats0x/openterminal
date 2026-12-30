@@ -239,6 +239,36 @@ const kinds = {
     roof: () => mains(3.98),
   },
 };
+// Draws the side of an engine in a canvas, w pixels wide and with its left end on the rail at x, y. `name` is
+// one of operators.js or only the company, and the ones that are not there go in grey.
+export function portrait(g, name, x, y, w) {
+  const company = (s) => s.split(" ")[0].toLowerCase(),
+    { kind, side } = operators[name] ??
+      Object.entries(operators).find(([own]) => company(own) === company(name))?.[1] ?? {
+        kind: 253,
+        side(c, details) {
+          fill(c, "#8d989f", -11, low, 11, high);
+          details();
+        },
+      },
+    { nose, end, pivot, axles, side: details } = kinds[kind];
+  region(g, [x, y - (high * w) / 22, w, (high * w) / 22], [-11, 0, 11, high], () => {
+    fill(g, "#20282d", -end, 0.55, end, 1.1);
+    for (const d of [-1, 1])
+      for (const a of axles) {
+        g.beginPath();
+        g.arc(d * pivot + a, 0.52, 0.52, 0, 2 * Math.PI);
+        g.fill();
+      }
+    g.beginPath();
+    for (const d of [1, -1]) {
+      const edge = [[nose[0][0], low], ...nose.map(([u, , , top]) => [u, top])];
+      for (const [u, v] of d > 0 ? edge : edge.reverse()) g.lineTo(d * u, v);
+    }
+    g.clip();
+    side(g, () => details(g));
+  });
+}
 // Pixels of the picture: a row for each engine, with its side and then its front
 const wide = 1704,
   row = 256;

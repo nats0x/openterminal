@@ -15,6 +15,7 @@ import {
   yardCargo,
   yardEngine,
   yardKey,
+  yardLoad,
   yardManual,
   yardPoint,
   yardPose,
@@ -788,7 +789,8 @@ export function railYard(r) {
     stores = [...boxes, ...cold.values(), tanks],
     lifts = gantries(r),
     tone = new T.Color();
-  const tankPaints = [0xe3e8e8, 0xc3cacc, 0x2f5d8a, 0xe9e6dc, 0x8a3b2f];
+  const tankPaints = [0xe3e8e8, 0xc3cacc, 0x2f5d8a, 0xe9e6dc, 0x8a3b2f],
+    tankPaint = ({ n }) => tankPaints[(n >> 3) % tankPaints.length];
   // The mesh that draws a container
   const meshOf = ({ n, feet, cargo }) =>
     cargo === "tank"
@@ -814,7 +816,7 @@ export function railYard(r) {
       m.userData.inventory ??= [];
       m.userData.inventory[i] = u;
       place(m, i, u, u.y);
-      if (m === tanks) m.setColorAt(i, tone.setHex(tankPaints[(u.n >> 3) % tankPaints.length]));
+      if (m === tanks) m.setColorAt(i, tone.setHex(tankPaint(u)));
       if (u.crane !== undefined || u.truck !== undefined || moving.has(u.ride?.turn))
         loose.push([m, i, u]);
     }
@@ -890,6 +892,31 @@ export function railYard(r) {
     cargo: [],
     meshes: stores,
     bodies: [...kinds, ...pullers, ...lifts.meshes],
+    // The train of a turn on the open line, with the middle of its engine at X 0 and the wagons behind it,
+    // as [mesh that draws the piece, X, height, angle, colour]
+    stock(turn) {
+      const { bodies, loads } = consist(r, turn),
+        own = fleet[haulerOf(turn)],
+        { first, part, cranes: parts } = r.yard,
+        at = (u) => first - haulers[haulerOf(turn)].long / 2 - 0.1 - u,
+        list = [
+          [own.mesh, 0, 0, 0],
+          [tails, at(first + part * parts - 0.45), 0, 0],
+        ];
+      if (own.wire) list.push([raised, 0, 0, 0]);
+      for (const { kind, u, pivot, look, wagon } of bodies) {
+        list.push([kinds[kind], at(u), 0, look < 0 ? 0 : Math.PI, paintOf(turn, wagon)]);
+        if (!kind) continue;
+        list.push([bogies, at(u - look * pivot), 0, 0]);
+        if (look > 0) list.push([bogies, at(u + pivot), 0, 0]);
+      }
+      for (const [id, { full, u, y }] of loads.entries()) {
+        const unit = yardLoad(r, turn, id),
+          m = meshOf(unit);
+        if (full) list.push([m, at(u), y, Math.PI, m === tanks ? tankPaint(unit) : undefined]);
+      }
+      return list;
+    },
     // On every frame, with t in UTC seconds, or with the state of the crane that goes by hand: then
     // there is a train at rest on every track and the other cranes wait at the ends.
     update(t, manual) {

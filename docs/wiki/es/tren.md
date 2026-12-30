@@ -37,7 +37,9 @@ Todo es una simulación y no hay ninguna grúa real conectada.
 
 ## Lista de trenes
 
-En la demo está en **Barcos y trenes**, en la barra. En la aplicación instalada, en **Berthing**, junto a la lista de barcos. Cada fila dice qué hace el tren, a cuánto está, su hora prevista, la que sale de su posición y su retraso. La línea de arriba marca los kilómetros que le faltan a cada uno. Al pulsar un tren que ya está en la escena, la cámara va a él.
+En la demo está en **Barcos y trenes**, en la barra. En la aplicación instalada, en **Berthing**, junto a la lista de barcos. Cada fila tiene la hora a la que llega, que sale de su posición cuando se conoce, y su adelanto o retraso. Debajo, su locomotora está donde va ahora, con los kilómetros que le faltan hasta la terminal.
+
+Al pulsar un tren que está de camino se ve [en marcha](tren.md#tren-en-marcha). Si ya está en la escena, la cámara va a él.
 
 En la demo son los mismos trenes que se ven llegar en 3D, con un recorrido inventado. La lista va a la hora que se está viendo, también en **Historial**.
 
@@ -53,6 +55,16 @@ En la demo son los mismos trenes que se ven llegar en 3D, con un recorrido inven
 | Prevista | Aún no manda su posición, o no hay posiciones |
 
 En **Atención** salen los que llevan 15 minutos o más de retraso y los que no tienen señal.
+
+## Tren en marcha
+
+El tren va por el campo a la velocidad que lleva, con los mismos vagones y contenedores con los que entra después en la terminal. Si está parado en una estación del recorrido, se ve parado.
+
+- **Locomotora**, **Tren entero** y **Cabina** cambian la cámara. En las dos primeras se gira arrastrando.
+- El panel dice la velocidad, los kilómetros que faltan y la hora de llegada.
+- Al salir del túnel, la cámara pasa a seguirlo en la terminal.
+
+Solo se ven así los trenes simulados. De los reales se conoce la posición, pero no la carga.
 
 ## Trenes reales (GPS)
 

@@ -2,6 +2,16 @@
 
 What has changed in OpenTerminal, with the latest first.
 
+## 30 December 2026
+
+### The train on the move, on its way to the terminal
+
+Click a train on its way in the [train list](tren.md#train-list) and you see it [running along the line](tren.md#train-on-the-move) at its own speed, from outside or from the cab, with the containers that it brings and the time at which it arrives. When it enters the terminal, the camera follows it.
+
+### Train list with the arrival time and the position of each one
+
+Each train in the [list](tren.md#train-list) has its arrival time in large type and its engine at the point of the route where it is now.
+
 ## 29 December 2026
 
 ### Expected trains, with their position and arrival time

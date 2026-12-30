@@ -26,11 +26,11 @@ const near = [6, 0],
     { from: "Villafranca Norte", km: 97, stops: [near, [33, 25]] },
     { from: "Montellano", km: 254, stops: [near, [58, 30], [163, 45]] },
   ];
-const cruise = 80 / 3.6, // m/s
+const cruise = 100 / 3.6, // m/s, the most that loaded wagons do
   slow = 40 / 3.6;
 
 const mod = (n, k) => ((n % k) + k) % k;
-const routeOf = (turn) => routes[mod(turn, routes.length)];
+export const routeOf = (turn) => routes[mod(turn, routes.length)];
 // Seconds that a train comes later than planned, or before with a minus: a few minutes, most of the
 // times, and now and then more than half an hour
 export function delayOf(turn) {
@@ -104,11 +104,12 @@ export function simulatedTrains(r, t) {
       leaves = leavesAt(r, turn),
       own = list.find((n) => n.turn === turn),
       number = String(41000 + 7 * mod(turn, 1000)),
+      engine = r.yard ? haulers[haulerOf(turn)].name : visitors[visitorOf(turn)],
       train = {
         id: `turn ${turn}`,
         ...{ turn, number, name: number, origin: routeOf(turn).from, wagons: r.wagons },
         // The class of the engine goes after its operator.
-        operator: (r.yard ? haulers[haulerOf(turn)].name : visitors[visitorOf(turn)]).split(" ")[0],
+        ...{ engine, operator: engine.split(" ")[0] },
         track: String((r.yard ? trackOf(r, turn) : mod(turn, r.tracks)) + 1),
         eta: Math.round((comes - delayOf(turn)) / 300) * 300,
       },

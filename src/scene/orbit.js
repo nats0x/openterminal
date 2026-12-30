@@ -17,3 +17,15 @@ export function orbit(cam, canvas) {
   });
   return ctrl;
 }
+// Puts the view of a camera in the part of the screen that a panel leaves free, moved `jolt` pixels.
+// Returns the width of that part over the height of the screen.
+export function beside(cam, element, [dx, dy] = [0, 0]) {
+  const [w, h] = [innerWidth, innerHeight],
+    panel = element.getBoundingClientRect(),
+    aside = panel.width < w * 0.6,
+    [x, y] = aside ? [(w - panel.left) / 2, 0] : [0, (h - panel.top) / 2];
+  cam.aspect = w / h;
+  cam.setViewOffset(w, h, x + dx, y + dy, w, h);
+  // Seen from the free part, the height is always the one of the screen
+  return aside ? panel.left / h : w / h;
+}

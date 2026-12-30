@@ -11,7 +11,7 @@ import { cutaway } from "./cutaway.js";
 import { box, flush, group, tinted } from "./kit.js";
 import { setLamps } from "./light.js";
 import { ocean } from "./ocean.js";
-import { orbit } from "./orbit.js";
+import { beside, orbit } from "./orbit.js";
 import { craneLane, quayside } from "./quay.js";
 import { dismantle } from "./ships.js";
 import { r, software, scene as terminal } from "./stage.js";
@@ -240,17 +240,9 @@ export const cargoScene = {
   shine(s) {
     sun.position.set(s * toSun.x, toSun.y, toSun.z).add(sun.target.position);
   },
-  // Puts the view in the part of the screen that the panel leaves free. Returns the width of that
-  // part over the height of the screen.
+  // Puts the view beside the panel, as beside() does
   room() {
-    const [w, h] = [innerWidth, innerHeight],
-      panel = document.querySelector("#cargoPanel").getBoundingClientRect(),
-      beside = panel.width < w * 0.6,
-      [x, y] = beside ? [(w - panel.left) / 2, 0] : [0, (h - panel.top) / 2];
-    cam.aspect = w / h;
-    cam.setViewOffset(w, h, x, y, w, h);
-    // Seen from the free part, the height is always the one of the screen
-    return beside ? panel.left / h : w / h;
+    return beside(cam, document.querySelector("#cargoPanel"));
   },
   // `look` gives the colour of the container of a cell or the carrier that paints it, and
   // whether its place is empty. With none of them nothing is drawn.

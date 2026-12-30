@@ -37,7 +37,9 @@ All of it is a simulation, with no real crane connected.
 
 ## Train list
 
-In the demo it is in **Vessels and trains**, on the bar. In the installed application, in **Berthing**, next to the vessel list. Each row says what the train is doing, how far it is, its expected time, the one from its position and its delay. The line above marks the kilometres that each one has left. Click a train that is already in the scene and the camera goes to it.
+In the demo it is in **Vessels and trains**, on the bar. In the installed application, in **Berthing**, next to the vessel list. Each row has the time at which the train arrives, worked out from its position when it is known, and how early or late it is. Below, its engine is where it is now, with the kilometres left to the terminal.
+
+Click a train that is on its way to see it [on the move](tren.md#train-on-the-move). If it is already in the scene, the camera goes to it.
 
 In the demo they are the same trains that you see arrive in 3D, with an invented route. The list goes by the time on the screen, also in **Replay**.
 
@@ -53,6 +55,16 @@ In the demo they are the same trains that you see arrive in 3D, with an invented
 | Expected | It does not send its position yet, or there are no positions |
 
 **Attention** has those that are 15 minutes late or more and those without a signal.
+
+## Train on the move
+
+The train goes through the country at its own speed, with the same wagons and containers that it brings into the terminal afterwards. If it is stopped on the way, it is seen stopped.
+
+- **Engine**, **Whole train** and **Cab** change the camera. In the first two, drag to turn around it.
+- The panel has the speed, the kilometres left and the arrival time.
+- When it comes out of the tunnel, the camera follows it in the terminal.
+
+Only simulated trains are seen like this. For real ones the position is known, but not the load.
 
 ## Real trains (GPS)
 
