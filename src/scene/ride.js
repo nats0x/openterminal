@@ -2,6 +2,7 @@
 // terminal is not drawn meanwhile. The train stays still, going to +X, and the country goes by.
 import * as T from "three";
 import { ease } from "../model/coast.js";
+import { longOf } from "../model/sizes.js";
 import { countryside } from "./countryside.js";
 import { setLamps } from "./light.js";
 import { beside, orbit } from "./orbit.js";
@@ -17,12 +18,31 @@ const still = matchMedia("(prefers-reduced-motion: reduce)"),
     sunlight: { value: toSun.clone().normalize() },
   },
   beyond = 3400, // metres from which the trains of the other track come
-  // Where each camera looks at and from where, in metres from the middle of the engine
+  // Where each camera looks at and from where, in metres from the middle of the engine or, for the boxes, from
+  // the one that it looks at
   views = {
     engine: { to: [-9, 2.6, 0], from: [25, 4.4, 21] },
+    boxes: { to: [0, 2.5, 0], from: [9, 6.4, 25] },
     train: { to: [-95, 0, -10], from: [70, 58, 150] },
-    cab: { to: [60, 1.6, -1], from: [10.2, 3.45, 0.55] },
   };
+// The chosen container, marked as in the terminal
+const mark = new T.Group();
+{
+  const size = new T.BoxGeometry(1, 2.73, 2.55);
+  mark.add(
+    new T.LineSegments(
+      new T.EdgesGeometry(size),
+      new T.LineBasicMaterial({ color: 0x2dffce, depthTest: false, transparent: true }),
+    ),
+    new T.Mesh(
+      size,
+      new T.MeshBasicMaterial({
+        ...{ color: 0x26ffcc, transparent: true, opacity: 0.22, depthWrite: false },
+      }),
+    ),
+  );
+  mark.children[0].renderOrder = 10;
+}
 // What stays from one train to the next, made the first time that one is seen
 let scene, cam, sun, land, sky;
 function prepare() {
@@ -46,13 +66,14 @@ function prepare() {
   Object.assign(sky.material.uniforms, light);
   ranges(sky, light);
   land = countryside();
-  scene.add(sun, sun.target, new T.HemisphereLight(0xe6f4ff, 0x9aa07e, 1.55), land, sky);
+  scene.add(mark, sun, sun.target, new T.HemisphereLight(0xe6f4ff, 0x9aa07e, 1.55), land, sky);
 }
 
 const o = new T.Object3D(),
   tone = new T.Color();
-// A train as stock() of the railway gives it: its group, its length and the function that shakes what is
-// on the springs, `run` metres after it left and as much as `much` from 0 to 1
+// A train as stock() of the railway gives it: its group, its length, each container by its number in the train, the
+// number of a copy of one of its meshes, and the function that shakes what is on the springs, `run` metres after
+// it left and as much as `much` from 0 to 1
 function convoy(pieces, shadow) {
   const g = new T.Group(),
     kinds = Map.groupBy(pieces, ([mesh]) => mesh),
@@ -75,6 +96,8 @@ function convoy(pieces, shadow) {
   return {
     g,
     long: -Math.min(...pieces.map(([, x]) => x)),
+    boxes: new Map(pieces.filter((p) => p[5] !== undefined).map((p) => [p[5], p])),
+    idOf: (mesh, i) => loose.find(([m]) => m === mesh)[1][i][5],
     shake(run, much) {
       for (const [m, list] of loose) {
         for (let i = 0; i < list.length; i++) {
@@ -105,6 +128,7 @@ let own = null, // the train on show
   panel,
   kind = "engine",
   flight = null, // of the camera to another place
+  goal = null, // X to which the camera goes along the train
   run = 0, // metres gone
   pace = null, // speed in metres a second, now
   last = 0; // moment of the last frame
@@ -127,8 +151,9 @@ export const rideScene = {
     ctrl = orbit(cam, view);
     Object.assign(ctrl, { maxPolarAngle: 1.555, minDistance: 9, maxDistance: 620 });
     ctrl.addEventListener("start", () => {
-      flight = null;
+      flight = goal = null;
     });
+    mark.visible = false;
     this.look("engine");
     // It comes from ahead of the train, which catches up with it.
     if (!still.matches) {
@@ -137,19 +162,44 @@ export const rideScene = {
       flight.seconds = 2.6;
     } else flight.start = -1e9;
   },
-  // Goes to one of `views`. On a narrow screen the camera goes further away, for as much to fit across.
-  look(name) {
+  // Goes to one of `views`, the one of the boxes at x. On a narrow screen the camera goes further away, for as
+  // much to fit across.
+  look(name, x = 0) {
     const { to, from } = views[name],
-      wide = name === "cab" ? 1 : Math.max(1, 1.45 / beside(cam, panel)),
+      wide = Math.max(1, 1.45 / beside(cam, panel)),
       target = new T.Vector3(...to);
     kind = name;
-    ctrl.enabled = name !== "cab";
+    goal = null;
     flight = {
       start: null,
       seconds: still.matches ? 0 : 1.1,
       ...{ to: target, target: ctrl.target.clone(), from: cam.position.clone() },
       eye: new T.Vector3(...from).sub(target).multiplyScalar(wide).add(target),
     };
+    target.x += x;
+    flight.eye.x += x;
+  },
+  // Marks the container `id` of the train, of so many feet, and goes along the train up to it. Whoever was looking at
+  // another one keeps the angle. Without an id it only takes the mark away.
+  show(id, feet) {
+    mark.visible = id !== undefined;
+    if (!mark.visible) return;
+    const [, x, y] = own.boxes.get(id);
+    mark.position.set(x, y, 0);
+    mark.scale.x = longOf(feet) + 0.06;
+    if (kind !== "boxes" || still.matches) this.look("boxes", x);
+    else if (flight) {
+      const more = x - flight.to.x;
+      flight.to.x += more;
+      flight.eye.x += more;
+    } else goal = x;
+  },
+  // Number in the train of the container under a point of the screen, or undefined
+  pick(x, y) {
+    const ray = new T.Raycaster();
+    ray.setFromCamera(new T.Vector2((2 * x) / innerWidth - 1, 1 - (2 * y) / innerHeight), cam);
+    const [hit] = ray.intersectObjects(own.g.children);
+    return hit && own.idOf(hit.object, hit.instanceId);
   },
   // Draws this scene instead of the terminal, on every frame while it is open. now is in ms and `speed`, in
   // m/s, is the one that the train has to take.
@@ -165,7 +215,7 @@ export const rideScene = {
     own.shake(run, much);
     this.meet(going, dt);
     // The track also shakes who looks from near.
-    const near = much * (kind === "cab" ? 1.6 : Math.max(0, 1 - ctrl.getDistance() / 90));
+    const near = much * Math.max(0, 1 - ctrl.getDistance() / 90);
     jolt[0] = near * (Math.sin(run / 3.1) + Math.sin(run / 1.3));
     jolt[1] = near * (Math.sin(run / 2.3) + Math.sin(run / 0.9));
     beside(cam, panel, jolt);
@@ -176,6 +226,19 @@ export const rideScene = {
       ctrl.target.lerpVectors(target, to, k);
       cam.position.lerpVectors(from, eye, k);
       if (k === 1) flight = null;
+    } else {
+      // Whoever moves the view to the sides goes along the train, and never away from it.
+      const { x, y, z } = ctrl.target,
+        to = views[kind].to;
+      let along = Math.max(-own.long, Math.min(0, x));
+      if (goal !== null) {
+        along += (goal - along) * (1 - Math.exp(-7 * dt));
+        if (Math.abs(goal - along) < 0.01) goal = null;
+      }
+      ctrl.target.set(along, to[1], to[2]);
+      cam.position.x += along - x;
+      cam.position.y += to[1] - y;
+      cam.position.z += to[2] - z;
     }
     ctrl.update();
     // Never under the ground

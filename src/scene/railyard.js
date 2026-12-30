@@ -913,7 +913,8 @@ export function railYard(r) {
       for (const [id, { full, u, y }] of loads.entries()) {
         const unit = yardLoad(r, turn, id),
           m = meshOf(unit);
-        if (full) list.push([m, at(u), y, Math.PI, m === tanks ? tankPaint(unit) : undefined]);
+        if (full)
+          list.push([m, at(u), y, Math.PI, m === tanks ? tankPaint(unit) : undefined, id]);
       }
       return list;
     },

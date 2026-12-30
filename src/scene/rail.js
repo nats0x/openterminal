@@ -176,7 +176,8 @@ function build(r) {
       for (let i = 0; i < r.wagons; i++) {
         const x = -11.2 - wagonPitch * (i + 0.5);
         list.push([wagons, x, 0, Math.PI, colours[Math.floor(i / 3) % 2]]);
-        if (!isLoading(turn)) list.push([boxes[railUnit(turn, i) % 8], x, deckY, Math.PI]);
+        if (!isLoading(turn))
+          list.push([boxes[railUnit(turn, i) % 8], x, deckY, Math.PI, undefined, i]);
       }
       return list;
     },

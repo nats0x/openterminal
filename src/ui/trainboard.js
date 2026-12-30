@@ -59,7 +59,8 @@ function source(now, site) {
     Boolean(error),
   ];
 }
-// States that neither the hour, the group, the line of the train nor its warning tell
+// States that neither the hour, the group, the line of the train nor its warning tell. Those of the scene go with
+// where it comes from.
 const telling = ["Parado", "Entrando", "Sin posición"];
 // Texts of a row of trainStatus() for rowsIn(), already translated
 function describe(r, now) {
@@ -67,22 +68,24 @@ function describe(r, now) {
     coming = r.far !== undefined,
     hour = r.over ? r.gone : (r.came ?? r.arrival ?? r.eta),
     late = !r.over && typeof r.late === "number" ? drift(r.late) : "",
+    state = telling.includes(r.state) ? r.state : "",
+    track = r.track && phrase(/^\S{1,8}$/.test(r.track) ? `Vía ${r.track}` : r.track),
     where = [
-      r.origin && t("Desde {place}", { place: r.origin }),
-      r.track && phrase(/^\S{1,8}$/.test(r.track) ? `Vía ${r.track}` : r.track),
       ...(told()
         ? [
+            r.origin && t("Desde {place}", { place: r.origin }),
+            track,
             r.wagons && t("{n} vagones", { n: r.wagons }),
             r.eta && hour !== r.eta && t("Prevista {time}", { time: when(r.eta, now) }),
             coming && seen.straight && t("en línea recta"),
             coming && seen.away && t("se aleja"),
             coming && t("Posición de {ago}", { ago: ago(r.old) }),
           ]
-        : []),
+        : [phrase(state), !r.came && r.origin, track]),
     ];
   return {
     name: [r.operator, r.name].filter(Boolean).join(" "),
-    state: telling.includes(r.state) ? r.state : "",
+    state: told() ? state : "",
     times: hour ? when(hour, now) : "",
     where: oneLine(where),
     late: r.gone
@@ -124,6 +127,7 @@ export function trainBoard(site, pick) {
       );
     alerts = told() ? rows.filter((r) => r.group === 0).length : 0;
     if (!seen) return alerts;
+    $("#trainRows").classList.toggle("short", !told());
     const [line, bad] = source(now, site);
     text($("#trainSource"), line);
     $("#trainSource").classList.toggle("bad", bad);

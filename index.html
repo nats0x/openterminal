@@ -151,8 +151,20 @@
         </dl>
         <div class="tabs" role="group" aria-label="Cámara">
           <button data-ride="engine">Locomotora</button
-          ><button data-ride="train">Tren entero</button
-          ><button data-ride="cab">Cabina</button>
+          ><button data-ride="boxes">Vagones</button
+          ><button data-ride="train">Tren entero</button>
+        </div>
+        <div id="rideBox" class="moves" role="status" hidden>
+          <div id="rideUnit"></div>
+          <dl>
+            <dt>Vagón</dt><dd id="rideWagon"></dd>
+            <dt>Peso</dt><dd id="rideMass"></dd>
+            <dt>Descarga</dt><dd id="rideOff"></dd>
+            <dt>Destino</dt><dd id="rideTo"></dd>
+          </dl>
+        </div>
+        <div id="rideLoad">
+          <p id="rideSum"></p>
         </div>
       </section>
     </div>

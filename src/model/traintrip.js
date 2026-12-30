@@ -14,8 +14,7 @@ import { bodyPose, consist, haulerOf, haulers, trackOf, yardTrains } from "./rai
 import { estimate, trainStatus } from "./trainway.js";
 
 const minute = 60,
-  ahead = 6, // trains that the list has before they come
-  after = 30 * minute; // that it keeps one that has gone
+  ahead = 4; // trains that the list has before they come
 // Kilometres to the terminal of each place and of the stops on the way, the nearest first, with the
 // minutes of each one. The last kilometres are slower.
 const near = [6, 0],
@@ -93,11 +92,11 @@ export function comesAt(r, turn) {
 const leavesAt = (r, turn) =>
   r.yard ? (turn + r.yard.stay) * r.yard.period + 120 : turn * trainPeriod(r) + workSeconds(r);
 
-// Rows of the list at time t: the trains of the scene, the one that has just gone and the next ones, each
+// Rows of the list at time t: the trains of the scene, also the one that is leaving, and the next ones, each
 // with its `turn`. The hour from its position is worked out as that of a real one.
 export function simulatedTrains(r, t) {
   const list = inScene(r, t),
-    first = Math.floor((t - after) / (r.yard?.period ?? trainPeriod(r))) - (r.yard?.stay ?? 0) - 2,
+    first = Math.floor(t / (r.yard?.period ?? trainPeriod(r))) - (r.yard?.stay ?? 0) - 2,
     rows = [];
   for (let turn = first, next = 0; next < ahead; turn++) {
     const comes = comesAt(r, turn),
@@ -132,7 +131,7 @@ export function simulatedTrains(r, t) {
     } else if (t < leaves) {
       const here = row({ t, inside: true, in: comes });
       rows.push(own?.shift ? { ...here, state: "Entrando" } : here);
-    } else if (own || t < leaves + after) rows.push(row({ t, out: leaves }));
+    } else if (own) rows.push(row({ t, out: leaves }));
   }
   return rows;
 }
