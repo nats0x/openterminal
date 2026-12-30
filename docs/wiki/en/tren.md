@@ -66,7 +66,7 @@ The **Departures** tab of **Vessels and trains** lists by time the next vessels 
 - It moves to **At risk** if any of its containers has less than an hour to spare, and says which one, on which train it comes and how much time it has or lacks. The time to spare allows 20 minutes from the train to the quay.
 - Click a row and the camera goes to the vessel or the train.
 
-The vessels and trains of this list are the simulated ones, and which container goes to each vessel is invented. With real vessels by AIS the list is not there.
+The vessels and trains of this list are the simulated ones, and which container goes to each vessel is invented. The trains are there in terminals with [4 tracks or more](tren.md#automatic). With real vessels by AIS the list is not there.
 
 ## Train on the move
 
@@ -74,7 +74,7 @@ The train goes through the country at its own speed, with the same wagons and co
 
 - **Engine**, **Wagons** and **Whole train** change the camera. Drag to turn around it.
 - The drawing of the train, below, shows how loaded it is, with its free places. Drag along it, or use the arrow keys, to go from one container to another.
-- Click a container to see its number, its wagon, its weight, when it is discharged and by which crane, and whether it goes on by truck or stays in the rail stack.
+- Click a container to see its number, its wagon, its weight, when it is discharged and by which crane, and whether it goes on by truck for a vessel or stays in the rail stack.
 - The panel has the speed, the kilometres left and the arrival time.
 - When it comes out of the tunnel, the camera follows it in the terminal.
 

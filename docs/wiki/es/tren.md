@@ -66,7 +66,7 @@ La pestaña **Salidas** de **Barcos y trenes** ordena por hora los próximos bar
 - Pasa a **En riesgo** si alguno de sus contenedores tiene menos de una hora de margen, y dice cuál, en qué tren viene y cuánto le sobra o le falta. El margen cuenta 20 minutos para ir del tren al muelle.
 - Al pulsar una fila, la cámara va al barco o al tren.
 
-Los barcos y trenes de esta lista son los simulados, y qué contenedor va a cada barco es inventado. Con barcos reales por AIS la lista no sale.
+Los barcos y trenes de esta lista son los simulados, y qué contenedor va a cada barco es inventado. Los trenes salen en las terminales con [4 vías o más](tren.md#automatica). Con barcos reales por AIS la lista no sale.
 
 ## Tren en marcha
 
