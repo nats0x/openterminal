@@ -701,7 +701,7 @@
     height: 72px;
   }
 }
-@media (max-width: 820px) {
+@media (max-width: 820px) and (min-height: 501px), (max-width: 559px) {
   #incident .panel {
     padding: 14px;
   }
@@ -800,9 +800,6 @@
     margin: 0;
     font-size: 18px;
   }
-  #incident .see .lamp {
-    display: none;
-  }
   #incident .see .top select.pick {
     flex: 1;
     order: 2;
@@ -826,8 +823,166 @@
     order: -1;
   }
 }
-@media (max-width: 400px) {
+@media (max-width: 400px), (max-width: 700px) and (max-height: 500px) {
   #incident .hours .odd {
+    display: none;
+  }
+}
+/* A phone on its side: the bar leaves its room to the scene, and the panel is as low as it can be */
+@media (min-width: 560px) and (max-height: 500px) {
+  .lowbar.simulating > header {
+    visibility: hidden;
+  }
+  #incident,
+  .lowbar #incident {
+    --below: 8px;
+    --above: 8px;
+  }
+  #incident .panel {
+    width: calc(100% - 16px);
+    padding: 8px 12px;
+    border-radius: 22px;
+  }
+  /* The name, the hour and the cross in one row */
+  #incident .menu {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: 12px;
+    align-items: center;
+  }
+  #incident .menu .top {
+    display: contents;
+  }
+  #incident .menu .close {
+    grid-area: 1 / 3;
+  }
+  #incident .see .close {
+    align-self: center;
+  }
+  #incident .when {
+    grid-area: 1 / 2;
+    min-height: 48px;
+  }
+  #incident .dayline {
+    height: 48px;
+  }
+  #incident .menu > :is(.cards, .none, .ask) {
+    grid-column: 1 / -1;
+  }
+  #incident :is(.cards, .cards.odd) {
+    margin: 0 -12px;
+    padding: 4px 12px;
+  }
+  #incident .cards button {
+    flex-basis: 150px;
+  }
+  #incident .cards img {
+    height: 44px;
+  }
+  #incident .ask {
+    gap: 8px;
+    margin-top: 4px;
+  }
+  #incident .field {
+    height: 48px;
+  }
+  #incident .field > span {
+    inset: 5px 12px auto;
+  }
+  #incident .field .pick {
+    padding: 18px 28px 2px 12px;
+    background-position: right 8px center;
+  }
+  #incident .field input {
+    bottom: 1px;
+    left: 6px;
+    height: 26px;
+  }
+  #incident .field i {
+    bottom: 4px;
+  }
+  #incident .go {
+    min-height: 48px;
+  }
+  #incident .costs {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 12px;
+    min-height: 62px;
+  }
+  #incident .course {
+    grid-template-rows: auto 18px auto;
+    gap: 3px 12px;
+  }
+  #incident .course b {
+    font-size: 16px;
+  }
+  #incident .costs .tiles {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    gap: 6px;
+  }
+  #incident .tiles li:not(.none) {
+    font-size: 12px;
+  }
+  #incident .costs .tiles b {
+    font-size: 20px;
+  }
+  /* The figures in one row, and beside the first one the hour, that was in the bar */
+  #incident .see h2 {
+    flex: 1 1 0;
+    min-width: 96px;
+    margin: 0 4px;
+    font-size: 16px;
+  }
+  #incident .see select.pick {
+    flex: 0 1 160px;
+  }
+  #incident .see .top .seg span {
+    display: none;
+  }
+  #incident .see .tiles {
+    grid-template-columns: minmax(0, 1.8fr);
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: 5px;
+    margin: 4px 4px 14px;
+  }
+  #incident .see .tiles li {
+    min-height: 44px;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    line-height: 1.1;
+  }
+  #incident .see .tiles b {
+    font-size: 17px;
+  }
+  #incident .see .at {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 8px;
+    align-content: start;
+    align-items: center;
+  }
+  #incident .see .at span {
+    grid-area: 2 / 1 / 3 / -1;
+  }
+  .lowbar #incident small {
+    display: block;
+    overflow: hidden;
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #incident .see .share {
+    margin: -12px 4px 14px;
+    font-size: 12px;
+    line-height: 16px;
+  }
+}
+/* The switch of the day and the night needs a wide row. */
+@media (max-width: 820px) {
+  #incident .see .lamp {
     display: none;
   }
 }
