@@ -251,7 +251,7 @@ test("Los de la puerta van con su tamaño en el camión, en la grúa y en el blo
         assert.ok(Math.abs((where.get(d.n) ?? u) - u) < 0.01, `${d.n} se corre en el bloque`);
         where.set(d.n, u);
         // With the other one still on the trailer, half a place away from it
-        if (m.position.y > 6 && d.area.startsWith("RTG"))
+        if (m.position.y > 6 && /^(RTG|ASC)-/.test(d.area))
           for (const o of aboard)
             if (o !== m && Math.abs(apart(o, m) - long[20]) < 0.1) waiting.add(d.n);
       }
@@ -262,7 +262,7 @@ test("Los de la puerta van con su tamaño en el camión, en la grúa y en el blo
       if (Math.abs(m.position.y - 6.66) > 0.01) continue;
       const list = [...near(b)];
       for (const o of list) assert.ok(!clash(b, o), `${say(b)} y ${say(o)}`);
-      if (d.area.startsWith("RTG") === false) assert.ok(borne(b, list), say(b));
+      if (!/^(RTG|ASC)-/.test(d.area)) assert.ok(borne(b, list), say(b));
     }
   }
   assert.ok(feet.has(20) && feet.has(40));

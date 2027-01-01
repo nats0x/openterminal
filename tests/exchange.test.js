@@ -18,6 +18,7 @@ import { bayPitch, fences, gateTypes, spots } from "../src/model/gates.js";
 import { movements } from "../src/model/history.ts";
 import { draw, preset, repair, terminal, validate } from "../src/model/layout.js";
 import { roadLamps } from "../src/model/lighting.ts";
+import { yardCrane } from "../src/model/sim.js";
 import {
   bodyPoints,
   craneTrucks,
@@ -372,7 +373,8 @@ for (const [name, plan, trips] of cases) {
       log = movements(G, add, from, from + 3600),
       names = doors.map((o) => o.b.name.trim()),
       gate = log.filter((e) => [e.from, e.to].includes("Intercambio")),
-      stack = log.filter((e) => names.some((n) => e.equipment === `RTG-${n}`));
+      cranes = doors.map((o) => yardCrane(o.b)),
+      stack = log.filter((e) => cranes.includes(e.equipment));
     assert.deepEqual([gate.length, stack.length], [6 * trips, 6 * trips]);
     for (const e of gate) {
       const dir = e.to === "Intercambio" ? 1 : -1,
@@ -388,7 +390,7 @@ for (const [name, plan, trips] of cases) {
       assert.ok(there, `${e.text} en ${e.t}: no hay camión`);
     }
     for (const e of stack) {
-      const c = names.findIndex((n) => e.equipment === `RTG-${n}`),
+      const c = cranes.indexOf(e.equipment),
         [before, after] = [-1.1, 0.1].map((d) => craneAt(yard, c, e.t + d).locked);
       assert.deepEqual([before, after], e.to === "Shuttle" ? [false, true] : [true, false]);
     }

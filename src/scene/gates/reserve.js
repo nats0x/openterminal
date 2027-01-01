@@ -3,7 +3,7 @@
 
 import { craneAt, loadsAt } from "../../model/exchange.js";
 import { exchangeMate, exchangeUnit } from "../../model/history.ts";
-import { unitText } from "../../model/sim.js";
+import { unitText, yardCrane } from "../../model/sim.js";
 import { exchangeFeet, sizeOf } from "../../model/sizes.js";
 import { resize } from "../containers.js";
 
@@ -16,7 +16,7 @@ export function reserve(
 ) {
   return yard.cranes.map(({ block }, crane) => {
     const id = block.name.trim(),
-      point = tag(`RTG-${id}`, block.wx, 21, block.wz, "rtg"),
+      point = tag(yardCrane(block), block.wx, 21, block.wz, "rtg"),
       station = { block, id, point, x: block.wx, z: block.wz };
     // Two of each way may be in sight, and each one keeps its mesh from beginning to end.
     const mine = yard.loads
@@ -59,9 +59,11 @@ export function reserve(
             rotation,
             leaves,
             area:
-              { truck: `Camión ${way} ${id}`, shuttle: `Shuttle ${way} ${id}`, crane: `RTG-${id}` }[
-                on
-              ] ?? id,
+              {
+                truck: `Camión ${way} ${id}`,
+                shuttle: `Shuttle ${way} ${id}`,
+                crane: yardCrane(block),
+              }[on] ?? id,
             tier: on === "stack" ? 3 : 1,
             truck: on !== "ground" && on !== "stack",
           });

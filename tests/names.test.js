@@ -14,8 +14,10 @@ import {
   original,
   placesOf,
   rule,
+  settled,
   translator,
 } from "../src/model/names.js";
+import { waterside } from "../src/model/waterside.js";
 import { gated } from "./outlines.js";
 
 const plan = known(terminal(preset())),
@@ -68,6 +70,34 @@ test("Las grúas de patio van con su bloque y las tractoras se quedan como viene
     assert.equal(auto.equipment(name).to, "RTG-A03", name);
   const truck = auto.equipment("ITV 045");
   assert.deepEqual([truck.to, truck.ok, truck.kind], ["ITV 045", true, "truck"]);
+});
+
+test("La grúa de un bloque automático es una ASC, la llamen como la llamen", () => {
+  const { blocks } = terminal(waterside()).plan,
+    yard = known(terminal(waterside())),
+    own = translator({}, yard);
+  for (const { name, mode } of blocks)
+    for (const text of [`YC ${name}`, `RTG-${name}`, `asc_${name}`]) {
+      const { to, ok, kind } = own.equipment(text);
+      assert.deepEqual([to, ok, kind], [`${mode === "auto" ? "ASC" : "RTG"}-${name}`, true, "rtg"]);
+    }
+  assert.deepEqual([...new Set(yard.rtg.map((s) => s.slice(0, 4)))].sort(), ["ASC-", "RTG-"]);
+});
+
+test("Los nombres que una terminal guardó cuando sus ASC eran RTG siguen valiendo", () => {
+  const yard = known(terminal(waterside())),
+    crane = yard.rtg.find((s) => s.startsWith("ASC-")),
+    block = crane.slice(4),
+    names = {
+      tables: { equipment: { "GRUA 7": `RTG-${block}` } },
+      rules: { equipment: [{ from: "PATIO{x}", to: "RTG-{x}" }] },
+    },
+    own = translator(names, yard);
+  for (const text of ["Grúa 7", `PATIO-${block}`]) {
+    const { to, ok, kind } = own.equipment(text);
+    assert.deepEqual([to, ok, kind], [crane, true, "rtg"], text);
+  }
+  assert.deepEqual(settled(names, yard), {});
 });
 
 test("Bloques, puerta y buque de la orden", () => {

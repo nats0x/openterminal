@@ -140,7 +140,7 @@ The same crane can come as `STS03`, `QC-3`, `CRANE 03`, `GT3` or `PORTAINER 3`. 
 | In the TOS | On the plan |
 | --- | --- |
 | `QC-3`, `CRANE 03`, `GT3` | `STS-03` |
-| `YC A03` | `RTG-A03` |
+| `YC A03` | `RTG-A03`, or `ASC-A03` if the block is automatic |
 | `A3`, `a-03` | `A03` |
 | `GATE 1`, `GARITA` | `Puerta`, the gate |
 | `GATE 2` | `Puerta 2`, if there are several |

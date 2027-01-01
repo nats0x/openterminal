@@ -17,7 +17,7 @@ test("El ejemplo trae un error de cada clase y lo demás existe en la terminal",
     const jobs = orders(plan),
       found = mismatches(jobs, plan),
       wrong = new Set(found.flatMap((w) => w.jobs)),
-      { blocks, ships, sts, quays } = known(plan);
+      { blocks, ships, sts, rtg, quays } = known(plan);
     assert.deepEqual(
       found.map((w) => w.cause),
       ["place", "place", "size", "clash", "load", "gear"],
@@ -35,7 +35,7 @@ test("El ejemplo trae un error de cada clase y lo demás existe en la terminal",
         assert.ok(blocks.includes(name) && bay < 4 * b.bays && row <= b.rows && tier <= b.tiers);
         assert.equal(bay % 2, j.iso.startsWith("2") ? 1 : 0);
       }
-      assert.ok(j.equipment.startsWith("RTG-") || sts.includes(j.equipment));
+      assert.ok([...sts, ...rtg].includes(j.equipment), j.equipment);
       const at = quays.find((q) => q.name === j.quay);
       assert.ok(
         !j.quay || (at.bollards.includes(j.bollardFrom) && at.bollards.includes(j.bollardTo)),

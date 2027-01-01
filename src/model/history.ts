@@ -20,6 +20,7 @@ import {
   takes,
   turnsOf,
   unitText,
+  yardCrane,
 } from "./sim.js";
 import { bayText, exchangeFeet, sizeOf } from "./sizes.js";
 import { type dispatch, maxStations } from "./traffic.js";
@@ -168,14 +169,14 @@ export function movements(
       }
       if (job.load) {
         const picked = start + lane.delay - turnsOf(lane) * cycleSeconds + 106;
-        add(picked, "Patio", t("Sale del bloque"), n, [`RTG-${block}`, block, truck], ...size);
+        add(picked, "Patio", t("Sale del bloque"), n, [yardCrane(c.block), block, truck], ...size);
       } else
         add(
           start + lane.delay + 147,
           "Patio",
           t("Apilado en bloque"),
           n,
-          [`RTG-${block}`, truck, block],
+          [yardCrane(c.block), truck, block],
           ...size,
         );
     });
@@ -220,17 +221,19 @@ export function movements(
             ...size,
           );
       }
-      const rtg = `RTG-${block}`;
+      const crane = yardCrane(s.block);
       if (take)
-        add(start - 22, "Patio", t("Sale del bloque"), n, [rtg, block, t("Camión")], ...size);
-      else add(start + 61, "Patio", t("Apilado en bloque"), n, [rtg, t("Camión"), block], ...size);
+        add(start - 22, "Patio", t("Sale del bloque"), n, [crane, block, t("Camión")], ...size);
+      else
+        add(start + 61, "Patio", t("Apilado en bloque"), n, [crane, t("Camión"), block], ...size);
     });
   });
   // The containers of an exchange, from the truck that brings one to the truck that takes it away
   const yard = (traffic as Traffic & { exchange?: ReturnType<typeof exchange> }).exchange;
   for (const load of yard?.loads ?? []) {
-    const block = yard?.cranes[load.crane].block.name.trim() as string,
-      rtg = `RTG-${block}`,
+    const own = yard?.cranes[load.crane].block,
+      block = own?.name.trim() as string,
+      crane = yardCrane(own),
       city = t("Ciudad"),
       place = t("Intercambio"),
       [comes, goes] = [load.from, load.to].map((v) => laneName(G, 0, v.lane)),
@@ -250,8 +253,15 @@ export function movements(
         [comes, city, place],
         ...size,
       );
-      add(own + load.stacked, "Patio", t("Apilado en bloque"), n, [rtg, "Shuttle", block], ...size);
-      add(own + load.fetched, "Patio", t("Sale del bloque"), n, [rtg, block, "Shuttle"], ...size);
+      add(
+        own + load.stacked,
+        "Patio",
+        t("Apilado en bloque"),
+        n,
+        [crane, "Shuttle", block],
+        ...size,
+      );
+      add(own + load.fetched, "Patio", t("Sale del bloque"), n, [crane, block, "Shuttle"], ...size);
       add(
         away + load.to.passOut,
         "Puerta",

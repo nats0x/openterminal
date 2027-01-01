@@ -140,7 +140,7 @@ Una misma grúa puede venir como `STS03`, `QC-3`, `CRANE 03`, `GT3` o `PORTAINER
 | En el TOS | En el plano |
 | --- | --- |
 | `QC-3`, `CRANE 03`, `GT3` | `STS-03` |
-| `YC A03` | `RTG-A03` |
+| `YC A03` | `RTG-A03`, o `ASC-A03` si el bloque es automático |
 | `A3`, `a-03` | `A03` |
 | `GATE 1`, `GARITA` | `Puerta` |
 | `GATE 2` | `Puerta 2`, si hay varias |

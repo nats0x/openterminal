@@ -158,6 +158,12 @@ const truckSteps = ["Carro a camión", "Descenso al camión", "Salida del camió
   machineSteps = {
     agv: ["Carro a AGV", "Descenso al AGV", "Salida del AGV"],
     shuttle: ["Carro a carril", "Descenso al suelo", "Recogida del shuttle"],
+  },
+  // Those that name the crane of the yard, and what they say with an automatic one
+  ascSteps = {
+    "Alineación RTG": "Alineación ASC",
+    "Bloqueo RTG": "Bloqueo ASC",
+    "Desbloqueo RTG": "Desbloqueo ASC",
   };
 export const ends = [9, 13, 25, 42, 69, 73, 76, 95, 99, 103, 119, 136, 143, 147];
 // Integrate a trapezoidal speed profile. Smooth acceleration and braking
@@ -765,12 +771,16 @@ export function cargoAt(t, lane, crane, key) {
 // Name that the machines of a crane have in the orders and in the log. `carrier` is the one of its
 // lane, and `id` the digits of the crane.
 export const machineOf = (carrier, id) => `${fleet[carrier]?.tag ?? "CAM"}-${id}`;
+// What the crane of a block is, and its name. An automatic one is an ASC, and the others are RTG.
+export const craneKind = ({ mode }) => (mode === "auto" ? "ASC" : "RTG");
+export const yardCrane = (block) => `${craneKind(block)}-${block.name.trim()}`;
 // The order of a container as a TOS would give it, for the card and the list. `phase` is the step
 // of cargoAt, `id` the digits of the crane, `feet` its size and `mate` the number of the other one
 // when two of 20 ft go together. phrase() translates its texts when they are shown.
 export function jobOrder({ n, phase, loading, feet = 40, mate }, id, crane) {
   const { ship, block, carrier } = crane,
-    step = (loading ? loadingSteps : flows)[phase];
+    step = (loading ? loadingSteps : flows)[phase],
+    yardStep = (craneKind(block) === "ASC" && ascSteps[step]) || step;
   const atQuay = loading ? phase > 7 : phase <= 5;
   const area = block.name.trim();
   return {
@@ -788,9 +798,9 @@ export function jobOrder({ n, phase, loading, feet = 40, mate }, id, crane) {
     origin: loading ? area : ship.vessel,
     destination: loading ? ship.vessel : area,
     equipment:
-      phase === 6 || phase === 7 ? machineOf(carrier, id) : atQuay ? `STS-${id}` : `RTG-${area}`,
+      phase === 6 || phase === 7 ? machineOf(carrier, id) : atQuay ? `STS-${id}` : yardCrane(block),
     status: phase === 14 ? "Completada" : "En curso",
-    stage: machineSteps[carrier]?.[truckSteps.indexOf(step)] ?? step,
+    stage: machineSteps[carrier]?.[truckSteps.indexOf(step)] ?? yardStep,
   };
 }
 

@@ -34,6 +34,7 @@ import {
   spanOf,
   splitAt,
   stsAt,
+  yardCrane,
 } from "../src/model/sim.js";
 import { half } from "../src/model/sizes.js";
 import { craneTrucks, dispatch, trailerOf } from "../src/model/traffic.js";
@@ -815,9 +816,8 @@ for (const [name, site, port] of modes) {
           start + week,
           port,
         ),
-        block = l.crane.block.name.trim(),
-        count = (text) =>
-          log.filter((e) => e.text === text && e.equipment === `RTG-${block}`).length;
+        crane = yardCrane(l.crane.block),
+        count = (text) => log.filter((e) => e.text === text && e.equipment === crane).length;
       assert.ok(Math.abs(count("Apilado en bloque") - count("Sale del bloque")) <= 2);
       // One of every two cycles that the crane works in the week takes one out.
       const cycles = Array.from({ length: week / cycleSeconds }, (_, k) =>

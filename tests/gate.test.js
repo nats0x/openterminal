@@ -6,6 +6,7 @@ import { bestColumns, preset, repair, terminal, validate } from "../src/model/la
 import { chassis, code, stacked, takes, yardAt } from "../src/model/sim.js";
 import { half } from "../src/model/sizes.js";
 import { dispatch, stationTrucks } from "../src/model/traffic.js";
+import { waterside } from "../src/model/waterside.js";
 import { yardSystem } from "../src/scene/yard.js";
 
 const hourly = (stations) => stations.reduce((a, s) => a + 3600 / s.period, 0);
@@ -49,6 +50,33 @@ test("Una terminal grande mueve más de 500 camiones por hora y reparte los carr
   assert.ok(hourly(stations) >= 500, `${hourly(stations)} camiones por hora`);
   const use = [0, 1, 2, 3].map((k) => hourly(stations.filter((s) => s.lane === k)));
   assert.ok(Math.max(...use) - Math.min(...use) <= 48, use.join());
+});
+
+test("La etiqueta de una grúa de patio y lo que lleva en el gancho dicen si es una ASC o una RTG", () => {
+  const G = terminal(waterside()),
+    all = dispatch(G).stations,
+    two = ["auto", "remote"].map((mode) => all.find((s) => s.block.mode === mode)),
+    tags = [],
+    { stations, pickables } = yardSystem({
+      stations: two,
+      trucks: { add: () => 0, set() {}, reefer: () => false },
+      machines: new Map(G.blocks.map((b) => [b, () => {}])),
+      tag: (name) => tags.push(name) && { pos: {} },
+      container: () => new T.Mesh(),
+      palettes: [],
+      resize: () => {},
+      storage: { visible: true },
+    }),
+    held = new Set();
+  for (let t = 0; t < 1200; t++) {
+    for (const s of stations) s.update(t);
+    for (const m of pickables)
+      if (m.visible && /^(ASC|RTG)-/.test(m.userData.details?.area))
+        held.add(m.userData.details.area);
+  }
+  const names = [`ASC-${two[0].block.name.trim()}`, `RTG-${two[1].block.name.trim()}`];
+  assert.deepEqual(tags, names);
+  assert.deepEqual([...held].sort(), names.sort());
 });
 
 for (const duo of [false, true]) {

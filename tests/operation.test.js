@@ -10,6 +10,7 @@ import {
   normalise,
   parseInput,
 } from "../src/model/adapter.js";
+import { baltic } from "../src/model/baltic.js";
 import { portCalls } from "../src/model/calls.js";
 import { startDrive } from "../src/model/drive.ts";
 import {
@@ -337,6 +338,28 @@ test("El histórico coincide con lo que se ve en la grúa en ese instante", () =
     assert.equal(cargoAt(e.t - 1, lane, G.cranes[i], cycle).where, "sts");
     assert.equal(cargoAt(e.t + 1, lane, G.cranes[i], cycle).where, "truck");
   }
+});
+
+test("La grúa de un bloque automático sale como ASC en las órdenes, en sus pasos y en el histórico", () => {
+  const G = terminal(baltic()),
+    from = 1_790_000_000,
+    kinds = new Map(G.plan.blocks.map((b) => [b.name, b.mode === "auto" ? "ASC" : "RTG"])),
+    seen = new Set();
+  for (const { equipment } of movements(G, dispatch(G), from, from + 3600)) {
+    const [, kind, block] = /^(RTG|ASC)-(.+)$/.exec(equipment) ?? [];
+    if (!kind) continue;
+    assert.equal(kind, kinds.get(block), equipment);
+    seen.add(kind);
+  }
+  assert.equal(seen.size, 2);
+  for (const c of G.cranes)
+    for (const loading of [true, false])
+      for (let phase = 0; phase < 15; phase++) {
+        const { equipment, stage } = jobOrder({ n: 1, phase, loading }, "01", c),
+          kind = kinds.get(c.block.name);
+        for (const text of [equipment, stage])
+          assert.ok(!/RTG|ASC/.test(text) || text.includes(kind), `${c.block.name}: ${text}`);
+      }
 });
 
 test("El histórico apunta cada movimiento en el instante en que el contenedor cambia de manos", () => {

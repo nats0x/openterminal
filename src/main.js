@@ -19,6 +19,7 @@ import {
   spanOf as callSpan,
   clocks,
   colors,
+  craneKind,
   cycleSeconds,
   flows,
   jobAt,
@@ -32,6 +33,7 @@ import {
   splitAt,
   stsAt,
   unitText,
+  yardCrane,
 } from "./model/sim.js";
 import { bayText, long, longOf, sizeOf } from "./model/sizes.js";
 import { above } from "./model/stack.js";
@@ -239,12 +241,14 @@ const followBox = () =>
     offset: facing(),
     over: true,
   });
+// The yard crane of a block, by its name: RTG A03, or ASC A03
+const craneName = (block) => yardCrane(block).replace("-", " ");
 // Follows the yard crane of a block, seen from the side of its truck lane
 const followRtg = (block) =>
   follow({
     kind: "rtg",
     block,
-    name: `RTG ${block.name.trim()}`,
+    name: craneName(block),
     // What it does for the road trucks, with how many wait, or which quay crane it works with
     detail() {
       const s = stations.find((o) => o.block === block),
@@ -401,7 +405,7 @@ function followTruck({ rig, lane, station }, name) {
     // The yard crane that it goes to, or the quay crane that it works with
     detail: () =>
       lane === undefined
-        ? t("Va a la RTG {id}", { id: stations[station].id })
+        ? t("Va a la {crane}", { crane: craneName(stations[station].block) })
         : `${t("Trabaja con la STS {id}", { id: lanes[lane].id })}, ${laden() ? t("con carga") : t("en vacío")}`,
     // Without a pose it is out of sight, and animate() lets go of it.
     at() {
@@ -964,7 +968,7 @@ const nameOf = ({ kind, index, block, vessel }) =>
     // The number that the crane has painted on it
     sts: () => `STS ${String(index + 1).padStart(2, "0")}`,
     // The name of its block
-    rtg: () => `RTG ${block.name.trim()}`,
+    rtg: () => craneName(block),
     gate: () => phrase(gateName(index)),
     // There is only one rail terminal.
     rail: () => t("Terminal de tren"),
@@ -1149,9 +1153,22 @@ for (const e of all(".totalRate"))
       (mph / round) * lanes.reduce((sum, l) => sum + share(l.calls, serverNow()) * liftsOf(l), 0),
     ),
   );
+// How many cranes there are of each kind, without the kinds that the terminal does not have
 text(
   $("#rate"),
-  `${(real ? G.cranes : lanes).length} STS, ${gantries.length} RTG${railway ? `, ${railway.cranes?.length > 1 ? t("{n} grúas de tren", { n: railway.cranes.length }) : t("1 grúa de tren")}` : ""}`,
+  [
+    `${(real ? G.cranes : lanes).length} STS`,
+    ...["RTG", "ASC"]
+      .map((kind) => [gantries.filter((b) => craneKind(b) === kind).length, kind])
+      .filter(([n]) => n)
+      .map(([n, kind]) => `${n} ${kind}`),
+    railway &&
+      (railway.cranes?.length > 1
+        ? t("{n} grúas de tren", { n: railway.cranes.length })
+        : t("1 grúa de tren")),
+  ]
+    .filter(Boolean)
+    .join(", "),
 );
 {
   const t = serverNow();
@@ -1247,7 +1264,7 @@ function animate(now) {
         operator: s.number && lines[s.line],
         origin: o.take ? s.id : gateName(s.gate),
         destination: o.take ? gateName(s.exit) : s.id,
-        equipment: `RTG-${s.id}`,
+        equipment: yardCrane(s.block),
         status: o.part === 1 ? "Completada" : "En curso",
         stage: o.stage,
         part: o.part,
@@ -1316,7 +1333,7 @@ function animate(now) {
     text($("#stage"), doing(l, order, job.load, phase));
     text($("#step"), order.stage);
     text($("#order"), order.id);
-    const names = [`STS-${l.id}`, machineOf(l.carrier, l.id), `RTG-${l.block.name.trim()}`];
+    const names = [`STS-${l.id}`, machineOf(l.carrier, l.id), yardCrane(l.block)];
     if (job.load) names.reverse();
     for (const [k, { e, part }] of legs.entries()) {
       text(e, names[k]);

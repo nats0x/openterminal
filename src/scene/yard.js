@@ -2,7 +2,7 @@ import * as T from "three";
 import { gateMate, gateUnit } from "../model/history.ts";
 import { classAt } from "../model/imo.js";
 import { isCold } from "../model/reefer.js";
-import { brought, stationRtg, takes, unitText, yardAt } from "../model/sim.js";
+import { brought, stationRtg, takes, unitText, yardAt, yardCrane } from "../model/sim.js";
 import { half, longOf, sizeOf } from "../model/sizes.js";
 import { kingpin, stationTrucks, wheelbase } from "../model/traffic.js";
 
@@ -217,7 +217,7 @@ export function yardSystem({
     };
     const loads = Array.from({ length: boxes * rigs.length }, make),
       placed = Array.from({ length: 5 }, make);
-    const point = tag(`RTG-${id}`, block.wx, 21, block.wz, "rtg");
+    const point = tag(yardCrane(block), block.wx, 21, block.wz, "rtg");
     // Remainder from 0 to k - 1, also when n is negative
     const wrap = (n, k) => ((n % k) + k) % k,
       // Truck that brings the container of a turn. A double takes two turns in a row.
@@ -332,7 +332,7 @@ export function yardSystem({
           held ? height : 6.66,
           spot.z,
           along,
-          held ? `RTG-${id}` : id,
+          held ? yardCrane(block) : id,
           3,
           held,
         );

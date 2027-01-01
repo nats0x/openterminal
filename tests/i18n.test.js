@@ -91,11 +91,14 @@ const data = [
     ),
   ),
   ...[undefined, "agv", "shuttle"].flatMap((carrier) =>
-    [true, false].flatMap((loading) =>
-      Array.from({ length: 15 }, (_, phase) => {
-        const o = jobOrder({ n: 1, phase, loading }, "01", { ...G.cranes[0], carrier });
-        return [o.type, o.status, o.stage];
-      }).flat(),
+    ["manual", "auto"].flatMap((mode) =>
+      [true, false].flatMap((loading) =>
+        Array.from({ length: 15 }, (_, phase) => {
+          const block = { ...G.cranes[0].block, mode },
+            o = jobOrder({ n: 1, phase, loading }, "01", { ...G.cranes[0], carrier, block });
+          return [o.type, o.status, o.stage];
+        }).flat(),
+      ),
     ),
   ),
   ...Array.from({ length: 2000 }, (_, s) => yardAt(s, 200).stage),

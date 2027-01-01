@@ -3,6 +3,7 @@
 // usual prefixes.
 import { quaysOf } from "./berthing.js";
 import { fault } from "./fault.js";
+import { yardCrane } from "./sim.js";
 
 // Capitals without accents, trimmed. The signs and the spaces inside stay. Nothing at all gives "".
 export const flat = (s) =>
@@ -73,7 +74,7 @@ export function known(G) {
   const names = (list) => list.map((o) => o.name.trim());
   return {
     sts: G.cranes.map((_, i) => `STS-${String(i + 1).padStart(2, "0")}`),
-    rtg: names(G.plan.blocks).map((name) => `RTG-${name}`),
+    rtg: G.plan.blocks.map(yardCrane),
     blocks: names(G.plan.blocks),
     zones: names(G.zones),
     ships: G.berths.map((b) => b.vessel),
@@ -82,6 +83,10 @@ export function known(G) {
     quays: quaysOf(G).map(({ name, bollards }) => ({ name, bollards: bollards.map((b) => b.id) })),
   };
 }
+// The crane of the plan that a terminal wrote in its table or its rules. The automatic ones were also called
+// RTG before, and the names that a terminal already has are to be right.
+const craneOf = (to, { sts, rtg }) =>
+  [to, to.replace(/^RTG-/, "ASC-")].find((name) => sts.includes(name) || rtg.includes(name));
 // The place that a position is in. After the name there is a separator, or a change between
 // letters and digits: 1A0304 is in 1A.
 export const findPlace = (value, places) =>
@@ -267,7 +272,7 @@ export function translator({ tables = {}, rules = {}, position } = {}, plan) {
     for (const w of machines.rtg)
       if (s.startsWith(w) && s.length > w.length) {
         const block = same(plan.blocks, s.slice(w.length));
-        if (block) return { kind: "rtg", to: `RTG-${block}` };
+        if (block) return { kind: "rtg", to: plan.rtg[plan.blocks.indexOf(block)] };
       }
     return { kind: kind(word ?? s.replace(/\d.*$/, "")) ?? "other" };
   }
@@ -275,7 +280,7 @@ export function translator({ tables = {}, rules = {}, position } = {}, plan) {
   function equipment(text) {
     const auto = machine(text),
       set = own("equipment", text),
-      to = set ?? auto.to;
+      to = set === undefined ? auto.to : (craneOf(set, plan) ?? set);
     const kind = plan.sts.includes(to) ? "sts" : plan.rtg.includes(to) ? "rtg" : auto.kind;
     const ok = ["sts", "rtg"].some((k) => plan[k].includes(to));
     return {
@@ -425,7 +430,7 @@ export function settled({ tables = {} }, plan) {
   const places = placesOf(plan),
     has = {
       place: (to) => to === itsShip || findPlace(to, places),
-      equipment: (to) => plan.sts.includes(to) || plan.rtg.includes(to),
+      equipment: (to) => craneOf(to, plan),
       quay: (to) => plan.quays.some((q) => q.name === to),
       bollard: (to) => plan.quays.some((q) => q.bollards.includes(to)),
     },

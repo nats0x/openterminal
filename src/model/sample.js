@@ -3,7 +3,7 @@
 import { example } from "./adapter.js";
 import { gate, known, types } from "./names.js";
 import { areasOf } from "./positions.js";
-import { code, lines } from "./sim.js";
+import { code, lines, yardCrane } from "./sim.js";
 
 const columns =
     "id type container origin destination equipment status operator vessel quay bollardFrom bollardTo iso temperature hazard".split(
@@ -17,6 +17,7 @@ const at = (b, bay, row, tier) => [b.name, pad(bay, 3), pad(row), pad(tier)].joi
 // The CSV for a terminal, always the same one
 export function sample(G) {
   const { sts } = known(G),
+    cranesOf = new Map(G.plan.blocks.map((b) => [b.name.trim(), yardCrane(b)])),
     blocks = areasOf(G).filter((a) => a.rows),
     dry = blocks.filter((b) => !b.plugs && !b.imo),
     // The last one has no orders of its own, for the mistake in its name.
@@ -51,7 +52,7 @@ export function sample(G) {
       id: `DEMO-${pad(n + 1)}`,
       type,
       container: code(first + n),
-      equipment: `RTG-${b.name}`,
+      equipment: cranesOf.get(b.name),
       status: ["Asignada", "En curso", "Pendiente"][n % 3],
       operator: lines[n % lines.length],
       iso,

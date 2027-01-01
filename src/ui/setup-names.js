@@ -120,7 +120,10 @@ export function namesStep({ draft, api, plan }) {
       if (!options.length) continue;
       select.append(...(title ? [el("optgroup", { label: title }, options)] : options));
     }
-    const value = byHand ? tables[domain][one.key] : one.ok ? now : "?";
+    const kept = tables[domain][one.key];
+    let value = byHand ? kept : one.ok ? now : "?";
+    // A crane that was chosen with a name that it had before goes by the one that it has now.
+    if (domain === "equipment" && kept) value = one.to;
     // The name may not be on the list: from a rule, chosen for another plan or in other capitals.
     if (![...select.options].some((o) => o.value === value)) select.add(new Option(value, value));
     select.value = value;
