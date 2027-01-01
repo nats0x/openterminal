@@ -59,14 +59,16 @@ function tour(b, o, from, to, usual, left) {
     slot = Math.max(every, long + works + 10),
     half = Math.max(1, Math.floor((to - from - long) / slot / 2)),
     rows = left.map((m) => m.row),
+    { keep } = o,
+    empty = keep.high ?? cruise, // height of its hook on the way
     visits = [];
-  let last = 0;
+  let [last, row] = [usual.dx, usual.trolley];
   for (let j = 0; j < 2 * half; j++) {
     const { k, dx } = bays[(j % half) % bays.length],
       was = [...rows];
     rows[k] = rowsMoved.find((r) => r !== rows[k]);
-    visits.push({ k, was, now: [...rows], start: from + j * slot, a: last, b: dx });
-    last = dx;
+    visits.push({ k, was, now: [...rows], start: from + j * slot, a: last, b: dx, row });
+    [last, row] = [dx, keep.row * rows[k]];
   }
   const back = from + 2 * half * slot,
     ends = back + long;
@@ -76,14 +78,15 @@ function tour(b, o, from, to, usual, left) {
       [ride, ramp] = rideOf(v.b - v.a),
       u = time - v.start,
       w = u - ride + 14,
-      swap = swapRow(w, v.was[v.k], v.now[v.k], cruise, high);
+      swap = swapRow(w, v.was[v.k], v.now[v.k], empty, high, keep.row, v.row);
     return {
       ...swap,
-      dx: v.a + stroke(u, 0, ride, ramp, v.b - v.a) - stroke(time, back, ends, 6, v.b),
+      dx: v.a + stroke(u, 0, ride, ramp, v.b - v.a) + stroke(time, back, ends, 6, usual.dx - v.b),
+      trolley: swap.trolley + stroke(time, back, ends, 6, usual.trolley - row),
       height:
         swap.height -
-        stroke(from + 6 - time, 0, 6, 1.5, cruise - usual.height) -
-        stroke(time, ends - 6, ends, 1.5, cruise - usual.height),
+        stroke(from + 6 - time, 0, 6, 1.5, empty - usual.height) -
+        stroke(time, ends - 6, ends, 1.5, empty - usual.height),
       moved: left.map((m, k) =>
         k === v.k && swap.locked
           ? { dx: m.dx, row: swap.trolley, y: swap.height, held: true }
@@ -156,12 +159,12 @@ export const takeover = {
 
     // The broken one: it brakes, waits and is taken to its end. Once repaired it goes back to its place.
     const usual = (time) =>
-        laneRtg(ownHour(stops.get(name), delay, time) + clock, b.stops, lane, b.reach),
-      { dx: from, moved: left } = usual(T),
+        laneRtg(ownHour(stops.get(name), delay, time) + clock, b.stops, lane, b.reach, b.keep),
+      { dx: from, moved: left, ...hook } = usual(T),
       speed = (usual(T).dx - usual(T - 0.1).dx) / 0.1,
       still = from + (speed * brakes) / 2,
-      { cut } = stops.get(name),
-      { dx: to, height: low } = usual(cut), // as it was going to be, and as it has to be again
+      { cut, soft } = stops.get(name),
+      { dx: to, ...last } = usual(cut), // as it was going to be, and as it has to be again
       end = parks * b.heading,
       tow = T + 60,
       parked = tow + Math.abs(still - end) / crawl + 3,
@@ -184,18 +187,20 @@ export const takeover = {
       own = (time) => {
         const u = Math.min(brakes, time - T);
         return {
-          ...{ ...usual(T), locked: false, trolley: 0 },
+          ...{ ...usual(T), locked: false },
           dx:
             from +
             speed * (u - (u * u) / (2 * brakes)) +
             stroke(time, tow, parked, 3, end - still) +
             stroke(time, fixed + 40, fixed + 60, 5, to - end),
-          height: cruise + stroke(time, parked, parked + 8, 2, low - cruise),
+          trolley:
+            hook.trolley + stroke(time, fixed + 40, fixed + 60, 5, last.trolley - hook.trolley),
+          height: hook.height + stroke(time, parked, parked + 8, 2, last.height - hook.height),
         };
       };
     // The other one leaves its own work when it is at rest, and goes on with it later from where it was.
     const ahead = idleBlocks(G, traffic).get(other),
-      usually = (time) => idleRtg(time + ahead, other.stops, other.end > 0),
+      usually = (time) => idleRtg(time + ahead, other.stops, other.end > 0, other.keep),
       starts = Array.from(
         { length: 6 },
         (_, k) => (Math.ceil((parked + 15 + ahead) / every) + k) * every - ahead,
@@ -207,7 +212,7 @@ export const takeover = {
           ? usually(time < starts ? time : time - round.ends + starts)
           : round.at(time),
       yard = (time) =>
-        time < T || time >= ends ? usual(time) : { ...own(time), moved: round.moved(time) };
+        time < T || time >= ends - soft ? usual(time) : { ...own(time), moved: round.moved(time) };
 
     // One goes to the leg with the switchgear and the other one marks out the place.
     const stand = van.at(van.to),

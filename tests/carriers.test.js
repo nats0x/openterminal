@@ -228,7 +228,7 @@ test("Dos vehículos no se tocan, ni pisan una farola, una pata o la escalera de
       const legs = traffic.cranes.flatMap((lane, i) => {
         if (!lane) return [];
         const b = G.cranes[i].block,
-          { dx } = laneRtg(clocks(t, lane).rtg, b.stops, lane),
+          { dx } = laneRtg(clocks(t, lane).rtg, b.stops, lane, b.reach, b.keep),
           at = b.at(b.x + dx, b.lane - 6 * b.dir);
         return [-7.8, 7.8].map((u) => boxOf(at, u - 1.5, -0.7, u + 1.5, 0.7));
       });
@@ -354,7 +354,7 @@ test("Un shuttle solo pasa bajo un gancho que está por encima de él", () => {
           const { sts, rtg } = clocks(t, lane),
             poses = craneTrucks(lane, t),
             { crane, hook, dx: along } = stsAt(sts, undefined, lane),
-            { dx, trolley, height } = laneRtg(rtg, block.stops, lane),
+            { dx, trolley, height } = laneRtg(rtg, block.stops, lane, block.reach, block.keep),
             over = block.at(block.x + dx, block.lane + block.dir * trolley),
             when = `${name}, STS ${i + 1}, horario ${k}, ${t} s`;
           under(poses, place(c.ship.frame, c.x + along, crane), hook + tier, `${when}, STS`);

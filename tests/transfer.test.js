@@ -93,7 +93,7 @@ test("Un bloque con las dos zonas tiene una grúa para cada una, y no se tocan",
     assert.ok(land.bays[0] - quay.bays.at(-1) > 12.5);
     // Both cranes at their furthest bays leave room between them. Without vehicles they take turns to go.
     const far = (b) => [0, b.reach, ...b.stops].map((dx) => b.x + dx),
-      at = (b, t) => b.x + idleRtg(t + free.get(b), b.stops, b.end > 0).dx;
+      at = (b, t) => b.x + idleRtg(t + free.get(b), b.stops, b.end > 0, b.keep).dx;
     if (free.has(quay) && free.has(land))
       for (let t = 0; t < 12000; t += 2) assert.ok(at(land, t) - at(quay, t) > 20.9, `${t}`);
     else assert.ok(Math.min(...far(land)) - Math.max(...far(quay)) > 20.9);
@@ -138,13 +138,13 @@ both("Nadie se toca, ni pisa una pata de una grúa de patio", ({ G, traffic }) =
     for (const [i, a] of all.entries())
       for (const b of all.slice(i + 1)) assert.ok(!touching(a, b), `${t} s: ${a} con ${b}`);
     const legs = [
-      ...traffic.cranes.map((lane, i) => [
-        G.cranes[i].block,
-        laneRtg(clocks(t, lane).rtg, G.cranes[i].block.stops, lane, G.cranes[i].block.reach),
-      ]),
-      ...traffic.stations.map((s) => [
-        s.block,
-        stationRtg(t + s.phase, s.period, s.block.stops, s.block.reach),
+      ...traffic.cranes.map((lane, i) => {
+        const b = G.cranes[i].block;
+        return [b, laneRtg(clocks(t, lane).rtg, b.stops, lane, b.reach, b.keep)];
+      }),
+      ...traffic.stations.map(({ block: b, phase, period }) => [
+        b,
+        stationRtg(t + phase, period, b.stops, b.reach, [], b.keep),
       ]),
     ].flatMap(([b, { dx }]) =>
       [-7.8, 7.8].flatMap((u) =>

@@ -49,11 +49,11 @@ const start = Date.parse("2026-12-28T00:00:00Z") / 1000,
       s = traffic.stations.find((p) => p.block === b);
     if (i >= 0) {
       const lane = traffic.cranes[i];
-      return (t) => laneRtg(clocks(t, lane).rtg, b.stops, lane, b.reach);
+      return (t) => laneRtg(clocks(t, lane).rtg, b.stops, lane, b.reach, b.keep);
     }
     return s
-      ? (t) => stationRtg(t + s.phase, s.period, b.stops, b.reach, s.places)
-      : (t) => idleRtg(t + free.get(b), b.stops, b.end > 0);
+      ? (t) => stationRtg(t + s.phase, s.period, b.stops, b.reach, s.places, b.keep)
+      : (t) => idleRtg(t + free.get(b), b.stops, b.end > 0, b.keep);
   },
   // One of each kind, with a block of reefers at its ends among them
   kinds = [
@@ -196,9 +196,9 @@ test("El gancho y lo que lleva pasan por encima de las pilas, y lo que mueve se 
     over = Math.max(over, ...tops.map(([, , y]) => y));
     for (let t = start; t < start + 21600; t += 0.5) {
       const state = at(t),
-        { away, moved } = state;
+        { away, height, moved } = state;
       // What it does with its vehicles has tests of its own.
-      if (!away) continue;
+      if (!away && height < 13) continue;
       clears(b, tops, state, name);
       for (const m of moved)
         if (!m.held) {

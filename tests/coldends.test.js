@@ -62,11 +62,11 @@ test("Ninguna grúa de patio pasa su contenedor por dentro de un rack de reefer"
     moves = [
       ...cranes.flatMap((lane, i) => {
         const b = G.cranes[i].block;
-        return lane ? [[b, (t) => laneRtg(t, b.stops, lane, b.reach)]] : [];
+        return lane ? [[b, (t) => laneRtg(t, b.stops, lane, b.reach, b.keep)]] : [];
       }),
       ...stations.map(({ block: b, period, places }) => [
         b,
-        (t) => stationRtg(t, period, b.stops, b.reach, places),
+        (t) => stationRtg(t, period, b.stops, b.reach, places, b.keep),
       ]),
     ].filter(([b]) => b.racks);
   assert.ok(moves.length > 5 && moves.some(([b]) => b.fore));

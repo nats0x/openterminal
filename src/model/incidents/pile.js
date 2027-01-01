@@ -216,8 +216,10 @@ function response(world, { work, b, bay, stops, van, lies, off, over, go, mends 
   const back = b.end ? [] : leave,
     done = both([...puts(0), ...back, { at: waits[0] }], [...puts(1), ...back, { at: waits[1] }]),
     coned = [0, 1].flatMap((k) => [0, 1].map((n) => walk(k).hours[last + to.length + 2 + n] + 1.5)),
-    // The empty crane goes back to its place.
+    // The empty crane goes back to where it waits, and it moves along the block once nobody is under it.
     home = Math.max(free, b.end ? 0 : done) + 6,
+    leaves = Math.max(home + 8, done + 6),
+    { keep } = b,
     fixed = home + mends,
     lift = b.end ? 3.2 : 1.1; // metres of the container over the ground on its way
   return {
@@ -236,10 +238,9 @@ function response(world, { work, b, bay, stops, van, lies, off, over, go, mends 
             [clear + 12, lies],
             [clear + 30, a],
           ]
-        : [
-            [home + 8, lies],
-            [home + 22, 0],
-          ]),
+        : []),
+      [leaves, a],
+      [leaves + 14, keep.bay * bay.u],
     ],
     over: [
       [go, row(1)],
@@ -258,7 +259,7 @@ function response(world, { work, b, bay, stops, van, lies, off, over, go, mends 
             [clear + 15, v],
           ]),
       [home + 2, v],
-      [home + 14, 0],
+      [home + 14, keep.row * row(0)],
     ],
     height: [
       [go - pushes, stacked],
@@ -276,9 +277,9 @@ function response(world, { work, b, bay, stops, van, lies, off, over, go, mends 
       [down, hang],
       [down + 2, hang - 0.3],
       [home - 6, hang - 0.3],
-      [home + 2, high],
+      [home + (keep.high ? 6 : 2), keep.high ?? high],
     ],
-    holds: [seen + 8, home + 22],
+    holds: [seen + 8, leaves + 14],
   };
 }
 
@@ -367,7 +368,11 @@ export const toppled = {
       delay =
         300 *
         Math.ceil(
-          Math.max(hours.fixed + 8 - resumes, (b.end ? 0 : hours.done + 6) - earliest) / 300,
+          Math.max(
+            hours.fixed + 8 - resumes,
+            plan.holds[1] - resumes,
+            (b.end ? 0 : hours.done + 6) - earliest,
+          ) / 300,
         ),
       ends = resumes + delay,
       window = [T - 120, ends + 300];
@@ -382,6 +387,7 @@ export const toppled = {
             b.stops,
             lane,
             b.reach,
+            b.keep,
           ),
           moved = usual.moved.map((m, k) => (k === bay.k ? { ...m, hidden: true } : m));
         if (time < begin + lifts || time > home) return { ...usual, moved };

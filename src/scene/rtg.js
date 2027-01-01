@@ -237,7 +237,7 @@ const idle = [...idleBlocks(G, traffic)];
 // Runs on every frame, with t in seconds since 1970. The cranes without trucks keep tidying their
 // block.
 function updateIdle(t) {
-  for (const [b, ahead] of idle) machines.get(b)(idleRtg(t + ahead, b.stops, b.end > 0));
+  for (const [b, ahead] of idle) machines.get(b)(idleRtg(t + ahead, b.stops, b.end > 0, b.keep));
 }
 
 export { machines, updateIdle };

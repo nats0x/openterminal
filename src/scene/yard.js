@@ -270,10 +270,10 @@ export function yardSystem({
     // the hour of its crane and its trucks.
     station.update = (t, { hour = t, trucks: own } = {}) => {
       const e = hour + plan.phase,
-        state = yardAt(e, plan.period);
+        state = yardAt(e, plan.period, block.keep);
       station.state = state;
       const { s, slot, cycle, take, locked, height, trolley } = state;
-      const crane = stationRtg(e, plan.period, block.stops, block.reach, plan.places);
+      const crane = stationRtg(e, plan.period, block.stops, block.reach, plan.places, block.keep);
       machines.get(block)(crane);
       const over = block.at(block.x + crane.dx, block.lane);
       point.pos.x = over.x;

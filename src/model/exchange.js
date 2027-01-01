@@ -6,7 +6,7 @@ import { fleet, trail } from "./carriers.js";
 import { checks, comes, goes } from "./circuit.js";
 import { spots } from "./gates.js";
 import { smooth } from "./motion.js";
-import { chassis, nearRtg, stacked, tripSeconds } from "./sim.js";
+import { chassis, stacked, tripRtg, tripSeconds } from "./sim.js";
 import { exchangeFeet, grip, rest } from "./sizes.js";
 import { whole } from "./steps.ts";
 import { timetable } from "./timetable.js";
@@ -819,9 +819,13 @@ export function craneAt({ cranes, lap }, i, t) {
     // Share of a move between two seconds
     move = (a, b) => smooth((s - a) / (b - a)),
     [to, from] = [turn, turn + 1].map((n) => rowOf(n)),
-    // Without time to be alone in a lap, it never moves on its own.
-    spare = alone && turn * 150 + Math.min(149, Math.max(0, s - alone)),
-    idle = nearRtg(spare, block.stops),
+    // Without time to be alone in a lap, it never moves on its own. It is back some seconds before the next
+    // one, as its hook comes down to the height at which it works.
+    idle = alone
+      ? tripRtg(s - alone, turn, block.stops, lap - 4 - alone, block.keep)
+      : tripRtg(-Infinity, 0, block.stops, 0, block.keep),
+    more = (block.keep.high ?? top) - top,
+    lowered = more * move(lap - 4, lap + 6),
     take = s >= down + 7,
     // Of what it moves in this lap, first and then, and first in the next one
     [first, second, then] = [turn, turn + 1 - ring, turn + 1].map((n) => {
@@ -844,7 +848,8 @@ export function craneAt({ cranes, lap }, i, t) {
     part: take ? Math.min(1, s / 138) : s / 138,
     stage: stages[take ? 1 : 0][ends.filter((end) => s >= end).length - (take ? 0 : 1)],
   };
-  if (idle.away) return Object.assign(state, { stage: "Reordenando" });
+  if (idle.away) state.stage = "Reordenando";
+  if (alone && s > alone) return Object.assign(state, { height: idle.height - lowered });
   const over = move(28, 47) - move(92, 111),
     low = top - heights.ground,
     high = top - stacked;
@@ -852,7 +857,9 @@ export function craneAt({ cranes, lap }, i, t) {
     dx: block.reach * over,
     trolley: to * move(28, 47) + (from - to) * move(66, 74) - from * move(92, 111),
     height:
-      top -
+      top +
+      more * (1 - move(-4, 6) + move(133, trip)) -
+      lowered -
       low * (move(0, 12) - move(up, 29) + move(111, back - 3) - move(back, 138)) -
       high * (move(47, 56) - move(down, 66) + move(74, 81) - move(again, 92)),
     locked: (s >= up && s < down) || (s >= again && s < back),

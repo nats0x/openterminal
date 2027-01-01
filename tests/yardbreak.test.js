@@ -176,6 +176,6 @@ test("Antes de la avería la otra grúa hace lo de siempre", () => {
   for (const { world, incident, mate, both } of all) {
     const ahead = idleBlocks(world.G, world.traffic).get(mate);
     for (let t = incident.window[0]; t < incident.at; t += 7)
-      assert.deepEqual(both(t)[1], idleRtg(t + ahead, mate.stops, mate.end > 0));
+      assert.deepEqual(both(t)[1], idleRtg(t + ahead, mate.stops, mate.end > 0, mate.keep));
   }
 });

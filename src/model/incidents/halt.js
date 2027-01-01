@@ -3,6 +3,7 @@
 // with its hook up and empty. The few vehicles whose crane cannot do it stop some seconds away from the
 // others, if nobody is in their way.
 import { craneAt } from "../exchange.js";
+import { isUp } from "../sim.js";
 import { bodies } from "../traffic.js";
 import { ownHour } from "./hours.js";
 import { follow, meetings, things } from "./jam.js";
@@ -122,7 +123,7 @@ export function halt(world, from, to) {
     return false;
   };
   for (let hour = from; hour <= to; hour++) {
-    if (yard?.cranes.some((_, i) => craneAt(yard, i, hour).height < 10.5)) continue;
+    if (yard?.cranes.some((c, i) => !isUp(craneAt(yard, i, hour), 11, c.block.keep))) continue;
     const hours = new Map(),
       bad = [];
     for (const g of groups) {

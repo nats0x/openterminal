@@ -180,12 +180,12 @@ test("El spreader de las grúas de patio se abre solo en vacío y arriba, sin sa
   for (const { name, G, traffic } of made) {
     for (const [i, lane] of traffic.cranes.entries()) {
       if (!lane || i > 4) continue;
-      const { stops, reach } = G.cranes[i].block;
+      const { stops, reach, keep } = G.cranes[i].block;
       follow(
         `${name}, RTG de la STS ${i + 1}`,
         -600,
         round * cycleSeconds + 600,
-        (t) => laneRtg(t, stops, lane, reach),
+        (t) => laneRtg(t, stops, lane, reach, keep),
         10.4,
         (t, m) => {
           if (m.away) return grip(40);
@@ -195,12 +195,12 @@ test("El spreader de las grúas de patio se abre solo en vacío y arriba, sin sa
       );
     }
     for (const s of traffic.stations.slice(0, 5)) {
-      const { stops, reach } = s.block;
+      const { stops, reach, keep } = s.block;
       follow(
         `${name}, RTG de ${s.block.name}`,
         0,
         12 * s.period,
-        (e) => stationRtg(e, s.period, stops, reach, s.places),
+        (e) => stationRtg(e, s.period, stops, reach, s.places, keep),
         10.9,
         (e, m) => {
           if (m.away) return grip(40);
@@ -306,7 +306,7 @@ test("Los camiones de calle traen dos de 20 que se cogen juntos o de uno en uno,
         assert.ok(Math.hypot(p.x - still.x, p.z - still.z) < 0.01, `${name}: se mueve en ${e}`);
         // The one that the crane has is over its own half of the trailer.
         const turn = e < period ? 0 : 1,
-          m = stationRtg(e, period, block.stops, block.reach, places);
+          m = stationRtg(e, period, block.stops, block.reach, places, block.keep);
         if (!m.locked || m.height > 6 || Math.abs(m.trolley) > 0.1) continue;
         const { half: end } = places[brought(turn)],
           hook = block.at(block.x + m.dx, block.lane),
@@ -359,7 +359,7 @@ test("Hay camiones de calle con un remolque de 20 pies, que sigue al tractor sin
       }
       // With the crane over it, its container is under the hook.
       const p = s.at(20 - s.start, true),
-        m = stationRtg(turn * period + 12, period, block.stops, block.reach, places),
+        m = stationRtg(turn * period + 12, period, block.stops, block.reach, places, block.keep),
         hook = block.at(block.x + m.dx, block.lane),
         at = behind(p, kingpin - half);
       assert.ok(Math.hypot(hook.x - at[0], hook.z - at[1]) < 0.05, `${name}, ${block.name}`);

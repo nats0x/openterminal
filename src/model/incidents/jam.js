@@ -3,7 +3,7 @@
 // wait the same seconds, and those are a whole number of rounds of the traffic, later they fit again
 // among the others.
 import { shuttleAt, truckAt } from "../exchange.js";
-import { laneRtg, stationRtg, stsAt } from "../sim.js";
+import { isUp, laneRtg, stationRtg, stsAt } from "../sim.js";
 import { bodies, craneTrucks } from "../traffic.js";
 import { trainTrucks } from "../trainroad.js";
 import { ownHour } from "./hours.js";
@@ -89,14 +89,15 @@ export function things({ G, traffic }) {
     }
     if (kind === "yard") {
       const lane = traffic.cranes[i],
-        { stops, reach } = G.cranes[i].block,
+        { stops, reach, keep } = G.cranes[i].block,
         at = h + lane.phase - lane.delay,
-        { height, locked, away } = laneRtg(at, stops, { ...lane, calls: undefined }, reach);
-      return away || height < 10 ? 0 : locked ? 1 : 2;
+        m = laneRtg(at, stops, { ...lane, calls: undefined }, reach, keep);
+      return m.away || !isUp(m, 10.5, keep) ? 0 : m.locked ? 1 : 2;
     }
     const { phase, period: own, block, places } = traffic.stations[i],
-      { height, locked, away } = stationRtg(h + phase, own, block.stops, block.reach, places);
-    return away || height < 10.5 ? 0 : locked ? 1 : 2;
+      { stops, reach, keep } = block,
+      m = stationRtg(h + phase, own, stops, reach, places, keep);
+    return m.away || !isUp(m, 11, keep) ? 0 : m.locked ? 1 : 2;
   };
   return { poser, calm };
 }

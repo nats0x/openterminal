@@ -60,14 +60,15 @@ function rests({ steps, start }, after) {
 // ready when that comes, and goes about on its own once it has gone. Null when there is none in a lap.
 function settles(yard, i, cuts, after) {
   const { lap } = yard,
-    { start } = yard.cranes[i],
-    other = yard.shuttles[1 - i];
+    { start, block } = yard.cranes[i],
+    other = yard.shuttles[1 - i],
+    up = (block.keep.high ?? 11) - 0.1; // height of its hook
   for (let h = Math.ceil(after); h < after + lap; h++) {
     const { height, locked, away, part } = craneAt(yard, i, h),
       begun = start + lap * Math.floor((h - start) / lap),
       // Hour of this lap at which the other shuttle does something
       hour = (key) => begun + mod(other.start + other.laps[0][key] - begun, lap);
-    if (away || locked || height < 10.9 || begun > cuts[i]) continue;
+    if (away || locked || height < up || begun > cuts[i]) continue;
     if (hour("there") <= cuts[1 - i] && part < 1) continue;
     if (hour("home") > h || hour("home") <= cuts[1 - i]) return h;
   }

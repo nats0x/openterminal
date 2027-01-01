@@ -92,5 +92,7 @@ export function updateLane(l, i, t, selected) {
   l.m = sts;
   l.sts(l.x + sts.dx, sts.crane, sts.hook, sts.locked, sts);
   // A simulated incident may move this one apart from its work.
-  machines.get(l.block)(l.yard ?? laneRtg(clock.rtg, l.block.stops, l, l.block.reach));
+  machines.get(l.block)(
+    l.yard ?? laneRtg(clock.rtg, l.block.stops, l, l.block.reach, l.block.keep),
+  );
 }

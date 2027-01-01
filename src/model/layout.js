@@ -40,6 +40,7 @@ import { railSite } from "./rail.ts";
 import { yardFrom, yardInset } from "./railyard.ts";
 import { coldBays, coldEnds, isCold } from "./reefer.js";
 import { models } from "./shipmodels.js";
+import { keeps } from "./sim.js";
 import { bayNumber, bayRange, fittings } from "./stowage.js";
 
 // Two kinds of plan. The measured one, version 3, holds rows, columns and widths, and
@@ -917,6 +918,14 @@ const stopsOf = (bays, rtg) =>
     const to = [2, 1].find((k) => (k > 1 ? bays[rtg + d * 3] : bays[rtg + d]) !== undefined);
     return to ? [bays[rtg + d * to] - bays[rtg]] : [];
   });
+// What the crane of a block keeps of an order while it waits for the next one, one of `keeps`. With stacks
+// of six an automatic one goes along over the lane, unless a rack of six crosses it on the way to a bay.
+function keepOf({ mode, tiers, fore, racks, x, stops }) {
+  if (mode !== "auto") return keeps.tyres;
+  if (tiers < 6) return keeps.rails;
+  const crosses = (r) => r.tiers > 5 && stops.some((dx) => (r.u - x) * (r.u - x - dx) < 0);
+  return fore && racks.some(crosses) ? keeps.none : keeps.lane;
+}
 // Takes the work of the crane of a block to the bay next to the end that its shuttles come in by. From
 // there it only visits bays further in, as its hook goes low and the shuttles pass on the other side.
 function bringNear(b, way) {
@@ -1046,6 +1055,7 @@ export function terminal(measured) {
   }));
   const [gate] = gates;
   const blocks = plan.blocks.flatMap((b, index) => sites(b, index, plan, roads));
+  for (const b of blocks) b.keep = keepOf(b);
   // Quays where ships berth. `joints` are the places where other streets reach their road, by
   // their distance along it.
   const joints = (k, frame) => {
