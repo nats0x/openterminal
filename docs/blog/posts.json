@@ -1,5 +1,15 @@
 [
   {
+    "file": "cuanto-pesa-un-contenedor",
+    "en": "how-much-does-a-shipping-container-weigh",
+    "date": "2027-01-01",
+    "seconds": 15,
+    "shows": {
+      "es": "Desde debajo de la cabina de una grúa de muelle se ve al spreader coger un contenedor de 20 pies del barco y bajarlo al muelle. Una grúa de patio sobre ruedas levanta el contenedor que trae un camión, lo pasa por encima de las pilas y el camión se va vacío. Una grúa de patio automática coge un contenedor del suelo, delante de su bloque, y se lo lleva por encima de las pilas.",
+      "en": "From just under the cabin of a quay crane, the spreader picks up a 20 ft container from the ship and lowers it to the quay. A rubber-tyred yard crane lifts the container that a truck has brought and moves it over the stacks, and the truck leaves empty. An automated yard crane picks up a container from the ground in front of its block and carries it over the stacks."
+    }
+  },
+  {
     "file": "spreader",
     "en": "container-spreader",
     "date": "2026-12-30",
