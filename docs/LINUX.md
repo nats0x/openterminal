@@ -46,9 +46,9 @@ La comprobación tiene que decir `OK`, y la última orden, `1.5.0`. En un servid
 ### 2. Comprobar y descomprimir el paquete
 
 ```sh
-sha256sum -c openterminal-1.9.0.tar.gz.sha256
-tar xzf openterminal-1.9.0.tar.gz -C /opt
-ln -sfn openterminal-1.9.0 /opt/openterminal
+sha256sum -c openterminal-1.9.1.tar.gz.sha256
+tar xzf openterminal-1.9.1.tar.gz -C /opt
+ln -sfn openterminal-1.9.1 /opt/openterminal
 ```
 
 ### 3. Usuario y carpetas
@@ -399,8 +399,8 @@ systemd-tmpfiles --clean /etc/tmpfiles.d/openterminal.conf
 **Actualizar.** Descomprime la versión nueva al lado, repite el `bun install` si instalaste el controlador de otra base, y cambia el enlace. Si la que tienes funciona con Node.js, sigue [Pasar de Node.js a Bun](#pasar-de-nodejs-a-bun).
 
 ```sh
-tar xzf openterminal-1.9.0.tar.gz -C /opt
-ln -sfn openterminal-1.9.0 /opt/openterminal
+tar xzf openterminal-1.9.1.tar.gz -C /opt
+ln -sfn openterminal-1.9.1 /opt/openterminal
 systemctl restart openterminal
 ```
 
@@ -415,7 +415,7 @@ Los ajustes, las contraseñas y el histórico no cambian.
 3. Cambia el enlace y el servicio:
 
    ```sh
-   ln -sfn openterminal-1.9.0 /opt/openterminal
+   ln -sfn openterminal-1.9.1 /opt/openterminal
    install -m 644 /opt/openterminal/server/openterminal.service /etc/systemd/system/
    systemctl daemon-reload
    systemctl restart openterminal
